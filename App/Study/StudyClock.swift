@@ -97,6 +97,21 @@ extension StudyPilotScreenModel {
     }
 
 
+
+
+    func assignOpen(source: UUID, topic: UUID?) -> String? {
+        guard let timer = openTimer else { return "Açık çalışma yok." }
+        let operation = UUID()
+        return clockEdit { try $0.assignSession(timer.sessionID, source: source, topic: topic, operation: operation) }
+    }
+
+
+    var openBinding: (source: UUID, topic: UUID?)? {
+        guard let timer = openTimer, let b = workspace?.journal.timerBinding(timer.sessionID.rawValue), b.source != UnassignedStudy.sourceID else { return nil }
+        return (b.source, b.topic)
+    }
+
+
     func liveTime(at date: Date) -> StudyLiveTime? {
         guard let workspace, let projection = try? workspace.journal.projection() else { return nil }
         return StudyLiveTime.read(projection, at: date, evidence: PilotStudyClockSource.evidence(), in: .current)
@@ -116,6 +131,30 @@ enum StudyClockText {
 }
 
 
+struct StudySessionTitle: View {
+    let study: StudyPilotScreenModel
+    let title: String
+    @State private var choosing = false
+
+    var body: some View {
+        Button { choosing = true } label: {
+            HStack(spacing: 6) {
+                Text(title)
+                Image(systemName: "chevron.down").font(.caption.weight(.semibold)).opacity(0.8)
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Kitap ve konu seç")
+        .sheet(isPresented: $choosing) {
+            if let catalog = study.workspace?.journal.catalog {
+                StudyAssignSheet(catalog: catalog, start: study.openBinding) { study.assignOpen(source: $0, topic: $1) }
+            }
+        }
+    }
+}
+
+
 struct StudyClockCard: View {
     @Bindable var study: StudyPilotScreenModel
     @ScaledMetric(relativeTo: .largeTitle) private var digits: CGFloat = 54
@@ -124,8 +163,8 @@ struct StudyClockCard: View {
         let timer = study.openTimer
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text(timer.map { study.sessionTitle($0) } ?? "Kronometre")
-                    .font(.subheadline.weight(.semibold)).lineLimit(2)
+                if let timer { StudySessionTitle(study: study, title: study.sessionTitle(timer)).font(.subheadline.weight(.semibold)).lineLimit(2) }
+                else { Text("Kronometre").font(.subheadline.weight(.semibold)) }
                 Spacer(minLength: 8)
                 if let timer, timer.status != .finished {
                     Button { study.focusOpen = true } label: {
@@ -230,7 +269,9 @@ struct StudyFocusView: View {
                     .accessibilityHint("Oturum sürmeye devam eder")
                 }
                 Spacer(minLength: 0)
-                Text(timer.map { study.sessionTitle($0) } ?? "").font(.title3.weight(.medium)).multilineTextAlignment(.center)
+                if let timer {
+                    StudySessionTitle(study: study, title: study.sessionTitle(timer)).font(.title3.weight(.medium)).multilineTextAlignment(.center)
+                }
                 TimelineView(.periodic(from: .now, by: 1)) { context in figures(study.liveTime(at: context.date)) }
                 Spacer(minLength: 0)
                 controls(timer)
@@ -612,7 +653,8 @@ enum StudyPhaseText {
 
 struct StudyAssignSheet: View {
     let catalog: StudyCatalog
-    let record: StudyWorkRecord
+
+    var start: (source: UUID, topic: UUID?)? = nil
 
     let save: (_ source: UUID, _ topic: UUID?) -> String?
     @Environment(\.dismiss) private var dismiss
@@ -642,5 +684,6 @@ struct StudyAssignSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .onAppear { if source == nil, let start { source = start.source; topic = start.topic } }
     }
 }

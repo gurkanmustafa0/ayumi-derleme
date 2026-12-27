@@ -203,11 +203,16 @@ struct TUSCardsScreen: View {
                     Label("Bugünkü kartlara başla", systemImage: "play.fill").font(.headline)
                 }
             }
+            if !schedule.free(store.cards.map(\.id)).isEmpty {
+                NavigationLink(value: StudyPilotPage.cardFree(deck: nil, topic: nil)) {
+                    Label("İstediğim kadar çalış", systemImage: "infinity")
+                }
+            }
         } header: { Text("Bugün") } footer: {
             if schedule.newStartedToday >= CardSchedule.newCardsPerDay {
-                Text("Bugünkü 20 yeni kart hakkını kullandın; yeni kartlar yarın gelir.")
+                Text("Bugünün listesi günde 20 yeni kart getirir. Sınır yalnız bu listede: istediğin desteyi ya da konuyu istediğin an çalışabilirsin.")
             } else {
-                Text("Bilmediğin kart ertesi gün, bildiğin kart 1, 3, 7 ve 21 gün sonra yeniden gelir. Günde en çok 20 yeni kart.")
+                Text("Bilmediğin kart ertesi gün, bildiğin kart 1, 3, 7 ve 21 gün sonra yeniden gelir. Bu liste günde 20 yeni kart getirir; istediğin desteyi istediğin an ayrıca çalışabilirsin.")
             }
         }
         .onChange(of: scenePhase) { _, phase in if phase == .active { clockTick += 1 } }
@@ -365,6 +370,26 @@ struct TUSCardDeckScreen: View {
         .sheet(item: Binding(get: { editing.map { CardEditTarget(card: $0) } }, set: { editing = $0?.card })) { target in
             CardEditSheet(card: target.card) { front, back in
                 run { try $0.editCard(target.card.id, expectedRevision: target.card.revision, front: front, back: back) }
+            }
+        }
+
+        let free = Set(schedule.free(cards.map(\.id)))
+        if !free.isEmpty {
+            Section {
+                NavigationLink(value: StudyPilotPage.cardFree(deck: deck, topic: nil)) {
+                    Label("Şimdi çalış (" + String(free.count) + " kart)", systemImage: "play.fill").font(.headline)
+                }
+
+                let topics = workspace.cardTopics(in: deck)
+                if topics.count > 1 {
+                    ForEach(topics, id: \.id) { t in
+                        NavigationLink(value: StudyPilotPage.cardFree(deck: deck, topic: t.id)) {
+                            LabeledContent(t.title, value: String(t.count) + " kart")
+                        }
+                    }
+                }
+            } footer: {
+                Text("Günlük sınır yok; dilediğin kadar tekrar çalışabilirsin. Erken “Bildim” kartın tarihini değiştirmez, “Bilmedim” kartı yarına getirir.")
             }
         }
 

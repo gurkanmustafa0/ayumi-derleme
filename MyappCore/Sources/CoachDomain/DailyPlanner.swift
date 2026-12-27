@@ -148,8 +148,12 @@ public struct PlanTask: Hashable, Sendable {
 
     public let timedKind: TimedKind?
 
+
+    public let addedAtNight: Bool
+
     public init(id: RecordID, module: OwnerModule, durationMinutes: Int, priority: Int, tier: TaskTier,
-                isRoutine: Bool = false, timedKind: TimedKind? = nil) throws {
+                isRoutine: Bool = false, timedKind: TimedKind? = nil, addedAtNight: Bool = false) throws {
+        self.addedAtNight = addedAtNight
         guard (1...1440).contains(durationMinutes) else { throw PlannerError.invalidDuration }
         self.isRoutine = isRoutine
         self.timedKind = timedKind
@@ -206,8 +210,10 @@ public struct PlanningInput: Sendable {
 
 
 
+
+
     public let rules: Int
-    public static let currentRules = 6
+    public static let currentRules = 7
 
     public let studyOnly: MinuteRange?
 

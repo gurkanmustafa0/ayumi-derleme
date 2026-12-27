@@ -394,7 +394,7 @@ final class CoachScreenModel {
 
 
 
-    init(transport: AITransport = URLSessionTransport()) {
+    init(transport: AITransport = PlainRetryTransport(URLSessionTransport())) {
         self.transport = transport
         self.rehearsal = nil
         self.appIssueStore = AppIssueStore(defaultsKey: AppIssueStore.liveKey)

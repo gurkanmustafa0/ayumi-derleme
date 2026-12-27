@@ -147,7 +147,7 @@ struct StudyPilotView: View {
             TUSBookPackagePreview(workspace: workspace, package: package, commit: { commit($0) }, finish: onIncomingHandled)
         }
         .sheet(item: $assigning) { target in
-            StudyAssignSheet(catalog: workspace.journal.catalog, record: target.record) { source, topic in
+            StudyAssignSheet(catalog: workspace.journal.catalog) { source, topic in
                 let operation = UUID()
                 return study.clockEdit { try $0.assignRecord(target.record.id, source: source, topic: topic, operation: operation) }
             }
@@ -340,6 +340,8 @@ struct StudyPilotView: View {
             case .cards: TUSCardsScreen(workspace: workspace, commit: { commit($0) })
             case .cardStudy:
                 TUSCardStudyScreen(workspace: workspace, commit: { commit($0) }, onAttemptOpen: { cardAttemptOpen = $0 })
+            case let .cardFree(deck, topic):
+                TUSCardStudyScreen(workspace: workspace, commit: { commit($0) }, free: .init(deck: deck, topic: topic), onAttemptOpen: { cardAttemptOpen = $0 })
             case .cardDeck(let id): TUSCardDeckScreen(workspace: workspace, deck: id, commit: { commit($0) })
             default: EmptyView()
             }
@@ -782,7 +784,7 @@ enum StudyPilotPage: Hashable {
 
     case roadmap, contentGoal, progress
 
-    case cards, cardStudy, cardDeck(UUID)
+    case cards, cardStudy, cardDeck(UUID), cardFree(deck: UUID?, topic: UUID?)
 
     var title: String {
         switch self {
@@ -808,6 +810,7 @@ enum StudyPilotPage: Hashable {
         case .cards: return "Kartlar"
         case .cardStudy: return "Bugünkü kartlar"
         case .cardDeck: return "Deste"
+        case .cardFree: return "Kart çalış"
         }
     }
 }

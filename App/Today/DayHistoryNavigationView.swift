@@ -12,6 +12,7 @@ struct DayHistoryNavigationView: View {
     let today: LocalDay
     @Binding var selectedDay: LocalDay?
     let state: CoachPilotState?
+    let model: TodayScreenModel
 
     private var day: LocalDay { selectedDay ?? today }
 
@@ -53,8 +54,9 @@ struct DayHistoryNavigationView: View {
                     .buttonStyle(.bordered)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
-                        history(StoredDayTimeline.read(state, day: day, today: today))
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+                        if day > today { FutureDayPlan(model: model, day: day) }
+                        else { history(StoredDayTimeline.read(state, day: day, today: today)) }
+                    }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
                 }
             }
         }
@@ -78,7 +80,7 @@ struct DayHistoryNavigationView: View {
     }
 
     @ViewBuilder private func history(_ timeline: StoredDayTimeline) -> some View {
-        Text(day < today ? "Geçmiş gün · salt okunur" : "Gelecek gün · salt okunur")
+        Text("Geçmiş gün · salt okunur")
             .font(.subheadline.weight(.medium)).foregroundStyle(Theme.muted)
         switch timeline.availability {
         case .unavailable:

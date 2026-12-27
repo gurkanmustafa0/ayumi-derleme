@@ -418,7 +418,7 @@ extension DayIntent {
             let kept = lessons.reduce(0) { $0 + $1.range.duration }
             let missing = max(goal - studied - kept, 0)
             guard missing > 0 else { return (bare, kept, 0, true) }
-            let free = Self.freeStudyTime(skeleton, from: from, woke: patch.woke, state: state, tasks: r.tasks + bare.tasks)
+            let free = Self.freeStudyTime(skeleton, from: from, woke: patch.woke, until: bare.until, state: state, tasks: r.tasks + bare.tasks)
             let cut = StudyFit.pieces(missing, beside: lessons.filter { $0.origin == .scheduled }.map(\.range.duration),
                                          rooms: free.map { $0.end - $0.start }, gap: CoachPilotState.planBreakMinutes)
             var pieces = cut.pieces, exact = cut.exact
@@ -474,6 +474,24 @@ extension DayIntent {
         }
 
 
+        if best.short > 0, let until = best.draft.until ?? r.until, until > MinuteRange.maxEnd {
+            let extra = min(best.short, until - MinuteRange.maxEnd)
+            if extra >= TaskShaping.shortestBlockMinutes {
+                let ids = WorkCode.partIDs(TaskShaping.blocks(for: extra).count, origin: Self.coachStudyID(makeID()))
+                var longer = best.draft
+                for (id, m) in zip(ids, TaskShaping.blocks(for: extra)) {
+                    longer.tasks.append(.init(id: id, title: Self.studyTitle, minutes: m, priority: 9, tier: .normal, module: .study,
+                                              createdAt: min(max(nowMinute, 0), MinuteRange.maxEnd)))
+                }
+                longer = try state.stretched(longer, on: day, nowMinute: nowMinute, calendar: calendar)
+                let placed = longer.nextPins.filter { ids.contains($0.taskID) }
+                longer.tasks.removeAll { t in ids.contains(t.id) && !placed.contains { $0.taskID == t.id } }
+                best.draft = longer
+                best.short -= placed.reduce(0) { $0 + $1.end - $1.start }
+            }
+        }
+
+
         var early: Int?
         if let goal {
             let total = studied + best.placed
@@ -517,11 +535,14 @@ extension DayIntent {
 
 
 
-    private static func freeStudyTime(_ plan: DailyPlan, from: Int, woke: Int?, state: CoachPilotState,
+    private static func freeStudyTime(_ plan: DailyPlan, from: Int, woke: Int?, until: Int?, state: CoachPilotState,
                                       tasks: [CoachPilotState.TaskRecord]) -> [(start: Int, end: Int)] {
         let wake = state.settings.timeRules?.enabled == true ? state.settings.timeRules?.wakeBufferMinutes ?? 0 : 0
         let first = OrderedPlacement.roundedUp(max(from, state.settings.windowStart + wake, woke.map { $0 + (state.settings.timeRules?.wakeBufferMinutes ?? 30) } ?? 0))
-        let last = min(state.settings.windowEnd, CoachPilotState.studyLatestEnd)
+        let night = min(until ?? 0, MinuteRange.maxEnd)
+
+        let last = from >= 24 * 60 ? MinuteRange.maxEnd
+            : min(max(state.windowEnd(on: plan.day), night), max(state.studyEnd(on: plan.day), night))
         let byID = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         func taken(_ id: RecordID, _ range: MinuteRange) -> OrderedPlacement.Taken {
             let t = byID[id.rawValue], module = t.flatMap { try? Codes.module($0.module) }

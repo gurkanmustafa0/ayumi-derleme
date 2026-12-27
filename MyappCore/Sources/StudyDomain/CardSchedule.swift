@@ -219,6 +219,24 @@ public struct CardSchedule: Sendable {
     }
 
 
+
+
+
+
+    public func free(_ cards: [UUID]) -> [UUID] {
+        func rank(_ id: UUID) -> (Int, Int)? {
+            switch states[id] {
+            case .due(let days)?: return (0, -days)
+            case .new?: return (1, 0)
+            case .notDue(let next)?: return (progress[id]?.lastDay == today ? 3 : 2, next.days(since: today))
+            case nil: return nil
+            }
+        }
+        return cards.enumerated().compactMap { i, id in rank(id).map { (id, $0.0, $0.1, i) } }
+            .sorted { ($0.1, $0.2, $0.3) < ($1.1, $1.2, $1.3) }.map(\.0)
+    }
+
+
     static func sortedByCard(_ events: [CardReviewEvent]) throws -> [UUID: [CardReviewEvent]] {
         var byCard: [UUID: [(offset: Int, event: CardReviewEvent)]] = [:]
         for (offset, event) in events.enumerated() {

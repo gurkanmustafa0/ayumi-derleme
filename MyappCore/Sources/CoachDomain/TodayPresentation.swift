@@ -7,6 +7,13 @@ import SharedKernel
 
 public enum TodayText {
 
+    public static func dayName(_ day: LocalDay) -> String {
+        let months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+        let days = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
+        return "\(day.day) \(months[day.month - 1]) \(days[day.isoWeekday - 1])"
+    }
+
+
 
     public static func clock(_ minute: Int) -> String {
         var m = min(max(minute, 0), MinuteRange.maxEnd)
@@ -55,7 +62,7 @@ public enum TodayText {
 
     public static func studyShortfall(goal: Int?, fitted: Int, ahead: Bool = false) -> String? {
         guard let goal, goal > 0, fitted < goal else { return nil }
-        let when = ahead ? "Yarın" : "Bugün"
+        let when = ahead ? "O gün" : "Bugün"
         let placed = fitted > 0 ? "plana \(duration(fitted)) girdi" : "plana TUS süresi girmedi"
         return "\(when) \(duration(goal)) sığmıyor; \(placed)."
     }

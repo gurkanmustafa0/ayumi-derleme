@@ -119,7 +119,7 @@ struct CoachDayCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let p = proposal {
-                Text(p.ahead ? "Yarının planı" : p.form == .goal ? "Günün hedefi" : "Günün planı").font(.headline).foregroundStyle(Theme.text)
+                Text(p.ahead ? TodayText.dayName(p.day) + " planı" : p.form == .goal ? "Günün hedefi" : "Günün planı").font(.headline).foregroundStyle(Theme.text)
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Self.lines(p)) { line in
                         Group {

@@ -67,6 +67,18 @@ extension PilotStudyWorkspace {
     }
 
 
+    public func cardTopics(in deck: UUID) -> [(id: UUID, title: String, count: Int)] {
+        let named = cardStore.cards.filter { $0.deckID == deck && $0.status == .active }.compactMap(\.topicID)
+        let count = Dictionary(named.map { ($0, 1) }, uniquingKeysWith: +)
+        return journal.catalog.topics.compactMap { t in count[t.id].map { (t.id, t.title, $0) } }
+    }
+
+
+    public func cards(inDeck deck: UUID?, topic: UUID?) -> [UUID] {
+        cardStore.cards.filter { (deck == nil || $0.deckID == deck) && (topic == nil || $0.topicID == topic) }.map(\.id)
+    }
+
+
     public func cardDaySummary(on day: LocalDay) -> CardDaySummary? {
         (try? cardSchedule(on: day))?.summary
     }

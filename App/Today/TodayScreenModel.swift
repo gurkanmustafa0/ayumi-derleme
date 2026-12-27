@@ -214,18 +214,20 @@ final class TodayScreenModel {
 
 
         let priority = priority ?? bottomPriority
-        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let module = module ?? TaskShaping.module(forTitle: name)
-        let parts = module == .study ? TaskShaping.blocks(for: minutes) : [minutes]
 
-        let ids = (0..<parts.count).map { _ in UUID() }.sorted { $0.uuidString < $1.uuidString }
+        let (name, untimed) = UntimedWork.split(title)
+        let module = module ?? TaskShaping.module(forTitle: name)
+        let parts = module == .study && !untimed ? TaskShaping.blocks(for: minutes) : [minutes]
+
+
+        let ids = WorkCode.partIDs(parts.count)
 
 
 
         let added = nowMinute
         let records = parts.enumerated().map { i, m in
             CoachPilotState.TaskRecord(id: ids[i], title: name, minutes: m, priority: priority, tier: tier, module: module,
-                                       createdAt: added)
+                                       createdAt: added, untimed: untimed ? true : nil)
         }
         return perform { s, day in
             var changed = false
@@ -371,8 +373,8 @@ final class TodayScreenModel {
         guard saved, let change, !change.removedTomorrow.isEmpty else { return saved }
         var names: [String] = []
         for t in change.removedTomorrow where !names.contains(t.title) { names.append(t.title) }
-        message = "Yarının listesinden de çıktı: \(names.joined(separator: ", "))."
-            + (change.tomorrowPlanStale ? " Yarının planı artık güncel değil; yarın Bugün'den yenile." : "")
+        message = "Önceden yazılmış günlerin listesinden de çıktı: \(names.joined(separator: ", "))."
+            + (change.tomorrowPlanStale ? " O günün planı artık güncel değil; günü gelince Bugün'den yenile." : "")
         syncPlanNotifications(askPermission: false)
         return saved
     }
@@ -1117,8 +1119,13 @@ final class TodayScreenModel {
                  replacingEarlierPlan: Bool = false, fromClaude: Bool = false) -> DayProposal? {
         refreshClock()
         guard let day, let state else { message = "Plan şu an hazırlanamıyor."; return nil }
-        let expectedDay = expectedDay ?? (intent.tomorrow == true ? CoachPilotState.nextDay(after: planningDay(of: madeAt) ?? day) : nil)
-        if let expectedDay, expectedDay == CoachPilotState.nextDay(after: day) {
+        let said: LocalDay?
+        do { said = try intent.laterDay(saidOn: planningDay(of: madeAt) ?? day) } catch {
+            message = "Planın günü okunamadı. Hangi gün için olduğunu yazar mısın?"
+            return nil
+        }
+        let expectedDay = expectedDay ?? said
+        if let expectedDay, expectedDay != day, CoachPilotState.canPlanAhead(expectedDay, today: day) {
             do {
                 let proposal = try buildAhead(intent, day: expectedDay, state: state, ownerText: ownerText,
                                               replacingEarlierPlan: replacingEarlierPlan,
@@ -1128,7 +1135,7 @@ final class TodayScreenModel {
             } catch is DayIntent.Problem {
                 message = "Koçun anladığı gün okunamadı (saat ya da süre hatalı). Gününü bir daha yazar mısın?"
             } catch {
-                message = "Yarının planı hazırlanamadı. Bir daha gönderir misin?"
+                message = "O günün planı hazırlanamadı. Bir daha gönderir misin?"
             }
             return nil
         }
@@ -1162,8 +1169,11 @@ final class TodayScreenModel {
     func previewDay(_ intent: DayIntent, madeAt: Date, ownerText: String,
                     morningRoutineChoices: [MorningRoutineTimingChoice] = []) -> DayProposal? {
         guard let day, let state, planningDay(of: madeAt) == day else { return nil }
-        if intent.tomorrow == true, let next = CoachPilotState.nextDay(after: day) {
-            return try? buildAhead(intent, day: next, state: state, ownerText: ownerText)
+        let later: LocalDay?
+        do { later = try intent.laterDay(saidOn: day) } catch { return nil }
+        if let later {
+            return CoachPilotState.canPlanAhead(later, today: day)
+                ? try? buildAhead(intent, day: later, state: state, ownerText: ownerText) : nil
         }
         return try? buildProposal(intent, day: day, state: state, ownerText: ownerText,
                                   morningRoutineChoices: morningRoutineChoices)
@@ -1191,7 +1201,9 @@ final class TodayScreenModel {
             initial = coached.draft
             question = coached.question
         }
-        let draft = try state.morningRoutineTimingDraft(initial, choices: morningRoutineChoices, on: day, nowMinute: nowMinute)
+        let timed = try state.morningRoutineTimingDraft(initial, choices: morningRoutineChoices, on: day, nowMinute: nowMinute)
+
+        let draft = try state.stretched(timed, on: day, nowMinute: nowMinute, calendar: calendarBusy)
         let shown = try state.previewing(draft, on: day, nowMinute: nowMinute, calendar: calendarBusy)
         let all = state.record(for: day).tasks + draft.tasks
         var titles: [UUID: String] = [:]
@@ -1387,9 +1399,12 @@ final class TodayScreenModel {
         }
     }
 
-    var taskListLines: [String] {
+
+
+    func taskListLines(codes: Bool = false) -> [String] {
         guard let day, let state else { return [] }
-        return state.record(for: day).tasks.map { "Listede: \($0.title) (\(TodayText.duration($0.minutes)))" }
+        return WorkCode.lines(state.record(for: day).tasks, done: completedTaskIDs,
+                              shown: Set((board()?.done ?? []).map(\.taskID.rawValue)), codes: codes)
     }
 
     func undo() {
@@ -1426,7 +1441,7 @@ final class TodayScreenModel {
         syncPlanNotifications(askPermission: false)
         if ok { return nil }
 
-        guard let day, day == expectedDay || CoachPilotState.nextDay(after: day) == expectedDay else {
+        guard let day, day == expectedDay || CoachPilotState.canPlanAhead(expectedDay, today: day) else {
             return "Gün değişti; önceki günün planı geri alınmaz."
         }
         if !isPlanInForce(revision, on: expectedDay) { return "Plan o zamandan beri değişti; geri alınmadı." }
@@ -1640,9 +1655,8 @@ final class TodayScreenModel {
 
 
     func openTasks(named title: String) -> [CoachPilotState.TaskRecord] {
-        let key = Self.matchKey(title)
         let done = completedTaskIDs
-        return tasks.filter { !done.contains($0.id) && Self.matchKey($0.title) == key }
+        return WorkCode.named(title, in: tasks).filter { !done.contains($0.id) }
     }
 
 
@@ -1653,9 +1667,8 @@ final class TodayScreenModel {
 
 
     func doneTasks(named title: String) -> [CoachPilotState.TaskRecord] {
-        let key = Self.matchKey(title)
         let done = completedTaskIDs
-        return tasks.filter { done.contains($0.id) && Self.matchKey($0.title) == key }
+        return WorkCode.named(title, in: tasks).filter { done.contains($0.id) }
     }
 
 
@@ -1671,7 +1684,10 @@ final class TodayScreenModel {
         let fixed = openFixedToday.map(\.block.title).filter { f in
             !tasks.contains { Self.matchKey($0.title) == Self.matchKey(f) }
         }
-        return tasks.filter { !done.contains($0.id) }.map(\.title) + fixed
+
+        var coded = Set<String>()
+        let open = tasks.filter { !done.contains($0.id) }
+        return open.map(\.title) + fixed + open.map { "\($0.title) \(WorkCode.code($0.id))" }.filter { coded.insert($0).inserted }
     }
 
 
@@ -1844,7 +1860,12 @@ final class TodayScreenModel {
 
     @discardableResult
     func addAhead(_ item: AheadPlan.Item, on target: LocalDay) -> Bool {
-        let saved = perform { s, today in try s.addAhead(item, on: target, today: today, operationID: Self.newOperation()) }
+        let busy = calendarBusy(on: target)
+        let saved = perform { s, today in
+            try s.changeAhead(on: target, today: today, operationID: Self.newOperation(), calendar: busy) {
+                try $0.addAhead(item, on: target, today: today, operationID: Self.newOperation())
+            }
+        }
         aheadSaved(target, saved)
         return saved
     }
@@ -1856,9 +1877,11 @@ final class TodayScreenModel {
     @discardableResult
     func updateAhead(_ id: UUID, to item: AheadPlan.Item, on target: LocalDay,
                      calendar: @escaping (UUID) -> AheadPlan.CalendarState) -> Bool {
+        let busy = calendarBusy(on: target)
         let saved = perform { s, today in
-            try s.updateAhead(id, to: item, on: target, today: today, operationID: Self.newOperation(),
-                              calendar: calendar)
+            try s.changeAhead(on: target, today: today, operationID: Self.newOperation(), calendar: busy) {
+                try $0.updateAhead(id, to: item, on: target, today: today, operationID: Self.newOperation(), calendar: calendar)
+            }
         }
         aheadSaved(target, saved)
         return saved
@@ -1866,7 +1889,12 @@ final class TodayScreenModel {
 
     @discardableResult
     func removeAhead(_ id: UUID, on target: LocalDay) -> Bool {
-        let saved = perform { s, today in try s.removeAhead(id, on: target, today: today, operationID: Self.newOperation()) }
+        let busy = calendarBusy(on: target)
+        let saved = perform { s, today in
+            try s.changeAhead(on: target, today: today, operationID: Self.newOperation(), calendar: busy) {
+                try $0.removeAhead(id, on: target, today: today, operationID: Self.newOperation())
+            }
+        }
         aheadSaved(target, saved)
         return saved
     }
@@ -1936,7 +1964,7 @@ final class TodayScreenModel {
     }
 
     @discardableResult
-    private func perform(_ change: @escaping (inout CoachPilotState, LocalDay) throws -> Bool) -> Bool {
+    func perform(_ change: @escaping (inout CoachPilotState, LocalDay) throws -> Bool) -> Bool {
         refreshClock()
         guard var session, let day else { return false }
         do {

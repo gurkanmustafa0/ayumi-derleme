@@ -52,7 +52,19 @@ extension CoachPilotState {
         let old = routine ?? DailyRoutine()
         guard try setRoutine(next, operationID: operationID) else { return nil }
         let none = RoutineChange(removedTomorrow: [], tomorrowPlanStale: false)
-        guard let tomorrow = Self.nextDay(after: today) else { return none }
+
+        let ahead = days.keys.filter { $0 > today.description }.sorted().compactMap { try? Self.day(fromKey: $0) }
+        var removed: [TaskRecord] = [], stale = false
+        for day in ahead {
+            let gone = takeOffCopies(of: old, now: next, on: day)
+            guard !gone.isEmpty else { continue }
+            removed += gone
+            stale = stale || !record(for: day).accepted.isEmpty
+        }
+        return removed.isEmpty ? none : RoutineChange(removedTomorrow: removed, tomorrowPlanStale: stale)
+    }
+
+    private mutating func takeOffCopies(of old: DailyRoutine, now next: DailyRoutine, on tomorrow: LocalDay) -> [TaskRecord] {
         var r = record(for: tomorrow)
         let held = Set(r.completed.map(\.taskID) + r.locks.map(\.taskID) + (r.ownerUnticked ?? []))
         var gone = Set<UUID>()
@@ -66,11 +78,11 @@ extension CoachPilotState {
                 gone.insert(copy.id)
             }
         }
-        guard !gone.isEmpty else { return none }
+        guard !gone.isEmpty else { return [] }
         let removed = r.tasks.filter { gone.contains($0.id) }
         r.tasks.removeAll { gone.contains($0.id) }
         days[tomorrow.description] = r
-        return RoutineChange(removedTomorrow: removed, tomorrowPlanStale: !r.accepted.isEmpty)
+        return removed
     }
 
 

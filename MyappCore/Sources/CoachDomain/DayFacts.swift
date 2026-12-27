@@ -90,6 +90,7 @@ extension CoachPilotState.DayRecord {
         if let woke, !(0..<MinuteRange.maxEnd).contains(woke) { throw CoachPilotError.invalidRecord("woke") }
         try outing?.validate()
         for m in [studyAsked, studyBefore] { if let m, !(0...1440).contains(m) { throw CoachPilotError.invalidRecord("studyAsked") } }
+        if let until, !(1...DayEnd.latest).contains(until) { throw CoachPilotError.invalidRecord("until") }
         if let form, PlanForm(rawValue: form) == nil { throw CoachPilotError.invalidRecord("form") }
         guard (refused ?? []).allSatisfy({ DayRefusal(rawValue: $0) != nil }) else { throw CoachPilotError.invalidRecord("refused") }
     }

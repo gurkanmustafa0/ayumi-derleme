@@ -19,8 +19,6 @@ struct TodayView: View {
 
     var dayShare: Double?
 
-    var claudeCard: AnyView? = nil
-
     var notice: String? = nil
 
 
@@ -75,7 +73,7 @@ struct TodayView: View {
                 } else {
                     VStack(spacing: 0) {
                         if let day = model.day {
-                            DayHistoryNavigationView(today: day, selectedDay: $model.historyDay, state: model.state)
+                            DayHistoryNavigationView(today: day, selectedDay: $model.historyDay, state: model.state, model: model)
                         }
                         if model.historyDay == nil { content }
                     }
@@ -243,7 +241,6 @@ struct TodayView: View {
                 }
             }
         } else if let board, model.shouldAskAboutPassed(board) { passedQuestion(board) }
-        if let claudeCard { claudeCard }
         if enableNotifications != nil && !notificationsOn
             && !NotificationSwitch.offCardHidden(dismissedAt: notificationCardDismissedAt) { notificationCard }
         if notificationsOn && NotificationPermissionState.shared.denied { NotificationDeniedCard() }
@@ -278,7 +275,8 @@ struct TodayView: View {
                 VStack(spacing: 0) {
                     ForEach(rows) { row in planRow(row, current: board.current) }
                 }
-                overflowRows
+                UntimedJobs(model: model)
+                OverflowJobs(model: model)
             } else {
                 emptyPlan
             }
@@ -295,7 +293,9 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Henüz plan yok.").foregroundStyle(Theme.muted)
             Button { showMorning = true } label: { Text("Günümü planla").frame(maxWidth: .infinity) }.buttonStyle(ThemePrimaryButtonStyle())
-            if !model.tasks.isEmpty { Button("Listedeki \(model.tasks.count) işten plan çıkar") { showPreview = true } }
+            let timed = model.tasks.filter { $0.untimed != true }.count
+            if timed > 0 { Button("Listedeki \(timed) işten plan çıkar") { showPreview = true } }
+            UntimedJobs(model: model)
             let entries = model.calendarBusy.entries
             if !entries.isEmpty || !model.calendarBusy.allDay.isEmpty {
                 allDayLine
@@ -303,20 +303,6 @@ struct TodayView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder private var overflowRows: some View {
-        if let plan = model.acceptedPlan, !plan.overflow.isEmpty {
-            let groups = model.overflowGroups(plan.overflow.map(\.taskID))
-            let why = plan.overflow.map { TodayText.overflow($0.reason) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Bugüne sığmayan").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
-                ForEach(groups, id: \.title) { Text($0.title + " · " + TodayText.duration($0.minutes)) }
-                Text(why.joined(separator: " · "))
-            }
-            .font(.subheadline).foregroundStyle(Theme.muted)
-            .padding(.top, 6)
-        }
     }
 
 
@@ -483,6 +469,24 @@ struct TodayView: View {
             .pickerStyle(.segmented)
         }
         studyDayPicker
+        untilPicker
+    }
+
+
+    private var untilPicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Picker("Bu gece kaça kadar", selection: Binding(get: { model.until }, set: { model.setUntil($0) })) {
+                Text("Her zamanki gibi").tag(Int?.none)
+                ForEach(Self.nightEnds(model.until), id: \.self) { Text(TodayText.clock($0)).tag(Int?.some($0)) }
+            }
+            Text("05.00'ten sonrası için Koç'a “sabah 7'ye kadar çalışacağım” yaz; kalan iş yeni günün başına yazılır.")
+                .font(.caption).foregroundStyle(Theme.muted)
+        }
+    }
+
+    private static func nightEnds(_ chosen: Int?) -> [Int] {
+        let hours = [26, 27, 28, 29].map { $0 * 60 }
+        return hours.contains(chosen ?? hours[0]) ? hours : hours + [chosen ?? 0]
     }
 
 

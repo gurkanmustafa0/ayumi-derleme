@@ -79,8 +79,8 @@ struct ClaudeLinkView: View {
                     }
                 } header: { Text("Claude iş bırakabilsin mi") } footer: {
                     Text(link.askEach
-                         ? "Görev, takvim olayı, antrenman işareti ve küçük TUS kayıtları (süresiz kayıt, yanlış soru, tekrar, dolduruldu) doğrudan eklenir; diğer işler (su, öğün, uyku, yapılan iş, düzeltme, silme, gün planı) Bugün'de \"Claude'dan gelenler\"de tek tek onayını bekler. Her iş en fazla bir kez, yalnız kendi gününde yapılır."
-                         : "Claude'a \"Myapp'e gönder\" demen yeterli: gelen her iş onay beklemeden yapılır; silme, uyku, sabah planı, gün kapanışı ve gün planı dahil. Silinen geri gelmez. Gün planını Bugün'de \"Claude'dan gelenler\"den tek dokunuşla geri alabilirsin. Her iş en fazla bir kez, yalnız kendi gününde yapılır.")
+                         ? "Görev, takvim olayı, antrenman işareti ve küçük TUS kayıtları (süresiz kayıt, yanlış soru, tekrar, dolduruldu) doğrudan eklenir; diğer işler (su, öğün, uyku, yapılan iş, düzeltme, silme, gün planı) bu ekranda, \"Onayını bekleyenler\"de tek tek onayını bekler. Her iş en fazla bir kez, yalnız kendi gününde yapılır."
+                         : "Claude'a \"Myapp'e gönder\" demen yeterli: gelen her iş onay beklemeden yapılır; silme, uyku, sabah planı, gün kapanışı ve gün planı dahil. Silinen geri gelmez. Gün planını aşağıdaki \"Claude'dan gelenler\"den tek dokunuşla geri alabilirsin. Her iş en fazla bir kez, yalnız kendi gününde yapılır.")
                 }
                 .alert("Claude iş bırakabilsin mi?", isPresented: $confirmWrites) {
                     Button("Aç") { link.writesAllowed = true }
@@ -115,12 +115,11 @@ struct ClaudeLinkView: View {
                     }
                 } header: { Text("Bugün Claude'dan gelenler") }
 
-
-                let tomorrow = link.doneTomorrow.filter { $0.awaiting == nil }
-                if !tomorrow.isEmpty {
+                let ahead = link.doneAhead.filter { $0.awaiting == nil }
+                if !ahead.isEmpty {
                     Section {
-                        ForEach(tomorrow.reversed()) { e in ClaudeEntryRow(entry: e, link: link) }
-                    } header: { Text("Yarın için Claude'dan gelenler") }
+                        ForEach(ahead) { e in ClaudeEntryRow(entry: e, link: link) }
+                    } header: { Text("İleri günler için Claude'dan gelenler") }
                 }
 
                 Section {
@@ -217,9 +216,8 @@ struct ClaudeEntryRow: View {
                 .foregroundStyle(entry.reason == nil ? Theme.completed : Theme.warning)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.line).font(.subheadline)
-                if let link, link.isForTomorrow(entry) {
-                    Text(entry.reason == nil ? "Yarının planı olarak kaydedildi; bugünün planı değişmedi."
-                                             : "Yarın için").font(.caption).foregroundStyle(Theme.muted)
+                if let day = link?.laterDay(entry) {
+                    Text(TodayText.dayName(day) + (entry.reason == nil ? " planı olarak kaydedildi; bugünün planı değişmedi." : " için")).font(.caption).foregroundStyle(Theme.muted)
                 }
                 if let reason = entry.reason { Text(reason).font(.caption).foregroundStyle(Theme.warning) }
 
@@ -249,8 +247,8 @@ struct ClaudeApprovalRow: View {
         if isDayPlan {
 
             if let r = entry.reason, r != ClaudeBridge.awaitingReason { return r }
-            if link.isForTomorrow(entry) {
-                return "Claude sohbetinde hazırlanan yarının planı; görüp onaylarsan yarına kaydedilir, bugün değişmez."
+            if let day = link.laterDay(entry) {
+                return "Claude sohbetinde \(TodayText.dayName(day)) için hazırlanan plan; görüp onaylarsan o güne kaydedilir, bugün değişmez."
             }
             return "Claude sohbetinde hazırlanan gün planı; görüp onaylarsan uygulanır."
         }
@@ -303,38 +301,6 @@ struct ClaudeApprovalRow: View {
 
 
         dayShown = DayShown(bubbleID: UUID(), intent: intent, madeAt: Date(), ownerText: "", proposal: p)
-    }
-}
-
-
-struct ClaudeInboxCard: View {
-    let link: ClaudeLink
-
-    var body: some View {
-        let entries = (link.doneToday + link.doneTomorrow).filter { $0.awaiting == nil }
-        let waiting = link.awaitingApproval
-
-
-        let note = waiting.isEmpty ? nil : link.decisionNote
-        if !entries.isEmpty || !waiting.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Label("Claude'dan gelenler", systemImage: "sparkles").font(.headline)
-
-
-                if let note {
-                    Label(note, systemImage: "exclamationmark.triangle")
-                        .font(.subheadline).foregroundStyle(Theme.warning)
-                }
-                ForEach(waiting) { e in ClaudeApprovalRow(entry: e, link: link) }
-                ForEach(entries.suffix(6).reversed()) { e in ClaudeEntryRow(entry: e, link: link) }
-                if let problem = link.problem {
-                    Text(problem).font(.caption).foregroundStyle(Theme.warning)
-                }
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.area(.tus).opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
-        }
     }
 }
 
@@ -413,7 +379,7 @@ struct DayProposalSheet: View {
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
                 if p.ahead {
 
-                    Section { Text("Yarına kaydedilir; bugünün listesi ve planı değişmez. 05:00'ten sonra Bugün'de görünür.") }
+                    Section { Text("\(TodayText.dayName(p.day)) gününe kaydedilir; bugünün listesi ve planı değişmez. Günü gelince Bugün'de görünür.") }
                 }
                 if !p.draft.assumptions.isEmpty || !p.draft.notes.isEmpty {
                     Section("Bilmen gerekenler") {
@@ -486,7 +452,7 @@ struct DayProposalSheet: View {
                 }
             }.listRowBackground(Theme.card) }
             .themedList()
-            .navigationTitle(p.ahead ? "Yarının planı" : "Günün planı")
+            .navigationTitle(p.ahead ? TodayText.dayName(p.day) + " planı" : "Günün planı")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }

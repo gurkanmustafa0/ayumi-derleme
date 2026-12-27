@@ -390,6 +390,7 @@ public enum CoachPrompt {
     metin
     metin
     metin
+    metin
     """
 
     static func nullable(_ v: JSONValue) -> JSONValue {
@@ -426,11 +427,11 @@ public enum CoachPrompt {
         "form": choice(["saatli", "esnek", "hedef", notSaid]),
         "workout": choice(["evet", "hayir", notSaid]), "drums": choice(["evet", "hayir", notSaid]),
         "transfer": int,
-        "tomorrow": .object(["type": .string("boolean")])
+        "tomorrow": .object(["type": .string("boolean")]), "forDate": str
     ])
     static let notSaid = "bilinmiyor"
     static let facts: Set<String> = ["place", "leave", "returnFrom", "returnBy", "back", "breakFrom", "breakTo", "travel", "woke",
-                                     "form", "workout", "drums", "transfer", "tomorrow"]
+                                     "form", "workout", "drums", "transfer", "tomorrow", "forDate"]
 
     static func withoutEmptyFacts(_ day: JSONValue) -> JSONValue {
         guard case .object(let o) = day else { return day }
@@ -973,8 +974,11 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
 
     public static func parse(_ text: String) -> CoachAnswer? {
-        guard let data = text.data(using: .utf8),
-              let raw = try? JSONDecoder().decode(CoachAnswer.self, from: data) else { return nil }
+        func read(_ t: Substring) -> CoachAnswer? { try? JSONDecoder().decode(CoachAnswer.self, from: Data(t.utf8)) }
+
+
+        guard let raw = read(text[...]) ?? text.firstIndex(of: "{").flatMap({ a in text.lastIndex(of: "}").flatMap { b in a < b ? read(text[a...b]) : nil } })
+        else { return nil }
         let kept = raw.suggestions.filter {
             (5...240).contains($0.minutes) && !$0.title.trimmingCharacters(in: .whitespaces).isEmpty
         }

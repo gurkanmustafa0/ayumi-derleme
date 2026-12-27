@@ -95,9 +95,12 @@ enum OrderedPlacement {
         var spots: [RecordID: MinuteRange] = [:]
         var why: [RecordID: OverflowReason] = [:]
 
+
+        func dayEnd(_ task: PlanTask) -> Int { task.addedAtNight ? MinuteRange.maxEnd : input.window.end }
+
         func fits(_ start: Int, _ task: PlanTask, _ study: Bool) -> Bool {
             guard let range = try? MinuteRange(start: start, end: start + task.durationMinutes),
-                  range.end <= input.window.end else { return false }
+                  range.end <= dayEnd(task) else { return false }
             if !study, let only = input.studyOnly, only.overlaps(range) { return false }
             let mine = Taken(range: range, study: study, kind: task.timedKind)
             return taken.allSatisfy { other in
@@ -108,7 +111,7 @@ enum OrderedPlacement {
         }
 
         func start(_ task: PlanTask, study: Bool, latestEnd: Int, near goal: Int? = nil) -> Int? {
-            let last = min(latestEnd, input.window.end) - task.durationMinutes
+            let last = min(latestEnd, dayEnd(task)) - task.durationMinutes
             guard earliest <= last else { return nil }
             var candidates = Array(stride(from: earliest, through: last, by: step))
 
@@ -178,7 +181,8 @@ enum OrderedPlacement {
 
 
         let latest = input.studyLatestEnd ?? Int.max
-        let lessons = open.filter { $0.module == .study && !special.contains($0.id) }
+        let allLessons = open.filter { $0.module == .study && !special.contains($0.id) }
+        let lessons = allLessons.filter { !$0.addedAtNight }
         let before = (taken, remaining)
         for task in lessons where enough(task) {
             if let at = start(task, study: true, latestEnd: latest) { put(task, at: at, study: true) } else { fail(task) }
@@ -203,6 +207,9 @@ enum OrderedPlacement {
                 }
                 for task in lessons where spots[task.id] == nil && enough(task) { fail(task) }
             }
+        }
+        for task in allLessons where task.addedAtNight && enough(task) {
+            if let at = start(task, study: true, latestEnd: Int.max) { put(task, at: at, study: true) } else { fail(task) }
         }
 
         for task in kind(.snack) where enough(task) {

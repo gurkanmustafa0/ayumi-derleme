@@ -86,7 +86,9 @@ public enum ClaudeBridge {
 
 
 
-    public static let capabilities = ["duzelt", "taskStart", "aheadTask"]
+
+
+    public static let capabilities = ["duzelt", "taskStart", "aheadTask", "planAhead"]
 
 
     public struct Item: Decodable, Equatable, Sendable {
@@ -354,7 +356,11 @@ public enum ClaudeBridge {
         public var note: String?
 
         public var revision: String?
-        public init(failure: String? = nil, note: String? = nil, revision: String? = nil) {
+
+
+        public var waits = true
+        public init(failure: String? = nil, note: String? = nil, revision: String? = nil, waits: Bool = true) {
+            self.waits = waits
             self.failure = failure; self.note = note; self.revision = revision
         }
     }
@@ -369,14 +375,18 @@ public enum ClaudeBridge {
     public static let notYetReason = "Yarının işi; yalnız gün planı önceden uygulanır. Yapılmadı."
 
 
+    public static let maxDaysAhead = 366
+
+
 
 
 
 
     public static func targetDay(_ planningDay: String, kind: CoachCommand.Kind?, today: LocalDay) -> LocalDay? {
         if planningDay == today.description { return today }
-        guard kind == .dayPlan, let next = try? today.adding(days: 1), planningDay == next.description else { return nil }
-        return next
+        guard kind == .dayPlan, let day = CoachCommand.day(planningDay),
+              case let ahead = day.days(since: today), (1...maxDaysAhead).contains(ahead) else { return nil }
+        return day
     }
 
 
@@ -549,6 +559,8 @@ public enum ClaudeBridge {
 
 
                         record(dayChangedReason)
+                    } else if let failure = out.failure, !out.waits {
+                        record(failure)
                     } else if let failure = out.failure {
 
                         let why = String(failure.prefix(150))

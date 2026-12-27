@@ -581,6 +581,10 @@ final class ClaudeLink {
         }
         guard let p = proposeDay(intent, day) else { return .init(failure: dayMessage() ?? "Plan hazırlanamadı.") }
         guard p.day == day else { return .init(failure: ClaudeBridge.dayChangedReason) }
+
+        if p.draft.changesNothing, !p.draft.unmet.isEmpty {
+            return .init(failure: p.draft.unmet.joined(separator: " "), waits: false)
+        }
         guard confirmDay(p) else { return .init(failure: dayMessage() ?? "Plan kaydedilemedi.") }
         return .init(note: Self.planNote(p), revision: p.revision.rawValue.uuidString)
     }
@@ -591,7 +595,12 @@ final class ClaudeLink {
 
     static func planNote(_ p: TodayScreenModel.DayProposal) -> String? {
         let shortfall = p.shortfallLine.map { [$0] } ?? []
-        return ClaudeBridge.planNote(unplaced: p.plan.overflow.map { p.title($0.taskID) }, notes: p.draft.notes + shortfall)
+        let rest = ClaudeBridge.planNote(unplaced: p.plan.overflow.map { p.title($0.taskID) },
+                                         notes: p.draft.notes.filter { !p.draft.unmet.contains($0) } + shortfall)
+        guard !p.draft.unmet.isEmpty else { return rest }
+
+        let text = (["Yapılamayan: " + p.draft.unmet.joined(separator: " ")] + [rest].compactMap { $0 }).joined(separator: " ")
+        return text.count <= ClaudeBridge.noteLimit ? text : String(text.prefix(ClaudeBridge.noteLimit - 1)) + "…"
     }
 
 
@@ -651,18 +660,16 @@ final class ClaudeLink {
     }
 
 
-    func isForTomorrow(_ e: ClaudeBridge.Ledger.Entry) -> Bool {
-        guard let day = try? LocalDay(planningDayContaining: Date(), in: .current),
-              let next = try? day.adding(days: 1) else { return false }
-        return e.planningDay == next.description
+    func laterDay(_ e: ClaudeBridge.Ledger.Entry) -> LocalDay? {
+        guard let today = try? LocalDay(planningDayContaining: Date(), in: .current),
+              let day = CoachCommand.day(e.planningDay), day > today else { return nil }
+        return day
     }
 
 
 
-    var doneTomorrow: [ClaudeBridge.Ledger.Entry] {
-        guard let day = try? LocalDay(planningDayContaining: Date(), in: .current),
-              let next = try? day.adding(days: 1) else { return [] }
-        return ledger.done(on: next)
+    var doneAhead: [ClaudeBridge.Ledger.Entry] {
+        ledger.entries.filter { laterDay($0) != nil }.sorted { ($0.planningDay, $0.at) < ($1.planningDay, $1.at) }
     }
 
 

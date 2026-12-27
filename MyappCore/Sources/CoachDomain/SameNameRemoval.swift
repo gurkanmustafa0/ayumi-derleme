@@ -16,9 +16,9 @@ public struct SameNameRemoval: Equatable, Sendable {
 
 
 
+
     public init(named title: String, tasks: [CoachPilotState.TaskRecord], done: Set<UUID>, locked: Set<UUID>) {
-        let key = TaskShaping.matchKey(title)
-        let named = tasks.filter { TaskShaping.matchKey($0.title) == key }
+        let named = WorkCode.named(title, in: tasks)
         let open = named.filter { !done.contains($0.id) }
         remove = open.filter { !locked.contains($0.id) }
         keptDone = named.count - open.count

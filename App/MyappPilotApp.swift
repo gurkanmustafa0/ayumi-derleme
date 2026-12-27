@@ -810,7 +810,10 @@ struct MyappPilotApp: App {
     }
 
 
-    private var coachContext: CoachContext {
+    private var coachContext: CoachContext { coachContext(codes: false) }
+
+
+    private func coachContext(codes: Bool) -> CoachContext {
         var plan: [String] = []
         if let board = today.board() {
             plan = board.items.map { item in
@@ -820,7 +823,7 @@ struct MyappPilotApp: App {
         }
 
 
-        plan += today.taskListLines
+        plan += today.taskListLines(codes: codes)
 
         plan += today.fixedLines
 
@@ -1025,7 +1028,7 @@ struct MyappPilotApp: App {
             ? life.upcomingEvents.prefix(10).map { e in
                 e.minute.map { "\(e.day) \(String(format: "%02d:%02d", $0 / 60, $0 % 60)) \(e.title)" } ?? "\(e.day) \(e.title)"
             } : nil
-        let text = ClaudeBridge.summaryText(context: coachContext, plan: share.contains(.plan), study: studyLines,
+        let text = ClaudeBridge.summaryText(context: coachContext(codes: true), plan: share.contains(.plan), study: studyLines,
                                             notes: share.contains(.notes) ? profile.coachLines : nil, calendar: events)
         return (text, share.contains(.plan) ? today.openTaskTitles : [])
     }
@@ -1663,7 +1666,6 @@ struct MyappPilotApp: App {
         switch tab {
         case .today:
             TodayView(model: today, study: study, rings: rings, dayShare: dayShare(rings),
-                      claudeCard: link.isPaired ? AnyView(ClaudeInboxCard(link: link)) : nil,
                       notice: tomorrowNotice,
                       enableNotifications: { resyncAllNotifications(askPermission: true) },
                       openStudy: { selectedTab = .study },

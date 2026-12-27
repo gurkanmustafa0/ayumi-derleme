@@ -84,7 +84,9 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
 
 
-    public static let schemaVersion = 13
+
+
+    public static let schemaVersion = 14
 
     static let operationMemory = 2000
 
@@ -202,8 +204,11 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
         public var createdAt: Int?
 
+        public var untimed: Bool?
+
         public init(id: UUID, title: String, minutes: Int, priority: Int, tier: TaskTier, module: OwnerModule,
-                    routine: Bool? = nil, createdAt: Int? = nil) {
+                    routine: Bool? = nil, createdAt: Int? = nil, untimed: Bool? = nil) {
+            self.untimed = untimed
             self.routine = routine
             self.createdAt = createdAt
             self.id = id
@@ -450,6 +455,9 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
 
         public var studyBefore: Int?
+
+
+        public var until: Int?
 
         public init() {}
     }
@@ -798,7 +806,8 @@ extension CoachPilotState {
         var old: [UUID: TaskRecord] = [:]
         for t in last.input.tasks where old[t.id] == nil { old[t.id] = t }
         let now = Set(r.tasks.map(\.id))
-        let added = r.tasks.filter { old[$0.id] == nil }
+
+        let added = r.tasks.filter { old[$0.id] == nil && $0.untimed != true }
         let removed = old.keys.filter { !now.contains($0) }.count
         var changed = r.tasks.filter { t in old[t.id].map { $0 != t } ?? false }.count
 
@@ -859,18 +868,23 @@ extension CoachPilotState {
 
 
 
-        let busy = (try? MinuteRange(start: settings.windowStart, end: settings.windowEnd)).map { calendar.blocks(in: $0) } ?? []
+        let busy = (try? MinuteRange(start: settings.windowStart, end: windowEnd(on: day))).map { calendar.blocks(in: $0) } ?? []
 
         let outing = r.outing?.blocks ?? []
 
         let ready = r.woke.map { $0 + (settings.timeRules?.wakeBufferMinutes ?? 30) } ?? 0
+
+
+        let done = Set(r.completed.map(\.taskID))
+        let placed = r.tasks.filter { $0.untimed != true || done.contains($0.id) }
         return InputRecord(dayType: r.dayType, level: Codes.level(try level(for: day)),
-                           windowStart: settings.windowStart, windowEnd: settings.windowEnd,
-                           capacity: settings.capacity, tasks: r.tasks, fixed: fixedBlocks(on: day) + outing + busy,
+                           windowStart: min(settings.windowStart, r.locks.map(\.start).min() ?? settings.windowStart),
+                           windowEnd: windowEnd(on: day),
+                           capacity: settings.capacity, tasks: placed, fixed: fixedBlocks(on: day) + outing + busy,
                            completed: r.completed, locks: r.locks,
                            notBefore: min(max(nowMinute, ready, 0), MinuteRange.maxEnd),
                            limitByCapacity: false, gapMinutes: Self.planBreakMinutes,
-                           studyLatestEnd: Self.studyLatestEnd, rules: PlanningInput.currentRules,
+                           studyLatestEnd: studyEnd(on: day), rules: PlanningInput.currentRules,
                            timeRules: settings.timeRules?.enabled == true ? settings.timeRules : nil,
                            form: r.form, studyOnly: r.outing?.studySpan)
     }
@@ -902,7 +916,8 @@ extension CoachPilotState {
                 return try PlanTask(id: RecordID(t.id), module: module, durationMinutes: t.minutes,
                                     priority: t.priority, tier: try Codes.tier(t.tier), isRoutine: t.routine ?? false,
                                     timedKind: r.timeRules == nil ? nil
-                                        : TaskShaping.timedKind(forTitle: t.title, module: module, rules: rules))
+                                        : TaskShaping.timedKind(forTitle: t.title, module: module, rules: rules),
+                                    addedAtNight: rules >= 7 && (t.createdAt ?? 0) >= 24 * 60)
             } catch let e as CoachPilotError {
                 throw e
             } catch {
@@ -1275,7 +1290,7 @@ extension CoachPilotState {
     public mutating func undoAccept(revision: UUID, expectedDay: LocalDay, today: LocalDay,
                                     operationID: OperationID, revisionID: RevisionID = RevisionID(UUID()),
                                     calendar: CalendarBusy = .none, nowMinute: Int? = nil) throws -> Bool {
-        guard expectedDay == today || expectedDay == (try? today.adding(days: 1)) else { throw CoachPilotError.dayChanged }
+        guard expectedDay == today || Self.canPlanAhead(expectedDay, today: today) else { throw CoachPilotError.dayChanged }
         guard isPlanInForce(revision, on: expectedDay) else { throw CoachPilotError.stalePreview }
         let now: Int? = expectedDay == today ? nowMinute : nil
         return try undoAccept(on: expectedDay, operationID: operationID, revisionID: revisionID, calendar: calendar,
@@ -1433,7 +1448,7 @@ extension CoachPilotState {
 
     mutating func applyDraftChange(_ draft: DayDraft, on day: LocalDay, next: LocalDay, operationID: OperationID) {
         var r = record(for: day)
-        let moving = Set(draft.moving), gone = moving.union(draft.replacing).union(draft.skipping)
+        let moving = Set(draft.moving), gone = moving.union(draft.replacing).union(draft.skipping).union(draft.dropping)
 
 
 
@@ -1451,6 +1466,7 @@ extension CoachPilotState {
         r.locks.removeAll { pinned.contains($0.taskID) }
         r.locks.append(contentsOf: draft.pins)
         for i in r.tasks.indices { if let m = draft.resizing[r.tasks[i].id] { r.tasks[i].minutes = m } }
+        for i in r.tasks.indices where draft.untiming.contains(r.tasks[i].id) { r.tasks[i].untimed = true }
         let newIDs = Set(draft.tasks.map(\.id))
         r.tasks.removeAll { newIDs.contains($0.id) }
         r.tasks.append(contentsOf: draft.tasks)
@@ -1468,6 +1484,12 @@ extension CoachPilotState {
             r.fixedMarks = marks.isEmpty ? nil : marks
         }
         if let t = draft.dayType { r.dayType = Codes.dayType(t) }
+        if let until = draft.until { r.until = until }
+
+        let late = Dictionary(draft.nextPins.map { ($0.taskID, $0) }, uniquingKeysWith: { a, _ in a })
+        let lateTasks = r.tasks.filter { late[$0.id] != nil }
+        r.tasks.removeAll { late[$0.id] != nil }
+        r.locks.removeAll { late[$0.taskID] != nil }
         if let patch = draft.patch {
             r.woke = patch.woke
             r.outing = patch.outing
@@ -1477,6 +1499,18 @@ extension CoachPilotState {
             r.studyBefore = patch.studyBefore
         }
         days[day.description] = r
+        if !lateTasks.isEmpty {
+            var n = record(for: next)
+            let there = Set(n.tasks.map(\.id))
+            n.tasks.append(contentsOf: lateTasks.filter { !there.contains($0.id) }.map { t in
+                var t = t
+                t.createdAt = nil
+                return t
+            })
+            n.locks.removeAll { late[$0.taskID] != nil }
+            n.locks.append(contentsOf: draft.nextPins)
+            days[next.description] = n
+        }
         if !moved.isEmpty {
             var n = record(for: next)
             let there = Set(n.tasks.map(\.id))
@@ -1523,7 +1557,7 @@ extension CoachPilotState {
 extension CoachPilotState.DayRecord {
     private enum CodingKeys: String, CodingKey {
         case dayType, level, tasks, fixed, completed, locks, accepted, notes, badDay, ownerUnticked, studyDay, postponeReasons, fixedMarks,
-             woke, outing, refused, form, studyAsked, studyBefore
+             woke, outing, refused, form, studyAsked, studyBefore, until
     }
 
 
@@ -1611,6 +1645,7 @@ extension CoachPilotState.DayRecord {
         form = try c.decodeIfPresent(String.self, forKey: .form)
         studyAsked = try c.decodeIfPresent(Int.self, forKey: .studyAsked)
         studyBefore = try c.decodeIfPresent(Int.self, forKey: .studyBefore)
+        until = try c.decodeIfPresent(Int.self, forKey: .until)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -1634,6 +1669,7 @@ extension CoachPilotState.DayRecord {
         try c.encodeIfPresent(form, forKey: .form)
         try c.encodeIfPresent(studyAsked, forKey: .studyAsked)
         try c.encodeIfPresent(studyBefore, forKey: .studyBefore)
+        try c.encodeIfPresent(until, forKey: .until)
     }
 }
 

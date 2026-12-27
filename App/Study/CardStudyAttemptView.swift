@@ -18,6 +18,12 @@ struct TUSCardStudyScreen: View {
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
 
 
+    struct Free: Equatable { let deck: UUID?; let topic: UUID? }
+    var free: Free? = nil
+
+    @State private var round: [UUID]?
+
+
 
     var onAttemptOpen: @MainActor (Bool) -> Void = { _ in }
 
@@ -46,9 +52,10 @@ struct TUSCardStudyScreen: View {
 
     @ViewBuilder
     private func content(today: LocalDay, schedule: CardSchedule) -> some View {
-        let done = schedule.answeredToday
-        let total = done + schedule.queue.count
-        let current = currentCard(schedule)
+        let queue = queue(schedule)
+        let done = free == nil ? schedule.answeredToday : answered.count
+        let total = done + queue.count
+        let current = currentCard(queue)
         Section {
             HStack(spacing: 12) {
                 ProgressView(value: Double(done), total: Double(max(total, 1)))
@@ -58,6 +65,7 @@ struct TUSCardStudyScreen: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in if phase == .active { clockTick += 1 } }
+        .onAppear { if let free, round == nil { round = schedule.free(workspace.cards(inDeck: free.deck, topic: free.topic)) } }
         .alert("Kartlar", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("Tamam", role: .cancel) { message = nil }
         } message: { Text(message ?? "") }
@@ -79,10 +87,15 @@ struct TUSCardStudyScreen: View {
         } else {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("Bugünkü kartlar bitti.", systemImage: "checkmark.seal.fill")
+                    Label(free == nil ? "Bugünkü kartlar bitti." : "Bu tur bitti.", systemImage: "checkmark.seal.fill")
                         .font(.title3.weight(.semibold)).foregroundStyle(Theme.completed)
-                    Text(TUSCards.tomorrowText(workspace, today: today))
-                        .font(.subheadline).foregroundStyle(Theme.muted)
+                    if let free {
+                        Button("Baştan çalış") { answered = []; round = schedule.free(workspace.cards(inDeck: free.deck, topic: free.topic)) }
+                            .buttonStyle(ThemePrimaryButtonStyle())
+                    } else {
+                        Text(TUSCards.tomorrowText(workspace, today: today))
+                            .font(.subheadline).foregroundStyle(Theme.muted)
+                    }
                 }
                 .padding(.vertical, 6)
             }
@@ -100,13 +113,21 @@ struct TUSCardStudyScreen: View {
 
 
 
-    private func currentCard(_ schedule: CardSchedule) -> StudyCard? {
+    private func queue(_ schedule: CardSchedule) -> [UUID] {
+        guard let free else { return schedule.queue }
+        let done = Set(answered.map(\.cardID))
+        return (round ?? schedule.free(workspace.cards(inDeck: free.deck, topic: free.topic))).filter { !done.contains($0) && schedule.states[$0] != nil }
+    }
+
+
+
+    private func currentCard(_ queue: [UUID]) -> StudyCard? {
         let store = workspace.cardStore
-        let ids = Set(schedule.queue)
+        let ids = Set(queue)
         for candidate in [pinned, attempt?.cardID] {
             if let id = candidate, ids.contains(id), let card = store.cards.first(where: { $0.id == id }) { return card }
         }
-        guard let first = schedule.queue.first else { return nil }
+        guard let first = queue.first else { return nil }
         return store.cards.first { $0.id == first }
     }
 
