@@ -180,7 +180,8 @@ struct JobRow<Trailing: View>: View {
     @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
-        SwipeRow(actions: actions) {
+
+        SwipeRow(actions: actions.filter { ["Süre", "Düzenle", "Sil"].contains($0.title) }) {
             HStack(spacing: 8) {
                 PlanRow(clock: line.start.map { TodayText.clock($0) }, showsClock: line.start != nil, title: line.title,
                         detail: [TodayText.duration(line.minutes), detail].compactMap { $0 }.joined(separator: " · "),
@@ -203,6 +204,8 @@ struct JobRow<Trailing: View>: View {
 
 struct OverflowJobs: View {
     @Bindable var model: TodayScreenModel
+
+    let start: (RecordID) -> Void
     @State private var length: JobLengthSheet.Target?
     @State private var deleting: JobLine?
 
@@ -215,13 +218,21 @@ struct OverflowJobs: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Bugüne sığmayan").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
                 ForEach(jobs) { job in
-                    JobRow(line: job, actions: [
+                    JobRow(line: job, actions: (job.isStudy ? [SwipeAction(title: "Başlat", systemImage: "play.circle", tint: Theme.accent) { start(RecordID(job.id)) }] : []) + [
+                        SwipeAction(title: "Tamamla", systemImage: "checkmark.circle", tint: Theme.completed) { model.markUntimedDone(job) },
                         SwipeAction(title: "Süre", systemImage: "clock", tint: Theme.accent) {
                             length = .init(title: job.title, minutes: job.minutes) { model.resizeJob(job.ids, to: $0) }
                         },
                         SwipeAction(title: "Saatsiz", systemImage: "clock.badge.xmark", tint: Theme.muted) { model.setUntimed(job.ids, true) },
                         SwipeAction(title: "Sil", systemImage: "trash", tint: Theme.warning) { deleting = job },
-                    ]) { EmptyView() }
+                    ]) {
+                        if job.isStudy {
+                            Button { start(RecordID(job.id)) } label: {
+                                Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(Theme.area(.tus)).frame(width: 44, height: 44)
+                            }
+                            .buttonStyle(.plain).accessibilityLabel("Başlat: \(job.title)")
+                        }
+                    }
                 }
                 Text(why.joined(separator: " · ")).font(.footnote).foregroundStyle(Theme.muted)
             }

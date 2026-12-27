@@ -276,7 +276,7 @@ struct TodayView: View {
                     ForEach(rows) { row in planRow(row, current: board.current) }
                 }
                 UntimedJobs(model: model)
-                OverflowJobs(model: model)
+                OverflowJobs(model: model, start: startFromPlan)
             } else {
                 emptyPlan
             }

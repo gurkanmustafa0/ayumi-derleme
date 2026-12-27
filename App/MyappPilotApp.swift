@@ -1018,6 +1018,13 @@ struct MyappPilotApp: App {
 
 
 
+
+    private static var appVersion: String? {
+        let info = Bundle.main.infoDictionary
+        guard let version = info?["CFBundleShortVersionString"] as? String, let build = info?["CFBundleVersion"] as? String else { return nil }
+        return "Ayumi \(version) (\(build))"
+    }
+
     private func claudeSummary(_ share: ClaudeLink.Share) -> (text: String, openTasks: [String])? {
         guard let day = try? LocalDay(planningDayContaining: Date(), in: .current) else { return nil }
 
@@ -1029,7 +1036,7 @@ struct MyappPilotApp: App {
                 e.minute.map { "\(e.day) \(String(format: "%02d:%02d", $0 / 60, $0 % 60)) \(e.title)" } ?? "\(e.day) \(e.title)"
             } : nil
         let text = ClaudeBridge.summaryText(context: coachContext(codes: true), plan: share.contains(.plan), study: studyLines,
-                                            notes: share.contains(.notes) ? profile.coachLines : nil, calendar: events)
+                                            notes: share.contains(.notes) ? profile.coachLines : nil, calendar: events, version: Self.appVersion)
         return (text, share.contains(.plan) ? today.openTaskTitles : [])
     }
 

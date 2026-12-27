@@ -759,18 +759,20 @@ public enum ClaudeBridge {
 
 
     public static func summaryText(context: CoachContext, plan: Bool = true, study: [String]?, notes: [String]?,
-                                   calendar: [String]? = []) -> String {
+                                   calendar: [String]? = [], version: String? = nil) -> String {
         func block(_ title: String, _ lines: [String]?) -> String {
             guard let lines else { return title + ": paylaşılmıyor" }
             return title + ":\n" + (lines.isEmpty ? "- (yok)" : lines.map { "- " + $0.replacingOccurrences(of: "\n", with: " ") }.joined(separator: "\n"))
         }
-        return ["Tarih: " + context.dateLine,
+
+        let parts = ["Tarih: " + context.dateLine,
                 block("Bugünün planı ve listesi", plan ? context.planLines : nil),
                 block("Özet", plan ? context.highlightLines : nil),
                 block("Bu hafta / geçen hafta", plan ? context.weekLines : nil),
                 block("TUS çalışmaları (son 7 gün)", study),
                 block("Takvim (yaklaşan)", calendar),
-                block("Sahibinin notları", notes)].joined(separator: "\n\n")
+                block("Sahibinin notları", notes)]
+        return ((version.map { ["Uygulama sürümü: " + $0] } ?? []) + parts).joined(separator: "\n\n")
     }
 }
 
