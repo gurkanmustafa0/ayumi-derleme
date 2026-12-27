@@ -37,6 +37,8 @@ enum ShotRoute {
         case "tus-turlar": return [.route, .roadmap]
         case "tus-hedef": return [.route, .progress]
         case "tus-kartlar": return [.cards]
+        case "tus-kart-deste": return [.cards, .cardDeck(deck)]
+        case "tus-kart-serbest": return [.cards, .cardFree(deck: deck, topic: nil)]
         case "tus-toplu": return [.library, .catalog, .bulk]
         default: return []
         }
@@ -68,6 +70,7 @@ enum ShotRoute {
     }
 
     static let bookA = UUID(uuidString: "00000000-0000-4000-8000-00000000000A")!
+    static let deck = UUID(uuidString: "00000000-0000-4000-8000-00000000000D")!
     static let bookB = UUID(uuidString: "00000000-0000-4000-8000-00000000000B")!
 
     static func seed(today: TodayScreenModel, study: StudyPilotScreenModel, life: LifePilotScreenModel) {
@@ -100,6 +103,14 @@ enum ShotRoute {
             try ws.appendNotebook(.init(operation: UUID(), mutation: .addWrong(wrong)))
         }
         if let problem { print("SHOT seed: \(problem)") }
+        if name.hasPrefix("tus-kart-") {
+            let problem = study.clockEdit { ws in
+                let rows = (1...30).map { "Örnek soru \($0)\tÖrnek cevap \($0)" }.joined(separator: "\n")
+                let p = try ws.previewCardImport(Data(rows.utf8), format: .ankiText(fileName: "ornek.txt"), newDeckID: deck, title: "Örnek deste")
+                _ = try ws.importCards(p)
+            }
+            if let problem { print("SHOT cards: \(problem)") }
+        }
         _ = life.quickTap(.drums); _ = life.quickTap(.drums)
         for back in 1..<8 {
             _ = life.addMeasurement(.weight, value: 71 + Double(back) / 10, condition: .morning, confirmed: true,
@@ -110,7 +121,18 @@ enum ShotRoute {
         life.lastQuick = nil
         today.addTask(title: "Antrenman", minutes: 75, tier: .minimum, module: .life)
         today.addTask(title: "TUS çalışması", minutes: 180, tier: .minimum, module: .study)
+        if name == "bugun-sigmayan" {
+            today.addTask(title: "Uzun iş", minutes: 700, tier: .normal, module: .life)
+            today.addTask(title: "Uzun iş 2", minutes: 700, tier: .normal, module: .life)
+            today.addTask(title: "Kargo (saatsiz)", minutes: 15, tier: .normal, module: .life)
+        }
         if let preview = today.makePreview() { _ = today.accept(preview) }
+        if name == "bugun-ileri", let later = try? day.adding(days: 3) {
+            let intent = DayIntent(fixed: [.init(title: "Randevu", start: "15:00", end: "16:00")],
+                                   tasks: [.init(title: "TUS", minutes: 240, area: "tus"), .init(title: "Market", minutes: 30, area: "yasam")])
+            if let p = today.propose(intent, madeAt: Date(), ownerText: "", expectedDay: later, replacingEarlierPlan: true, fromClaude: true) { _ = today.confirm(p) }
+            today.historyDay = later
+        }
     }
 }
 #endif

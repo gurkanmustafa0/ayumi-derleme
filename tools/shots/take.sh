@@ -5,7 +5,7 @@ set -uo pipefail
 APP="$1"; OUT="$2"; ID=com.example.myapp
 ONLY="${SCREENS:-}"
 LOGS=$(mktemp -d)
-SCREENS="${SCREENS:-bugun calisiyor bitir odak tus tus-kitaplar tus-kaynaklar tus-kitap tus-sira tus-doldurma tus-oneri tus-tekrar tus-yanlis tus-kayitlar tus-kayit-ekle tus-toplu tus-yol tus-turlar tus-hedef tus-kartlar yasam yasam-beslenme yasam-antrenman yasam-bateri yasam-uyku yasam-vucut yasam-saglik yasam-kartlar aliskanlik ilerleme koc koc-plan koc-yaziyor koc-bekleyen tema ayarlar}"
+SCREENS="${SCREENS:-bugun bugun-sigmayan bugun-ileri calisiyor bitir odak tus tus-kitaplar tus-kaynaklar tus-kitap tus-sira tus-doldurma tus-oneri tus-tekrar tus-yanlis tus-kayitlar tus-kayit-ekle tus-toplu tus-yol tus-turlar tus-hedef tus-kartlar tus-kart-deste tus-kart-serbest yasam yasam-beslenme yasam-antrenman yasam-bateri yasam-uyku yasam-vucut yasam-saglik yasam-kartlar aliskanlik ilerleme koc koc-plan koc-yaziyor koc-bekleyen tema ayarlar}"
 RUNTIME=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"]; print(r[-1]["identifier"])')
 pick() { xcrun simctl list devicetypes -j | python3 -c 'import json,sys; n=[x for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith(sys.argv[1])]; print(n[-1]["identifier"])' "$1"; }
 one() {  # name, device type

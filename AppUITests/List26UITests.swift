@@ -1,0 +1,83 @@
+import XCTest
+
+
+final class List26UITests: XCTestCase {
+    private func start(_ screen: String) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["AYUMI_SHOT"] = screen
+        app.launch()
+        return app
+    }
+
+    private func menu(_ app: XCUIApplication, _ job: String, _ action: String) {
+        let more = app.buttons["İşlemler: \(job)"].firstMatch
+        for _ in 0..<6 where !(more.exists && more.isHittable) { app.swipeUp() }
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "\(job) yok")
+        more.tap()
+        let item = app.buttons[action].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "\(action) yok")
+        item.tap()
+    }
+
+
+    func testWorkThatDoesNotFitIsRemovedInPlace() {
+        let app = start("bugun-sigmayan")
+        menu(app, "Uzun iş 2", "Sil")
+        let confirm = app.buttons["Sil"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5)); confirm.tap()
+        XCTAssertTrue(app.buttons["İşlemler: Uzun iş 2"].waitForNonExistence(timeout: 5))
+    }
+
+
+    func testWorkWithoutATimeIsTicked() {
+        let app = start("bugun-sigmayan")
+        let tick = app.buttons["Tamamla: Kargo"].firstMatch
+        for _ in 0..<6 where !(tick.exists && tick.isHittable) { app.swipeUp() }
+        XCTAssertTrue(tick.waitForExistence(timeout: 10)); tick.tap()
+        XCTAssertTrue(app.buttons["Geri al: Kargo"].waitForExistence(timeout: 5))
+    }
+
+
+    func testALaterDaysPlanIsChanged() {
+        let app = start("bugun-ileri")
+        XCTAssertTrue(app.staticTexts["Randevu"].firstMatch.waitForExistence(timeout: 20))
+        menu(app, "Market", "Sil")
+        let confirm = app.buttons["Sil"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5)); confirm.tap()
+        XCTAssertTrue(app.buttons["İşlemler: Market"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Randevu"].firstMatch.exists)
+    }
+
+
+    func testTheRunningSessionGetsABook() {
+        let app = start("odak")
+        let name = app.buttons["Atanmamış çalışma"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 20)); name.tap()
+        let book = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kitap'")).firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 5)); book.tap()
+        let choice = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Örnek Fizyoloji'")).firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5)); choice.tap()
+        app.navigationBars.buttons["Kaydet"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Fizyoloji'")).firstMatch.waitForExistence(timeout: 5))
+    }
+
+
+    func testCardsGoOnPastTheDailyLimit() {
+        let app = start("tus-kart-serbest")
+        for n in 1...22 {
+            let show = app.buttons["Cevabı göster"].firstMatch
+            XCTAssertTrue(show.waitForExistence(timeout: 10), "\(n). kart yok"); show.tap()
+            let known = app.buttons["Bildim"].firstMatch
+            XCTAssertTrue(known.waitForExistence(timeout: 5)); known.tap()
+        }
+        XCTAssertTrue(app.staticTexts["22 / 30"].firstMatch.waitForExistence(timeout: 5) || app.buttons["Cevabı göster"].exists)
+    }
+
+
+    func testNoHelperBoxOnToday() {
+        let app = start("bugun")
+        XCTAssertTrue(app.staticTexts["Bugün"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.staticTexts["Claude'dan gelenler"].exists)
+    }
+}
