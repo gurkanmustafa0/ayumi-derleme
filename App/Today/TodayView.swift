@@ -1,0 +1,1132 @@
+import SwiftUI
+#if canImport(SharedKernel)
+import SharedKernel
+#endif
+#if canImport(CoachDomain)
+import CoachDomain
+#endif
+
+
+
+
+struct TodayView: View {
+    @Bindable var model: TodayScreenModel
+    @Bindable var study: StudyPilotScreenModel
+
+    var activeTaskID: RecordID?
+
+    var rings: [DayRing] = []
+
+    var dayShare: Double?
+
+    var claudeCard: AnyView? = nil
+
+    var notice: String? = nil
+
+
+    var enableNotifications: (() -> Void)? = nil
+    var openStudy: (() -> Void)? = nil
+    var openArea: ((ThemePalette.Slot) -> Void)? = nil
+    var openCalendar: (() -> Void)? = nil
+    var refresh: () async -> Void = {}
+
+    var studyStart: ((String) -> TodayStudyStart)? = nil
+
+    var startStudy: ((TodayStudyStart) -> String?)? = nil
+
+    @AppStorage(NotificationSwitch.key) private var notificationsOn = false
+
+
+    @AppStorage("today.notificationCardDismissedAt") private var notificationCardDismissedAt = 0.0
+
+    @State private var showPreview = false
+    @State private var showMorning = false
+    @AppStorage("today.morningAutoOfferedPlanningDay") private var morningOfferedDay = ""
+    @State private var showTasks = false
+    @State private var showSettings = false
+    @State private var showDaySettings = false
+    @State private var showAway = false
+    @AppStorage("today.layout") private var layoutText = ""
+    @State private var showLayout = false
+    @State private var showHabits = false
+    @State private var showCalendarExport = false
+    @State private var deleting: Deleting?
+    @State private var fixTarget: FixTimeSheet.Target?
+    @State private var doneTarget: DoneTarget?
+
+    @State private var postponing: [UUID]?
+
+    @State private var studyStartProblem: String?
+    @Environment(\.scenePhase) private var scenePhase
+
+    @Environment(\.appSettings) private var appSettings
+
+
+    private var settingsOpen: Bool { showSettings || (appSettings?.isPresented ?? false) }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let problem = model.loadProblem {
+                    ContentUnavailableView("Veri okunamadı", systemImage: "exclamationmark.triangle",
+                                           description: Text(problem))
+
+                        .overlay(alignment: .topTrailing) { AppSettingsButton().padding(.horizontal, 8) }
+                } else {
+                    VStack(spacing: 0) {
+                        if let day = model.day {
+                            DayHistoryNavigationView(today: day, selectedDay: $model.historyDay, state: model.state)
+                        }
+                        if model.historyDay == nil { content }
+                    }
+                }
+            }
+            .background(Theme.background)
+
+
+
+            .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $showLayout) { HomeLayoutSheet(text: $layoutText) }
+            .sheet(isPresented: $showHabits) { HabitsPage(model: model) }
+            #if AYUMI_SHOTS
+            .task { if ShotRoute.name == "aliskanlik" { try? await Task.sleep(nanoseconds: 800_000_000); showHabits = true } }
+            #endif
+            #if canImport(EventKit)
+            .sheet(isPresented: $showCalendarExport) {
+                VStack(spacing: 16) { CalendarPlanExportButton(items: model.calendarPlanItems) }.padding(24).presentationDetents([.height(220)])
+            }
+            #endif
+            .sheet(isPresented: $showAway) { AwaySheet(model: model) }
+            .sheet(item: $fixTarget) { FixTimeSheet(model: model, target: $0) }
+            .sheet(isPresented: $showDaySettings) {
+                NavigationStack {
+                    Form { Group { Section { dayPickerLayout } }.listRowBackground(Theme.card) }
+                    .themedList()
+                        .navigationTitle("Günün ayarları").navigationBarTitleDisplayMode(.inline)
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Tamam") { showDaySettings = false } } }
+                }
+                .presentationDetents([.medium])
+            }
+            .sheet(isPresented: $showMorning) { MorningCheckInView(model: model) }
+            .task(id: model.day) {
+                guard model.historyDay == nil, let day = model.day, morningOfferedDay != day.description,
+                      model.acceptedPlan == nil, model.loadProblem == nil, model.awayToday == nil,
+                      model.nowMinute < 12 * 60 else { return }
+                guard !showPreview && !showTasks && !settingsOpen && doneTarget == nil
+                        && postponing == nil && activeTaskID == nil else { return }
+                morningOfferedDay = day.description
+                showMorning = true
+            }
+            .sheet(isPresented: $showPreview) { PlanPreviewView(model: model) }
+            .sheet(isPresented: $showTasks) { TaskListView(model: model) }
+            .sheet(isPresented: $showSettings) { CoachSettingsView(model: model) }
+            .alert("TUS", isPresented: Binding(get: { studyStartProblem != nil }, set: { if !$0 { studyStartProblem = nil } }),
+                   presenting: studyStartProblem) { _ in
+                Button("TUS'a geç") { studyStartProblem = nil; openStudy?() }
+                Button("Tamam", role: .cancel) { studyStartProblem = nil }
+            } message: { Text($0) }
+
+            .modifier(AheadDoneQuestions(model: model, openStudy: openStudy))
+            .sheet(item: $doneTarget) { target in MarkDoneView(model: model, item: target.item) }
+
+
+
+            .onChange(of: model.previewRequested) { _, requested in
+                guard requested else { return }
+                model.previewRequested = false
+                if model.historyDay == nil && !showTasks && !settingsOpen && doneTarget == nil { showPreview = true }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    model.refreshClock()
+                    model.nextQuote()
+                    model.syncPlanNotifications(askPermission: false)
+                }
+            }
+
+            .onAppear {
+                guard model.previewRequested else { return }
+                model.previewRequested = false
+                if model.historyDay == nil && !showTasks && !settingsOpen && doneTarget == nil { showPreview = true }
+            }
+            .task {
+                model.nextQuote()
+                model.syncPlanNotifications(askPermission: false)
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(30))
+                    guard !Task.isCancelled else { break }
+                    model.refreshClock()
+                }
+            }
+        }
+        .environment(\.locale, Locale(identifier: "tr_TR"))
+    }
+
+
+
+    private var layout: HomeLayout { HomeLayout.read(layoutText) }
+
+    private var content: some View {
+        let board = model.board(activeTaskID: activeTaskID)
+        let parts = layout.shown(sessionOpen: study.openTimer.map { $0.status != .finished } ?? false,
+                                 planOpen: board.map { !$0.items.isEmpty } ?? false)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                header
+                OtherDeviceTimerBanner()
+                notices(board)
+                ForEach(parts, id: \.self) { part in partView(part, board: board) }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+        }
+        .refreshable { await refresh() }
+    }
+
+    @ViewBuilder private func partView(_ part: HomeLayout.Part, board: TodayBoard?) -> some View {
+        switch part {
+        case .timer: StudyClockCard(study: study)
+        case .rings: DayRingsRow(rings: rings, day: dayShare)
+        case .plan: planSection(board)
+        case .habits: HabitsCard(model: model)
+        case .notes: notesSection
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 4) {
+            Text("Bugün").font(.largeTitle.bold()).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            if model.canUndo { headerIcon("arrow.uturn.backward", "Planı geri al") { model.undo() } }
+            if let openCalendar { headerIcon("calendar", "Takvim", action: openCalendar) }
+            Menu {
+                Button("Ana ekranı düzenle", systemImage: "square.grid.2x2") { showLayout = true }
+                Button("Günün ayarları", systemImage: "slider.horizontal.3") { showDaySettings = true }
+                Button("Bugünün işleri", systemImage: "list.bullet") { showTasks = true }
+                Button("Alışkanlıklar", systemImage: "checkmark.seal") { showHabits = true }
+                Button(model.awayToday == nil ? "Tatil / şehir dışı" : "Tatildesin", systemImage: "airplane") { showAway = true }
+                #if canImport(EventKit)
+                if model.acceptedPlan != nil { Button("Planı takvime yaz", systemImage: "calendar.badge.plus") { showCalendarExport = true } }
+                #endif
+            } label: { Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 44, height: 44) }
+            .foregroundStyle(Theme.muted)
+            .accessibilityLabel("Bugün menüsü")
+            AppSettingsButton(fallback: { showSettings = true })
+        }
+    }
+
+
+    @ViewBuilder private func notices(_ board: TodayBoard?) -> some View {
+        if let away = model.awayToday {
+            Label("Tatildesin" + (away.note.map { " · \($0)" } ?? ""), systemImage: "airplane").font(.subheadline).foregroundStyle(Theme.muted)
+        }
+        if let message = model.message { Card(tint: Theme.warning) { Text(message) } }
+
+        if let offer = model.lessonOffer {
+            Card(tint: Theme.accent) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(offer.text)
+                    HStack(spacing: 8) {
+                        Button("Başlat") { model.acceptLessonOffer() }.buttonStyle(ThemePrimaryButtonStyle())
+                        Button("Hayır") { model.refuseLessonOffer() }.buttonStyle(.bordered)
+                    }
+                }
+            }
+        }
+        if let changes = model.listChanges {
+            Card(tint: Theme.accent) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(TodayScreenModel.listChangeLine(changes))
+                    Button("Planı güncelle") { showPreview = true }.buttonStyle(ThemePrimaryButtonStyle())
+                }
+            }
+        } else if let board, model.shouldAskAboutPassed(board) { passedQuestion(board) }
+        if let claudeCard { claudeCard }
+        if enableNotifications != nil && !notificationsOn
+            && !NotificationSwitch.offCardHidden(dismissedAt: notificationCardDismissedAt) { notificationCard }
+        if notificationsOn && NotificationPermissionState.shared.denied { NotificationDeniedCard() }
+    }
+
+    @ViewBuilder private var notesSection: some View {
+        let lines = [notice, model.dailyLine.map { "“\($0)”" }].compactMap { $0 }
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(lines, id: \.self) { Text($0).font(.subheadline).foregroundStyle(Theme.muted) }
+            }
+        }
+    }
+
+
+
+
+    private var showsTimes: Bool { model.day.flatMap { model.state?.planForm(on: $0) }?.showsTimes ?? true }
+
+    @ViewBuilder private func planSection(_ board: TodayBoard?) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Bugünün planı").font(.title3.weight(.bold)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+            if let board {
+                if board.needsAttention {
+                    Button { showPreview = true } label: { Label("Bir çakışma kararını bekliyor", systemImage: "exclamationmark.circle") }
+                        .foregroundStyle(Theme.warning)
+                }
+                allDayLine
+                let rows = Self.rows(board, calendar: model.calendarBusy.entries, fixed: fixedTimeline)
+                    .filter { $0.isDone || !model.leftTheList($0.id) }
+                if rows.isEmpty { Text("Planda iş yok.").foregroundStyle(Theme.muted) }
+                VStack(spacing: 0) {
+                    ForEach(rows) { row in planRow(row, current: board.current) }
+                }
+                overflowRows
+            } else {
+                emptyPlan
+            }
+        }
+        .confirmationDialog(deleting.map { "“\($0.title)” silinsin mi?" } ?? "", isPresented: Binding(
+            get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { target in
+            Button("Sil", role: .destructive) { delete(target) }
+        } message: { target in
+            Text(target.everyDay ? "Yalnız bugünden kalkar; öbür günlerde kalır." : "Tamamlanmış kayıtların değişmez.")
+        }
+    }
+
+    @ViewBuilder private var emptyPlan: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Henüz plan yok.").foregroundStyle(Theme.muted)
+            Button { showMorning = true } label: { Text("Günümü planla").frame(maxWidth: .infinity) }.buttonStyle(ThemePrimaryButtonStyle())
+            if !model.tasks.isEmpty { Button("Listedeki \(model.tasks.count) işten plan çıkar") { showPreview = true } }
+            let entries = model.calendarBusy.entries
+            if !entries.isEmpty || !model.calendarBusy.allDay.isEmpty {
+                allDayLine
+                ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in fixedRow(entry, id: nil, area: .accent) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var overflowRows: some View {
+        if let plan = model.acceptedPlan, !plan.overflow.isEmpty {
+            let groups = model.overflowGroups(plan.overflow.map(\.taskID))
+            let why = plan.overflow.map { TodayText.overflow($0.reason) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Bugüne sığmayan").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                ForEach(groups, id: \.title) { Text($0.title + " · " + TodayText.duration($0.minutes)) }
+                Text(why.joined(separator: " · "))
+            }
+            .font(.subheadline).foregroundStyle(Theme.muted)
+            .padding(.top, 6)
+        }
+    }
+
+
+    private func area(_ title: String, _ id: RecordID?) -> ThemePalette.Slot {
+        if let id, model.isStudyTask(id) { return .tus }
+        if CoachPilotState.isTraining(title) { return .sport }
+        let words = TaskShaping.matchKey(title)
+        if words.contains("bateri") || words.contains("davul") { return .drums }
+        if ["kahvalti", "yemek", "yemegi", "ogle", "smoothie", "bar", "ara ogun"].contains(where: words.contains) { return .food }
+        if words.contains("uyku") || words.contains("yatis") { return .sleep }
+        return .accent
+    }
+
+    @ViewBuilder private func planRow(_ row: Row, current: TodayItem?) -> some View {
+        if let entry = row.calendar { fixedRow(entry, id: nil, area: .accent) }
+        else if let entry = row.fixed { fixedRow(entry, id: row.id, area: area(entry.title, nil)) }
+        else { taskRow(row, current: current) }
+    }
+
+    private func taskRow(_ row: Row, current: TodayItem?) -> some View {
+        let title = displayPlanTitle(row.id), slot = area(title, row.id)
+        let now = !row.isDone && row.item != nil && row.item?.taskID == current?.taskID
+        let passed = row.item?.state == .timePassed && !row.isDone && showsTimes
+        let fromRecord = row.isDone && model.autoTickedIDs.contains(row.id.rawValue)
+        let range = row.isDone ? (row.doneRange ?? row.item?.range) : row.item?.range
+        let said = model.saidMinutes[row.id.rawValue]
+        let length = said ?? range.map { $0.end - $0.start }
+        let clock: String? = showsTimes && !fromRecord && said == nil ? range.map { TodayText.clock($0.start) } : nil
+        let state = row.isDone ? "yapıldı" : now && showsTimes ? row.item.map { remainingText($0.range) } : passed ? "saati geçti" : nil
+        let isStudy = model.isStudyTask(row.id)
+        return SwipeRow(actions: taskActions(row, title: title), tap: isStudy ? openStudy : slot == .accent ? nil : { openArea?(slot) }) {
+            PlanRow(clock: clock, showsClock: showsTimes, title: title, detail: [length.map { TodayText.duration($0) }, state].compactMap { $0 }.joined(separator: " · "),
+                    slot: slot, isDone: row.isDone, isNow: now && showsTimes, warns: passed, isLocked: row.item?.isLocked == true) {
+                if let item = row.item, !row.isDone {
+                    if isStudy, study.openTimer.map({ $0.status == .finished }) ?? true {
+                        rowButton("play.circle.fill", "Başlat: \(title)", slot) { startFromPlan(row.id) }
+                    }
+                    rowButton("circle", "Tamamla: \(title)", slot) { withAnimation(Theme.spring) { model.markDoneAsPlanned(item) } }
+                } else {
+                    rowButton("checkmark.circle.fill", "Geri al: \(title)", .food) { withAnimation(Theme.spring) { model.unmarkDone(row.id) } }
+                }
+            }
+        }
+        .sensoryFeedback(.success, trigger: row.isDone)
+        .contextMenu { taskMenu(row, title: title) }
+    }
+
+    private func rowButton(_ symbol: String, _ label: String, _ slot: ThemePalette.Slot, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.title2).foregroundStyle(Theme.areaText(slot)).frame(width: 40, height: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private func editTime(_ row: Row, title: String) {
+        let r = row.isDone ? (row.doneRange ?? row.item?.range) : row.item?.range
+        let start = r?.start ?? model.nowMinute, end = r?.end ?? min(model.nowMinute + 30, 25 * 60)
+        fixTarget = row.isDone ? .done(row.id, title: title, start: start, end: end) : .move(row.id, title: title, start: start, end: end)
+    }
+
+    private func taskActions(_ row: Row, title: String) -> [SwipeAction] {
+        let edit = SwipeAction(title: "Düzenle", systemImage: "pencil", tint: Theme.accent) { editTime(row, title: title) }
+        guard !row.isDone else { return [edit] }
+        return [edit, SwipeAction(title: "Sil", systemImage: "trash", tint: Theme.warning) {
+            deleting = Deleting(id: row.id, title: title, fixed: false, everyDay: model.isRoutineTask(row.id.rawValue))
+        }]
+    }
+
+    @ViewBuilder private func taskMenu(_ row: Row, title: String) -> some View {
+        if let item = row.item, !row.isDone {
+            Button("Tamamlandı, süresini gireyim", systemImage: "clock") { doneTarget = DoneTarget(item: item) }
+            Button("Saatini değiştir", systemImage: "clock.arrow.circlepath") { editTime(row, title: title) }
+            Button(item.isLocked ? "Kilidi aç" : "Bu saate kilitle", systemImage: item.isLocked ? "lock.open" : "lock") {
+                model.setLocked(item.taskID, !item.isLocked)
+            }
+            #if canImport(EventKit)
+            CalendarMenuButtons(item: model.calendarItem(for: item))
+            #endif
+            Button("Sil", systemImage: "trash", role: .destructive) {
+                deleting = Deleting(id: row.id, title: title, fixed: false, everyDay: model.isRoutineTask(row.id.rawValue))
+            }
+        } else if row.isDone {
+            Button("Saatini düzelt", systemImage: "clock.arrow.circlepath") { editTime(row, title: title) }
+            Button("Geri al", systemImage: "arrow.uturn.backward") { model.unmarkDone(row.id) }
+        }
+    }
+
+
+    @ViewBuilder private func fixedRow(_ entry: CalendarBusy.Entry, id: RecordID?, area slot: ThemePalette.Slot) -> some View {
+        let mark = id.flatMap { model.fixedMark($0) }
+        let now = entry.start <= model.nowMinute && model.nowMinute < entry.end && mark == nil
+        let note = id == nil ? "takvim" : mark == .done ? "yapıldı" : mark == .skipped ? "gitmedin" : nil
+        let line = PlanRow(clock: TodayText.clock(entry.start), showsClock: true, title: entry.title,
+                           detail: [TodayText.duration(entry.end - entry.start), note].compactMap { $0 }.joined(separator: " · "),
+                           slot: slot, isDone: mark != nil, isNow: now, warns: false, isLocked: false) {
+            if let id {
+                rowButton(mark == .done ? "checkmark.circle.fill" : "circle", (mark == nil ? "Tamamla: " : "Geri al: ") + entry.title,
+                          mark == .done ? .food : slot) { withAnimation(Theme.spring) { _ = model.markFixed(id, mark == nil ? .done : nil) } }
+            }
+        }
+        if let id, let block = model.fixedBlock(id) {
+            let target = Deleting(id: id, title: entry.title, fixed: true, everyDay: block.everyDay)
+            SwipeRow(actions: [
+                SwipeAction(title: "Düzenle", systemImage: "pencil", tint: Theme.accent) { fixTarget = .fixed(block.block, everyDay: block.everyDay) },
+                SwipeAction(title: "Sil", systemImage: "trash", tint: Theme.warning) { deleting = target },
+            ], tap: slot == .accent ? nil : { openArea?(slot) }) { line }
+            .contextMenu {
+                if mark != .skipped { Button("Gitmedim / yapmadım", systemImage: "xmark.circle") { model.markFixed(id, .skipped) } }
+                if mark != nil { Button("İşareti kaldır", systemImage: "arrow.uturn.backward") { model.markFixed(id, nil) } }
+                Button("Düzenle", systemImage: "pencil") { fixTarget = .fixed(block.block, everyDay: block.everyDay) }
+                Button("Sil", systemImage: "trash", role: .destructive) { deleting = target }
+            }
+        } else {
+            line
+        }
+    }
+
+    private struct Deleting { let id: RecordID; let title: String; let fixed: Bool; let everyDay: Bool }
+
+    private func delete(_ target: Deleting) {
+        if target.fixed {
+            if let f = model.fixedBlock(target.id), let problem = model.removeFixedToday(f) { model.message = problem }
+        } else {
+            model.removeTask(target.id)
+        }
+    }
+
+
+
+    private func startFromPlan(_ id: RecordID) {
+        guard let title = model.studyTaskTitle(id), let choice = studyStart?(title), case .start = choice, let startStudy else {
+            study.startFree()
+            return
+        }
+        studyStartProblem = startStudy(choice)
+    }
+
+
+
+    private func headerIcon(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.body.weight(.medium)).frame(width: 44, height: 44)
+        }
+        .foregroundStyle(Theme.muted)
+        .accessibilityLabel(label)
+    }
+
+    private var dayPickerLayout: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) { dayPickers }
+            VStack(alignment: .leading, spacing: 12) { dayPickers }
+        }
+    }
+    @ViewBuilder private var dayPickers: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Enerji").font(.caption).foregroundStyle(Theme.muted)
+            Picker("Gün tipi", selection: Binding(get: { model.dayType },
+                                                  set: { model.setDay(type: $0, level: nil) })) {
+                ForEach(Self.dayTypes(current: model.dayType), id: \.self) {
+                    Text(TodayText.dayType($0)).tag($0)
+                }
+            }
+            .pickerStyle(.segmented)
+        }
+        studyDayPicker
+    }
+
+
+
+    private var studyDayPicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(model.studyDay.map { "Gün · " + $0.referenceText + " (hedef değil)" } ?? "Gün")
+                .font(.caption).foregroundStyle(Theme.muted)
+            Picker("Gün", selection: Binding(get: { model.studyDay }, set: { model.setStudyDay($0) })) {
+                Text("Seçilmedi").tag(StudyDayKind?.none)
+                ForEach(StudyDayKind.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+
+    private var notificationCard: some View {
+        Card(tint: Theme.warning) {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Hatırlatmalar kapalı. Tekrar ve plan bildirimleri için aç.", systemImage: "bell.slash")
+                    .font(.headline)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { notificationButtons }
+                    VStack(alignment: .leading, spacing: 10) { notificationButtons }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var notificationButtons: some View {
+        Button {
+            notificationsOn = true
+            _ = NotificationSwitch.bump()
+            enableNotifications?()
+        } label: {
+            Label("Bildirimleri aç", systemImage: "bell.badge")
+        }
+        .buttonStyle(ThemePrimaryButtonStyle())
+        Button("Gösterme") { notificationCardDismissedAt = Date().timeIntervalSince1970 }
+            .buttonStyle(.bordered)
+    }
+
+
+    private func passedQuestion(_ board: TodayBoard) -> some View {
+        Card(tint: Theme.warning) {
+            VStack(alignment: .leading, spacing: 12) {
+                Label(board.timePassed.count == 1
+                      ? "“\(displayPlanTitle(board.timePassed[0].taskID))” işinin saati geçti."
+                      : "\(board.timePassed.count) işin saati geçti.",
+                      systemImage: "clock.badge.exclamationmark")
+                    .font(.headline)
+                Text("Günün kalanını şu andan itibaren yeniden düzenleyeyim mi?")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { passedButtons }
+                    VStack(alignment: .leading, spacing: 10) { passedButtons }
+                }
+            }
+        }
+        .confirmationDialog("Neden?", isPresented: Binding(get: { postponing != nil },
+                                                           set: { if !$0 { postponing = nil } }),
+                            titleVisibility: .visible) {
+
+
+            if let ids = postponing {
+                ForEach(PostponeReason.allCases, id: \.self) { reason in
+                    Button(reason.title) { model.leavePassedForTomorrow(reason: reason, taskIDs: ids) }
+                }
+                Button("Sebep yazmadan bırak") { model.leavePassedForTomorrow() }
+                Button("Vazgeç", role: .cancel) {}
+            }
+        } message: {
+            Text("İstersen bir sebep seç; haftalık özette görünür.")
+        }
+    }
+
+    @ViewBuilder private var passedButtons: some View {
+        Button { showPreview = true } label: {
+            Label("Evet, yeniden düzenle", systemImage: "arrow.clockwise")
+        }
+        .buttonStyle(ThemePrimaryButtonStyle())
+        Button { postponing = model.passedTaskIDs } label: {
+            Label("Hayır, böyle kalsın", systemImage: "moon")
+        }
+        .buttonStyle(.bordered)
+    }
+
+
+
+
+
+    struct Row: Identifiable {
+        let id: RecordID
+        let item: TodayItem?
+        let doneRange: MinuteRange?
+        let isDone: Bool
+        var calendar: CalendarBusy.Entry? = nil
+        var fixed: CalendarBusy.Entry? = nil
+        var sortKey: Int { item?.range.start ?? doneRange?.start ?? calendar?.start ?? fixed?.start ?? -1 }
+    }
+
+
+
+
+    static func rows(_ board: TodayBoard, calendar: [CalendarBusy.Entry] = [],
+                     fixed: [(id: RecordID, entry: CalendarBusy.Entry)] = []) -> [Row] {
+        let doneIDs = Set(board.done.map(\.taskID))
+        let itemIDs = Set(board.items.map(\.taskID))
+        var rows = board.items.map { item in
+            Row(id: item.taskID, item: item,
+                doneRange: board.done.first { $0.taskID == item.taskID }?.recordedRange,
+                isDone: doneIDs.contains(item.taskID) || item.state == .done)
+        }
+        for d in board.done where !itemIDs.contains(d.taskID) {
+            rows.append(Row(id: d.taskID, item: nil, doneRange: d.recordedRange, isDone: true))
+        }
+        for (index, entry) in calendar.enumerated() {
+            let id = UUID(uuidString: String(format: "CA1E0DA5-0000-4000-9000-%012X", index)) ?? UUID()
+            rows.append(Row(id: RecordID(id), item: nil, doneRange: nil, isDone: false, calendar: entry))
+        }
+        for block in fixed {
+            rows.append(Row(id: block.id, item: nil, doneRange: nil, isDone: false, fixed: block.entry))
+        }
+        return rows.sorted { $0.sortKey < $1.sortKey }
+    }
+
+    private var fixedTimeline: [(id: RecordID, entry: CalendarBusy.Entry)] {
+        guard let plan = model.acceptedPlan, let day = model.day, let state = model.state else { return [] }
+        let record = state.record(for: day)
+        let names = Dictionary((state.settings.everyDay + record.fixed + (record.accepted.last?.input.fixed ?? []))
+                                .map { ($0.id, $0.title) }, uniquingKeysWith: { _, b in b })
+        var seen = Set<RecordID>()
+        var result: [(id: RecordID, entry: CalendarBusy.Entry)] = plan.blocks.compactMap { b in
+            guard b.kind != .completed, !CalendarBusy.isCalendarBlock(b.id.rawValue),
+                  seen.insert(b.id).inserted else { return nil }
+            return (b.id, .init(title: names[b.id.rawValue] ?? "Korunan zaman",
+                                start: b.range.start, end: b.range.end))
+        }
+
+
+
+
+        let own = record.fixed.filter { state.fixedMark($0.id, on: day) == nil }
+        for b in state.settings.fixed(on: day) + record.fixed
+        where state.fixedMark(b.id, on: day) == .skipped && seen.insert(RecordID(b.id)).inserted
+            && !(record.fixed.allSatisfy { $0.id != b.id } && own.contains { CoachPilotState.sameFixedName($0.title, b.title) }) {
+            result.append((RecordID(b.id), .init(title: b.title, start: b.start, end: b.end)))
+        }
+        return result
+    }
+
+    private func displayPlanTitle(_ id: RecordID) -> String { model.dashboardTitle(id) }
+
+
+    @ViewBuilder private var allDayLine: some View {
+        let names = model.calendarBusy.allDay
+        if !names.isEmpty {
+            Label("Tüm gün: " + names.joined(separator: " · "), systemImage: "calendar")
+                .font(.subheadline)
+                .foregroundStyle(Theme.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 8)
+        }
+    }
+
+
+
+
+
+
+    static func dayTypes(current: DayType) -> [DayType] {
+        current == .shift ? [.normal, .shift, .lowEnergy] : [.normal, .lowEnergy]
+    }
+
+
+    private func remainingText(_ r: MinuteRange) -> String {
+        let left = max(r.end - model.nowMinute, 0)
+        return left == 0 ? "planlanan süre doldu" : "\(TodayText.duration(left)) kaldı"
+    }
+}
+
+
+
+private struct Card<Content: View>: View {
+    var tint: Color?
+    var prominent = false
+    let content: Content
+
+    init(tint: Color? = nil, prominent: Bool = false, @ViewBuilder content: () -> Content) {
+        self.tint = tint
+        self.prominent = prominent
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(prominent ? 20 : 16)
+            .background {
+
+                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                    .fill(Theme.card)
+                    .overlay {
+                        if let tint {
+                            RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                                .fill(tint.opacity(prominent ? 0.14 : 0.09))
+                        }
+                    }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                    .strokeBorder(tint?.opacity(0.35) ?? Theme.separator, lineWidth: 0.5)
+            }
+    }
+}
+
+struct DoneTarget: Identifiable {
+    let item: TodayItem
+    var id: RecordID { item.taskID }
+}
+
+
+
+
+
+struct TodayHighlight: Identifiable {
+    let id: String
+    let title: String
+    let value: String
+    let systemImage: String
+    var tint: Color = Theme.accent
+
+
+    var progress: Double? = nil
+
+    var action: (() -> Void)? = nil
+
+    init(_ title: String, value: String, systemImage: String, tint: Color = Theme.accent) {
+        id = title
+        self.title = title
+        self.value = value
+        self.systemImage = systemImage
+        self.tint = tint
+    }
+}
+
+
+
+private struct MorningCheckInView: View {
+    @Bindable var model: TodayScreenModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var studyMinutes: Int
+    @State private var targetChosen: Bool
+
+    @State private var noStudy = false
+    @State private var tired: Bool
+    @State private var preparation: Int
+    @State private var extras: [Extra] = []
+    @State private var flexible: [Flexible] = []
+    @State private var routineRecommendations: [MorningRoutineTimingRecommendation] = []
+    @State private var routineChoices: [UUID: Int] = [:]
+    @State private var shown: TodayScreenModel.DayProposal?
+    @State private var error: String?
+    @State private var saving = false
+
+
+    private var defaultStart: Int {
+        let now = model.minute(of: Date())
+        return min((now / 15 + 1) * 15, 24 * 60)
+    }
+
+    private struct Extra: Identifiable {
+        let id = UUID()
+        var title = ""
+        var start = ""
+        var end = ""
+    }
+
+    private struct Flexible: Identifiable {
+        let id = UUID()
+        var title: String
+        var minutes: Int
+        var must = false
+
+        var fixedStart: Int? = nil
+
+        var timingEvidence: RoutineTimingEvidence? = nil
+    }
+
+    init(model: TodayScreenModel) {
+        self.model = model
+
+
+
+
+        let known = model.morningStudyPrefill
+
+
+        _studyMinutes = State(initialValue: known ?? model.morningStudyProposal ?? 60)
+        _targetChosen = State(initialValue: known != nil)
+        _tired = State(initialValue: model.dayType == .lowEnergy)
+        _preparation = State(initialValue: model.state?.settings.timeRules?.wakeBufferMinutes ?? 0)
+        _routineRecommendations = State(initialValue: model.day.flatMap { day in
+            model.state?.morningRoutineTimingRecommendations(on: day, nowMinute: model.nowMinute)
+        } ?? [])
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form { Group {
+                if let shown {
+                    preview(shown)
+                } else {
+
+                    Section {
+                        studyTargetRows
+                    } header: { Text("Bugünkü ders süresi") } footer: {
+                        Text("Her sabah sen belirlersin. Bu plan süresidir; çalıştığın süre kayıttan ayrıca sayılır, video veya konu tamamlanmış sayılmaz.")
+                    }
+                    Section {
+                        Text("Günün için bildiklerimi tekrar girmene gerek yok. Sadece eksik bilgiyi ekle.")
+                            .foregroundStyle(Theme.muted)
+
+                        let ahead: [AheadPlan.Row] = model.aheadKnown
+                        if !ahead.isEmpty {
+                            Text("Önceden girdiklerin").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                            ForEach(ahead, id: \.id) { row in
+                                LabeledContent(row.title, value: aheadValue(row))
+                            }
+                        }
+                        if let day = model.day, let state = model.state {
+                            let fixed = (state.settings.fixed(on: day) + state.record(for: day).fixed)
+                                .filter { !DayIntent.isAheadTaskID($0.id) }
+                            ForEach(fixed, id: \.id) { b in
+                                LabeledContent(b.title, value: "\(TodayText.clock(b.start))–\(TodayText.clock(b.end))")
+                            }
+                        }
+                        ForEach(Array(model.calendarLines(showTitles: true).enumerated()), id: \.offset) { _, line in Text(line) }
+                        if !model.tasks.isEmpty {
+                            DisclosureGroup("Listendeki \(model.tasks.count) iş korunur") {
+                                ForEach(model.tasks, id: \.id) { t in
+                                    LabeledContent(t.title, value: TodayText.duration(t.minutes))
+                                }
+                            }
+                        }
+                    } header: { Text("Bugün zaten belli olanlar") }
+                    if !routineRecommendations.isEmpty {
+                        Section("Rutin süre önerileri") {
+                            ForEach(routineRecommendations) { recommendation in
+                                VStack(alignment: .leading, spacing: 8) {
+                                    LabeledContent(recommendation.task.title,
+                                                   value: TodayText.duration(recommendation.task.minutes))
+                                    Text("Son 28 günde \(recommendation.evidence.distinctDayCount) ölçülmüş gün: ort. \(recommendation.evidence.learnedDurationMinutes ?? recommendation.suggestedMinutes) dk.")
+                                        .font(.footnote).foregroundStyle(Theme.muted)
+                                    Toggle("Bugünkü süreyi değiştir", isOn: Binding(
+                                        get: { routineChoices[recommendation.id] != nil },
+                                        set: { selected in
+                                            routineChoices[recommendation.id] = selected ? recommendation.suggestedMinutes : nil
+                                        }))
+                                    if routineChoices[recommendation.id] != nil {
+                                        DurationField(title: "Bugün",
+                                                      minutes: Binding(
+                                                          get: { routineChoices[recommendation.id] ?? recommendation.suggestedMinutes },
+                                                          set: { routineChoices[recommendation.id] = $0 }),
+                                                      range: 5...360)
+                                    }
+                                }
+                            }
+                        }
+                        Text("Öneri yalnız bugünkü iş içindir; rutinin asıl süresi değişmez. Planı onaylamadan hiçbir şey kaydedilmez.")
+                            .font(.footnote).foregroundStyle(Theme.muted)
+                    }
+                    Section("Hazırlık") {
+                        Toggle("Bugün yorgunum", isOn: $tired)
+                        HStack {
+                            ForEach([0, 15, 30], id: \.self) { minutes in
+                                Button("\(minutes) dk") { preparation = minutes }
+                                    .buttonStyle(.bordered)
+                                    .tint(preparation == minutes ? Theme.accent : .secondary)
+                                    .accessibilityAddTraits(preparation == minutes ? .isSelected : [])
+                            }
+                        }
+                        DurationField(title: "Derse kadar", minutes: $preparation, range: 0...180)
+                        Text("Kahve, kahvaltı ve hazırlık için ayrılan süre. Yorgunluk TUS hedefini otomatik düşürmez.")
+                            .font(.footnote).foregroundStyle(Theme.muted)
+                    }
+                    Section {
+                        Button("Planı gör") { makePreview() }
+                            .disabled(!targetChosen)
+                    } footer: { Text("Eklenecek başka bir iş ya da randevu varsa Koç'a yaz.") }
+                }
+                if let error { Section { Text(error).foregroundStyle(Theme.warning) } }
+            }.listRowBackground(Theme.card) }
+            .themedList()
+            .navigationTitle(shown == nil ? "Sabah planlama" : "Günün planı")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(shown == nil ? "Şimdi değil" : "Düzenle") {
+                        if shown != nil { shown = nil; error = nil } else { dismiss() }
+                    }
+                }
+            }
+        }
+    }
+
+
+
+    @ViewBuilder private var studyTargetRows: some View {
+
+
+        let reference: String = model.studyDay.map { $0.referenceText }
+            ?? StudyDayKind.allCases.map { $0.referenceText }.joined(separator: " · ")
+        Text(reference + ". Bugünün koşullarına göre sen seç; bu bir hedef değil.")
+            .font(.footnote).foregroundStyle(Theme.muted)
+        if !targetChosen {
+            if let proposal = model.morningStudyProposal {
+
+                Text("Önceden \(TodayText.duration(proposal)) planlamıştın; henüz seçilmedi.")
+                    .font(.footnote).foregroundStyle(Theme.muted)
+                Button("\(TodayText.duration(proposal)) ile devam") {
+                    studyMinutes = proposal; noStudy = false; targetChosen = true
+                }
+            }
+            Button("Süreyi seç") { noStudy = false; targetChosen = true }
+            Button("Bugün TUS yok (0)") { noStudy = true; targetChosen = true }
+        } else if noStudy {
+            LabeledContent("Ders süresi", value: "0 · bugün TUS yok")
+            Button("Süreyi seç") { noStudy = false }
+        } else {
+            DurationField(title: "Ders süresi", minutes: $studyMinutes, range: 5...900, startsOpen: true)
+            Button("Bugün TUS yok (0)") { noStudy = true }
+        }
+    }
+
+    private struct Line: Identifiable {
+        let id: String
+        let start: Int
+        let range: MinuteRange
+        let title: String
+    }
+
+    private func planTitle(_ id: RecordID, _ p: TodayScreenModel.DayProposal) -> String {
+        guard let task = p.input.tasks.first(where: { $0.id == id.rawValue }) else { return "Kayıtlı iş" }
+
+        if DayIntent.isAheadTaskID(task.id) { return task.title + " · önceden girdin" }
+        return task.module == "study" ? "TUS çalışması" : task.title
+    }
+
+
+    private func aheadValue(_ row: AheadPlan.Row) -> String {
+        var text: String
+        if let start = row.start {
+            text = row.fixed ? "\(TodayText.clock(start))–\(TodayText.clock(start + row.minutes))"
+                             : "\(TodayText.clock(start)) · \(TodayText.duration(row.minutes))"
+        } else {
+            text = TodayText.duration(row.minutes)
+        }
+        if row.isStudy && model.acceptedPlan == nil { text += " · öneri" }
+        return text
+    }
+
+    private func timeline(_ p: TodayScreenModel.DayProposal) -> [Line] {
+        let names = Dictionary(p.input.fixed.map { ($0.id, $0.title) }, uniquingKeysWith: { a, _ in a })
+        let tasks = p.plan.items.map { item in
+            Line(id: "task-\(item.taskID.rawValue)", start: item.range.start, range: item.range, title: planTitle(item.taskID, p))
+        }
+        let fixed = p.plan.blocks.enumerated().map { index, b in
+            Line(id: "fixed-\(index)-\(b.id.rawValue)", start: b.range.start, range: b.range,
+                 title: names[b.id.rawValue] ?? (b.kind == .completed ? "Tamamlanan zaman" : "Korunan sabit zaman"))
+        }
+        return (tasks + fixed).sorted { ($0.start, $0.id) < ($1.start, $1.id) }
+    }
+
+    @ViewBuilder private func preview(_ p: TodayScreenModel.DayProposal) -> some View {
+        Section("Saat saat") {
+            ForEach(timeline(p)) { line in
+                LabeledContent(line.title, value: TodayText.range(line.range))
+            }
+        }
+        Section("TUS süresi") {
+            LabeledContent("Seçtiğin süre", value: noStudy ? "0 · bugün TUS yok" : TodayText.duration(studyMinutes))
+            LabeledContent("Plana giren", value: TodayText.duration(p.fittedStudy ?? p.studyMinutes))
+            if let line = p.shortfallLine {
+                Text(line).font(.footnote).foregroundStyle(Theme.muted)
+            }
+        }
+        if !p.draft.assumptions.isEmpty || !p.draft.notes.isEmpty || !p.draft.changes.isEmpty {
+            Section("Neler değişecek?") {
+                ForEach(Array((p.draft.assumptions + p.draft.notes + p.draft.changes).enumerated()), id: \.offset) { _, line in Text(line) }
+            }
+        }
+        if !p.plan.overflow.isEmpty {
+            Section("Sığmayanlar") {
+                ForEach(p.plan.overflow, id: \.taskID) { item in
+                    LabeledContent(planTitle(item.taskID, p), value: TodayText.overflow(item.reason))
+                }
+            }
+        }
+        if !p.plan.conflicts.isEmpty {
+            Section("Çakışmalar") {
+                ForEach(Array(p.plan.conflicts.enumerated()), id: \.offset) { _, c in
+                    Text(TodayText.conflict(c, title: { planTitle($0, p) }))
+                }
+            }
+        }
+        Section {
+            Button("Planı uygula") {
+                guard !saving else { return }
+                guard model.planningDay(of: Date()) == p.day else {
+                    shown = nil; error = "Yeni gün başladı; planı yeniden hazırla."; return
+                }
+                saving = true
+                if model.confirm(p) { dismiss() }
+                else { shown = nil; error = model.message ?? "Plan değişti; yeniden önizle." }
+                saving = false
+            }.disabled(saving)
+        } footer: { Text("Onaylamadan hiçbir plan kaydedilmez.") }
+    }
+
+    private func makePreview() {
+        do {
+            guard (extras.map(\.title) + flexible.map(\.title)).allSatisfy({
+                !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }) else {
+                error = "Ek sabit zamanların adını ve saatini tamamla."; return
+            }
+            let now = Date()
+            let existingTaskKeys = Set(model.tasks.map { TodayScreenModel.matchKey($0.title) })
+            let newKeys = (extras.map(\.title) + flexible.map(\.title)).map(TodayScreenModel.matchKey)
+            guard !newKeys.contains(where: { existingTaskKeys.contains($0) }),
+                  Set(newKeys).count == newKeys.count else {
+                error = "Aynı adlı iş zaten listede. İki kez eklememek için önce mevcut işi kullan."; return
+            }
+
+
+            var fixedTimes: [DayIntent.Fixed] = []
+            for e in extras {
+                guard let s = TodayText.typedClock(e.start), let f = TodayText.typedClock(e.end) else {
+                    error = "\"\(e.title)\" için saati 15:45, 15.45, 1545 ya da 15 gibi yaz."; return
+                }
+                fixedTimes.append(DayIntent.Fixed(title: e.title, start: s, end: f))
+            }
+            for t in flexible { if let start = t.fixedStart {
+                fixedTimes.append(DayIntent.Fixed(title: t.title, start: TodayText.clock(start),
+                                                  end: TodayText.clock(min(start + t.minutes, 25 * 60))))
+            } }
+            let answers = MorningCoachAnswers(startMinute: model.minute(of: now), preparationMinutes: preparation,
+                                              studyMinutes: noStudy ? 0 : studyMinutes, tired: tired, additionalFixed: fixedTimes,
+                                              additionalTasks: flexible.filter { $0.fixedStart == nil }.map {
+                DayIntent.Task(title: $0.title, minutes: $0.minutes, area: "yasam", must: $0.must)
+            })
+            let selected = try answers.intent()
+            let choices = routineRecommendations.compactMap { recommendation in
+                routineChoices[recommendation.id].map {
+                    MorningRoutineTimingChoice(recommendation: recommendation, minutes: $0)
+                }
+            }
+            guard let proposal = model.previewDay(selected.day, madeAt: now, ownerText: selected.ownerText,
+                                                   morningRoutineChoices: choices) else {
+                error = "Plan hazırlanamadı. Saatleri, mevcut planı ve günü kontrol et."; return
+            }
+            shown = proposal; error = nil
+        } catch {
+            self.error = "Saatler HH:MM biçiminde olmalı. Bitiş başlangıçtan sonra ve süre geçerli olmalı."
+        }
+    }
+}
+
+
+
+extension TodayScreenModel {
+    func dashboardTitle(_ id: RecordID) -> String {
+        guard let known = knownTask(id) else { return "Kayıtlı iş" }
+        return known.module == "study" ? "TUS çalışması" : known.title
+    }
+
+
+
+    func overflowGroups(_ ids: [RecordID]) -> [(title: String, minutes: Int)] {
+        var order: [String] = []
+        var minutes: [String: Int] = [:]
+        for id in ids {
+            let title = dashboardTitle(id)
+            if minutes[title] == nil { order.append(title) }
+            minutes[title, default: 0] += knownTask(id)?.minutes ?? 0
+        }
+        return order.map { ($0, minutes[$0] ?? 0) }
+    }
+
+
+    func isStudyTask(_ id: RecordID) -> Bool { knownTask(id)?.module == "study" }
+
+
+
+    func studyTaskTitle(_ id: RecordID) -> String? {
+        guard let task = knownTask(id), task.module == "study" else { return nil }
+        return task.title
+    }
+
+    private func knownTask(_ id: RecordID) -> CoachPilotState.TaskRecord? {
+        let record = day.flatMap { state?.record(for: $0) }
+        return tasks.first(where: { $0.id == id.rawValue })
+            ?? record?.accepted.reversed().compactMap { $0.input.tasks.first(where: { $0.id == id.rawValue }) }.first
+    }
+}
+
+
+
+
+
+
+private struct AheadDoneQuestions: ViewModifier {
+    @Bindable var model: TodayScreenModel
+    let openStudy: (() -> Void)?
+    @State private var minutesText = ""
+
+    func body(content: Content) -> some View {
+        content
+            .alert("Ne kadar sürdü?", isPresented: Binding(get: { model.aheadTimeAsk != nil },
+                                                          set: { if !$0 { model.aheadTimeAsk = nil } }),
+                   presenting: model.aheadTimeAsk) { ask in
+                TextField("Dakika", text: $minutesText).keyboardType(.numberPad)
+                Button("Yaşam'a yaz") {
+                    let typed = minutesText.trimmingCharacters(in: .whitespaces)
+                    minutesText = ""
+                    if let minutes = Int(typed) { model.confirmAheadTime(ask, minutes: minutes) }
+                }
+                Button("Yazma", role: .cancel) { minutesText = ""; model.aheadTimeAsk = nil }
+            } message: { ask in
+                Text(Self.timeQuestion(ask))
+            }
+            .alert("TUS", isPresented: Binding(get: { model.aheadStudyOffer != nil },
+                                              set: { if !$0 { model.aheadStudyOffer = nil } }),
+                   presenting: model.aheadStudyOffer) { _ in
+                Button("TUS'u aç") { model.aheadStudyOffer = nil; openStudy?() }
+                Button("Tamam", role: .cancel) { model.aheadStudyOffer = nil }
+            } message: { title in
+                Text("“\(title)” bitti olarak işaretlendi. Planlanan süre çalışma kaydı sayılmaz; çalıştığın süreyi TUS'ta sayaçla ya da “Süre (elle)” ile kaydet.")
+            }
+    }
+
+    static func timeQuestion(_ ask: TodayScreenModel.AheadTimeAsk) -> String {
+        let hint = TodayText.duration(ask.hint)
+        return "“\(ask.title)” gerçekte kaç dakika sürdü? Yaşam'a bateri olarak yazdığın süre gider; planlanan \(hint) yalnız ipucu. Yazmazsan yalnız işaretli kalır."
+    }
+}

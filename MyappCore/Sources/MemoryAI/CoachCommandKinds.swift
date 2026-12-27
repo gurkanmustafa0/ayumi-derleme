@@ -1,0 +1,331 @@
+import Foundation
+import SharedKernel
+
+
+
+
+
+extension CoachCommand {
+    static let dayTypes = ["normal", "nobet", "yorgun"]
+    static let levels = ["a", "b", "c"]
+    static let studyDays = ["ders", "serbest", "yok"]
+    static let postponeReasons = ["yorgun", "zamanyok", "unuttum", "istemedim", "diger"]
+    static let practiceAreas = ["bateri", "ingilizce"]
+    static let reminderAreas = ["arac", "ev", "butce", "abonelik", "diger"]
+    static let repeatUnits = ["gun", "hafta", "ay", "yil"]
+    static let dayColors = ["iyi", "orta", "kotu", "yok"]
+    static let taskTiers = ["minimum", "normal", "ideal"]
+    static let models = ["sonnet", "opus"]
+
+    static let fatPercentRange = 3.0...60.0
+
+    public static let screens = ["bugun", "tus", "yasam", "koc", "toplamlar", "bildirimler", "veri", "ayarlar"]
+
+
+    public static func cleanGoal(_ text: String?) -> String? { cleanText(text, limit: 60) }
+
+
+    func choice(_ key: String, _ allowed: [String]) -> String? {
+        guard let raw = string(key) else { return nil }
+        let folded = raw.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "tr_TR"))
+            .lowercased().replacingOccurrences(of: "ı", with: "i").filter { $0.isLetter }
+        return allowed.contains(folded) ? folded : nil
+    }
+
+
+
+    public func weekdays(_ key: String) -> [Int]? {
+        if let one = choice(key, ["hergun", "haftaici", "haftasonu"]) {
+            switch one {
+            case "hergun": return Array(1...7)
+            case "haftaici": return Array(1...5)
+            default: return [6, 7]
+            }
+        }
+        guard let list = strings(key), !list.isEmpty, list.count <= 7 else { return nil }
+        let days = list.compactMap { Int($0) }
+        guard days.count == list.count, days.allSatisfy({ (1...7).contains($0) }) else { return nil }
+        return Array(Set(days)).sorted()
+    }
+
+    private static func title(_ list: [String]?) -> [String]? {
+        guard let list, !list.isEmpty, list.count <= 30 else { return nil }
+        let clean = list.compactMap { cleanText($0, limit: titleLimit) }
+        return clean.count == list.count ? clean : nil
+    }
+
+    private func with(title: String? = nil, minutes: Int? = nil, amount: Double? = nil, start: String? = nil,
+                      date: String? = nil, area: String? = nil, args: [String: JSONValue] = [:]) -> CoachCommand {
+        CoachCommand(kind: kind, title: title, minutes: minutes, amount: amount, start: start, date: date, area: area,
+                     args: args)
+    }
+
+
+    func checkedMore(today: LocalDay) -> CoachCommand? {
+        func number(_ key: String, _ range: ClosedRange<Double>) -> Double? {
+            guard let n = self.number(key), range.contains(n) else { return nil }
+            return (n * 10).rounded() / 10
+        }
+        switch kind {
+        case .lockTask:
+            guard let t = cleanTitle, let locked = bool("locked") else { return nil }
+            return with(title: t, args: ["locked": .bool(locked)])
+        case .setDayType:
+            guard let type = choice("type", Self.dayTypes) else { return nil }
+            var args: [String: JSONValue] = ["type": .string(type)]
+            if let level = choice("level", Self.levels) { args["level"] = .string(level) }
+            else if string("level") != nil { return nil }
+            return with(args: args)
+        case .setStudyDay:
+            guard let k = choice("kind", Self.studyDays) else { return nil }
+            return with(args: ["kind": .string(k)])
+        case .postponePassed:
+            let reason = choice("reason", Self.postponeReasons)
+            if string("reason") != nil, reason == nil { return nil }
+            return with(args: reason.map { ["reason": .string($0)] } ?? [:])
+        case .addRoutine:
+            guard let t = cleanTitle, let m = minutes, (5...720).contains(m) else { return nil }
+            var out: [String: JSONValue]
+
+            if self.args["ayin"] != nil {
+                guard self.args["days"] == nil, let d = int("ayin"), (1...31).contains(d) else { return nil }
+                out = ["ayin": .number(Double(d))]
+            } else {
+                guard let days = weekdays("days") else { return nil }
+                out = ["days": .array(days.map { .number(Double($0)) })]
+            }
+            if let tier = choice("tier", Self.taskTiers) { out["tier"] = .string(tier) }
+            let named = area == "tus" || area == "yasam" ? area : nil
+            return with(title: t, minutes: m, area: named, args: out)
+        case .removeRoutine, .removeMeal, .completeReminder, .removeReminder:
+            guard let t = cleanTitle else { return nil }
+            return with(title: t)
+        case .badDay:
+            guard let on = bool("on") else { return nil }
+            return with(args: ["on": .bool(on)])
+        case .reopenDay, .undoWorkout, .clearSleep:
+            return with()
+        case .reorderTasks:
+            guard let titles = Self.title(strings("titles")), Set(titles).count == titles.count, titles.count >= 2 else {
+                return nil
+            }
+            return with(args: ["titles": .array(titles.map { .string($0) })])
+        case .setWorkoutTarget:
+            guard let n = int("count"), (1...7).contains(n) else { return nil }
+            return with(args: ["count": .number(Double(n))])
+        case .addMeal:
+            guard let t = cleanTitle else { return nil }
+            var args: [String: JSONValue] = [:]
+            let ranges: [(String, ClosedRange<Double>)] = [("kcal", 0...5000), ("protein", 0...400), ("carbs", 0...800),
+                                                           ("fat", 0...400)]
+            for (key, range) in ranges {
+                guard args.count < 4, self.args[key] != nil else { continue }
+                guard let n = number(key, range) else { return nil }
+                args[key] = .number(n)
+            }
+            guard args["kcal"] != nil || args["protein"] != nil else { return nil }
+            return with(title: t, args: args)
+        case .nutritionComplete:
+            guard let done = bool("done") else { return nil }
+            return with(args: ["done": .bool(done)])
+        case .setWaterTarget:
+            guard let ml = amount, (500...8000).contains(ml) else { return nil }
+            return with(amount: (ml / 50).rounded() * 50)
+        case .setProteinTarget:
+            if amount == nil { return with() }
+            guard let g = amount, (20...400).contains(g) else { return nil }
+            return with(amount: g.rounded())
+        case .logWeight:
+            guard let kg = amount, (30...300).contains(kg) else { return nil }
+
+            if self.args["fat"] != nil {
+                guard let fat = number("fat", Self.fatPercentRange) else { return nil }
+                return with(amount: (kg * 10).rounded() / 10, args: ["fat": .number(fat)])
+            }
+            return with(amount: (kg * 10).rounded() / 10)
+        case .clearPractice:
+            guard let a = area, Self.practiceAreas.contains(a) else { return nil }
+            return with(area: a)
+        case .setPracticeMinutes:
+            guard let a = area, Self.practiceAreas.contains(a), let m = minutes, (0...600).contains(m) else { return nil }
+            return with(minutes: m, area: a)
+        case .addReminder:
+            guard let t = cleanTitle, let d = Self.day(date), let last = try? today.adding(days: 3660),
+                  let first = try? today.adding(days: -31), d >= first, d <= last else { return nil }
+            if start != nil { guard Self.minute(start) != nil else { return nil } }
+            var args: [String: JSONValue] = [:]
+            if let cat = choice("category", Self.reminderAreas) { args["category"] = .string(cat) }
+            if self.args["every"] != nil || self.args["unit"] != nil {
+                guard let unit = choice("unit", Self.repeatUnits), let every = int("every"),
+                      every >= 1, every <= [365, 104, 60, 10][Self.repeatUnits.firstIndex(of: unit)!] else { return nil }
+                args["unit"] = .string(unit)
+                args["every"] = .number(Double(every))
+            }
+            if let a = amount {
+                guard (0...10_000_000).contains(a) else { return nil }
+                return CoachCommand(kind: kind, title: t, amount: a.rounded(), start: start, date: date, args: args)
+            }
+            return with(title: t, start: start, date: date, args: args)
+        case .setDayColor:
+            guard let d = Self.day(date), d <= today, let first = try? today.adding(days: -366), d >= first,
+                  let color = choice("color", Self.dayColors) else { return nil }
+            return with(date: date, args: ["color": .string(color)])
+        case .removeEvent:
+            guard let t = cleanTitle, let d = Self.day(date), let first = try? today.adding(days: -366), d >= first,
+                  let last = try? today.adding(days: 366), d <= last else { return nil }
+            return with(title: t, date: date)
+        case .addGoal:
+            guard let t = Self.cleanText(title, limit: 60) else { return nil }
+            if let m = string("month") {
+                guard Self.day(m + "-01") != nil, m.count == 7 else { return nil }
+                return with(title: t, args: ["month": .string(m)])
+            }
+            return with(title: t)
+        case .removeGoal:
+            guard let t = Self.cleanText(title, limit: 60) else { return nil }
+            return with(title: t)
+        case .rememberNote, .forgetNote:
+            guard let n = Self.cleanText(text, limit: 300) else { return nil }
+            return CoachCommand(kind: kind, text: n)
+        case .newChat:
+            return with()
+        case .setDefaultModel:
+            guard let m = choice("model", Self.models) else { return nil }
+            return with(args: ["model": .string(m)])
+        case .setAskBeforeSend, .setAutoRunSmall, .setBridgeAskEach:
+            guard let on = bool("on") else { return nil }
+            return with(args: ["on": .bool(on)])
+        case .openScreen:
+            guard let s = choice("screen", Self.screens) else { return nil }
+            return with(args: ["screen": .string(s)])
+        default:
+            if Self.studyKinds.contains(kind) { return checkedStudy(today: today) }
+            if Self.settingsKinds.contains(kind) { return checkedSettings(today: today) }
+            return Self.strongKinds.contains(kind) ? checkedStrong() : checkedLater(today: today)
+        }
+    }
+
+
+    func lineMore(dayName: (LocalDay) -> String) -> String {
+        let t = title ?? ""
+        let when = Self.day(date).map(dayName) ?? (date ?? "")
+        let practice = area == "bateri" ? "Bateri" : "İngilizce"
+        switch kind {
+        case .lockTask:
+            return bool("locked") == false ? "Saat kilidini aç: \(t)" : "Saati kilitle: \(t)"
+        case .setDayType:
+            let type = ["normal": "Normal gün", "nobet": "Nöbet günü", "yorgun": "Düşük enerji"][string("type") ?? ""] ?? ""
+            return "Gün türü: \(type)" + (string("level").map { " · seviye \($0.uppercased())" } ?? "")
+        case .setStudyDay:
+            let k = ["ders": "Ders günü", "serbest": "Serbest gün", "yok": "seçim yok"][string("kind") ?? ""] ?? ""
+            return "Çalışma günü: \(k)"
+        case .postponePassed:
+            let r = ["yorgun": "yorgunluk", "zamanyok": "zaman yetmedi", "unuttum": "unuttum",
+                     "istemedim": "istemedim", "diger": "diğer"][string("reason") ?? ""]
+            return "Saati geçenleri yarına bırak" + (r.map { " (neden: \($0))" } ?? "")
+        case .addRoutine:
+            let names = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
+            let full = ["pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi", "pazar"]
+            let days = (strings("days") ?? []).compactMap { Int($0) }.filter { (1...7).contains($0) }
+            let dayText: String
+            if let d = int("ayin") {
+
+                let suffix: String
+                switch d % 10 {
+                case 0: suffix = d == 20 ? "'si" : "'u"
+                case 1, 5, 8: suffix = "'i"
+                case 2, 7: suffix = "'si"
+                case 3, 4: suffix = "'ü"
+                case 6: suffix = "'sı"
+                default: suffix = "'u"
+                }
+                dayText = "her ayın \(d)\(suffix)"
+            } else if days.count == 7 {
+                dayText = "her gün"
+            } else if days.count == 1 {
+                dayText = "her " + full[days[0] - 1]
+            } else {
+                dayText = days.map { names[$0 - 1] }.joined(separator: ", ")
+            }
+            return "Kendiliğinden eklenecek iş: \(t) (\(minutes ?? 0) dk, \(dayText))"
+        case .removeRoutine:
+            return "Kendiliğinden eklenen işi kaldır: \(t) (yarından itibaren)"
+        case .badDay:
+            return bool("on") == true ? "Kötü gün modu: aç" : "Kötü gün modu: kapat"
+        case .reopenDay:
+            return "Kapanan günü yeniden aç"
+        case .reorderTasks:
+            return "Listeyi sırala: " + (strings("titles") ?? []).joined(separator: " › ")
+        case .undoWorkout:
+            return "Antrenman: bugünkü kaydı geri al"
+        case .setWorkoutTarget:
+            return "Haftalık antrenman hedefi: \(int("count") ?? 0)"
+        case .addMeal:
+            var parts: [String] = []
+            if let k = number("kcal") { parts.append("\(Int(k)) kcal") }
+            if let p = number("protein") { parts.append("\(Int(p)) g protein") }
+            if let c = number("carbs") { parts.append("\(Int(c)) g karb.") }
+            if let f = number("fat") { parts.append("\(Int(f)) g yağ") }
+            return "Öğün ekle (tahmini): \(t) · " + parts.joined(separator: ", ")
+        case .removeMeal:
+            return "Bugünkü öğünü sil: \(t)"
+        case .nutritionComplete:
+            return bool("done") == true ? "Bugünün beslenmesi tamam" : "Beslenme 'tamam' işaretini kaldır"
+        case .setWaterTarget:
+            return "Günlük su hedefi: \(Int(amount ?? 0)) ml"
+        case .setProteinTarget:
+            return amount.map { "Günlük protein hedefi: \(Int($0)) g" } ?? "Protein hedefini kaldır"
+        case .logWeight:
+            return "Tartı: \(amount.map { String(format: "%.1f", $0) } ?? "") kg"
+                + (number("fat").map { " · yağ %" + String(format: "%.1f", $0) } ?? "")
+        case .clearSleep:
+            return "Bugünkü uyku kaydını sil"
+        case .clearPractice:
+            return "\(practice): bugünkü kaydı sil"
+        case .setPracticeMinutes:
+            return "\(practice): bugün toplam \(minutes ?? 0) dk olarak düzelt"
+        case .addReminder:
+            var line = "Hatırlatıcı: \(t) · \(when)\(start.map { " " + $0 } ?? "")"
+            if let every = int("every"), let unit = string("unit") {
+                line += " · her \(every) " + (["gun": "gün", "hafta": "hafta", "ay": "ay", "yil": "yıl"][unit] ?? unit)
+            }
+            if let a = amount { line += " · \(Int(a)) TL" }
+            return line
+        case .completeReminder:
+            return "Hatırlatıcı tamam: \(t)"
+        case .removeReminder:
+            return "Hatırlatıcıyı sil: \(t)"
+        case .setDayColor:
+            let c = ["iyi": "iyi (yeşil)", "orta": "orta (sarı)", "kotu": "kötü (kırmızı)", "yok": "otomatik"][string("color") ?? ""] ?? ""
+            return "Takvimde gün rengi: \(when) → \(c)"
+        case .removeEvent:
+            return "Takvimden sil: \(when) · \(t)"
+        case .addGoal:
+            return "Uzun dönem hedef ekle: \(t)" + (string("month").map { " (\($0))" } ?? "")
+        case .removeGoal:
+            return "Uzun dönem hedefi kaldır: \(t)"
+        case .rememberNote:
+            return "Tanışma notu ekle: \(text ?? "")"
+        case .forgetNote:
+            return "Tanışma notunu sil: \(text ?? "")"
+        case .newChat:
+            return "Yeni sohbet aç"
+        case .setDefaultModel:
+            return "Varsayılan model: " + (string("model") == "opus" ? "Opus" : "Sonnet")
+        case .setAskBeforeSend:
+            return "Her mesajdan önce sor: " + (bool("on") == true ? "açık" : "kapalı")
+        case .setAutoRunSmall:
+            return "Koçun işlerini sormadan yap: " + (bool("on") == true ? "açık" : "kapalı")
+        case .setBridgeAskEach:
+            return "Claude köprüsü, her birini ayrıca onaylayayım: " + (bool("on") == true ? "açık" : "kapalı")
+        case .openScreen:
+            let names = ["bugun": "Bugün", "tus": "TUS", "yasam": "Yaşam", "koc": "Koç", "toplamlar": "İlerleme",
+                         "bildirimler": "Bildirimler", "veri": "Veri ve yedek", "ayarlar": "Koç ayarları"]
+            return "Ekranı aç: " + (names[string("screen") ?? ""] ?? "")
+        default:
+            if Self.studyKinds.contains(kind) { return lineStudy() }
+            if Self.settingsKinds.contains(kind) { return lineSettings() }
+            return Self.strongKinds.contains(kind) ? lineStrong() : lineLater(dayName: dayName)
+        }
+    }
+}

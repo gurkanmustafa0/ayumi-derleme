@@ -1,0 +1,215 @@
+import Foundation
+import SharedKernel
+
+
+
+
+
+
+extension LifePilotState {
+    public enum DayColor: String, Codable, CaseIterable, Sendable {
+        case good, okay, bad
+    }
+
+    public struct DayRatingRecord: Codable, Equatable, Sendable {
+        public var day: String
+        public var color: DayColor
+    }
+
+    public struct EventRecord: Codable, Equatable, Sendable {
+        public var id: UUID
+        public var day: String
+
+        public var minute: Int?
+        public var title: String
+
+        public var remindEveningBefore: Bool
+
+        public init(id: UUID = UUID(), day: LocalDay, minute: Int? = nil, title: String, remindEveningBefore: Bool = true) {
+            self.id = id
+            self.day = day.description
+            self.minute = minute
+            self.title = title
+            self.remindEveningBefore = remindEveningBefore
+        }
+    }
+
+
+    public static let eveningHour = 20
+
+    static func checkEvent(_ e: EventRecord) throws {
+        guard try cleanText(e.title, allowEmpty: false) == e.title else { throw LifePilotError.invalidInput("eventTitle") }
+        _ = try day(e.day)
+        if let m = e.minute { guard (0..<1440).contains(m) else { throw LifePilotError.invalidInput("eventTime") } }
+    }
+
+
+
+
+    public struct DaySignals: Equatable, Sendable {
+        public var workout = false
+        public var practice = false
+        public var nutritionComplete = false
+
+        public var externalPoints = 0
+
+        public init(workout: Bool = false, practice: Bool = false, nutritionComplete: Bool = false, externalPoints: Int = 0) {
+            self.workout = workout
+            self.practice = practice
+            self.nutritionComplete = nutritionComplete
+            self.externalPoints = externalPoints
+        }
+
+        public var points: Int {
+            (workout ? 1 : 0) + (practice ? 1 : 0) + (nutritionComplete ? 1 : 0) + max(0, min(externalPoints, 2))
+        }
+
+
+        public var color: DayColor { points >= 2 ? .good : points == 1 ? .okay : .bad }
+    }
+
+    public func signals(on day: LocalDay, externalPoints: Int = 0) -> DaySignals {
+        let nutrition = (try? self.nutrition(on: day))?.markedComplete ?? false
+        let practiced = practices.contains { $0.day == day.description && ($0.done || $0.minutes > 0) }
+        return DaySignals(workout: workout(on: day) != nil, practice: practiced, nutritionComplete: nutrition,
+                          externalPoints: externalPoints)
+    }
+
+    public func manualColor(on day: LocalDay) -> DayColor? {
+        dayRatings.first { $0.day == day.description }?.color
+    }
+
+
+
+
+
+    public func hasRecords(on day: LocalDay, externalPoints: Int = 0, externalRecorded: Bool = false) -> Bool {
+        let d = day.description
+        return externalRecorded || externalPoints > 0 || workout(on: day) != nil || practices.contains { $0.day == d }
+            || meals.contains { $0.day == d } || water.contains { $0.day == d }
+            || ((try? nutritionMarks())?.contains { $0.day == day } ?? false)
+    }
+
+
+
+
+
+    public func color(on day: LocalDay, today: LocalDay, externalPoints: Int = 0,
+                      externalRecorded: Bool = false) -> DayColor? {
+        if let manual = manualColor(on: day) { return manual }
+        guard day < today,
+              hasRecords(on: day, externalPoints: externalPoints, externalRecorded: externalRecorded) else { return nil }
+        return signals(on: day, externalPoints: externalPoints).color
+    }
+
+
+
+    public func goodStreak(today: LocalDay, externalPoints: (LocalDay) -> Int = { _ in 0 },
+                           externalRecorded: (LocalDay) -> Bool = { _ in false }) -> Int {
+        var count = (manualColor(on: today) ?? signals(on: today, externalPoints: externalPoints(today)).color) == .good ? 1 : 0
+        var day = try? today.adding(days: -1)
+        while let d = day, count < 400,
+              color(on: d, today: today, externalPoints: externalPoints(d), externalRecorded: externalRecorded(d)) == .good {
+            count += 1
+            day = try? d.adding(days: -1)
+        }
+        return count
+    }
+
+
+
+
+
+
+    public func calendarCoachPrompt(on day: LocalDay, today: LocalDay, externalPoints: Int?,
+                                    externalRecorded: Bool = false) -> String? {
+        guard day <= today, let first = try? today.adding(days: -366), day >= first else { return nil }
+        let knownPoints = externalPoints.map { max(0, min($0, 2)) }
+        let s = signals(on: day, externalPoints: knownPoints ?? 0)
+        let recorded = hasRecords(on: day, externalPoints: knownPoints ?? 0,
+                                  externalRecorded: externalRecorded)
+        func label(_ color: DayColor) -> String {
+            switch color { case .good: return "iyi (yeşil)"
+            case .okay: return "orta (sarı)"
+            case .bad: return "kötü (kırmızı)" }
+        }
+        let rule: String
+        if day == today {
+            rule = "Gün henüz açık; otomatik renk yok."
+        } else if knownPoints == nil {
+            rule = "TUS süresi doğrulanamadı; otomatik renk hesaplanmadı."
+        } else if !recorded {
+            rule = "Kayıt yok; otomatik renk yok."
+        } else {
+            rule = "Otomatik kural: " + label(s.color) + " (\(s.points) puan)."
+        }
+        let manual = manualColor(on: day).map(label) ?? "elle seçilmemiş"
+        let tus = knownPoints.map { "\($0) puan (dakika sayısı değil)" } ?? "doğrulanamadı"
+        let presence: String
+        if recorded { presence = "en az bir kayıt var" }
+        else if knownPoints == nil { presence = "yaşam kaydı yok; TUS kayıt durumu doğrulanamadı" }
+        else { presence = "kayıt yok" }
+        var lines = [
+            "Takvimde \(day.description) tarihini değerlendir; yalnız bu gün için renk önerisi istiyorum.",
+            "Spor tamamlandı kaydı: \(s.workout ? "var" : "yok").",
+            "Bateri çalışma kaydı: \(s.practice ? "var" : "yok").",
+            "Beslenme tamamlandı kaydı: \(s.nutritionComplete ? "var" : "yok").",
+            "TUS: \(tus).",
+            "Güne ait yaşam/TUS kaydı: \(presence).",
+            "Elle seçilen mevcut renk: \(manual).",
+            rule,
+            "Kayıt yokluğu yapılmadığı anlamına gelmez. Yeterli bilgi yoksa bana sor, renk uydurma."
+        ]
+        if !recorded { lines.append("Bu güne ait değerlendirmeyi destekleyen doğrulanmış kayıt yok; önce eksik bilgiyi sor.") }
+        if day == today { lines.append("Bugün açık olduğu için öneri geçici olabilir.") }
+        lines.append("Renk değişikliği öneriyorsan nedeni kısaca söyle, yalnız setDayColor işlemini \(day.description) tarihi ve önerdiğin iyi/orta/kotu rengiyle onay kartı olarak hazırla. Gün planı istemiyorum; otomatiğe döndürme ya da başka işlem önerme. Mevcut renk ancak kartı onaylarsam değişsin.")
+        return lines.joined(separator: "\n")
+    }
+
+    public mutating func setDayColor(_ color: DayColor?, on day: LocalDay, operationID: OperationID) throws -> Bool {
+        try once(operationID) { s in
+            s.dayRatings.removeAll { $0.day == day.description }
+            if let color { s.dayRatings.append(DayRatingRecord(day: day.description, color: color)) }
+        }
+    }
+
+
+
+    public func events(on day: LocalDay) -> [EventRecord] {
+        events.filter { $0.day == day.description }.sorted { ($0.minute ?? -1, $0.title) < ($1.minute ?? -1, $1.title) }
+    }
+
+
+    public func upcomingEvents(from day: LocalDay) -> [EventRecord] {
+        events.filter { $0.day >= day.description }
+            .sorted { ($0.day, $0.minute ?? -1, $0.title) < ($1.day, $1.minute ?? -1, $1.title) }
+    }
+
+    public mutating func saveEvent(_ event: EventRecord, operationID: OperationID) throws -> Bool {
+        var e = event
+        e.title = try Self.cleanText(event.title, allowEmpty: false)
+        try Self.checkEvent(e)
+        return try once(operationID) { s in
+            if let i = s.events.firstIndex(where: { $0.id == e.id }) { s.events[i] = e } else { s.events.append(e) }
+        }
+    }
+
+    public mutating func removeEvent(_ id: UUID, operationID: OperationID) throws -> Bool {
+        guard events.contains(where: { $0.id == id }) else {
+            if appliedOperations.contains(operationID.rawValue) { return false }
+            throw LifePilotError.unknownRecord
+        }
+        return try once(operationID) { s in s.events.removeAll { $0.id == id } }
+    }
+
+
+
+    public static func reminderDate(for event: EventRecord, timeZone: TimeZone, now: Date) -> Date? {
+        guard event.remindEveningBefore, let day = try? day(event.day), let before = try? day.adding(days: -1),
+              let start = try? before.start(in: timeZone) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        guard let fire = calendar.date(bySettingHour: eveningHour, minute: 0, second: 0, of: start), fire > now else { return nil }
+        return fire
+    }
+}

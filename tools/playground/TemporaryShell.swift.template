@@ -1,0 +1,41 @@
+import SwiftUI
+
+
+
+
+
+@main
+struct MyappPilotApp: App {
+    private let store: PilotFileStore
+    @State private var today: TodayScreenModel
+
+    init() {
+        let directory = URL.applicationSupportDirectory.appendingPathComponent("MyappPilot", isDirectory: true)
+        let store = PilotFileStore(directory: directory)
+        self.store = store
+        _today = State(initialValue: TodayScreenModel(store: store))
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            TabView {
+                TodayView(model: today)
+                    .tabItem { Label("Bugün", systemImage: "sun.max") }
+                NavigationStack {
+                    DataSafetyView(store: store,
+                                   supportedSchema: [.coach: CoachPilotState.schemaVersion],
+                                   validators: [.coach: { _, payload in _ = try CoachPilotSession.decode(payload) }],
+                                   onDataChanged: { today.load() })
+                }
+                .tabItem { Label("Veri", systemImage: "externaldrive") }
+            }
+            .safeAreaInset(edge: .top) {
+                Text("Sentetik deneme sürümü · yalnız uydurma veri · TUS ve kronometre henüz yok")
+                    .font(.footnote)
+                    .padding(6)
+                    .frame(maxWidth: .infinity)
+                    .background(.yellow.opacity(0.25))
+            }
+        }
+    }
+}

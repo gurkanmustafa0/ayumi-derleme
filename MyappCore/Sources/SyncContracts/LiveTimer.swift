@@ -1,0 +1,79 @@
+import Foundation
+
+
+
+
+
+public struct LiveTimer: Codable, Equatable, Sendable {
+
+    public var device: String
+
+    public var deviceID: UUID
+
+    public var title: String
+    public var running: Bool
+
+    public var seconds: Double
+    public var at: Date
+
+    public static let titleLimit = 120
+
+    public static let maxAge: TimeInterval = 12 * 3600
+
+    public init(device: String, deviceID: UUID, title: String, running: Bool, seconds: Double, at: Date) {
+        self.device = device
+        self.deviceID = deviceID
+        self.title = String(title.prefix(Self.titleLimit))
+        self.running = running
+        self.seconds = seconds
+        self.at = at
+    }
+
+
+    public func shownSeconds(now: Date) -> Double {
+        running ? seconds + max(0, now.timeIntervalSince(at)) : seconds
+    }
+
+
+    public func isShowable(now: Date) -> Bool {
+        !device.isEmpty && device.count <= 20 && title.count <= Self.titleLimit
+            && seconds.isFinite && (0...(48 * 3600)).contains(seconds)
+            && now.timeIntervalSince(at) <= Self.maxAge && at.timeIntervalSince(now) <= 300
+    }
+
+
+
+
+    public func sameState(as other: LiveTimer) -> Bool {
+        device == other.device && deviceID == other.deviceID && title == other.title && running == other.running
+            && abs(other.shownSeconds(now: at) - seconds) < 5
+    }
+
+
+    public static func clock(_ seconds: Double) -> String {
+        let s = max(0, Int(seconds))
+        return String(format: "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60)
+    }
+
+    public static func encoder() -> JSONEncoder {
+        let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601; e.outputFormatting = [.sortedKeys]; return e
+    }
+    public static func decoder() -> JSONDecoder {
+        let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d
+    }
+
+
+    public struct Wire: Codable, Equatable, Sendable {
+        public var timers: [LiveTimer]
+        public init(timers: [LiveTimer]) { self.timers = timers }
+    }
+
+
+
+
+    public static func other(from data: Data, me: UUID, now: Date) -> LiveTimer? {
+        guard let wire = try? decoder().decode(Wire.self, from: data) else { return nil }
+        let shown = wire.timers.filter { $0.deviceID != me && $0.isShowable(now: now) }
+        return shown.max { a, b in a.running != b.running ? !a.running : a.at < b.at }
+    }
+}

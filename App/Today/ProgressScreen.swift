@@ -1,0 +1,323 @@
+import SwiftUI
+#if canImport(SharedKernel)
+import SharedKernel
+#endif
+#if canImport(CoachDomain)
+import CoachDomain
+#endif
+#if canImport(LifeDomain)
+import LifeDomain
+#endif
+#if canImport(MemoryAI)
+import MemoryAI
+#endif
+
+
+
+
+
+
+
+
+
+
+struct ProgressScreen: View {
+    @Bindable var life: LifePilotScreenModel
+
+    let plans: TodayScreenModel
+
+    let tusText: (LocalDay) -> String
+
+    let awayNote: (LocalDay) -> String?
+
+    let report: WeeklyReport?
+
+    let evaluation: (Bool) -> WeeklyEvaluation.Result?
+
+    let prepareCoachPrompt: (String) -> Void
+    let goalsCard: AnyView
+    let allTime: AllTimeTotals?
+
+    var readings: ProgressReadings? = nil
+
+    var studyPage: AnyView = AnyView(EmptyView())
+    var refresh: () async -> Void = {}
+
+    @State private var picked: LocalDay?
+    @State private var editing: LifeCalendarCard.SelectedDay?
+    @State private var lastWeek = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var shownDay: LocalDay? { picked ?? life.day }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                content
+
+
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: picked)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: lastWeek)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: sizeClass == .regular ? 1100 : 720)
+                    .frame(maxWidth: .infinity)
+            }
+            .refreshable { await refresh() }
+            .background(Theme.background)
+            .navigationTitle("İlerleme")
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { AppSettingsButton() } }
+            .sheet(item: $editing) { s in
+                DaySheet(model: life, day: s.day, prepareCoachPrompt: prepareCoachPrompt)
+            }
+        }
+    }
+
+
+
+    @ViewBuilder private var content: some View {
+        if sizeClass == .regular {
+            HStack(alignment: .top, spacing: 16) {
+                VStack(spacing: 16) { calendarColumn }.frame(maxWidth: .infinity)
+                VStack(spacing: 16) { weekColumn }.frame(maxWidth: .infinity)
+            }
+        } else {
+            VStack(spacing: 16) {
+                weekColumn
+                calendarColumn
+            }
+        }
+    }
+
+    @ViewBuilder private var calendarColumn: some View {
+        LifeCalendarCard(model: life, prepareCoachPrompt: prepareCoachPrompt,
+                         onSelect: { picked = $0 }, selectedDay: shownDay,
+                         monthSummary: { monthLine($0) }, isPlanned: { plannedAhead($0) })
+        if let day = shownDay {
+            ProgressDayCard(life: life, plans: plans, day: day, tus: tusText(day), away: awayNote(day)) {
+                editing = LifeCalendarCard.SelectedDay(day: day)
+            }
+        }
+    }
+
+    @ViewBuilder private var weekColumn: some View {
+        if let readings { WeekChartCard(readings: readings) }
+        VStack(spacing: 0) {
+            page("Haftalık değerlendirme", "text.badge.checkmark") {
+                scroll {
+                    WeeklyEvaluationCard(result: evaluation(lastWeek), lastWeek: $lastWeek, prepare: prepareCoachPrompt)
+                    if let report { WeeklyReportCard(report: report) }
+                }
+            }
+            Divider().padding(.leading, 66)
+            page("Kitaplar ve turlar", "books.vertical") { studyPage }
+            Divider().padding(.leading, 66)
+            page("Hedefler ve toplamlar", "trophy") { ProgressTotalsPage(goalsCard: goalsCard, allTime: allTime) }
+            if let readings {
+                Divider().padding(.leading, 66)
+                page("İlişkiler", "chart.dots.scatter") { CorrelationPage(readings: readings) }
+            }
+        }
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+    }
+
+    private func page<V: View>(_ title: String, _ symbol: String, @ViewBuilder _ content: @escaping () -> V) -> some View {
+        NavigationLink { content().navigationTitle(title) } label: {
+            HStack {
+                MenuRow(title: title, symbol: symbol)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 6)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func scroll<V: View>(@ViewBuilder _ content: () -> V) -> some View {
+        ScrollView { VStack(spacing: 16) { content() }.padding(16).frame(maxWidth: 720).frame(maxWidth: .infinity) }
+            .background(Theme.background)
+    }
+
+
+    private func plannedAhead(_ d: LocalDay) -> Bool {
+        guard let state = plans.state, let today = plans.day else { return false }
+        return state.hasAheadWork(on: d, today: today)
+    }
+
+
+
+
+    private func monthLine(_ first: LocalDay) -> String? {
+        guard let today = life.day else { return nil }
+        var good = 0, okay = 0, bad = 0, away = 0
+        for offset in 0..<31 {
+            guard let d = try? first.adding(days: offset), d.month == first.month, d <= today else { continue }
+            switch life.color(on: d) {
+            case .good?: good += 1
+            case .okay?: okay += 1
+            case .bad?: bad += 1
+            case nil: break
+            }
+            if awayNote(d) != nil { away += 1 }
+        }
+        guard good + okay + bad + away > 0 else { return nil }
+        let isThisMonth = first.year == today.year && first.month == today.month
+        var line = (isThisMonth ? "Bu ay: " : "Bu ayda: ") + "\(good) yeşil · \(okay) sarı · \(bad) kırmızı"
+        if away > 0 { line += " · \(away) izin günü" }
+        return line + ". Ara gün önceki yeşil günleri silmez."
+    }
+}
+
+
+
+
+struct ProgressDayCard: View {
+    @Bindable var life: LifePilotScreenModel
+    let plans: TodayScreenModel
+    let day: LocalDay
+    let tus: String
+    let away: String?
+    let edit: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(DaySheet.title(day)).font(.headline).foregroundStyle(Theme.text)
+            Text(colourLine).font(.subheadline).foregroundStyle(Theme.text)
+            if let why { Text(why).font(.footnote).foregroundStyle(Theme.muted) }
+            if let away {
+                Label(away + ": boş geçmiş gün sayılmaz.", systemImage: "airplane")
+                    .font(.subheadline).foregroundStyle(Theme.muted)
+            }
+            ForEach(recordLines, id: \.self) { line in
+                Text(line).font(.subheadline).foregroundStyle(Theme.text)
+            }
+            ForEach(life.events(on: day), id: \.id) { e in
+                Label(e.title, systemImage: "calendar.badge.clock").font(.subheadline).foregroundStyle(Theme.muted)
+            }
+            if isFuture {
+                Divider()
+                AheadPlanSection(plans: plans, day: day, lifeEventIDs: life.events(on: day).map(\.id))
+            }
+            Button(action: edit) {
+                Label("Günü düzenle", systemImage: "square.and.pencil")
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .accessibilityHint("Renk ve etkinlikler")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+    }
+
+    private var isClosed: Bool { life.day.map { day < $0 } ?? false }
+
+    private var isFuture: Bool {
+        guard let today = life.day else { return false }
+        let ahead: Int = day.days(since: today)
+        return ahead >= 1 && ahead <= AheadPlan.maxDaysAhead
+    }
+
+    private var colourLine: String {
+        if let manual = life.state?.manualColor(on: day) {
+            return "Renk: " + LifeCalendarCard.name(manual) + " (elle seçildi)"
+        }
+        guard isClosed else { return "Gün sürüyor; renk gün bitince verilir." }
+        if life.studyTimeUnavailable(on: day) { return "TUS süresi doğrulanamadı; otomatik renk hesaplanmadı." }
+        if let c = life.color(on: day) { return "Renk: " + LifeCalendarCard.name(c) }
+        return "Kayıt yok; renk verilmedi. Kayıt olmaması kötü gün sayılmaz."
+    }
+
+
+    private var why: String? {
+        guard isClosed, life.state?.manualColor(on: day) == nil, life.color(on: day) != nil,
+              let s = life.signals(on: day) else { return nil }
+        return DaySheet.explain(s)
+    }
+
+    private var recordLines: [String] {
+        var lines: [String] = ["TUS: " + tus]
+        if life.state?.workout(on: day) != nil { lines.append("Spor: antrenman kaydı var") }
+        if let p = life.state?.practice(.drums, on: day), p.done || p.minutes > 0 {
+            lines.append(p.minutes > 0 ? "Bateri: \(p.minutes) dk" : "Bateri: yapıldı")
+        }
+        return lines
+    }
+}
+
+
+
+
+struct WeeklyEvaluationCard: View {
+    let result: WeeklyEvaluation.Result?
+    @Binding var lastWeek: Bool
+    let prepare: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Haftalık değerlendirme", systemImage: "text.badge.checkmark").font(.headline)
+            Picker("Hafta", selection: $lastWeek) {
+                Text("Bu hafta").tag(false)
+                Text("Geçen hafta").tag(true)
+            }
+            .pickerStyle(.segmented)
+            if let result {
+                section(WeeklyEvaluation.Result.achievedTitle, result.achieved)
+                section(WeeklyEvaluation.Result.slippedTitle, result.slipped)
+                section(WeeklyEvaluation.Result.priorityTitle, [result.priority])
+                ForEach(result.notes, id: \.self) { note in
+                    Label(note, systemImage: "info.circle").font(.caption).foregroundStyle(Theme.muted)
+                }
+                Button {
+                    prepare(CoachPreparedPrompt.weeklyReview(reportLines: result.lines))
+                } label: {
+                    Label("Koçla konuşmak için taslak hazırla", systemImage: "bubble.left.and.bubble.right")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                Text("Öneri planı değiştirmez. Taslak gönderilmez; gönderme ve ücret denetimleri normal sohbetle aynıdır.")
+                    .font(.caption).foregroundStyle(Theme.muted)
+            } else {
+                Text("Haftalık kayıtlar doğrulanamadı.").font(.subheadline).foregroundStyle(Theme.muted)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+    }
+
+    private func section(_ title: String, _ lines: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+            ForEach(lines, id: \.self) { line in
+                Text(line).font(.subheadline).foregroundStyle(Theme.text)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+
+struct ProgressTotalsPage: View {
+    let goalsCard: AnyView
+    let allTime: AllTimeTotals?
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                goalsCard
+                if let allTime, !allTime.isEmpty {
+                    AllTimeCard(totals: allTime)
+                } else {
+                    ContentUnavailableView("Henüz kayıt yok", systemImage: "trophy",
+                                           description: Text("TUS, bateri, spor veya su kaydettikçe toplamlar burada birikir."))
+                        .padding(.top, 40)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Theme.background)
+        .navigationTitle("Hedefler ve toplamlar")
+    }
+}

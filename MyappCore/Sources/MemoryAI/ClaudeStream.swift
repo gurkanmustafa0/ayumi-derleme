@@ -1,0 +1,186 @@
+import Foundation
+
+
+
+
+
+
+
+public struct ClaudeStreamReader: Sendable {
+    private var message: [String: JSONValue] = [:]
+    private var blocks: [Int: [String: JSONValue]] = [:]
+    private var texts: [Int: String] = [:]
+    private var inputs: [Int: String] = [:]
+
+    public private(set) var isComplete = false
+
+    public private(set) var failure: String?
+
+    public init() {}
+
+
+    public mutating func take(_ line: String) -> String? {
+        guard line.hasPrefix("data:"),
+              let data = line.dropFirst(5).trimmingCharacters(in: .whitespaces).data(using: .utf8),
+              case .object(let event)? = try? JSONDecoder().decode(JSONValue.self, from: data),
+              case .string(let type)? = event["type"] else { return nil }
+        switch type {
+        case "message_start":
+            if case .object(let m)? = event["message"] { message = m }
+        case "content_block_start":
+            guard let i = Self.index(event), case .object(let block)? = event["content_block"] else { return nil }
+            blocks[i] = block
+            if case .string(let t)? = block["text"], !t.isEmpty { texts[i] = t; return t }
+        case "content_block_delta":
+            guard let i = Self.index(event), blocks[i] != nil, case .object(let delta)? = event["delta"] else { return nil }
+            return add(delta, to: i)
+        case "content_block_stop":
+            guard let i = Self.index(event), let raw = inputs[i] else { return nil }
+            blocks[i]?["input"] = raw.data(using: .utf8).flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) } ?? .object([:])
+        case "message_delta":
+            if case .object(let delta)? = event["delta"] { for (k, v) in delta { message[k] = v } }
+
+            if case .object(let usage)? = event["usage"] {
+                var all: [String: JSONValue] = [:]
+                if case .object(let before)? = message["usage"] { all = before }
+                for (k, v) in usage where v != .null { all[k] = v }
+                message["usage"] = .object(all)
+            }
+        case "message_stop": isComplete = true
+        case "error":
+            var kind = "api_error"
+            if case .object(let e)? = event["error"], case .string(let t)? = e["type"] { kind = t }
+            failure = kind
+        default: break
+        }
+        return nil
+    }
+
+    private static func index(_ event: [String: JSONValue]) -> Int? {
+        guard case .number(let n)? = event["index"], n >= 0, n < 10_000 else { return nil }
+        return Int(n)
+    }
+
+    private mutating func add(_ delta: [String: JSONValue], to i: Int) -> String? {
+        func string(_ key: String) -> String? { if case .string(let s)? = delta[key] { return s }; return nil }
+        switch string("type") {
+        case "text_delta":
+            guard let t = string("text") else { return nil }
+            texts[i, default: ""] += t
+            return t
+        case "input_json_delta": inputs[i, default: ""] += string("partial_json") ?? ""
+        case "thinking_delta":
+            var t = ""
+            if case .string(let s)? = blocks[i]?["thinking"] { t = s }
+            blocks[i]?["thinking"] = .string(t + (string("thinking") ?? ""))
+        case "signature_delta": blocks[i]?["signature"] = .string(string("signature") ?? "")
+        case "citations_delta":
+            var list: [JSONValue] = []
+            if case .array(let a)? = blocks[i]?["citations"] { list = a }
+            if let c = delta["citation"] { blocks[i]?["citations"] = .array(list + [c]) }
+        default: break
+        }
+        return nil
+    }
+
+
+    public var body: Data? {
+        guard isComplete, !message.isEmpty else { return nil }
+        var whole = message
+        whole["content"] = .array(blocks.keys.sorted().map { i in
+            var block = blocks[i] ?? [:]
+            if let t = texts[i] { block["text"] = .string(t) }
+            return .object(block)
+        })
+        return try? JSONEncoder().encode(JSONValue.object(whole))
+    }
+
+
+
+
+    public func result(serverDate: Date?) -> AITransportResult {
+        if let failure {
+            let status = failure == "overloaded_error" ? 529 : failure == "rate_limit_error" ? 429 : 500
+            let data = Data(#"{"type":"error","error":{"type":"\#(failure)","message":"stream"}}"#.utf8)
+            return .response(status: status, data: data, serverDate: serverDate)
+        }
+        guard let body else { return .lost }
+        return .response(status: 200, data: body, serverDate: serverDate)
+    }
+}
+
+
+
+public struct CoachReplyReader: Sendable {
+    private enum Place: Equatable, Sendable { case outside, key, value, reply, done }
+    private var place = Place.outside
+    private var depth = 0
+    private var expectsKey = false
+    private var key = ""
+    private var escape: [Unicode.Scalar] = []
+    private var high: UInt32?
+
+    public init() {}
+
+    public mutating func take(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        for c in text.unicodeScalars { step(c, &out) }
+        return String(out)
+    }
+
+    private mutating func step(_ c: Unicode.Scalar, _ out: inout String.UnicodeScalarView) {
+        switch place {
+        case .done: return
+        case .outside:
+            switch c {
+            case "{", "[": depth += 1; expectsKey = c == "{" && depth == 1
+            case "}", "]": depth -= 1
+            case ",": if depth == 1 { expectsKey = true }
+            case "\"":
+                if depth == 1 && expectsKey { place = .key; key = ""; expectsKey = false }
+                else { place = depth == 1 && key == "reply" ? .reply : .value }
+            default: break
+            }
+        case .key, .value, .reply:
+            guard let char = read(c) else { return }
+            switch char {
+            case .end: place = place == .reply ? .done : .outside
+            case .scalar(let s):
+                if place == .key { key.unicodeScalars.append(s) } else if place == .reply { out.append(s) }
+            }
+        }
+    }
+
+    private enum Read { case end, scalar(Unicode.Scalar) }
+
+
+    private mutating func read(_ c: Unicode.Scalar) -> Read? {
+        guard !escape.isEmpty else {
+            if c == "\"" { return .end }
+            if c == "\\" { escape = [c]; return nil }
+            return .scalar(c)
+        }
+        escape.append(c)
+        if escape[1] != "u" {
+            escape = []
+            switch c {
+            case "n": return .scalar("\n")
+            case "t": return .scalar("\t")
+            case "r": return .scalar("\r")
+            case "b": return .scalar("\u{8}")
+            case "f": return .scalar("\u{c}")
+            default: return .scalar(c)
+            }
+        }
+        guard escape.count == 6 else { return nil }
+        let code = UInt32(String(String.UnicodeScalarView(escape[2...])), radix: 16) ?? 0xFFFD
+        escape = []
+        if (0xD800..<0xDC00).contains(code) { high = code; return nil }
+        if let h = high, (0xDC00..<0xE000).contains(code) {
+            high = nil
+            return Unicode.Scalar(0x10000 + ((h - 0xD800) << 10) + (code - 0xDC00)).map { .scalar($0) }
+        }
+        high = nil
+        return .scalar(Unicode.Scalar(code) ?? "\u{FFFD}")
+    }
+}

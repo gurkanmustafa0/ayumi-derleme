@@ -1,0 +1,82 @@
+import Foundation
+import SharedKernel
+
+
+
+
+
+
+
+public enum DailyStudyGoal: Equatable, Sendable {
+
+
+
+
+    case planned(Int)
+
+    case notSet
+
+    public static func resolve(planned: Int?) -> DailyStudyGoal {
+        planned.map { .planned(max(0, $0)) } ?? .notSet
+    }
+
+
+
+    public var minutes: Int? {
+        switch self {
+        case .planned(let m): return m > 0 ? m : nil
+        case .notSet: return nil
+        }
+    }
+
+
+
+
+
+
+    public var sizingMinutes: Int? {
+        switch self {
+        case .planned(let m): return m
+        case .notSet: return nil
+        }
+    }
+
+
+    public var noGoalText: String? {
+        switch self {
+        case .planned(let m): return m > 0 ? nil : "Bu planda TUS süresi yok"
+        case .notSet: return "Bugün için süre belirlenmedi"
+        }
+    }
+}
+
+extension CoachPilotState {
+
+
+    public func dailyStudyGoal(on day: LocalDay) -> DailyStudyGoal {
+        .resolve(planned: plannedStudyMinutes(on: day))
+    }
+
+
+
+
+
+
+    public func plannedStudyMinutes(on day: LocalDay) -> Int? {
+        guard !record(for: day).accepted.isEmpty else { return nil }
+
+        return (study(on: day)?.todayGoal ?? 0) + (record(for: day).studyBefore ?? 0)
+    }
+
+
+
+
+
+
+
+    public func morningStudyPrefill(on day: LocalDay) -> Int? {
+        guard !record(for: day).accepted.isEmpty else { return nil }
+        let chosen = record(for: day).studyAsked ?? study(on: day)?.accepted ?? 0
+        return chosen > 0 ? chosen : nil
+    }
+}

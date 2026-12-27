@@ -1,0 +1,1051 @@
+import Foundation
+import Observation
+#if canImport(SharedKernel)
+import SharedKernel
+#endif
+#if canImport(LifeDomain)
+import LifeDomain
+#endif
+#if canImport(CoachDomain)
+import CoachDomain
+#endif
+
+
+struct PilotLifeSink: LifeStateSink {
+    let store: PilotFileStore
+
+    func save(_ data: Data, schemaVersion: Int) throws {
+        try store.save(data, module: .life, schemaVersion: schemaVersion)
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+@MainActor
+@Observable
+final class LifePilotScreenModel {
+    private(set) var session: LifePilotSession?
+    private(set) var loadProblem: String?
+    var message: String?
+    private(set) var now = Date()
+
+    private let store: PilotFileStore
+
+    init(store: PilotFileStore) {
+        self.store = store
+        load()
+    }
+
+    var timeZone: TimeZone { .current }
+
+
+    var day: LocalDay? { try? LocalDay(planningDayContaining: now, in: timeZone) }
+
+    var dayDate: Date { day.flatMap { try? $0.start(in: timeZone) } ?? now }
+
+
+    func refreshClock() {
+        let next = Date()
+        if Int64((next.timeIntervalSince1970 / 60).rounded(.down)) != Int64((now.timeIntervalSince1970 / 60).rounded(.down)) {
+            now = next
+        }
+    }
+
+    func load() {
+        lastQuick = nil
+        do {
+            if let stored = try store.load(.life, supportedSchema: LifePilotState.schemaVersion) {
+                session = LifePilotSession(state: try LifePilotSession.decode(stored.payload), sink: PilotLifeSink(store: store))
+            } else {
+                session = LifePilotSession(state: LifePilotState(), sink: PilotLifeSink(store: store))
+            }
+            loadProblem = nil
+        } catch {
+            session = nil
+            loadProblem = "Yaşam verisi okunamadı. Hiçbir kayıt silinmedi. Veri ve yedek ekranından önceki kopyaya dönebilirsin."
+        }
+    }
+
+
+
+    var state: LifePilotState? { session?.state }
+
+    var week: WeeklyWorkoutCount? {
+        guard let day, let state else { return nil }
+        return try? state.weeklyWorkouts(containing: day)
+    }
+
+    struct TrainingCell: Identifiable, Equatable {
+        let day: LocalDay
+        let done: Bool
+        let isToday: Bool
+        let isFuture: Bool
+        var minutes: Int = 0
+        var id: String { day.description }
+    }
+
+
+    var trainingCalendar: [TrainingCell] {
+        guard let today = day, let state, let start = try? today.startOfISOWeek.adding(days: -7) else { return [] }
+        return (0..<14).compactMap { offset in
+            guard let d = try? start.adding(days: offset) else { return nil }
+            return TrainingCell(day: d, done: state.workout(on: d) != nil, isToday: d == today, isFuture: d > today)
+        }
+    }
+
+    var todayWorkout: LifePilotState.WorkoutRecord? {
+        guard let day else { return nil }
+        return state?.workout(on: day)
+    }
+
+    var todayMeals: [LifePilotState.MealRecord] {
+        guard let day, let state else { return [] }
+        return state.meals(on: day)
+    }
+
+    var todayNutrition: DailyNutrition? {
+        guard let day, let state else { return nil }
+        return try? state.nutrition(on: day)
+    }
+
+    func measurements(_ metric: LifePilotState.Metric) -> [LifePilotState.MeasurementRecord] {
+        state?.measurements(metric) ?? []
+    }
+
+    var weightTrend: WeightTrendResult? {
+        guard let day, let state else { return nil }
+        return try? state.weightTrend(referenceDay: day)
+    }
+
+    func lastExercise(named name: String) -> LifePilotState.ExerciseRecord? {
+        guard let day else { return nil }
+        return state?.lastExercise(named: name, before: day)
+    }
+
+
+
+
+
+    private nonisolated static func newOperation() -> OperationID { CoachOperation.next() ?? OperationID(UUID()) }
+
+
+    @discardableResult
+    private func perform(_ change: (inout LifePilotState, LocalDay) throws -> Bool) -> Bool {
+        refreshClock()
+        guard var session, let day else { message = "Tarih okunamadı."; return false }
+        do {
+            try session.apply { try change(&$0, day) }
+            self.session = session
+            message = nil
+
+
+            lastQuick = nil
+            return true
+        } catch let error as LifePilotError {
+            message = Self.text(error)
+        } catch {
+            message = "Kaydedilemedi. Hiçbir şey değişmedi."
+        }
+        return false
+    }
+
+
+
+
+
+
+    @discardableResult
+    func drumsFromFixedTick(_ minutes: Int, expectedDay: LocalDay) -> Bool {
+        perform { s, day in
+            guard day == expectedDay, minutes > 0, (s.practice(.drums, on: day)?.minutes ?? 0) == 0 else { return false }
+            return try s.setPracticeMinutes(minutes, .drums, on: day, operationID: Self.newOperation())
+        }
+    }
+
+
+
+    enum CustomAmountError: Error { case stale }
+    @discardableResult
+    func saveCustomAmount(_ amount: Int, correction: Bool, water: Bool,
+                          expectedDay: LocalDay, expectedWater: Int,
+                          expectedPractice: LifePilotState.PracticeRecord?) -> Bool {
+        guard amount >= (correction ? 0 : 1), amount <= (water ? 10000 : 1440) else {
+            message = "Miktar geçersiz."
+            return false
+        }
+        var stale = false
+        let saved = perform { state, day in
+            guard day == expectedDay,
+                  (water ? state.water(on: day) == expectedWater :
+                    state.practice(.drums, on: day) == expectedPractice) else {
+                stale = true
+                throw CustomAmountError.stale
+            }
+            if water {
+                let delta = correction ? amount - expectedWater : amount
+                if delta == 0 { return false }
+                return try state.changeWater(by: delta, on: day, operationID: Self.newOperation())
+            }
+            if correction {
+                return try state.setPracticeMinutes(amount, .drums, on: day, operationID: Self.newOperation())
+            }
+            return try state.addPracticeMinutes(amount, .drums, on: day, operationID: Self.newOperation())
+        }
+        if stale { message = "Gün veya kayıt değişti. Formu kapatıp yeniden aç." }
+        if saved, correction, !water, amount < (expectedPractice?.minutes ?? 0) { workTakenBack &+= 1 }
+        return saved
+    }
+
+    @discardableResult
+    func markWorkoutDone() -> Bool {
+        let saved = perform { s, day in try s.markWorkoutDone(on: day, operationID: Self.newOperation()) }
+
+        if saved, let day, todayWorkout != nil { workoutMarked(day) }
+        return saved
+    }
+
+
+
+
+    @ObservationIgnored var workoutMarked: (LocalDay) -> Void = { _ in }
+
+
+
+
+
+
+    @discardableResult
+    func workoutFromFixedTick(_ title: String, expectedDay: LocalDay) -> Bool {
+        perform { s, day in
+            guard day == expectedDay,
+                  CoachPilotState.recordsWorkout(fixedTitle: title, done: true, workoutRecorded: s.workout(on: day) != nil)
+            else { return false }
+            return try s.markWorkoutDone(on: day, operationID: Self.newOperation())
+        }
+    }
+
+    func undoWorkout() {
+        if perform({ s, day in try s.undoWorkout(on: day, operationID: Self.newOperation()) }) { workTakenBack &+= 1 }
+    }
+
+
+
+
+
+
+
+
+    func recordAheadDone(_ done: AheadPlan.LifeDone) -> String? {
+        var kept: String?
+        let saved = perform { s, day in
+            guard day == done.day else {
+                kept = "Gün değişti; süre Yaşam'a yazılmadı."
+                return false
+            }
+            switch done.record {
+            case .workout:
+                if try s.recordConfirmedWorkout(on: day, id: done.taskID,
+                                                operationID: Self.newOperation()) { return true }
+                if let w = s.workout(on: day), w.id != done.taskID {
+                    kept = "Yaşam'da bugünün antrenmanı zaten kayıtlı; ikinci kez yazılmadı."
+                }
+            case .drums:
+                guard let minutes = done.minutes else { return false }
+                if try s.recordConfirmedDrums(minutes: minutes, on: day, id: done.taskID,
+                                              operationID: Self.newOperation()) { return true }
+                if let p = s.practice(.drums, on: day), p.id != done.taskID {
+                    kept = "Yaşam'da bugün bateri zaten kayıtlı (\(p.minutes) dk); eklenmedi, gerekirse orada düzelt."
+                }
+            }
+            return false
+        }
+
+        if saved, kept == nil, done.record == .workout, todayWorkout?.id == done.taskID { workoutMarked(done.day) }
+        return saved ? kept : (message ?? kept)
+    }
+
+
+
+    func takeBackAheadDone(_ done: AheadPlan.LifeDone) {
+        var removed = false
+        perform { s, day in
+            guard day == done.day else { return false }
+            switch done.record {
+            case .workout:
+                removed = try s.takeBackConfirmedWorkout(id: done.taskID, on: day, operationID: Self.newOperation())
+            case .drums:
+                guard let minutes = done.minutes else { return false }
+                removed = try s.takeBackConfirmedDrums(id: done.taskID, minutes: minutes, on: day,
+                                                       operationID: Self.newOperation())
+            }
+            return removed
+        }
+        if removed { workTakenBack &+= 1 }
+    }
+
+
+
+
+    private(set) var workTakenBack = 0
+
+    func setWeeklyTarget(_ target: Int) {
+        perform { s, _ in try s.setWeeklyTarget(target, operationID: Self.newOperation()) }
+    }
+
+
+
+
+
+    var historyDays: [LocalDay] {
+        guard let today = day else { return [] }
+        return (0..<14).compactMap { try? today.adding(days: -$0) }
+    }
+    func meals(on d: LocalDay) -> [LifePilotState.MealRecord] { state?.meals(on: d) ?? [] }
+    func nutrition(on d: LocalDay) -> DailyNutrition? { try? state?.nutrition(on: d) }
+    func water(on d: LocalDay) -> Int { state?.water(on: d) ?? 0 }
+
+    var waterToday: Int {
+        guard let day, let state else { return 0 }
+        return state.water(on: day)
+    }
+
+
+    static func litres(_ ml: Int) -> String {
+        let value = Double(ml) / 1000
+        return value.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "tr_TR"))) + " L"
+    }
+
+    @discardableResult
+    func changeWater(by delta: Int) -> Bool {
+        perform { s, day in try s.changeWater(by: delta, on: day, operationID: Self.newOperation()) }
+    }
+
+    func setWaterTarget(_ target: Int) {
+        perform { s, _ in try s.setWaterTarget(target, operationID: Self.newOperation()) }
+    }
+
+    func setProteinTarget(_ grams: Int?) {
+        perform { s, _ in try s.setProteinTarget(grams, operationID: Self.newOperation()) }
+    }
+
+
+    func weightSeries(days: Int = 60) -> [(date: Date, value: Double)] {
+        measurementSeries(.weight, days: days)
+    }
+
+
+    func fatSeries(days: Int = 60) -> [(date: Date, percent: Double, kg: Double)] {
+        guard let day, let state else { return [] }
+        return state.fatSeries(days: days, endingOn: day, timeZone: timeZone)
+    }
+
+
+    static func fatText(_ m: LifePilotState.MeasurementRecord) -> String? {
+        guard let p = m.fatPercent, let kg = m.fatKg else { return nil }
+        return "Yağ %\(LifeNumber.format(p)) · \(LifeNumber.format(kg)) kg"
+    }
+
+    func measurementSeries(_ metric: LifePilotState.Metric, days: Int = 60) -> [(date: Date, value: Double)] {
+        guard let day, let state else { return [] }
+        return state.series(metric, days: days, endingOn: day, timeZone: timeZone)
+    }
+
+    @discardableResult
+    func setExercises(_ exercises: [LifePilotState.ExerciseRecord]) -> Bool {
+        perform { s, day in try s.setExercises(exercises, on: day, operationID: Self.newOperation()) }
+    }
+
+    @discardableResult
+    func saveMeal(id: UUID?, title: String, protein: Double?, kcal: Double?, carbs: Double? = nil, fat: Double? = nil,
+                  estimate: Bool) -> Bool {
+        perform { s, day in
+            let meal = LifePilotState.MealRecord(id: id ?? UUID(), day: day, title: title, proteinGrams: protein,
+                                                 kilocalories: kcal, carbsGrams: carbs, fatGrams: fat, isEstimate: estimate)
+            return try s.saveMeal(meal, operationID: Self.newOperation())
+        }
+    }
+
+
+
+    @discardableResult
+    func saveCoachMeal(id: UUID, title: String, kcal: Double, protein: Double, carbs: Double?, fat: Double?,
+                       recipe: String?, portions: Double?) -> Bool {
+        perform { s, day in
+            let meal = s.proposedMeal(title: title, kcal: kcal, protein: protein, carbs: carbs, fat: fat,
+                                      recipe: recipe, portions: portions, day: day, id: id)
+            return try s.saveMeal(meal, operationID: Self.newOperation())
+        }
+    }
+
+
+
+
+    var nutritionProgress: NutritionProgress? {
+        guard let day, let state, let p = try? state.nutritionProgress(on: day), !p.items.isEmpty else { return nil }
+        return p
+    }
+
+    @discardableResult
+    func setNutritionTargets(_ targets: LifePilotState.NutritionTargets) -> Bool {
+        perform { s, _ in try s.setNutritionTargets(targets, operationID: Self.newOperation()) }
+    }
+
+    var recipes: [LifePilotState.RecipeRecord] { state?.sortedRecipes ?? [] }
+
+
+    var recipeLines: [String] { state?.recipeLines ?? [] }
+
+
+    var nutritionGoalLines: [String] {
+        guard let p = nutritionProgress, let line = p.coachLines.first else { return [] }
+        return [line] + p.coachLines.dropFirst()
+    }
+
+    @discardableResult
+    func saveRecipe(_ recipe: LifePilotState.RecipeRecord) -> Bool {
+        perform { s, _ in try s.saveRecipe(recipe, operationID: Self.newOperation()) }
+    }
+
+    func removeRecipe(_ id: UUID) {
+        perform { s, _ in try s.removeRecipe(id, operationID: Self.newOperation()) }
+    }
+
+
+    @discardableResult
+    func addRecipeMeal(_ recipe: LifePilotState.RecipeRecord, portions: Double) -> Bool {
+        let id = UUID()
+        guard let d = day,
+              perform({ s, day in try s.addMeal(fromRecipe: recipe.id, portions: portions, on: day, mealID: id,
+                                                operationID: Self.newOperation()) })
+        else { return false }
+        let title = (try? LifePilotState.recipeMeal(recipe, portions: portions, day: d).title) ?? recipe.name
+        return remember("\(title) eklendi", d) { $0.removeMeal(id) }
+    }
+
+    func removeMeal(_ id: UUID) {
+        perform { s, _ in try s.removeMeal(id, operationID: Self.newOperation()) }
+    }
+
+    func markNutritionComplete() {
+        perform { s, day in try s.markNutritionComplete(day, operationID: Self.newOperation()) }
+    }
+
+    func clearNutritionMark() {
+        perform { s, day in try s.clearNutritionMark(day, operationID: Self.newOperation()) }
+    }
+
+    enum MeasurementResult { case saved, needsConfirmation, failed }
+
+
+    func addMeasurement(_ metric: LifePilotState.Metric, value: Double, condition: LifePilotState.Condition?,
+                        confirmed: Bool, takenAt chosen: Date? = nil, fat: Double? = nil,
+                        fatUnit: LifePilotState.FatUnit = .percent) -> MeasurementResult {
+        refreshClock()
+        guard var session else { return .failed }
+
+        let zone = timeZone
+
+        let current = Date()
+        var takenAt = current
+        if let chosen {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = zone
+
+            if !calendar.isDate(chosen, inSameDayAs: current), let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: chosen) {
+                takenAt = min(noon, current)
+            }
+        }
+        do {
+            try session.apply {
+                try $0.addMeasurement(metric, value: value, takenAt: takenAt, timeZone: zone, condition: condition,
+                                      confirmedOutOfRange: confirmed, fat: metric == .weight ? fat : nil,
+                                      fatUnit: fatUnit, operationID: Self.newOperation())
+            }
+            self.session = session
+            message = nil
+            return .saved
+        } catch LifePilotError.invalidInput("needsConfirmation") {
+            return .needsConfirmation
+        } catch let error as LifePilotError {
+            message = Self.text(error)
+        } catch {
+            message = "Kaydedilemedi. Hiçbir şey değişmedi."
+        }
+        return .failed
+    }
+
+    func removeMeasurement(_ id: UUID) {
+        perform { s, _ in try s.removeMeasurement(id, operationID: Self.newOperation()) }
+    }
+
+
+
+    func practice(_ activity: LifePilotState.Activity) -> LifePilotState.PracticeRecord? {
+        guard let day else { return nil }
+        return state?.practice(activity, on: day)
+    }
+
+
+    func practiceCalendar(_ activity: LifePilotState.Activity) -> [TrainingCell] {
+        guard let today = day, let state, let start = try? today.startOfISOWeek.adding(days: -7) else { return [] }
+        return (0..<14).compactMap { offset in
+            guard let d = try? start.adding(days: offset) else { return nil }
+            let record = state.practice(activity, on: d)
+            return TrainingCell(day: d, done: record.map { $0.minutes > 0 || $0.done } ?? false,
+                                isToday: d == today, isFuture: d > today, minutes: record?.minutes ?? 0)
+        }
+    }
+
+    func practiceWeek(_ activity: LifePilotState.Activity) -> LifePilotState.PracticeWeek? {
+        guard let day, let state else { return nil }
+        return try? state.practiceWeek(activity, containing: day)
+    }
+
+    @discardableResult
+    func addPractice(_ minutes: Int, _ activity: LifePilotState.Activity) -> Bool {
+        perform { s, day in try s.addPracticeMinutes(minutes, activity, on: day, operationID: Self.newOperation()) }
+    }
+
+    @discardableResult
+    func setPracticeMinutes(_ minutes: Int, _ activity: LifePilotState.Activity) -> Bool {
+        let before = practice(activity)?.minutes ?? 0
+        let saved = perform { s, day in try s.setPracticeMinutes(minutes, activity, on: day, operationID: Self.newOperation()) }
+        if saved, minutes < before { workTakenBack &+= 1 }
+        return saved
+    }
+
+
+
+
+
+
+    struct QuickUndo: Identifiable {
+        let id = UUID()
+        let text: String
+        let day: LocalDay
+        let at = Date()
+        let undo: @MainActor (LifePilotScreenModel) -> Void
+
+        static let window: TimeInterval = 10
+        var isFresh: Bool { Date().timeIntervalSince(at) < Self.window }
+    }
+    var lastQuick: QuickUndo?
+
+    var path: [LifePage] = []
+
+    var pageRequests = PageRequests<LifePage>()
+
+    private(set) var quickSaves = 0
+
+
+    struct MealTemplate: Hashable, Identifiable {
+        let title: String
+        let protein: Double?
+        let kcal: Double?
+        var carbs: Double? = nil
+        var fat: Double? = nil
+        let estimate: Bool
+        var id: String { "\(title)|\(protein ?? -1)|\(kcal ?? -1)|\(carbs ?? -1)|\(fat ?? -1)|\(estimate)" }
+
+        var label: String {
+            var parts = [title]
+            if let p = protein { parts.append(LifeNumber.format(p, digits: 0) + " g protein") }
+            else if let k = kcal { parts.append(LifeNumber.format(k, digits: 0) + " kcal") }
+            return parts.joined(separator: " · ")
+        }
+    }
+
+
+
+    func recentMeals(limit: Int = 8) -> [MealTemplate] {
+        var count: [MealTemplate: Int] = [:]
+        var order: [MealTemplate] = []
+        for d in historyDays {
+            for m in meals(on: d) {
+                let title = m.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !title.isEmpty, m.proteinGrams != nil || m.kilocalories != nil else { continue }
+                let t = MealTemplate(title: title, protein: m.proteinGrams, kcal: m.kilocalories,
+                                     carbs: m.carbsGrams, fat: m.fatGrams, estimate: m.isEstimate)
+                if count[t] == nil { order.append(t) }
+                count[t, default: 0] += 1
+            }
+        }
+        let ranked = order.enumerated().sorted { a, b in
+            let ca = count[a.element] ?? 0, cb = count[b.element] ?? 0
+            return ca != cb ? ca > cb : a.offset < b.offset
+        }
+        return Array(ranked.map(\.element).prefix(limit))
+    }
+
+    var lastWeight: LifePilotState.MeasurementRecord? { measurements(.weight).first }
+
+    var weighedToday: Bool {
+        guard let w = lastWeight else { return false }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.isDate(w.takenAt, inSameDayAs: now)
+    }
+
+    private func remember(_ text: String, _ day: LocalDay,
+                          undo: @escaping @MainActor (LifePilotScreenModel) -> Void) -> Bool {
+        lastQuick = QuickUndo(text: text, day: day, undo: undo)
+        quickSaves &+= 1
+        return true
+    }
+
+    func undoQuick() {
+        guard let q = lastQuick else { return }
+        lastQuick = nil
+        guard q.isFresh else { message = "Geri alma süresi geçti; düzeltmeyi kartın kendisinden yap."; return }
+        refreshClock()
+        guard day == q.day else { message = "Gün değişti; geri almayı kartın kendisinden yap."; return }
+        q.undo(self)
+    }
+
+    @discardableResult
+    func quickWater(_ ml: Int) -> Bool {
+        guard let d = day, changeWater(by: ml) else { return false }
+        return remember("+\(ml) ml su eklendi", d) { $0.changeWater(by: -ml) }
+    }
+
+
+
+
+    @discardableResult
+    func addWater(_ ml: Int, on target: LocalDay) -> Bool {
+        perform { s, _ in try s.changeWater(by: ml, on: target, operationID: Self.newOperation()) }
+    }
+
+    @discardableResult
+    func quickMeal(_ t: MealTemplate) -> Bool {
+        let id = UUID()
+        guard let d = day, saveMeal(id: id, title: t.title, protein: t.protein, kcal: t.kcal, carbs: t.carbs, fat: t.fat,
+                                    estimate: t.estimate)
+        else { return false }
+        return remember("\(t.title) eklendi", d) { $0.removeMeal(id) }
+    }
+
+    @discardableResult
+    func quickWorkout() -> Bool {
+        guard todayWorkout == nil, let d = day, markWorkoutDone() else { return false }
+        return remember("Antrenman kaydedildi", d) { m in
+
+            guard let w = m.todayWorkout, w.exercises.isEmpty else {
+                m.message = "Antrenmana hareket eklenmiş; geri almayı Spor kartından yap."
+                return
+            }
+            m.undoWorkout()
+        }
+    }
+
+    @discardableResult
+    func quickPractice(_ minutes: Int, _ activity: LifePilotState.Activity) -> Bool {
+        let before = practice(activity)?.minutes ?? 0
+        guard let d = day, addPractice(minutes, activity) else { return false }
+        let name = activity == .drums ? "Bateri" : "İngilizce"
+        return remember("\(name) +\(minutes) dk eklendi", d) { m in
+            guard m.practice(activity)?.minutes == before + minutes else {
+                m.message = "\(name) dakikası bu arada değişti; düzeltmeyi kartından yap."
+                return
+            }
+            m.setPracticeMinutes(before, activity)
+        }
+    }
+
+
+
+
+    @discardableResult
+    func quickTap(_ tap: QuickTap) -> Bool {
+        refreshClock()
+        guard let d = day else { message = "Tarih okunamadı."; return false }
+        guard perform({ s, _ in try s.recordQuickTap(tap, on: d, operationID: Self.newOperation()) }) else { return false }
+        let after: Int = tap == .water ? water(on: d) : (state?.practice(.drums, on: d)?.minutes ?? 0)
+        let text: String = tap == .water ? "+\(tap.amount) ml su eklendi" : "Bateri +\(tap.amount) dk eklendi"
+        return remember(text, d) { $0.undoTap(tap, on: d, totalAfterTap: after) }
+    }
+
+
+
+    private func undoTap(_ tap: QuickTap, on d: LocalDay, totalAfterTap: Int) {
+        if tap == .drums, state?.practice(.drums, on: d)?.minutes != totalAfterTap {
+            message = "Bateri dakikası bu arada değişti; düzeltmeyi kartından yap."
+            return
+        }
+        let saved = perform { s, _ in
+            try s.undoQuickTap(tap, on: d, totalAfterTap: totalAfterTap, operationID: Self.newOperation())
+        }
+        if saved, tap == .drums { workTakenBack &+= 1 }
+    }
+
+
+
+
+    func quickOrder(_ available: [QuickRecordKind]) -> [QuickRecordKind] {
+        var done = Set<QuickRecordKind>()
+        if todayWorkout != nil { done.insert(.workout) }
+        if sleepToday != nil { done.insert(.sleep) }
+        if weighedToday { done.insert(.weight) }
+        guard let d = day, let state else { return QuickRecordOrder.ordered(available, usageDays: [:], doneToday: done) }
+        let usage = state.quickUsageDays(endingOn: d, timeZone: timeZone)
+        return QuickRecordOrder.ordered(available, usageDays: usage, doneToday: done)
+    }
+
+
+    var bodyReading: BodyReading? { state?.latestBodyReading }
+
+
+    var measurementHistory: [MeasurementHistoryEntry] { state?.measurementHistory ?? [] }
+
+
+
+    static func quickWeightCondition(_ date: Date = Date()) -> LifePilotState.Condition {
+        let hour = Calendar.current.component(.hour, from: date)
+        return hour < 12 ? .morning : hour >= 17 ? .evening : .other
+    }
+
+    static func quickWeightWhen(_ date: Date = Date()) -> String {
+        switch quickWeightCondition(date) {
+        case .morning: return "Şimdi kaydedersen sabah ölçümü olur."
+        case .evening: return "Şimdi kaydedersen akşam ölçümü olur."
+        default: return "Şimdi kaydedersen gün içi ölçüm olur."
+        }
+    }
+
+
+
+    func quickWeight(_ value: Double, confirmed: Bool, fat: Double? = nil,
+                     fatUnit: LifePilotState.FatUnit = .percent) -> MeasurementResult {
+        let before = Set(measurements(.weight).map(\.id))
+        guard let d = day else { return .failed }
+        let result = addMeasurement(.weight, value: value, condition: Self.quickWeightCondition(), confirmed: confirmed,
+                                    fat: fat, fatUnit: fatUnit)
+        if result == .saved, let added = measurements(.weight).first(where: { !before.contains($0.id) }) {
+            _ = remember("Kilo \(LifeNumber.format(value)) kg kaydedildi", d) { $0.removeMeasurement(added.id) }
+        }
+        return result
+    }
+
+
+
+
+
+    func importHealth(_ samples: HealthImport.Samples, imported: Set<String>, options: HealthImport.Options,
+                      now: Date) -> HealthImportResult {
+        guard var session else { return .unavailable }
+        let result = session.importHealth(samples, imported: imported, options: options,
+                                          now: now, timeZone: timeZone)
+        if case .added = result {
+            self.session = session
+            lastQuick = nil
+        }
+        return result
+    }
+
+
+
+
+
+
+    var sleepToday: LifePilotState.SleepRecord? {
+        guard let state, let today = calendarDay(of: now) else { return nil }
+        if let night = state.sleep(on: today) { return night }
+        guard minuteOfDay(now) < MinuteRange.rolloverMinute, let yesterday = try? today.adding(days: -1) else { return nil }
+        return state.sleep(on: yesterday)
+    }
+
+
+
+
+
+
+    func sleepDay(wake: Int, at date: Date) -> LocalDay? {
+        guard let today = calendarDay(of: date) else { return nil }
+        return wake <= minuteOfDay(date) ? today : try? today.adding(days: -1)
+    }
+
+    private func calendarDay(of date: Date) -> LocalDay? { try? LocalDay(containing: date, in: timeZone) }
+
+    private func minuteOfDay(_ date: Date) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let c = calendar.dateComponents([.hour, .minute], from: date)
+        return (c.hour ?? 0) * 60 + (c.minute ?? 0)
+    }
+
+    var sleepNote: String? {
+        guard let day else { return nil }
+        return state?.sleepNote(endingOn: day)
+    }
+
+
+
+    var recentNights: [(day: LocalDay, night: LifePilotState.SleepRecord)] {
+        guard let state, let today = calendarDay(of: now) else { return [] }
+        return (0..<7).compactMap { back in
+            guard let d = try? today.adding(days: -back), let night = state.sleep(on: d) else { return nil }
+            return (d, night)
+        }
+    }
+
+
+    var lastSleep: LifePilotState.SleepRecord? {
+        state?.sleep.max { $0.day < $1.day }
+    }
+
+    @discardableResult
+    func setSleep(bed: Int, wake: Int) -> Bool {
+        refreshClock()
+        guard let night = sleepDay(wake: wake, at: now) else { message = "Tarih okunamadı."; return false }
+        return perform { s, _ in try s.setSleep(bed: bed, wake: wake, on: night, operationID: Self.newOperation()) }
+    }
+
+
+    func clearSleep() {
+        guard let shown = sleepToday, let today = calendarDay(of: now) else { return }
+        let night = [today, try? today.adding(days: -1)].compactMap { $0 }.first { $0.description == shown.day }
+        guard let night else { return }
+        perform { s, _ in try s.clearSleep(on: night, operationID: Self.newOperation()) }
+    }
+
+
+    var feedbackFacts: DayFeedback.Facts? {
+        guard let day, let state, let week else { return nil }
+        let nutrition = todayNutrition
+        return DayFeedback.Facts(
+            workoutsThisWeek: week.completed, weeklyTarget: week.target,
+            workedOutToday: state.workout(on: day) != nil, daysLeftAfterToday: 7 - day.isoWeekday,
+            mealsLogged: state.meals(on: day).count,
+            proteinGrams: nutrition?.protein.recorded, proteinTarget: state.proteinTarget,
+            kilocalories: nutrition?.kilocalories.recorded,
+            waterMl: state.water(on: day), waterTarget: state.waterTarget,
+            sleepMinutes: state.sleep(on: day)?.minutes)
+    }
+
+
+    var sleepLines: [String] {
+        guard let day, let state else { return [] }
+        return state.recentSleep(days: 7, endingOn: day).map { r in
+            let h = r.minutes / 60, m = r.minutes % 60
+            return "Uyku \(r.day): \(Self.clock(r.bed))–\(Self.clock(r.wake)) (\(h) sa \(m) dk)"
+        }
+    }
+
+    static func clock(_ minute: Int) -> String { String(format: "%02d:%02d", minute / 60, minute % 60) }
+
+    func setPracticeDone(_ done: Bool, _ activity: LifePilotState.Activity) {
+        let saved = perform { s, day in try s.setPracticeDone(done, activity, on: day, operationID: Self.newOperation()) }
+        if saved, !done { workTakenBack &+= 1 }
+    }
+
+    func clearPractice(_ activity: LifePilotState.Activity) {
+        let saved = perform { s, day in
+            _ = try s.setPracticeDone(false, activity, on: day, operationID: Self.newOperation())
+            return try s.setPracticeMinutes(0, activity, on: day, operationID: Self.newOperation())
+        }
+        if saved { workTakenBack &+= 1 }
+    }
+
+    var openReminders: [LifePilotState.ReminderRecord] { state?.openReminders ?? [] }
+
+    func isOverdue(_ r: LifePilotState.ReminderRecord) -> Bool {
+        guard let day else { return false }
+        return r.dueDay < day.description
+    }
+
+    func isDueSoon(_ r: LifePilotState.ReminderRecord) -> Bool {
+        guard let day, let soon = try? day.adding(days: 7) else { return false }
+        return r.dueDay >= day.description && r.dueDay <= soon.description
+    }
+
+    @discardableResult
+    func saveReminder(_ reminder: LifePilotState.ReminderRecord) -> Bool {
+        let saved = perform { s, _ in try s.saveReminder(reminder, operationID: Self.newOperation()) }
+        if saved { syncReminderNotifications(askPermission: true) }
+        return saved
+    }
+
+    func completeReminder(_ id: UUID) {
+        if perform({ s, day in try s.completeReminder(id, on: day, operationID: Self.newOperation()) }) {
+            syncReminderNotifications(askPermission: false)
+        }
+    }
+
+    func removeReminder(_ id: UUID) {
+        if perform({ s, _ in try s.removeReminder(id, operationID: Self.newOperation()) }) {
+            syncReminderNotifications(askPermission: false)
+        }
+    }
+
+
+
+
+
+    var externalPoints: ((LocalDay) -> Int)?
+
+    var externalRecorded: ((LocalDay) -> Bool)?
+
+    var externalTimeUnavailable: ((LocalDay) -> Bool)?
+    func studyTimeUnavailable(on day: LocalDay) -> Bool { externalTimeUnavailable?(day) ?? false }
+
+    func color(on day: LocalDay) -> LifePilotState.DayColor? {
+        guard let today = self.day, let state else { return nil }
+        if studyTimeUnavailable(on: day) { return state.manualColor(on: day) }
+        return state.color(on: day, today: today, externalPoints: externalPoints?(day) ?? 0,
+                           externalRecorded: externalRecorded?(day) ?? false)
+    }
+
+
+    func calendarCoachPrompt(on day: LocalDay) -> String? {
+        guard let today = self.day, let state else { return nil }
+        let points: Int? = studyTimeUnavailable(on: day) ? nil : externalPoints?(day)
+        return state.calendarCoachPrompt(on: day, today: today, externalPoints: points,
+                                         externalRecorded: externalRecorded?(day) ?? false)
+    }
+
+    func signals(on day: LocalDay) -> LifePilotState.DaySignals? {
+        guard !studyTimeUnavailable(on: day) else { return nil }
+        return state?.signals(on: day, externalPoints: externalPoints?(day) ?? 0)
+    }
+
+    var goodStreak: Int {
+        guard let day, let state else { return 0 }
+
+        if studyTimeUnavailable(on: day) { return 0 }
+        var count = (state.manualColor(on: day) ?? state.signals(on: day, externalPoints: externalPoints?(day) ?? 0).color) == .good ? 1 : 0
+        var previous = try? day.adding(days: -1)
+        while let d = previous, count < 400 {
+            guard !studyTimeUnavailable(on: d) else { return 0 }
+            guard color(on: d) == .good else { break }
+            count += 1
+            previous = try? d.adding(days: -1)
+        }
+        return count
+    }
+
+    func setDayColor(_ color: LifePilotState.DayColor?, on day: LocalDay) {
+        perform { s, _ in try s.setDayColor(color, on: day, operationID: Self.newOperation()) }
+    }
+
+    func events(on day: LocalDay) -> [LifePilotState.EventRecord] { state?.events(on: day) ?? [] }
+
+    var upcomingEvents: [LifePilotState.EventRecord] {
+        guard let day, let state else { return [] }
+        return state.upcomingEvents(from: day)
+    }
+
+    @discardableResult
+    func saveEvent(_ event: LifePilotState.EventRecord) -> Bool {
+        let saved = perform { s, _ in try s.saveEvent(event, operationID: Self.newOperation()) }
+        if saved { syncEventNotifications(askPermission: event.remindEveningBefore) }
+        return saved
+    }
+
+    func removeEvent(_ id: UUID) {
+        if perform({ s, _ in try s.removeEvent(id, operationID: Self.newOperation()) }) {
+            syncEventNotifications(askPermission: false)
+        }
+    }
+
+
+
+    func syncEventNotifications(askPermission: Bool) {
+        let requests = (state?.events ?? []).compactMap { e -> LifeNotifier.Request? in
+            guard let fire = LifePilotState.reminderDate(for: e, timeZone: timeZone, now: Date()) else { return nil }
+            let time = e.minute.map { String(format: " · %02d:%02d", $0 / 60, $0 % 60) } ?? ""
+            return LifeNotifier.Request(id: LifeNotifier.prefix + e.id.uuidString, title: "Yarın: " + e.title,
+                                        body: "Unutma" + time, fire: fire)
+        }
+        Task { await LifeNotifier.replaceAll(requests, askPermission: askPermission) }
+        syncReminderNotifications(askPermission: askPermission)
+    }
+
+
+
+    func syncReminderNotifications(askPermission: Bool) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let now = Date()
+        let requests = (state?.openReminders ?? []).compactMap { r -> LifeNotifier.Request? in
+            let parts = r.dueDay.split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3 else { return nil }
+            var hour = 9, minute = 0
+            if let t = r.dueTime {
+                let hm = t.split(separator: ":").compactMap { Int($0) }
+                if hm.count == 2 { hour = hm[0]; minute = hm[1] }
+            }
+            var c = DateComponents(); c.year = parts[0]; c.month = parts[1]; c.day = parts[2]; c.hour = hour; c.minute = minute
+            guard let fire = calendar.date(from: c), fire > now else { return nil }
+            return LifeNotifier.Request(id: LifeNotifier.reminderPrefix + r.id.uuidString, title: r.title,
+                                        body: r.dueTime == nil ? "Bugün" : "Bugün · " + (r.dueTime ?? ""), fire: fire)
+        }
+        Task { await LifeNotifier.replaceReminders(requests, askPermission: askPermission) }
+    }
+
+    static func text(_ error: LifePilotError) -> String {
+        switch error {
+        case .saveFailed: return "Kaydedilemedi. Hiçbir şey değişmedi."
+        case .noWorkout: return "Bugün için kayıtlı antrenman yok."
+        case .unknownRecord: return "Kayıt bulunamadı; ekran yenilendi."
+        case .invalidRecord: return "Kayıt bozuk görünüyor. Hiçbir şey değişmedi."
+        case .invalidInput(let what):
+            switch what {
+            case "tooManyExercises": return "En fazla \(LifePilotState.maximumExercises) hareket eklenebilir."
+            case "sets": return "Her harekette 1–\(LifePilotState.maximumSets) set olmalı."
+            case "reps": return "Tekrar sayısı 1–200 arasında olmalı."
+            case "kg": return "Ağırlık 0–500 kg arasında olmalı."
+            case "emptyText", "exerciseName": return "Hareket adı boş olamaz."
+            case "textTooLong": return "Ad en fazla \(LifePilotState.maximumTextLength) karakter olabilir."
+            case "meal":
+                return "Besin değerleri boş kalabilir; girilirse 0 ile en fazla \(Int(MealLog.maximumKilocalories)) kcal, "
+                    + "\(Int(MealLog.maximumProteinGrams)) g protein, \(Int(MealLog.maximumCarbsGrams)) g karbonhidrat, "
+                    + "\(Int(MealLog.maximumFatGrams)) g yağ arasında olmalı."
+            case "nutritionTargets": return "Hedefler: kalori 800–6000, protein 20–400 g, karbonhidrat 10–1000 g, yağ 10–400 g."
+            case "recipeNameEmpty": return "Tarife bir ad ver."
+            case "recipeName": return "Tarif adı en fazla \(LifePilotState.maximumTextLength) karakter olabilir."
+            case "recipeNote": return "Tarif notu en fazla \(LifePilotState.maximumRecipeNoteLength) karakter olabilir."
+            case "recipeValues":
+                return "Tarif değerleri boş kalabilir; girilirse 1 porsiyon 0 ile en fazla \(Int(MealLog.maximumKilocalories)) kcal, "
+                    + "\(Int(MealLog.maximumProteinGrams)) g protein, \(Int(MealLog.maximumCarbsGrams)) g karbonhidrat, "
+                    + "\(Int(MealLog.maximumFatGrams)) g yağ arasında olmalı."
+            case "recipeDuplicate": return "Bu adla bir tarif zaten var."
+            case "tooManyRecipes": return "En fazla \(LifePilotState.maximumRecipes) tarif saklanabilir."
+            case "portions": return "Porsiyon geçersiz."
+            case "noMeals": return "Önce bugünün öğünlerini ekle."
+            case "measurement": return "Ölçüm sıfırdan büyük bir sayı olmalı."
+            case "fat": return "Yağ yüzde olarak 3–60 arasında, kg olarak kilodan az olmalı."
+            case "target": return "Haftalık hedef 1–14 arasında olmalı."
+            case "practiceMinutes": return "Günlük süre 0–600 dakika arasında olmalı."
+            case "reminderTitle": return "Hatırlatıcıya bir ad yaz."
+            case "reminderRepeat": return "Tekrar seçimi geçersiz."
+            case "amount": return "Tutar sıfır veya üstü bir sayı olmalı."
+            case "eventTitle": return "Etkinliğe bir ad ver."
+            case "eventTime": return "Saat geçersiz."
+            case "sleep": return "Uyku 1 ile 16 saat arasında olmalı; yatış ve kalkış saatini kontrol et."
+            default: return "Girilen değeri kontrol et."
+            }
+        }
+    }
+}
+
+
+enum LifeNumber {
+    static func parse(_ text: String) -> Double?? {
+        let t = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        if t.isEmpty { return .some(nil) }
+        guard let v = Double(t), v.isFinite else { return nil }
+        return .some(v)
+    }
+
+    static func format(_ value: Double, digits: Int = 1) -> String {
+        value.formatted(.number.precision(.fractionLength(0...digits)).locale(Locale(identifier: "tr_TR")))
+    }
+}

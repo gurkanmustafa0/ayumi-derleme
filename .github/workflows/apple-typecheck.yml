@@ -1,0 +1,198 @@
+
+
+
+
+
+name: Apple type-check
+
+on:
+  workflow_dispatch:
+    inputs:
+      shots:
+        description: "Simülatörde ekran görüntüleri (uydurma veriyle, uzun sürer)"
+        type: boolean
+        default: false
+      uitests:
+        description: "Simülatörde dokunarak denemeler (iPhone ve iPad)"
+        type: boolean
+        default: false
+      opening:
+        description: "iPad'i yük altında arka arkaya aç, istenen sayfayı say"
+        type: boolean
+        default: false
+      screens:
+        description: "Yalnız bu ekranlar (boş = hepsi)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-typecheck-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tool versions
+        run: |
+          xcodebuild -version
+          xcrun swiftc --version
+      - name: Build the Swift Playgrounds package
+        run: bash tools/playground/make-playground.sh "$RUNNER_TEMP/Myapp.swiftpm"
+      - name: Type-check the app for iOS (iPhone and iPad)
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          find "$RUNNER_TEMP/Myapp.swiftpm" -name '*.swift' ! -name Package.swift | sort > "$RUNNER_TEMP/files.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/files.txt") files"
+          xcrun swiftc -typecheck -continue-building-after-errors -sdk "$SDK" -target arm64-apple-ios17.0-simulator \
+            -parse-as-library -swift-version 5 -module-name AppModule \
+            @"$RUNNER_TEMP/files.txt" 2>&1 | tee "$RUNNER_TEMP/typecheck.log"
+      - name: Warnings summary
+        if: always()
+        run: |
+          grep -c "warning:" "$RUNNER_TEMP/typecheck.log" || true
+
+
+
+  uitests:
+    if: inputs.uitests == true
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          set -euo pipefail
+          brew install xcodegen >/dev/null
+          bash tools/playground/make-playground.sh "$RUNNER_TEMP/Myapp.swiftpm"
+          MYAPP_UITESTS=1 MYAPP_BUNDLE_ID=com.example.myapp MYAPP_BUILD=1 bash tools/testflight/make-xcodeproj.sh "$RUNNER_TEMP/Myapp.swiftpm" "$RUNNER_TEMP/xc"
+          cd "$RUNNER_TEMP/xc" && xcodegen generate --spec project.yml >/dev/null
+          rc=0
+          xcodebuild build-for-testing -project Myapp.xcodeproj -scheme MyappUITests -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG AYUMI_SHOTS MYAPP_WIDGET" > "$RUNNER_TEMP/build.log" 2>&1 || rc=$?
+          grep -E 'error:' "$RUNNER_TEMP/build.log" | sort -u | head -60 || true
+          exit $rc
+      - name: Tap
+        run: |
+          rc=0
+
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          for name in 'iPhone 16 Pro' 'iPad Pro 11'; do
+            type=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; print([x for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith(sys.argv[1])][-1]["identifier"])' "$name")
+            run=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"][-1]["identifier"])')
+            dev=$(xcrun simctl create "ui $name" "$type" "$run")
+            echo "== $name"
+            xcodebuild test-without-building -project "$RUNNER_TEMP/xc/Myapp.xcodeproj" -scheme MyappUITests -derivedDataPath "$RUNNER_TEMP/dd" \
+              -destination "id=$dev" -parallel-testing-enabled NO 2>&1 | grep -E "Test Case.*(passed|failed)|error:|Executed|\*\* TEST" || true
+            [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+            xcrun simctl shutdown "$dev" || true
+          done
+          exit $rc
+
+
+
+  transport:
+    if: inputs.uitests == true || inputs.shots == true
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Failures at each stage
+        run: |
+          set -euo pipefail
+          cp -RL tools/transport-check "$RUNNER_TEMP/transport"
+          cd "$RUNNER_TEMP/transport" && swift test 2>&1 | grep -E "Test Case.*(passed|failed)|error:|Executed"
+      - name: The old rule must fail the same check
+        run: |
+          cd "$RUNNER_TEMP/transport"
+          sed -i '' 's/answerBegan: true/answerBegan: false/' Sources/Transport/CoachTransport.swift
+          if swift test > old.log 2>&1; then echo "::error::Eski kuralla da geçti: test bir şey ölçmüyor."; exit 1; fi
+          echo "ESKI-KURAL-KALDI $(grep -c 'başlığından sonra' old.log)"
+
+
+
+  opening:
+    if: inputs.opening == true
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          set -euo pipefail
+          brew install xcodegen >/dev/null
+          bash tools/playground/make-playground.sh "$RUNNER_TEMP/Myapp.swiftpm"
+          MYAPP_UITESTS=1 MYAPP_BUNDLE_ID=com.example.myapp MYAPP_BUILD=1 bash tools/testflight/make-xcodeproj.sh "$RUNNER_TEMP/Myapp.swiftpm" "$RUNNER_TEMP/xc"
+          cd "$RUNNER_TEMP/xc" && xcodegen generate --spec project.yml >/dev/null
+          rc=0
+          xcodebuild build-for-testing -project Myapp.xcodeproj -scheme MyappUITests -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG AYUMI_SHOTS MYAPP_WIDGET" > "$RUNNER_TEMP/build.log" 2>&1 || rc=$?
+          grep -E 'error:' "$RUNNER_TEMP/build.log" | sort -u | head -60 || true
+          exit $rc
+      - name: Open again and again
+        run: |
+          set -o pipefail
+          type=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; print([x for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith("iPad Pro 11")][-1]["identifier"])')
+          run=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"][-1]["identifier"])')
+          dev=$(xcrun simctl create acilis "$type" "$run")
+          for n in 1 2; do (while :; do :; done) & done
+          TEST_RUNNER_AYUMI_LOG="$RUNNER_TEMP/acilis.log" xcodebuild test-without-building -project "$RUNNER_TEMP/xc/Myapp.xcodeproj" -scheme MyappUITests \
+            -derivedDataPath "$RUNNER_TEMP/dd" -destination "id=$dev" -only-testing:MyappUITests/OpeningUITests 2>&1 | grep -E "ACILIS|ACILMADI|Test Case.*(passed|failed)|error:"
+
+
+
+
+
+
+  shots:
+    if: inputs.shots == true
+    permissions:
+      contents: write
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for the simulator
+        run: |
+          set -euo pipefail
+          brew install xcodegen >/dev/null
+          bash tools/playground/make-playground.sh "$RUNNER_TEMP/Myapp.swiftpm"
+          MYAPP_UITESTS=1 MYAPP_BUNDLE_ID=com.example.myapp MYAPP_BUILD=1 bash tools/testflight/make-xcodeproj.sh "$RUNNER_TEMP/Myapp.swiftpm" "$RUNNER_TEMP/xc"
+          cd "$RUNNER_TEMP/xc" && xcodegen generate --spec project.yml >/dev/null
+          rc=0
+          xcodebuild build-for-testing -project Myapp.xcodeproj -scheme MyappUITests -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG AYUMI_SHOTS MYAPP_WIDGET" > "$RUNNER_TEMP/build.log" 2>&1 || rc=$?
+          grep -E 'error:' "$RUNNER_TEMP/build.log" | sort -u | head -60 || true
+          tail -3 "$RUNNER_TEMP/build.log"
+          exit $rc
+      - name: Pictures
+        env:
+          SCREENS: ${{ inputs.screens }}
+        run: bash tools/shots/take.sh "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Myapp.app" "$RUNNER_TEMP/shots"
+      - name: iPad on its side
+        if: inputs.screens == ''
+        run: |
+          set -o pipefail
+          type=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; print([x for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith("iPad Pro 11")][-1]["identifier"])')
+          run=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"][-1]["identifier"])')
+          dev=$(xcrun simctl create yatay "$type" "$run")
+          TEST_RUNNER_AYUMI_OUT="$RUNNER_TEMP/shots/ipad-yatay" xcodebuild test-without-building -project "$RUNNER_TEMP/xc/Myapp.xcodeproj" -scheme MyappUITests \
+            -derivedDataPath "$RUNNER_TEMP/dd" -destination "id=$dev" -only-testing:MyappUITests/SidePictures 2>&1 | grep -E "Test Case.*(passed|failed|skipped)|error:|Executed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ekranlar
+          path: ${{ runner.temp }}/shots
+          retention-days: 7
+      - name: Show the pictures on their own branch
+        if: inputs.screens == ''
+        run: bash tools/shots/publish.sh "$RUNNER_TEMP/shots" ekranlar/ayumi-25

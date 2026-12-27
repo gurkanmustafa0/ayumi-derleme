@@ -1,0 +1,128 @@
+import Foundation
+import SharedKernel
+
+
+
+
+extension CoachPilotState {
+
+
+
+
+
+
+
+
+
+    public var holdsOwnerContent: Bool {
+        var plainSettings = settings
+        plainSettings.timeRules = nil
+        if (ownerDefaults ?? []).contains(Self.wednesdayDrumsDefault) {
+
+
+            let plain = Settings.pilotDefault.everyDay
+            if plainSettings.everyDay == plain + Self.wednesdayDrumsBlocks { plainSettings.everyDay = plain }
+            else if plainSettings.everyDay == plain { return true }
+        }
+        if plainSettings != Settings.pilotDefault { return true }
+        if let rules = settings.timeRules, rules != .ownerDefault { return true }
+        if let theme, theme != ThemeBook() { return true }
+        if let goals, goals != GoalBook() { return true }
+        if !(routineSkipped ?? [:]).isEmpty || !(leftoversDismissed ?? [:]).isEmpty { return true }
+        let drums = Self.defaultDrumsItem
+        let items = routine?.items ?? []
+        if !items.allSatisfy({ $0 == drums }) { return true }
+
+        if (ownerDefaults ?? []).contains(Self.drumsDefault), !items.contains(drums) { return true }
+        let made = DailyRoutine(items: [drums])
+        for (key, record) in days {
+            var bare = DayRecord()
+            bare.tasks = record.tasks
+            if record != bare { return true }
+            guard let day = try? Self.day(fromKey: key) else { return true }
+
+            if !record.tasks.isEmpty && record.tasks != made.due(on: day, skip: []) { return true }
+        }
+        return false
+    }
+
+
+    static var defaultDrumsItem: DailyRoutine.Item {
+        DailyRoutine.Item(task: TaskRecord(id: drumsItemID, title: drumsTitle, minutes: drumsMinutes, priority: 5,
+                                           tier: .normal, module: .life),
+                          weekdays: DailyRoutine.everyDay)
+    }
+
+
+
+
+
+
+
+
+
+
+    public static func syncMerge(base: Data, local: Data, remote: Data) -> Data? {
+        guard let b = try? CoachPilotSession.decode(base), let l = try? CoachPilotSession.decode(local),
+              let r = try? CoachPilotSession.decode(remote) else { return nil }
+        func pick<T: Equatable>(_ base: T, _ local: T, _ remote: T) -> T? {
+            if local == remote { return local }
+            if local == base { return remote }
+            if remote == base { return local }
+            return nil
+        }
+        var out = r
+        guard let settings = pick(b.settings, l.settings, r.settings),
+              let routine = pick(b.routine, l.routine, r.routine),
+              let skipped = pick(b.routineSkipped, l.routineSkipped, r.routineSkipped),
+              let dismissed = pick(b.leftoversDismissed, l.leftoversDismissed, r.leftoversDismissed),
+              let goals = pick(b.goals, l.goals, r.goals),
+              let defaults = pick(b.ownerDefaults, l.ownerDefaults, r.ownerDefaults),
+              let away = pick(b.away, l.away, r.away) else { return nil }
+        out.settings = settings
+        out.routine = routine
+        out.routineSkipped = skipped
+        out.leftoversDismissed = dismissed
+        out.goals = goals
+        out.ownerDefaults = defaults
+        out.away = away
+        out.theme = ThemeBook.merged(base: b.theme, l.theme, r.theme)
+        var days: [String: DayRecord] = [:]
+        for key in Set(b.days.keys).union(l.days.keys).union(r.days.keys) {
+            guard let day = pick(b.days[key], l.days[key], r.days[key]) else { return nil }
+            if let day { days[key] = day }
+        }
+        out.days = days
+        out.appliedOperations = joinedOperations(base: b.appliedOperations, local: l.appliedOperations,
+                                                 remote: r.appliedOperations)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(out), (try? CoachPilotSession.decode(data)) != nil else { return nil }
+        return data
+    }
+
+
+
+
+
+
+    static func joinedOperations(base: [UUID], local: [UUID], remote: [UUID]) -> [UUID] {
+        let inBase = Set(base)
+        let kept = Set(local).union(remote)
+        var seen = Set<UUID>()
+        var operations = base.filter { kept.contains($0) && seen.insert($0).inserted }
+        let localNew = local.filter { !inBase.contains($0) }
+        let remoteNew = remote.filter { !inBase.contains($0) }
+        var newestFirst: [UUID] = []
+        var li = localNew.count, ri = remoteNew.count
+        while li > 0 || ri > 0 {
+            if li > 0 { li -= 1; newestFirst.append(localNew[li]) }
+            if ri > 0 { ri -= 1; newestFirst.append(remoteNew[ri]) }
+        }
+
+        var placed = Set<UUID>()
+        let fresh = newestFirst.filter { !seen.contains($0) && placed.insert($0).inserted }
+        operations += fresh.reversed()
+        return Array(operations.suffix(operationMemory))
+    }
+}

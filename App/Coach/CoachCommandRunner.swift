@@ -1,0 +1,473 @@
+import Foundation
+#if canImport(SharedKernel)
+import SharedKernel
+#endif
+#if canImport(CoachDomain)
+import CoachDomain
+#endif
+#if canImport(LifeDomain)
+import LifeDomain
+#endif
+#if canImport(MemoryAI)
+import MemoryAI
+#endif
+#if canImport(StudyDomain)
+import StudyDomain
+#endif
+#if canImport(SyncContracts)
+import SyncContracts
+#endif
+
+
+
+
+@MainActor
+struct CoachCommandRunner {
+    let today: TodayScreenModel
+    let life: LifePilotScreenModel
+
+
+    var coach: CoachScreenModel? = nil
+    var profile: ProfileScreenModel? = nil
+    var link: ClaudeLink? = nil
+
+    var open: ((String) -> Bool)? = nil
+
+    var sync: DeviceSync? = nil
+
+
+
+
+    var backup: (() -> String?)? = nil
+
+    var restorePrevious: ((OwnerModule) -> String?)? = nil
+
+
+    var study: StudyPilotScreenModel? = nil
+
+
+
+    var goalBooks: (() -> [(id: UUID, title: String, fills: Bool)]?)? = nil
+
+
+
+    var fromAfar = false
+
+    static let noBackupText = "Önce kayıtların yedeği alınmalı; burada alınamıyor. Elle yap."
+
+
+
+
+
+
+    func runLine(_ c: CoachCommand, card: CoachActionCard, item: Int) async -> String? {
+        if Self.waitsForServer(c) {
+            guard let backup else { return Self.noBackupText }
+            if let why = backup() { return why }
+            return await runStrongAwaited(c)
+        }
+
+
+        today.refreshClock()
+        life.refreshClock()
+        return CoachOperation.with(card, item: item) { run(c) }
+    }
+
+
+
+
+
+    func finishDone(_ c: CoachCommand, _ task: CoachPilotState.TaskRecord, wasDone: Bool) -> String? {
+        let id = RecordID(task.id)
+        if let minutes = c.minutes {
+            return today.markDoneSaid(id, minutes: minutes) ? nil : (today.message ?? "Kaydedilemedi.")
+        }
+        guard let s = CoachCommand.minute(c.start), let e = CoachCommand.minute(c.end),
+              CoachCommand.planningMinute(s) < CoachCommand.planningMinute(e) else { return "Saatler anlaşılamadı." }
+        let start = CoachCommand.planningMinute(s), end = CoachCommand.planningMinute(e)
+        if wasDone { return today.correctDone(id, start: start, end: end) ? nil : (today.message ?? "Kaydedilemedi.") }
+        return today.markDone(id, start: start, end: end) ? nil : (today.message ?? "Kaydedilemedi.")
+    }
+
+
+
+    static func waitsForServer(_ c: CoachCommand) -> Bool {
+        c.kind == .wipeServer || c.kind == .syncFirstStart
+    }
+
+
+    static func needsTarget(_ c: CoachCommand) -> Bool {
+        switch c.kind {
+        case .syncResolve, .syncFirstStart, .studyTimer, .editStudyRecord, .completeReview: return true
+        default: return false
+        }
+    }
+
+
+
+    func stamp(_ c: CoachCommand) -> String? {
+        switch c.kind {
+        case .syncResolve:
+            guard let sync, let module = Self.syncModule(c.string("part")) else { return nil }
+            return sync.cardStamp(resolve: module)
+        case .syncFirstStart:
+            return sync?.cardStampFirstStart()
+        case .studyTimer:
+            return study?.workspace?.coachTimerStamp()
+        case .editStudyRecord:
+            guard let d = CoachCommand.day(c.date) else { return nil }
+            return study?.workspace?.coachRecordStamp(book: c.string("book") ?? "", day: d, chatOnly: c.minutes != nil)
+        case .completeReview:
+            return study?.workspace?.coachReviewStamp(book: c.string("book") ?? "", target: Self.reviewTarget(c))
+        default:
+            return nil
+        }
+    }
+
+
+
+    func staleTarget(_ c: CoachCommand, expected: String?) -> String? {
+        guard Self.needsTarget(c) else { return nil }
+        if let expected, let now = stamp(c), now == expected { return nil }
+        if c.kind == .syncResolve || c.kind == .syncFirstStart {
+            _ = open?("koc")
+            return "Eşitleme sorusu kart yazıldığından beri değişti ya da doğrulanamadı; yapılmadı. Claude bağlantısı → Cihaz eşitleme'de iki tarafı görüp kendin seç."
+        }
+        return "TUS'ta bu satırın hedefi kart yazıldığından beri değişti ya da okunamadı; yapılmadı. İstersen koça yeniden sor."
+    }
+
+    func run(_ c: CoachCommand) -> String? {
+
+
+
+        if c.tier == .bPlus {
+            guard let backup else { return Self.noBackupText }
+            if let why = backup() { return why }
+            return runStrong(c)
+        }
+        switch c.kind {
+        case .addTask:
+            guard let title = c.cleanTitle, let minutes = c.minutes else { return "Eksik bilgi." }
+
+
+            let module: OwnerModule? = c.area == "tus" ? .study : (c.area == "yasam" ? .life : nil)
+            let ok = today.addTask(title: title, minutes: minutes, tier: .normal, module: module)
+            return ok ? nil : (today.message ?? "Listeye eklenemedi.")
+        case .removeTask:
+            guard let title = c.cleanTitle else { return "Eksik bilgi." }
+            let pick = today.sameNameRemoval(named: title)
+
+
+            if pick.noneOpen {
+
+
+                let fixed = today.openFixed(named: title)
+                if !fixed.isEmpty {
+                    for f in fixed { if let why = today.removeFixedToday(f) { return why } }
+                    return nil
+                }
+                return "Bugünkü listede açık \"\(title)\" yok."
+            }
+
+
+
+            if let why = pick.refusal(title) { return why }
+            guard today.removeTasks(pick.remove.map { RecordID($0.id) }) else { return today.message ?? "Listeden çıkarılamadı." }
+            return pick.keptNote.map(CoachLineResult.done)
+        case .doneTask:
+            guard let title = c.cleanTitle else { return "Eksik bilgi." }
+
+
+
+            let correcting = c.correctsDone
+            let found = correcting ? [] : today.openTasks(named: title)
+            if !correcting, found.isEmpty {
+                let fixed = today.openFixed(named: title)
+                if fixed.count == 1, let f = fixed.first {
+                    return today.markFixed(RecordID(f.block.id), .done) ? nil : (today.message ?? "Kaydedilemedi.")
+                }
+                if fixed.count > 1 { return "Bugün birden çok \"\(title)\" sabit saati var; elle seç." }
+            }
+            let pick = c.doneTaskTarget(open: found, done: correcting ? today.doneTasks(named: title) : [])
+            guard let task = pick.task else { return pick.refusal }
+            return finishDone(c, task, wasDone: correcting)
+        case .addWater:
+            guard let ml = c.amount else { return "Eksik bilgi." }
+            return life.changeWater(by: Int(ml)) ? nil : (life.message ?? "Kaydedilemedi.")
+        case .sleep:
+            guard let bed = CoachCommand.minute(c.start), let wake = CoachCommand.minute(c.end) else { return "Saatler anlaşılamadı." }
+            return life.setSleep(bed: bed, wake: wake) ? nil : (life.message ?? "Kaydedilemedi.")
+        case .practice:
+            guard let minutes = c.minutes else { return "Eksik bilgi." }
+            return life.addPractice(minutes, c.area == "bateri" ? .drums : .english) ? nil : (life.message ?? "Kaydedilemedi.")
+        case .workoutDone:
+            return life.markWorkoutDone() ? nil : (life.message ?? "Kaydedilemedi.")
+        case .addEvent:
+            guard let title = c.cleanTitle, let day = CoachCommand.day(c.date) else { return "Eksik bilgi." }
+            let event = LifePilotState.EventRecord(day: day, minute: CoachCommand.minute(c.start), title: title)
+            return life.saveEvent(event) ? nil : (life.message ?? "Takvime eklenemedi.")
+        case .morningPlan:
+            let n = today.notesToday
+            let ok = today.setMorning(obstacle: c.title ?? n.obstacle, ifThen: c.cleanNote ?? n.ifThen)
+            return ok ? nil : (today.message ?? "Kaydedilemedi.")
+        case .closeDay:
+
+            let n = today.notesToday
+            let ok = today.closeDay(firstTomorrow: c.cleanNote ?? n.firstTomorrow, note: n.closingNote)
+            return ok ? nil : (today.message ?? "Kaydedilemedi.")
+        case .dayPlan:
+
+
+            return "Gün planı önce önizlemede onaylanmalı."
+        case .aheadTask:
+
+
+            guard let a = Self.aheadOriginal(c), let request = c.requestID else { return "Eksik bilgi." }
+            let outcome = today.addAheadFromClaude(kind: a.kind, title: a.title, minutes: a.minutes, start: a.start,
+                                                   on: a.day, requestID: request)
+            switch outcome {
+            case .added: return nil
+            case .alreadyThere: return CoachLineResult.done(AheadPlan.claudeAlreadyThere)
+            case .refused(let why): return why
+            }
+        default:
+            return runMore(c)
+        }
+    }
+
+
+
+
+    nonisolated static func aheadOriginal(_ c: CoachCommand) -> AheadPlan.ClaudeOriginal? {
+        guard c.kind == .aheadTask, let kind = AheadPlan.Kind(wire: c.string("type") ?? ""),
+              let day = CoachCommand.day(c.date) else { return nil }
+        let start: Int? = CoachCommand.minute(c.start).map(CoachCommand.planningMinute)
+        return AheadPlan.ClaudeOriginal(kind: kind, title: c.cleanTitle, minutes: c.minutes, start: start, day: day)
+    }
+
+    static func same(_ a: String, _ b: String) -> Bool { TaskShaping.matchKey(a) == TaskShaping.matchKey(b) }
+
+
+    static func one<T>(_ list: [T], named title: String, _ name: (T) -> String, where place: String) -> Result<T, Failure> {
+        let found = list.filter { same(name($0), title) }
+        guard found.count == 1, let first = found.first else {
+            return .failure(Failure(text: found.isEmpty ? "\(place) \"\(title)\" yok."
+                                                        : "\(place) \(found.count) tane \"\(title)\" var; elle seç."))
+        }
+        return .success(first)
+    }
+
+    struct Failure: Error { let text: String }
+
+
+    func todayDid(_ change: () -> Void) -> String? {
+        today.message = nil
+        change()
+        return today.message
+    }
+
+    func lifeDid(_ change: () -> Void) -> String? {
+        life.message = nil
+        change()
+        return life.message
+    }
+
+    private func runMore(_ c: CoachCommand) -> String? {
+        let activity: LifePilotState.Activity = c.area == "bateri" ? .drums : .english
+        switch c.kind {
+        case .lockTask:
+            guard let title = c.cleanTitle, let locked = c.bool("locked") else { return "Eksik bilgi." }
+            let found = today.tasks.filter { Self.same($0.title, title) }
+            guard found.count == 1, let task = found.first else {
+                return found.isEmpty ? "Bugünkü listede \"\(title)\" yok." : "Listede birden çok \"\(title)\" var; elle seç."
+            }
+            return todayDid { today.setLocked(RecordID(task.id), locked) }
+        case .setDayType:
+            let type: DayType = c.string("type") == "nobet" ? .shift : (c.string("type") == "yorgun" ? .lowEnergy : .normal)
+            let level: PlanLevel? = c.string("level").flatMap { ["a": PlanLevel.a, "b": .b, "c": .c][$0] }
+            return todayDid { today.setDay(type: type, level: level) }
+        case .setStudyDay:
+            let kind: StudyDayKind? = c.string("kind") == "ders" ? .classDay : (c.string("kind") == "serbest" ? .freeDay : nil)
+            return todayDid { today.setStudyDay(kind) }
+        case .postponePassed:
+            let reasons: [String: PostponeReason] = ["yorgun": .tired, "zamanyok": .noTime, "unuttum": .forgot,
+                                                     "istemedim": .unwilling, "diger": .other]
+            let ids = today.passedTaskIDs
+            guard !ids.isEmpty else { return "Saati geçmiş açık iş yok." }
+            if let r = c.string("reason").flatMap({ reasons[$0] }) {
+                return todayDid { today.leavePassedForTomorrow(reason: r, taskIDs: ids) }
+            }
+            return todayDid { today.leavePassedForTomorrow() }
+        case .addRoutine:
+            let monthDay = c.int("ayin")
+            guard let title = c.cleanTitle, let minutes = c.minutes,
+                  let days = monthDay != nil ? [] : c.strings("days")?.compactMap({ Int($0) })
+            else { return "Eksik bilgi." }
+            let tier: TaskTier = c.string("tier") == "minimum" ? .minimum : (c.string("tier") == "ideal" ? .ideal : .normal)
+            let module: OwnerModule? = c.area == "tus" ? .study : (c.area == "yasam" ? .life : nil)
+            today.message = nil
+            return today.addRoutine(title: title, minutes: minutes, priority: 5, tier: tier, weekdays: days, module: module,
+                                    monthDay: monthDay)
+                ? nil : (today.message ?? "Kaydedilemedi.")
+        case .removeRoutine:
+            guard let title = c.cleanTitle else { return "Eksik bilgi." }
+            switch Self.one(today.routine.items, named: title, { $0.task.title }, where: "Kendiliğinden eklenen işlerde") {
+            case .success(let item):
+
+                today.message = nil
+                return today.removeRoutine(item.id) ? nil : (today.message ?? "Kaydedilemedi.")
+            case .failure(let f): return f.text
+            }
+        case .badDay:
+            guard let on = c.bool("on") else { return "Eksik bilgi." }
+            guard today.isBadDay != on else { return nil }
+            return todayDid { today.toggleBadDay() }
+        case .reopenDay:
+            today.message = nil
+            return today.reopenDay() ? nil : (today.message ?? "Gün açılamadı.")
+        case .reorderTasks:
+            guard let titles = c.strings("titles") else { return "Eksik bilgi." }
+            var order: [UUID] = []
+            for title in titles {
+                let found = today.tasks.filter { Self.same($0.title, title) }
+                guard !found.isEmpty else { return "Bugünkü listede \"\(title)\" yok." }
+                order += found.map(\.id)
+            }
+
+            order += today.tasks.map(\.id).filter { !order.contains($0) }
+            today.message = nil
+            return today.reorderTasks(order) ? nil : (today.message ?? "Sıralanamadı.")
+        case .undoWorkout:
+            return lifeDid { life.undoWorkout() }
+        case .setWorkoutTarget:
+            guard let n = c.int("count") else { return "Eksik bilgi." }
+            return lifeDid { life.setWeeklyTarget(n) }
+        case .addMeal:
+            guard let title = c.cleanTitle else { return "Eksik bilgi." }
+            life.message = nil
+            return life.saveMeal(id: nil, title: title, protein: c.number("protein"), kcal: c.number("kcal"),
+                                 carbs: c.number("carbs"), fat: c.number("fat"), estimate: true)
+                ? nil : (life.message ?? "Kaydedilemedi.")
+        case .removeMeal:
+            guard let title = c.cleanTitle, let day = life.day else { return "Eksik bilgi." }
+            switch Self.one(life.meals(on: day), named: title, { $0.title }, where: "Bugünkü öğünlerde") {
+            case .success(let meal): return lifeDid { life.removeMeal(meal.id) }
+            case .failure(let f): return f.text
+            }
+        case .nutritionComplete:
+            return c.bool("done") == true ? lifeDid { life.markNutritionComplete() } : lifeDid { life.clearNutritionMark() }
+        case .setWaterTarget:
+            guard let ml = c.amount else { return "Eksik bilgi." }
+            return lifeDid { life.setWaterTarget(Int(ml)) }
+        case .setProteinTarget:
+            return lifeDid { life.setProteinTarget(c.amount.map { Int($0) }) }
+        case .logWeight:
+            guard let kg = c.amount else { return "Eksik bilgi." }
+            life.message = nil
+            switch life.addMeasurement(.weight, value: kg, condition: nil, confirmed: false, fat: c.number("fat")) {
+            case .saved: return nil
+            case .needsConfirmation: return "Önceki tartıdan çok farklı; Yaşam'dan elle onaylayarak kaydet."
+            case .failed: return life.message ?? "Kaydedilemedi."
+            }
+        case .clearSleep:
+            return lifeDid { life.clearSleep() }
+        case .clearPractice:
+            return lifeDid { life.clearPractice(activity) }
+        case .setPracticeMinutes:
+            guard let m = c.minutes else { return "Eksik bilgi." }
+            life.message = nil
+            return life.setPracticeMinutes(m, activity) ? nil : (life.message ?? "Kaydedilemedi.")
+        case .addReminder:
+            guard let title = c.cleanTitle, let day = CoachCommand.day(c.date) else { return "Eksik bilgi." }
+            let areas: [String: LifePilotState.Area] = ["arac": .vehicle, "ev": .home, "butce": .budget,
+                                                        "abonelik": .subscription, "diger": .other]
+            let units: [String: LifePilotState.RepeatUnit] = ["gun": .day, "hafta": .week, "ay": .month, "yil": .year]
+            let unit = c.string("unit").flatMap { units[$0] }
+            let reminder = LifePilotState.ReminderRecord(area: c.string("category").flatMap { areas[$0] } ?? .other,
+                                                          title: title, dueDay: day, amount: c.amount,
+                                                          repeatEvery: unit == nil ? nil : c.int("every"), repeatUnit: unit,
+                                                          dueTime: c.start)
+            life.message = nil
+            return life.saveReminder(reminder) ? nil : (life.message ?? "Kaydedilemedi.")
+        case .completeReminder, .removeReminder:
+            guard let title = c.cleanTitle else { return "Eksik bilgi." }
+            let open = (life.state?.reminders ?? []).filter { $0.completedDay == nil }
+            switch Self.one(open, named: title, { $0.title }, where: "Açık hatırlatıcılarda") {
+            case .success(let r):
+                return c.kind == .completeReminder ? lifeDid { life.completeReminder(r.id) } : lifeDid { life.removeReminder(r.id) }
+            case .failure(let f): return f.text
+            }
+        case .setDayColor:
+            guard let day = CoachCommand.day(c.date) else { return "Eksik bilgi." }
+            let colors: [String: LifePilotState.DayColor] = ["iyi": .good, "orta": .okay, "kotu": .bad]
+            return lifeDid { life.setDayColor(c.string("color").flatMap { colors[$0] }, on: day) }
+        case .removeEvent:
+            guard let title = c.cleanTitle, let day = CoachCommand.day(c.date) else { return "Eksik bilgi." }
+            switch Self.one(life.events(on: day), named: title, { $0.title }, where: "O gün takvimde") {
+            case .success(let e): return lifeDid { life.removeEvent(e.id) }
+            case .failure(let f): return f.text
+            }
+        case .addGoal:
+            guard let title = CoachCommand.cleanGoal(c.title) else { return "Eksik bilgi." }
+            var goals = today.goalBook.longTerm
+            guard goals.count < CoachPilotState.longTermLimit else {
+                return "En çok \(CoachPilotState.longTermLimit) uzun dönem hedef olur; önce birini kaldır."
+            }
+            goals.append(CoachPilotState.LongTermGoal(title: title, month: c.string("month")))
+            today.message = nil
+            return today.setLongTermGoals(goals) ? nil : (today.message ?? "Kaydedilemedi.")
+        case .removeGoal:
+            guard let title = c.title else { return "Eksik bilgi." }
+            switch Self.one(today.goalBook.longTerm, named: title, { $0.title }, where: "Uzun dönem hedeflerde") {
+            case .success(let goal):
+                today.message = nil
+                return today.setLongTermGoals(today.goalBook.longTerm.filter { $0.id != goal.id })
+                    ? nil : (today.message ?? "Kaydedilemedi.")
+            case .failure(let f): return f.text
+            }
+        case .rememberNote:
+            guard let profile, let text = c.cleanNote else { return "Tanışma notları burada açık değil." }
+            profile.message = nil
+            return profile.add(text) ? nil : (profile.message ?? "Not eklenemedi (zaten var olabilir).")
+        case .forgetNote:
+            guard let profile, let text = c.text else { return "Tanışma notları burada açık değil." }
+            switch Self.one(profile.state?.facts ?? [], named: text, { $0.text }, where: "Tanışma notlarında") {
+            case .success(let fact):
+                profile.message = nil
+                return profile.remove(fact.id) ? nil : (profile.message ?? "Not silinemedi.")
+            case .failure(let f): return f.text
+            }
+        case .newChat:
+            guard let coach else { return "Koç burada açık değil." }
+
+            Task { @MainActor in coach.newChat() }
+            return nil
+        case .setDefaultModel:
+            guard let coach else { return "Koç burada açık değil." }
+            coach.coachModel = c.string("model") == "opus" ? .opus : .sonnet
+            return nil
+        case .setAskBeforeSend:
+            guard let coach, c.bool("on") == true else { return "Bunu yalnız sen elle değiştirirsin (Koç → Ayarlar)." }
+            coach.askBeforeSend = true
+            return nil
+        case .setAutoRunSmall:
+            guard let coach, c.bool("on") == false else { return "Bunu yalnız sen elle değiştirirsin (Koç → Ayarlar)." }
+            coach.autoRunSmall = false
+            return nil
+        case .setBridgeAskEach:
+            guard let link, c.bool("on") == true else { return "Bunu yalnız sen elle değiştirirsin (Koç → Ayarlar)." }
+            link.askEach = true
+            return nil
+        case .openScreen:
+            guard let open, let screen = c.string("screen") else { return "Ekran açılamadı." }
+            return open(screen) ? nil : "Bu ekran bulunamadı."
+        default:
+
+            if CoachCommand.strongKinds.contains(c.kind) { return runStrong(c) }
+            if CoachCommand.laterTodayLifeKinds.contains(c.kind) { return runLater(c) }
+            if CoachCommand.settingsKinds.contains(c.kind) { return runSettings(c) }
+            if CoachCommand.studyKinds.contains(c.kind) { return runStudy(c) }
+            return "Bu işlem bu sürümde yapılamıyor."
+        }
+    }
+}
