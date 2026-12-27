@@ -1719,7 +1719,11 @@ struct MyappPilotApp: App {
                            evaluation: { weeklyEvaluation(lastWeek: $0) },
                            prepareCoachPrompt: { prepareCoachDraft($0) },
                            goalsCard: AnyView(GoalsCard(model: today, context: goalsContext)), allTime: allTime,
-                           readings: progressReadings, studyPage: AnyView(studyProgressPage), refresh: { await refreshAll() })
+                           readings: progressReadings, studyPage: AnyView(studyProgressPage),
+                           studyLines: { d in
+                               guard let journal = study.workspace?.journal, let p = try? journal.projection() else { return [] }
+                               return StudyRecentLines.lines(records: p.records, catalog: journal.catalog, endingOn: d, days: 1).map { String($0.dropFirst(d.description.count + 3)) }
+                           }, refresh: { await refreshAll() })
         case .notifications:
             NavigationStack { notificationsScreen }
         case .data:

@@ -41,6 +41,7 @@ struct ProgressScreen: View {
     var readings: ProgressReadings? = nil
 
     var studyPage: AnyView = AnyView(EmptyView())
+    var studyLines: (LocalDay) -> [String] = { _ in [] }
     var refresh: () async -> Void = {}
 
     @State private var picked: LocalDay?
@@ -95,7 +96,7 @@ struct ProgressScreen: View {
                          onSelect: { picked = $0 }, selectedDay: shownDay,
                          monthSummary: { monthLine($0) }, isPlanned: { plannedAhead($0) })
         if let day = shownDay {
-            ProgressDayCard(life: life, plans: plans, day: day, tus: tusText(day), away: awayNote(day)) {
+            ProgressDayCard(life: life, plans: plans, day: day, tus: tusText(day), away: awayNote(day), studyLines: studyLines(day)) {
                 editing = LifeCalendarCard.SelectedDay(day: day)
             }
         }
@@ -177,6 +178,8 @@ struct ProgressDayCard: View {
     let day: LocalDay
     let tus: String
     let away: String?
+
+    var studyLines: [String] = []
     let edit: () -> Void
 
     var body: some View {
@@ -184,12 +187,22 @@ struct ProgressDayCard: View {
             Text(DaySheet.title(day)).font(.headline).foregroundStyle(Theme.text)
             Text(colourLine).font(.subheadline).foregroundStyle(Theme.text)
             if let why { Text(why).font(.footnote).foregroundStyle(Theme.muted) }
+
+            if !isFuture {
+                let manual = life.state?.manualColor(on: day)
+                ChoiceChips(options: LifePilotState.DayColor.allCases.map { QuickOption(title: LifeCalendarCard.name($0), systemImage: "circle.fill") }
+                                + [QuickOption(title: "Otomatik", systemImage: "wand.and.stars")],
+                            selected: manual.map(LifeCalendarCard.name) ?? "Otomatik") { picked in
+                    life.setDayColor(LifePilotState.DayColor.allCases.first { LifeCalendarCard.name($0) == picked }, on: day)
+                }
+            }
             if let away {
                 Label(away + ": boş geçmiş gün sayılmaz.", systemImage: "airplane")
                     .font(.subheadline).foregroundStyle(Theme.muted)
             }
-            ForEach(recordLines, id: \.self) { line in
-                Text(line).font(.subheadline).foregroundStyle(Theme.text)
+            if !isFuture { Text("Neler yaptın").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text).padding(.top, 2) }
+            ForEach(Array(recordLines.enumerated()), id: \.offset) { _, line in
+                Text(line).font(.subheadline).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(life.events(on: day), id: \.id) { e in
                 Label(e.title, systemImage: "calendar.badge.clock").font(.subheadline).foregroundStyle(Theme.muted)
@@ -202,7 +215,7 @@ struct ProgressDayCard: View {
                 Label("Günü düzenle", systemImage: "square.and.pencil")
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
-            .accessibilityHint("Renk ve etkinlikler")
+            .accessibilityHint("Etkinlik ekle, Koç'tan renk önerisi iste")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
@@ -236,10 +249,27 @@ struct ProgressDayCard: View {
 
     private var recordLines: [String] {
         var lines: [String] = ["TUS: " + tus]
-        if life.state?.workout(on: day) != nil { lines.append("Spor: antrenman kaydı var") }
-        if let p = life.state?.practice(.drums, on: day), p.done || p.minutes > 0 {
-            lines.append(p.minutes > 0 ? "Bateri: \(p.minutes) dk" : "Bateri: yapıldı")
+        lines += studyLines.map { "   " + $0 }
+        guard !isFuture, let state = life.state else { return lines }
+        if state.workout(on: day) != nil { lines.append("Spor: antrenman yapıldı") }
+        for (activity, name) in [(LifePilotState.Activity.drums, "Bateri"), (.english, "İngilizce")] {
+            if let p = state.practice(activity, on: day), p.done || p.minutes > 0 {
+                lines.append(p.minutes > 0 ? "\(name): \(p.minutes) dk" : "\(name): yapıldı")
+            }
         }
+        let meals = state.meals(on: day)
+        if !meals.isEmpty {
+            let kcal = meals.reduce(0.0) { $0 + ($1.kilocalories ?? 0) }, protein = meals.reduce(0.0) { $0 + ($1.proteinGrams ?? 0) }
+            lines.append("Beslenme: \(meals.count) öğün" + (kcal > 0 ? " · \(Int(kcal)) kcal" : "") + (protein > 0 ? " · \(Int(protein)) g protein" : ""))
+        }
+        if state.water(on: day) > 0 { lines.append("Su: \(state.water(on: day)) ml") }
+        if let sleep = state.sleep(on: day) { lines.append("Uyku: " + TodayText.duration(sleep.minutes)) }
+
+        let r = plans.state?.record(for: day)
+        let done = Set((r?.completed ?? []).map(\.taskID))
+        var seen = Set<String>()
+        let ticked = (r?.tasks ?? []).filter { done.contains($0.id) && $0.module != "study" }.map(\.title).filter { seen.insert($0).inserted }
+        if !ticked.isEmpty { lines.append("Biten işler: " + ticked.joined(separator: ", ")) }
         return lines
     }
 }

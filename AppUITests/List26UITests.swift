@@ -75,6 +75,17 @@ final class List26UITests: XCTestCase {
     }
 
 
+    func testADayTakesHisColour() {
+        let app = start("ilerleme")
+        XCTAssertTrue(app.navigationBars["İlerleme"].waitForExistence(timeout: 20))
+        let good = app.buttons["İyi"].firstMatch
+        for _ in 0..<8 where !(good.exists && good.isHittable) { app.swipeUp() }
+        XCTAssertTrue(app.staticTexts["Neler yaptın"].firstMatch.waitForExistence(timeout: 5))
+        good.tap()
+        XCTAssertTrue(app.staticTexts["Renk: İyi (elle seçildi)"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+
     func testNoHelperBoxOnToday() {
         let app = start("bugun")
         XCTAssertTrue(app.staticTexts["Bugün"].firstMatch.waitForExistence(timeout: 20))
