@@ -2027,5 +2027,5 @@ final class TodayScreenModel {
 
 
 
-    private nonisolated static func newOperation() -> OperationID { CoachOperation.next() ?? OperationID(UUID()) }
+    nonisolated static func newOperation() -> OperationID { CoachOperation.next() ?? OperationID(UUID()) }
 }
