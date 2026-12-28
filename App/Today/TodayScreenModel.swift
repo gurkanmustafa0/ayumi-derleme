@@ -859,6 +859,8 @@ final class TodayScreenModel {
 
 
     var listChanges: CoachPilotState.ListChanges? {
+
+        guard carriedEnd == nil else { return nil }
         guard let day, let state, let c = state.listChanges(for: day, calendar: calendarBusy), !c.isEmpty else { return nil }
         return c
     }
@@ -904,7 +906,18 @@ final class TodayScreenModel {
     }
 
 
+
+    @ObservationIgnored var laterEvents: ((LocalDay) -> [CalendarEvent])?
+
+    func calendarBusy(after day: LocalDay) -> CalendarBusy {
+        (try? day.adding(days: 1)).map { calendarBusy(on: $0) } ?? .none
+    }
+
+
     func calendarBusy(on day: LocalDay) -> CalendarBusy {
+        if let today = self.day, let tomorrow = try? today.adding(days: 1), day > tomorrow {
+            return CalendarBusy(events: laterEvents?(day) ?? [], day: day, timeZone: timeZone)
+        }
         guard !calendarEvents.isEmpty else { return .none }
         return CalendarBusy(events: calendarEvents, day: day, timeZone: timeZone)
     }
@@ -1197,13 +1210,15 @@ final class TodayScreenModel {
                                        fromClaude: true, calendar: calendarBusy)
         } else {
             let coached = try intent.coachedDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText,
-                                                facts: coachFacts(day), studyTimerRunning: timer, calendar: calendarBusy)
+                                                facts: coachFacts(day), studyTimerRunning: timer, calendar: calendarBusy,
+                                                nextCalendar: calendarBusy(after: day))
             initial = coached.draft
             question = coached.question
         }
         let timed = try state.morningRoutineTimingDraft(initial, choices: morningRoutineChoices, on: day, nowMinute: nowMinute)
 
-        let draft = try state.stretched(timed, on: day, nowMinute: nowMinute, calendar: calendarBusy)
+        let draft = try state.stretched(timed, on: day, nowMinute: nowMinute, calendar: calendarBusy,
+                                        nextCalendar: calendarBusy(after: day))
         let shown = try state.previewing(draft, on: day, nowMinute: nowMinute, calendar: calendarBusy)
         let all = state.record(for: day).tasks + draft.tasks
         var titles: [UUID: String] = [:]
@@ -1276,7 +1291,7 @@ final class TodayScreenModel {
             }
             return try s.confirm(p.draft, shown: p.input, shownOn: p.day, today: today,
                           draftOperation: p.draftOperation, acceptOperation: p.acceptOperation,
-                          revisionID: p.revision, calendar: busy, studyTimerRunning: timer,
+                          revisionID: p.revision, calendar: busy, nextCalendar: self.calendarBusy(after: today), studyTimerRunning: timer,
                           nowMinute: self.minute(of: Date()))
         }
         if saved { syncPlanNotifications(askPermission: true) }
@@ -1410,7 +1425,8 @@ final class TodayScreenModel {
     func undo() {
         let busy = calendarBusy
         let now = nowMinute
-        perform { s, day in try s.undoAccept(on: day, operationID: Self.newOperation(), calendar: busy, nowMinute: now) }
+        perform { s, day in try s.undoAccept(on: day, operationID: Self.newOperation(), calendar: busy,
+                                                nextCalendar: self.calendarBusy(after: day), nowMinute: now) }
         syncPlanNotifications(askPermission: false)
     }
 
@@ -1436,7 +1452,8 @@ final class TodayScreenModel {
         let now = nowMinute
         let ok = perform { s, day in
             try s.undoAccept(revision: id, expectedDay: expectedDay, today: day,
-                             operationID: Self.newOperation(), calendar: busy, nowMinute: now)
+                             operationID: Self.newOperation(), calendar: busy,
+                             nextCalendar: self.calendarBusy(after: expectedDay), nowMinute: now)
         }
         syncPlanNotifications(askPermission: false)
         if ok { return nil }

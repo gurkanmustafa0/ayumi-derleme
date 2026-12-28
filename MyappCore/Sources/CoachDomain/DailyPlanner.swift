@@ -379,10 +379,13 @@ public enum DailyPlanner {
             conflicts.insert(.conflictingLock(id))
             pending.formUnion(versions)
         }
+        let atNight = Set(input.tasks.filter(\.addedAtNight).map(\.id))
         let single = liveLocks.filter { lockGroups[$0.taskID]!.count == 1 }.sorted(by: lockOrder)
         for lock in single {
             var problem = false
-            if !input.window.contains(lock.range) {
+
+            let late = atNight.contains(lock.taskID) && lock.range.start >= input.window.start
+            if !input.window.contains(lock.range), !late {
                 conflicts.insert(.lockedOutsideWindow(lock.taskID)); problem = true
             }
             for block in blocks where block.range.overlaps(lock.range) {

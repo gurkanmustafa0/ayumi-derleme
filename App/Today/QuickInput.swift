@@ -37,6 +37,10 @@ struct FlowLayout: Layout {
 struct QuickOption: Hashable {
     let title: String
     var systemImage: String? = nil
+
+
+    var tint: Color? = nil
+    var ink: Color? = nil
 }
 
 
@@ -51,15 +55,15 @@ struct ChoiceChips: View {
                 let isOn = option.title == selected
                 Button { onPick(option.title) } label: {
                     HStack(spacing: 6) {
-                        if let icon = option.systemImage { Image(systemName: icon) }
+                        if let icon = option.systemImage { Image(systemName: icon).foregroundStyle(isOn ? option.ink ?? Theme.onAccent : option.tint ?? Color.primary) }
                         Text(option.title).lineLimit(1)
                     }
                     .font(.callout.weight(isOn ? .semibold : .regular))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
                     .frame(minHeight: 44)
-                    .background(isOn ? Theme.accent : Color(.tertiarySystemFill), in: Capsule())
-                    .foregroundStyle(isOn ? Theme.onAccent : Color.primary)
+                    .background(isOn ? option.tint ?? Theme.accent : Color(.tertiarySystemFill), in: Capsule())
+                    .foregroundStyle(isOn ? option.ink ?? Theme.onAccent : Color.primary)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isOn ? .isSelected : [])

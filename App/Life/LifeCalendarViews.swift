@@ -184,6 +184,11 @@ struct LifeCalendarCard: View {
         }
     }
 
+
+    static var colourOptions: [QuickOption] {
+        LifePilotState.DayColor.allCases.map { QuickOption(title: name($0), systemImage: "circle.fill", tint: fill($0), ink: ink($0)) }
+    }
+
     static func name(_ c: LifePilotState.DayColor) -> String {
         switch c {
         case .good: return "İyi"
@@ -229,7 +234,7 @@ struct DaySheet: View {
                 Section {
                     let manual = model.state?.manualColor(on: day)
                     ChoiceChips(options: [QuickOption(title: "Otomatik", systemImage: "wand.and.stars")]
-                                    + LifePilotState.DayColor.allCases.map { QuickOption(title: LifeCalendarCard.name($0), systemImage: "circle.fill") },
+                                    + LifeCalendarCard.colourOptions,
                                 selected: manual.map(LifeCalendarCard.name) ?? "Otomatik") { picked in
                         model.setDayColor(LifePilotState.DayColor.allCases.first { LifeCalendarCard.name($0) == picked }, on: day)
                     }

@@ -6,6 +6,7 @@ final class List26UITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["AYUMI_SHOT"] = screen
+        app.launchEnvironment["AYUMI_FRESH"] = "1"
         app.launch()
         return app
     }
@@ -50,6 +51,16 @@ final class List26UITests: XCTestCase {
     }
 
 
+    func testAWeeklyTimeIsLeftOutOnOneDay() {
+        let app = start("bugun-ileri")
+        XCTAssertTrue(app.staticTexts["Randevu"].firstMatch.waitForExistence(timeout: 20))
+        let weekly = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'İşlemler: Bateri dersi' OR label BEGINSWITH 'İşlemler: Evde bateri'")).firstMatch
+        guard weekly.waitForExistence(timeout: 5) else { return }
+        weekly.tap(); app.buttons["Bu gün yok"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'bu gün yok'")).firstMatch.waitForExistence(timeout: 5))
+    }
+
+
     func testTheRunningSessionGetsABook() {
         let app = start("odak")
         let name = app.buttons["Atanmamış çalışma"].firstMatch
@@ -81,6 +92,7 @@ final class List26UITests: XCTestCase {
         let good = app.buttons["İyi"].firstMatch
         for _ in 0..<8 where !(good.exists && good.isHittable) { app.swipeUp() }
         XCTAssertTrue(app.staticTexts["Neler yaptın"].firstMatch.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
         good.tap()
         XCTAssertTrue(app.staticTexts["Renk: İyi (elle seçildi)"].firstMatch.waitForExistence(timeout: 5))
     }

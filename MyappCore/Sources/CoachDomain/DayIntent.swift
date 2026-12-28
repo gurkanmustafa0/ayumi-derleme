@@ -289,13 +289,16 @@ public struct DayDraft: Equatable, Sendable {
     public var nextPins: [CoachPilotState.TimedRecord] = []
 
 
+    public var recalling: [UUID] = []
+
+
     public var unmet: [String] = []
 
 
     public var changesNothing: Bool {
         startMinute == nil && dayType == nil && blocks.isEmpty && tasks.isEmpty && moving.isEmpty && skipping.isEmpty && replacing.isEmpty
             && resizing.isEmpty && removingBlocks.isEmpty && skippingFixed.isEmpty && unskippingFixed.isEmpty && pins.isEmpty
-            && dropping.isEmpty && untiming.isEmpty && until == nil && nextPins.isEmpty && studyGoal == nil && patch == nil
+            && dropping.isEmpty && untiming.isEmpty && until == nil && nextPins.isEmpty && recalling.isEmpty && studyGoal == nil && patch == nil
     }
 }
 
@@ -813,6 +816,9 @@ extension DayIntent {
         out.studyGoal = goal
         out.dropping = dropping
         out.untiming = untiming
+        out.recalling = state.untouchedLate(on: day).map(\.task).filter {
+            (replacingEarlierPlan && Self.isPlanTaskID($0.id)) || ((stated != nil || planStudy) && Self.isCoachStudyBlock($0))
+        }.map(\.id)
         out.until = until
         out.unmet = unmet
         if let until { out.changes.append("Günün bitişi: \(TodayText.clock(until % (24 * 60)))") }
@@ -823,7 +829,7 @@ extension DayIntent {
 
     func nightEnd(_ ownerText: String?, nowMinute: Int) throws -> Int? {
         let named = try self.fixed.last { DayEnd.names($0.title) }.map { DayEnd.minute(try Self.minute($0.end)) }
-        guard let end = named ?? DayEnd.said(ownerText), end > nowMinute, end <= DayEnd.latest else { return nil }
+        guard let end = named ?? DayEnd.said(ownerText, now: nowMinute), end > nowMinute, end <= DayEnd.latest else { return nil }
         return end
     }
 }
@@ -832,20 +838,33 @@ extension CoachPilotState {
 
 
 
-    public func stretched(_ draft: DayDraft, on day: LocalDay, nowMinute: Int, calendar: CalendarBusy = .none) throws -> DayDraft {
+
+
+    public func stretched(_ draft: DayDraft, on day: LocalDay, nowMinute: Int, calendar: CalendarBusy = .none,
+                          nextCalendar: CalendarBusy = .none) throws -> DayDraft {
         guard let until = draft.until ?? record(for: day).until, until > MinuteRange.maxEnd else { return draft }
+        let next = try day.adding(days: 1)
         let left = try previewing(draft, on: day, nowMinute: nowMinute, calendar: calendar).plan.overflow.map(\.taskID.rawValue)
+        var out = draft
         let tasks = record(for: day).tasks + draft.tasks
-        let waiting = left.compactMap { id in tasks.last { $0.id == id } }.filter { $0.routine != true }
+        let waiting = left.compactMap { id in tasks.last { $0.id == id } }.filter { t in t.routine != true && !draft.nextPins.contains { $0.taskID == t.id } }
         let study = Codes.module(.study)
-        var out = draft, cursor = MinuteRange.rolloverMinute
+        let cursor = MinuteRange.rolloverMinute
         let end = until - 24 * 60
+        var taken = fixedBlocks(on: next).map { ($0.start, $0.end) }
+        taken += record(for: next).locks.filter { !draft.recalling.contains($0.taskID) }.map { ($0.start, $0.end + Self.planBreakMinutes) }
+        taken += draft.nextPins.map { ($0.start, $0.end + Self.planBreakMinutes) }
+        if let morning = try? MinuteRange(start: cursor, end: end) { taken += nextCalendar.ranges(in: morning).map { ($0.start, $0.end) } }
+        taken.sort { $0 < $1 }
         for t in waiting.filter({ $0.module == study }) + waiting.filter({ $0.module != study }) {
             let minutes = draft.resizing[t.id] ?? t.minutes
-            guard cursor + minutes <= end else { continue }
-            out.nextPins.append(.init(taskID: t.id, start: cursor, end: cursor + minutes))
-            out.changes.append("\(TodayText.clock(cursor))–\(TodayText.clock(cursor + minutes)) \(t.title) (gün 05.00'te döner; yarının listesinde)")
-            cursor += minutes + Self.planBreakMinutes
+            var at = cursor
+            for t in taken where at < t.1 && at + minutes > t.0 { at = t.1 }
+            guard at + minutes <= end else { continue }
+            out.nextPins.append(.init(taskID: t.id, start: at, end: at + minutes))
+            out.changes.append("\(TodayText.clock(at))–\(TodayText.clock(at + minutes)) \(t.title) (gün 05.00'te döner; yarının listesinde)")
+            taken.append((at, at + minutes + Self.planBreakMinutes))
+            taken.sort { $0 < $1 }
         }
         return out
     }
@@ -868,6 +887,7 @@ extension CoachPilotState {
             + (draft.pins + draft.nextPins).map(\.taskID).filter { !newIDs.contains($0) }
         guard draft.nextPins.allSatisfy({ (MinuteRange.rolloverMinute..<$0.end).contains($0.start) && $0.end <= DayEnd.latest - 24 * 60 })
         else { throw CoachPilotError.invalidRecord("lock") }
+        guard Set(draft.recalling).isSubset(of: untouchedLate(on: day).map(\.task.id)) else { throw CoachPilotError.stalePreview }
         guard touched.allSatisfy({ ids.contains($0) && !held.contains($0) }) else { throw CoachPilotError.stalePreview }
 
 
@@ -946,6 +966,7 @@ extension CoachPilotState {
     public mutating func confirm(_ draft: DayDraft, shown: InputRecord, shownOn: LocalDay, today: LocalDay,
                                  draftOperation: OperationID, acceptOperation: OperationID,
                                  revisionID: RevisionID, calendar: CalendarBusy = .none,
+                                 nextCalendar: CalendarBusy = .none,
                                  studyTimerRunning: Bool = false, nowMinute: Int? = nil) throws -> Bool {
         guard shownOn == today else { throw CoachPilotError.dayChanged }
         if appliedOperations.contains(draftOperation.rawValue) && appliedOperations.contains(acceptOperation.rawValue) {
@@ -968,18 +989,35 @@ extension CoachPilotState {
         copy.markSkipped(draft.skipping, on: today, today: today)
         _ = try copy.accept(shown, shownOn: shownOn, today: today, operationID: acceptOperation, revisionID: revisionID,
                             calendar: calendar)
-        copy.recordReplacement(draft, on: today, revisionID: revisionID)
+        copy.recordReplacement(draft, on: today, revisionID: revisionID, before: self)
+        if !draft.nextPins.isEmpty || !draft.recalling.isEmpty, let next = Self.nextDay(after: today) {
+            copy.replanNext(next, calendar: nextCalendar)
+        }
         self = copy
         return true
     }
 
 
 
-    private mutating func recordReplacement(_ draft: DayDraft, on day: LocalDay, revisionID: RevisionID) {
-        guard draft.replacesEarlierPlan, var r = days[day.description], let i = r.accepted.indices.last,
+    private mutating func recordReplacement(_ draft: DayDraft, on day: LocalDay, revisionID: RevisionID, before: CoachPilotState) {
+        guard var r = days[day.description], let i = r.accepted.indices.last,
               r.accepted[i].revisionID == revisionID.rawValue else { return }
-        r.accepted[i].replaced = draft.replacing
-        r.accepted[i].added = draft.tasks.map(\.id)
+        if draft.replacesEarlierPlan {
+            r.accepted[i].replaced = draft.replacing + draft.recalling
+            r.accepted[i].added = draft.tasks.map(\.id)
+        } else if !draft.recalling.isEmpty {
+            r.accepted[i].replaced = draft.recalling
+        }
+        let off = before.record(for: day).tasks.filter { draft.replacing.contains($0.id) && $0.untimed == true }
+        if !off.isEmpty { r.accepted[i].untimedOff = off }
+        let back = before.untouchedLate(on: day).filter { draft.recalling.contains($0.task.id) }
+        if !back.isEmpty { r.accepted[i].recalled = back }
+        let new = Set(draft.tasks.map(\.id)), untimed = r.tasks.filter { new.contains($0.id) && $0.untimed == true }
+        if !untimed.isEmpty { r.accepted[i].untimed = untimed }
+        if !draft.nextPins.isEmpty, let next = Self.nextDay(after: day) {
+            let there = record(for: next).tasks
+            r.accepted[i].late = draft.nextPins.compactMap { p in there.first { $0.id == p.taskID }.map { LateRecord(task: $0, lock: p) } }
+        }
         days[day.description] = r
     }
 
@@ -998,7 +1036,7 @@ extension CoachPilotState {
         let r = record(for: day)
         guard !r.completed.contains(where: { $0.taskID == task.id }), !r.locks.contains(where: { $0.taskID == task.id }),
               !(r.ownerUnticked ?? []).contains(task.id),
-              let saved = r.accepted.lazy.compactMap({ $0.input.tasks.first { $0.id == task.id } }).first,
+              let saved = r.accepted.lazy.compactMap({ ($0.input.tasks + ($0.untimed ?? [])).first { $0.id == task.id } }).first,
               saved == task
         else { return false }
         let from = (try? day.adding(days: -Self.planTaskLookBack))?.description ?? day.description
@@ -1065,6 +1103,28 @@ extension CoachPilotState {
     }
 
 
+
+    @discardableResult
+    public mutating func moveAhead(_ id: UUID, to start: Int, on day: LocalDay, today: LocalDay, operationID: OperationID,
+                                   calendar: CalendarBusy = .none) throws -> Bool {
+        guard let task = record(for: day).tasks.first(where: { $0.id == id }) else { throw CoachPilotError.unknownTask }
+        let range: MinuteRange
+        do { range = try MinuteRange(start: start, end: start + task.minutes) } catch { throw CoachPilotError.invalidRecord("lock") }
+        var copy = self
+        let changed = try copy.changeAhead(on: day, today: today, operationID: operationID, calendar: calendar) { s in
+            s.change(day, OperationID(UUID())) { r in
+                r.locks.removeAll { $0.taskID == id }
+                r.locks.append(TimedRecord(taskID: id, start: range.start, end: range.end))
+                for i in r.tasks.indices where r.tasks[i].id == id { r.tasks[i].untimed = nil }
+            }
+        }
+        if let plan = try copy.acceptedPlan(for: day),
+           plan.items.first(where: { $0.taskID.rawValue == id })?.range.start != start { throw CoachPilotError.invalidRecord("move") }
+        self = copy
+        return changed
+    }
+
+
     public static func nextDay(after today: LocalDay) -> LocalDay? { try? today.adding(days: 1) }
 
 
@@ -1100,7 +1160,7 @@ extension CoachPilotState {
         _ = try copy.apply(draft, on: day, operationID: draftOperation)
         copy.markSkipped(draft.skipping, on: day, today: today)
         _ = try copy.accept(shown, on: day, operationID: acceptOperation, revisionID: revisionID, calendar: calendar)
-        copy.recordReplacement(draft, on: day, revisionID: revisionID)
+        copy.recordReplacement(draft, on: day, revisionID: revisionID, before: self)
         self = copy
         return true
     }

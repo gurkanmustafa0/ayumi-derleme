@@ -157,15 +157,18 @@ extension View {
 
 
 struct ThemePrimaryButtonStyle: ButtonStyle {
+
+    var fill: Color? = nil
+    var ink: Color? = nil
     @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
-            .foregroundStyle(enabled ? Theme.onAccent : Theme.muted)
+            .foregroundStyle(enabled ? ink ?? Theme.onAccent : Theme.muted)
             .padding(.horizontal, 18)
             .frame(minHeight: 50)
-            .background(enabled ? Theme.accent : Theme.separator,
+            .background(enabled ? fill ?? Theme.accent : Theme.separator,
                         in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .scaleEffect(configuration.isPressed && enabled && !reduceMotion ? 0.97 : 1)
             .opacity(configuration.isPressed && enabled ? 0.9 : 1)

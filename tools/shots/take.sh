@@ -18,7 +18,7 @@ one() {  # name, device type
     mkdir -p "$OUT/$1-$mode"
     for s in $SCREENS; do
       local log="$LOGS/$1-$mode-$s.log"
-      SIMCTL_CHILD_AYUMI_LOG="$log" SIMCTL_CHILD_AYUMI_SHOT="$s" xcrun simctl launch --terminate-running-process "$dev" "$ID" >/dev/null
+      SIMCTL_CHILD_AYUMI_FRESH=1 SIMCTL_CHILD_AYUMI_LOG="$log" SIMCTL_CHILD_AYUMI_SHOT="$s" xcrun simctl launch --terminate-running-process "$dev" "$ID" >/dev/null
 
       sleep 6
       xcrun simctl io "$dev" screenshot --type=jpeg "$OUT/$1-$mode/$s.jpg" >/dev/null 2>&1
@@ -28,7 +28,6 @@ one() {  # name, device type
         if grep -a ' yol ' "$log" | grep -a '→' | tail -1 | grep -qa '→[1-9]'; then echo "SAYFA-ACIK $1-$mode/$s"
         else echo "SAYFA-YOK $1-$mode/$s: $(tr '\n' '|' < "$log")"; sleep 4; echo "SAYFA-YOK-SONRA $1-$mode/$s: $(tr '\n' '|' < "$log")"; fi;;
       esac
-      case "$s" in calisiyor|bitir|odak) xcrun simctl uninstall "$dev" "$ID"; xcrun simctl install "$dev" "$APP";; esac
     done
   done
 
@@ -37,7 +36,7 @@ one() {  # name, device type
     xcrun simctl ui "$dev" content_size accessibility-large
     mkdir -p "$OUT/$1-buyuk"
     for s in bugun tus yasam yasam-kartlar yasam-beslenme koc-plan ilerleme; do
-      SIMCTL_CHILD_AYUMI_SHOT="$s" xcrun simctl launch --terminate-running-process "$dev" "$ID" >/dev/null
+      SIMCTL_CHILD_AYUMI_FRESH=1 SIMCTL_CHILD_AYUMI_SHOT="$s" xcrun simctl launch --terminate-running-process "$dev" "$ID" >/dev/null
       sleep 6; xcrun simctl io "$dev" screenshot --type=jpeg "$OUT/$1-buyuk/$s.jpg" >/dev/null 2>&1
     done
     xcrun simctl ui "$dev" content_size large

@@ -63,7 +63,11 @@ jobs:
   uitests:
     if: inputs.uitests == true
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ['iPhone 16 Pro', 'iPad Pro 11']
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -84,7 +88,7 @@ jobs:
           rc=0
 
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          for name in 'iPhone 16 Pro' 'iPad Pro 11'; do
+          for name in '${{ matrix.device }}'; do
             type=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; print([x for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith(sys.argv[1])][-1]["identifier"])' "$name")
             run=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"][-1]["identifier"])')
             dev=$(xcrun simctl create "ui $name" "$type" "$run")
@@ -157,7 +161,7 @@ jobs:
     permissions:
       contents: write
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Build for the simulator
@@ -174,6 +178,18 @@ jobs:
           grep -E 'error:' "$RUNNER_TEMP/build.log" | sort -u | head -60 || true
           tail -3 "$RUNNER_TEMP/build.log"
           exit $rc
+      - name: iPhone from top to bottom
+        if: inputs.screens == ''
+        run: |
+          set -o pipefail
+          type=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; print([x for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith("iPhone 16 Pro")][0]["identifier"])')
+          run=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"][-1]["identifier"])')
+          dev=$(xcrun simctl create uzun "$type" "$run")
+          TEST_RUNNER_AYUMI_LONG="$RUNNER_TEMP/shots/iphone-uzun" xcodebuild test-without-building -project "$RUNNER_TEMP/xc/Myapp.xcodeproj" -scheme MyappUITests \
+            -derivedDataPath "$RUNNER_TEMP/dd" -destination "id=$dev" -only-testing:MyappUITests/LongPictures 2>&1 | grep -E "Test Case.*(passed|failed|skipped)|error:|Executed|DOKUNULAMADI"
+      - name: Show those first
+        if: always() && inputs.screens == ''
+        run: bash tools/shots/publish.sh "$RUNNER_TEMP/shots" ekranlar/uzun
       - name: Pictures
         env:
           SCREENS: ${{ inputs.screens }}
@@ -194,5 +210,5 @@ jobs:
           path: ${{ runner.temp }}/shots
           retention-days: 7
       - name: Show the pictures on their own branch
-        if: inputs.screens == ''
-        run: bash tools/shots/publish.sh "$RUNNER_TEMP/shots" ekranlar/ayumi-25
+        if: always() && inputs.screens == ''
+        run: bash tools/shots/publish.sh "$RUNNER_TEMP/shots" ekranlar/ayumi-26

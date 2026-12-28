@@ -97,12 +97,25 @@ public enum DayEnd {
 
 
 
-    public static func said(_ ownerText: String?) -> Int? {
+
+
+    public static func said(_ ownerText: String?, now: Int) -> Int? {
         guard let ownerText else { return nil }
         let text = TaskShaping.fold(ownerText)
-        guard text.contains("calis") || text.contains("ders") || text.contains("ayakta") || text.contains("uyanik"),
-              let match = text.range(of: #"(sabah|gece)( saat)? [0-9]{1,2}([:.][0-9]{2})?[’' ]*(y?[ea]) kadar"#, options: .regularExpression)
+        guard let match = text.range(of: #"(sabah|gece)( saat)? [0-9]{1,2}([:.][0-9]{2})?[’' ]*(y?[ea]) kadar"#, options: .regularExpression)
         else { return nil }
+        func words(_ s: Substring) -> [String] { s.split { !$0.isLetter && !$0.isNumber }.map(String.init) }
+        let after = text[match.upperBound...].prefix { !",.;!?\n".contains($0) }
+        let before = text[..<match.lowerBound].split(omittingEmptySubsequences: false) { ",.;!?\n".contains($0) }.last ?? ""
+        let near = words(after).isEmpty ? Array(words(before).suffix(3)) : Array(words(after).prefix(4))
+        func works(_ w: String) -> Bool { ["calis", "ders", "ayakta", "uyanik", "tus", "uyumay", "uyumam"].contains { w.hasPrefix($0) } }
+        func past(_ w: String) -> Bool {
+            ["calist", "calismis", "calismayaca", "calismiyo", "ayaktayd", "uyaniktim", "yaptim", "yapmad", "yok", "uyu"].contains { w.hasPrefix($0) } && !["uyumay", "uyumam"].contains { w.hasPrefix($0) }
+        }
+        guard near.contains(where: works), !near.contains(where: past) else { return nil }
+        let lead = words(before[...]).last
+        if lead == "dun" || (lead == "yarin" && text[match].hasPrefix("sabah")) { return nil }
+        if text[match].hasPrefix("sabah"), now < 18 * 60, !words(text[...]).contains("gece") { return nil }
         let numbers = text[match].split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
         guard let h = numbers.first, (0...12).contains(h), case let m = numbers.count > 1 ? numbers[1] : 0, m < 60 else { return nil }
         return minute((h == 12 ? 0 : h) * 60 + m)
@@ -146,18 +159,31 @@ extension CoachPilotState {
 
 
     @discardableResult
-    public mutating func resizeJob(_ ids: Set<UUID>, to minutes: Int, on day: LocalDay, operationID: OperationID) throws -> Bool {
+    public mutating func resizeJob(_ ids: Set<UUID>, to minutes: Int, on day: LocalDay, timed: Bool = false,
+                                   operationID: OperationID) throws -> Bool {
         guard (5...720).contains(minutes) else { throw CoachPilotError.invalidTask("minutes") }
         let r = record(for: day)
-        let held = Set(r.completed.map(\.taskID) + r.locks.map(\.taskID))
+
+        let held = Set(r.completed.map(\.taskID) + (timed ? [] : r.locks.map(\.taskID)))
         let open = r.tasks.filter { ids.contains($0.id) && !held.contains($0.id) }
         guard !open.isEmpty else { throw CoachPilotError.unknownTask }
         let cut = JobResize(open, to: minutes, used: Set(r.tasks.map(\.id)))
         guard !cut.isEmpty else { return false }
+        let fixedNow = fixedBlocks(on: day)
         return change(day, operationID) { r in
             r.tasks.removeAll { cut.dropped.contains($0.id) }
             for i in r.tasks.indices { if let m = cut.minutes[r.tasks[i].id] { r.tasks[i].minutes = m } }
             r.tasks.append(contentsOf: cut.added)
+            guard timed else { return }
+            r.locks.removeAll { cut.dropped.contains($0.taskID) }
+            for i in r.locks.indices { if let m = cut.minutes[r.locks[i].taskID] { r.locks[i].end = r.locks[i].start + m } }
+
+            let fixed = fixedNow.map { ($0.start, $0.end) }
+            let clash = r.locks.filter { l in
+                cut.minutes[l.taskID] != nil && (l.end > MinuteRange.maxEnd || fixed.contains { l.start < $0.1 && $0.0 < l.end }
+                    || r.locks.contains { $0.taskID != l.taskID && l.start < $0.end && $0.start < l.end })
+            }.map(\.taskID)
+            r.locks.removeAll { clash.contains($0.taskID) }
         }
     }
 }

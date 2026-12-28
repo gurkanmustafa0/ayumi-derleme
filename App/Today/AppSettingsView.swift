@@ -31,9 +31,20 @@ extension EnvironmentValues {
 
 
 
+private struct WaitingApprovalsKey: EnvironmentKey { static let defaultValue = 0 }
+extension EnvironmentValues {
+    var waitingApprovals: Int {
+        get { self[WaitingApprovalsKey.self] }
+        set { self[WaitingApprovalsKey.self] = newValue }
+    }
+}
+
+
+
 struct AppSettingsButton: View {
     var fallback: (() -> Void)?
     @Environment(\.appSettings) private var appSettings
+    @Environment(\.waitingApprovals) private var waiting
 
     var body: some View {
         if appSettings != nil || fallback != nil {
@@ -43,10 +54,16 @@ struct AppSettingsButton: View {
                 Image(systemName: "gearshape")
                     .font(.body.weight(.medium))
                     .frame(width: 44, height: 44)
+                    .overlay(alignment: .topTrailing) {
+                        if waiting > 0 {
+                            Text("\(waiting)").font(.caption2.weight(.bold)).foregroundStyle(Theme.onBad)
+                                .frame(minWidth: 16, minHeight: 16).background(Theme.bad, in: Capsule()).offset(x: -4, y: 6)
+                        }
+                    }
                     .contentShape(Rectangle())
             }
             .foregroundStyle(Theme.muted)
-            .accessibilityLabel("Ayarlar")
+            .accessibilityLabel(waiting > 0 ? "Ayarlar, onayını bekleyen \(waiting) iş" : "Ayarlar")
         }
     }
 }
@@ -57,6 +74,7 @@ struct AppSettingsButton: View {
 
 
 struct AppSettingsSheet: View {
+    @Environment(\.waitingApprovals) private var waiting
     @Binding var path: [AppSettingsRoute]
 
     let planSettings: () -> AnyView
@@ -104,6 +122,7 @@ struct AppSettingsSheet: View {
                             Label("Koç ve yapay zekâ", systemImage: "cpu")
                         }
                         .foregroundStyle(Theme.text)
+                        .badge(waiting > 0 ? Text("\(waiting) onay bekliyor") : nil)
                     } header: {
                         Text("Koç")
                     } footer: {

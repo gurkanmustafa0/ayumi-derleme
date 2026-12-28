@@ -27,6 +27,10 @@ import SyncContracts
 @main
 @MainActor
 struct MyappPilotApp: App {
+    #if AYUMI_SHOTS
+
+    private let wiped: Void = ShotRoute.wipeIfAsked()
+    #endif
     private let store: PilotFileStore
 
     private let coachUndo: CoachUndo
@@ -706,7 +710,14 @@ struct MyappPilotApp: App {
         let drumsTasks: Int = today.tasks.filter { CoachPilotState.isDrumsPractice($0.title) }.reduce(0) { $0 + $1.minutes }
         let drumsBlocks: Int = fixed.filter { CoachPilotState.isDrumsPractice($0.title) }.reduce(0) { $0 + $1.end - $1.start }
         let drumsPlanned: Int = drumsTasks + drumsBlocks
-        let drumsMinutes: Int = life.practice(.drums)?.minutes ?? 0
+
+
+        let ticked = today.completedTaskIDs
+        let marks: [String: String] = today.state?.record(for: day).fixedMarks ?? [:]
+        func went(_ b: CoachPilotState.BlockRecord) -> Bool { marks[b.id.uuidString] == CoachPilotState.FixedMark.done.rawValue }
+        let drumsTicked: Int = today.tasks.filter { CoachPilotState.isDrumsPractice($0.title) && ticked.contains($0.id) }.reduce(0) { $0 + $1.minutes }
+        let drumsWent: Int = fixed.filter { CoachPilotState.isDrumsPractice($0.title) && went($0) }.reduce(0) { $0 + $1.end - $1.start }
+        let drumsMinutes: Int = max(life.practice(.drums)?.minutes ?? 0, drumsTicked + drumsWent)
         var drumsText = "Bugün yok"
         let drumsShare: Double? = DayShare.share(done: drumsMinutes, planned: drumsPlanned)
         if drumsPlanned > 0 {
@@ -716,6 +727,8 @@ struct MyappPilotApp: App {
         }
         let drums = DayRing(slot: .drums, title: "Bateri", value: drumsText, share: drumsShare, action: { openLife(.drums) })
         let trained = life.state?.workout(on: day) != nil
+            || today.tasks.contains { CoachPilotState.isTraining($0.title) && ticked.contains($0.id) }
+            || fixed.contains { CoachPilotState.isTraining($0.title) && went($0) }
         let planned = today.tasks.contains { CoachPilotState.isTraining($0.title) } || fixed.contains { CoachPilotState.isTraining($0.title) }
         let sportText: String = trained ? "Yapıldı" : planned ? "Bugün planda" : "Bugün yok"
         let sportShare: Double? = trained ? 1 : planned ? 0 : nil
@@ -1010,6 +1023,7 @@ struct MyappPilotApp: App {
 
     private func refreshCalendar() {
         #if canImport(EventKit)
+        today.laterEvents = { [weak link = calendarLink] in link?.busyEvents(on: $0) ?? [] }
         calendarLink.onEvents = { today.setCalendarEvents($0) }
         calendarLink.refresh()
         #endif
@@ -1374,6 +1388,7 @@ struct MyappPilotApp: App {
                     }
             }
 
+            .environment(\.waitingApprovals, link.awaitingApproval.count)
             .environment(\.appSettings, AppSettingsAction(isPresented: showAppSettings, open: { route in
                 openAppSettings(at: route)
             }))

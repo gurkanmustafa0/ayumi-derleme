@@ -223,6 +223,7 @@ extension DayIntent {
 
     public func coachedDay(on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,
                            facts: CoachDayFacts, studyTimerRunning: Bool = false, calendar: CalendarBusy = .none,
+                           nextCalendar: CalendarBusy = .none,
                            makeID: () -> UUID = { UUID() }) throws -> CoachedDay {
         try validate()
         let r = state.record(for: day)
@@ -483,7 +484,7 @@ extension DayIntent {
                     longer.tasks.append(.init(id: id, title: Self.studyTitle, minutes: m, priority: 9, tier: .normal, module: .study,
                                               createdAt: min(max(nowMinute, 0), MinuteRange.maxEnd)))
                 }
-                longer = try state.stretched(longer, on: day, nowMinute: nowMinute, calendar: calendar)
+                longer = try state.stretched(longer, on: day, nowMinute: nowMinute, calendar: calendar, nextCalendar: nextCalendar)
                 let placed = longer.nextPins.filter { ids.contains($0.taskID) }
                 longer.tasks.removeAll { t in ids.contains(t.id) && !placed.contains { $0.taskID == t.id } }
                 best.draft = longer

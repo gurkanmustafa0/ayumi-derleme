@@ -21,6 +21,17 @@ import LifeDomain
 enum ShotRoute {
     static let name = ProcessInfo.processInfo.environment["AYUMI_SHOT"] ?? "today"
 
+
+
+    static func wipeIfAsked() {
+        guard ProcessInfo.processInfo.environment["AYUMI_FRESH"] == "1" else { return }
+        let base = URL.applicationSupportDirectory
+        for file in (try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? [] {
+            try? FileManager.default.removeItem(at: file)
+        }
+        if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
+    }
+
     static var studyPath: [StudyPilotPage] {
         switch name {
         case "tus-kitaplar": return [.library]

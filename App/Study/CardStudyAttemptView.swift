@@ -274,13 +274,13 @@ struct CardStudyAttemptView: View {
                         Label("Bilmedim", systemImage: "xmark").font(.headline)
                             .frame(maxWidth: .infinity, minHeight: 64)
                     }
-                    .buttonStyle(ThemePrimaryButtonStyle()).tint(Theme.warning)
+                    .buttonStyle(ThemePrimaryButtonStyle(fill: Theme.bad, ink: Theme.onBad))
                     .accessibilityHint("Kart yarın yeniden gelir.")
                     Button { answerTapped(.known) } label: {
                         Label("Bildim", systemImage: "checkmark").font(.headline)
                             .frame(maxWidth: .infinity, minHeight: 64)
                     }
-                    .buttonStyle(ThemePrimaryButtonStyle()).tint(Theme.completed)
+                    .buttonStyle(ThemePrimaryButtonStyle(fill: Theme.completed, ink: Theme.onCompleted))
                     .accessibilityHint("Kart daha sonra yeniden gelir.")
                 }
             }

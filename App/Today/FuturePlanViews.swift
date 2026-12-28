@@ -23,6 +23,12 @@ struct JobLine: Identifiable, Equatable {
 
     var settings = false
 
+    var skipped = false
+
+    var clashes = false
+
+    var why: String? = nil
+
     var enteredAhead = false
     var id: UUID { ids[0] }
 
@@ -51,10 +57,27 @@ extension TodayScreenModel {
 
 
     var overflowJobs: [JobLine] {
-        let waiting = Set((acceptedPlan?.overflow ?? []).map(\.taskID.rawValue))
+        let overflow = acceptedPlan?.overflow ?? []
+        let waiting = Set(overflow.map(\.taskID.rawValue))
         let done = completedTaskIDs
-        return Self.jobs(tasks.filter { waiting.contains($0.id) && !done.contains($0.id) && $0.untimed != true })
+        return Self.jobs(tasks.filter { waiting.contains($0.id) && !done.contains($0.id) && $0.untimed != true }).map { job in
+            var job = job
+            job.why = overflow.first { job.ids.contains($0.taskID.rawValue) && $0.reason != .noFreeSlot }.map { TodayText.overflow($0.reason) }
+            return job
+        }
     }
+
+
+
+    func openParts(_ ids: [UUID]) -> [CoachPilotState.TaskRecord] {
+        guard let day, let state else { return [] }
+        let r = state.record(for: day), keys = Set(ids.map(LessonChain.key))
+        let held = Set(r.completed.map(\.taskID) + r.locks.map(\.taskID))
+        return r.tasks.filter { keys.contains(LessonChain.key($0.id)) && !held.contains($0.id) }
+    }
+
+
+    var carriedEnd: Int? { day.flatMap { state?.carriedEnd(on: $0) } }
 
 
     var untimedJobs: [JobLine] { Self.jobs(tasks.filter { $0.untimed == true }, done: completedTaskIDs) }
@@ -91,6 +114,9 @@ extension TodayScreenModel {
         guard let state else { return [] }
         let r = state.record(for: later)
         var out: [JobLine] = [], timed = Set<UUID>()
+        for b in state.settings.fixed(on: later) where state.fixedMark(b.id, on: later) == .skipped {
+            out.append(JobLine(ids: [b.id], title: b.title, minutes: b.end - b.start, start: b.start, fixed: true, settings: true, skipped: true))
+        }
         for b in state.fixedBlocks(on: later) {
             let own = r.fixed.contains { $0.id == b.id }
             out.append(JobLine(ids: [b.id], title: b.title, minutes: b.end - b.start, start: b.start, fixed: true, settings: !own,
@@ -106,6 +132,12 @@ extension TodayScreenModel {
         }
         for l in r.locks { if let t = r.tasks.first(where: { $0.id == l.taskID }) { place(t, l.start, l.end - l.start) } }
         out.sort { ($0.start ?? 0, $0.id.uuidString) < ($1.start ?? 0, $1.id.uuidString) }
+        for i in out.indices where !out[i].skipped {
+            guard let s = out[i].start else { continue }
+            out[i].clashes = out.contains { o in
+                o.id != out[i].id && !o.skipped && o.start.map { $0 < s + out[i].minutes && s < $0 + o.minutes } == true
+            }
+        }
         let rest = r.tasks.filter { !timed.contains($0.id) }
         return out + Self.jobs(rest.filter { !DayIntent.isAheadTaskID($0.id) })
             + rest.filter { DayIntent.isAheadTaskID($0.id) }.map {
@@ -113,9 +145,27 @@ extension TodayScreenModel {
             }
     }
 
-    func removeFuture(_ line: JobLine, on later: LocalDay) {
+    func moveFuture(_ line: JobLine, to start: Int, on later: LocalDay) {
         let busy = calendarBusy(on: later)
-        perform { s, today in try s.removeAheadWork(Set(line.ids), on: later, today: today, operationID: Self.newOperation(), calendar: busy) }
+        perform { s, today in try s.moveAhead(line.id, to: start, on: later, today: today, operationID: Self.newOperation(), calendar: busy) }
+        syncPlanNotifications(askPermission: false)
+    }
+
+
+    func skipFuture(_ line: JobLine, _ skip: Bool, on later: LocalDay) {
+        let busy = calendarBusy(on: later)
+        perform { s, today in
+            try s.changeAhead(on: later, today: today, operationID: Self.newOperation(), calendar: busy) {
+                $0.markFixed(line.id, skip ? .skipped : nil, on: later, operationID: Self.newOperation())
+            }
+        }
+        syncPlanNotifications(askPermission: false)
+    }
+
+
+    func removeFuture(_ line: JobLine, whole: Bool = false, on later: LocalDay) {
+        let busy = calendarBusy(on: later), ids = whole ? futureParts(line, on: later).map(\.id) : line.ids
+        perform { s, today in try s.removeAheadWork(Set(ids), on: later, today: today, operationID: Self.newOperation(), calendar: busy) }
         syncPlanNotifications(askPermission: false)
     }
 
@@ -124,7 +174,7 @@ extension TodayScreenModel {
         futureParts(line, on: later).reduce(0) { $0 + $1.minutes }
     }
 
-    private func futureParts(_ line: JobLine, on later: LocalDay) -> [CoachPilotState.TaskRecord] {
+    func futureParts(_ line: JobLine, on later: LocalDay) -> [CoachPilotState.TaskRecord] {
         let keys = Set(line.ids.map(LessonChain.key))
         return (state?.record(for: later).tasks ?? []).filter { keys.contains(LessonChain.key($0.id)) }
     }
@@ -133,7 +183,7 @@ extension TodayScreenModel {
         let ids = Set(futureParts(line, on: later).map(\.id)), busy = calendarBusy(on: later)
         perform { s, today in
             try s.changeAhead(on: later, today: today, operationID: Self.newOperation(), calendar: busy) {
-                try $0.resizeJob(ids, to: minutes, on: later, operationID: Self.newOperation())
+                try $0.resizeJob(ids, to: minutes, on: later, timed: true, operationID: Self.newOperation())
             }
         }
         syncPlanNotifications(askPermission: false)
@@ -145,6 +195,7 @@ struct JobLengthSheet: View {
     struct Target: Identifiable {
         let title: String
         let minutes: Int
+        var parts = 1
         let save: (Int) -> Void
         var id: String { title }
     }
@@ -157,7 +208,7 @@ struct JobLengthSheet: View {
         NavigationStack {
             Form { Group {
                 Section { DurationField(title: "Süre", minutes: $minutes, range: 5...720, startsOpen: true) } footer: {
-                    Text("Parçalara bölünmüş işte bu, toplam süredir.")
+                    if target.parts > 1 { Text("İşin \(target.parts) parçasının toplamı; plandaki parçalar da içinde.") }
                 }
             }.listRowBackground(Theme.card) }
             .themedList()
@@ -169,6 +220,46 @@ struct JobLengthSheet: View {
         }
         .presentationDetents([.medium])
         .onAppear { minutes = min(max(target.minutes, 5), 720) }
+    }
+}
+
+
+struct JobStartSheet: View {
+    let title: String
+    let start: Int
+    let save: (Int) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var time: Date
+
+    init(title: String, start: Int, save: @escaping (Int) -> Void) {
+        self.title = title
+        self.start = start
+        self.save = save
+        let clock = start % (24 * 60)
+        _time = State(initialValue: Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: clock / 60, minute: clock % 60)) ?? Date())
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form { Group {
+                DatePicker("Başlangıç", selection: $time, displayedComponents: .hourAndMinute)
+            }.listRowBackground(Theme.card) }
+            .themedList()
+            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Kaydet") {
+                        let c = Calendar.current.dateComponents([.hour, .minute], from: time)
+                        let clock = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+
+                        save(clock < LocalDay.planningRolloverMinutes ? clock + 24 * 60 : clock)
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 }
 
@@ -211,17 +302,15 @@ struct OverflowJobs: View {
 
     var body: some View {
         let jobs = model.overflowJobs
-        if let plan = model.acceptedPlan, !jobs.isEmpty {
-            let listed = Set(jobs.flatMap(\.ids))
-            let why = plan.overflow.filter { listed.contains($0.taskID.rawValue) }.map { TodayText.overflow($0.reason) }
-                .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        if !jobs.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Bugüne sığmayan").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
                 ForEach(jobs) { job in
-                    JobRow(line: job, actions: (job.isStudy ? [SwipeAction(title: "Başlat", systemImage: "play.circle", tint: Theme.accent) { start(RecordID(job.id)) }] : []) + [
+                    JobRow(line: job, detail: job.why, actions: (job.isStudy ? [SwipeAction(title: "Başlat", systemImage: "play.circle", tint: Theme.accent) { start(RecordID(job.id)) }] : []) + [
                         SwipeAction(title: "Tamamla", systemImage: "checkmark.circle", tint: Theme.completed) { model.markUntimedDone(job) },
                         SwipeAction(title: "Süre", systemImage: "clock", tint: Theme.accent) {
-                            length = .init(title: job.title, minutes: job.minutes) { model.resizeJob(job.ids, to: $0) }
+                            let parts = model.openParts(job.ids)
+                            length = .init(title: job.title, minutes: parts.reduce(0) { $0 + $1.minutes }, parts: parts.count) { model.resizeJob(parts.map(\.id), to: $0) }
                         },
                         SwipeAction(title: "Saatsiz", systemImage: "clock.badge.xmark", tint: Theme.muted) { model.setUntimed(job.ids, true) },
                         SwipeAction(title: "Sil", systemImage: "trash", tint: Theme.warning) { deleting = job },
@@ -234,14 +323,16 @@ struct OverflowJobs: View {
                         }
                     }
                 }
-                Text(why.joined(separator: " · ")).font(.footnote).foregroundStyle(Theme.muted)
             }
             .padding(.top, 6)
             .sheet(item: $length) { JobLengthSheet(target: $0) }
             .confirmationDialog(deleting.map { "“\($0.title)” silinsin mi?" } ?? "", isPresented: Binding(
                 get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { job in
                 Button("Sil", role: .destructive) { model.removeTasks(job.ids.map { RecordID($0) }) }
-            } message: { _ in Text("Bugünün listesinden kalkar.") }
+            } message: { job in
+                Text(model.openParts(job.ids).count > job.ids.count
+                     ? "Yalnız sığmayan \(TodayText.duration(job.minutes)) kalkar; plandaki kısmı durur." : "Bugünün listesinden kalkar.")
+            }
         }
     }
 }
@@ -289,6 +380,7 @@ struct FutureDayPlan: View {
     let day: LocalDay
     @State private var length: JobLengthSheet.Target?
     @State private var deleting: JobLine?
+    @State private var moving: JobLine?
     @State private var sheet: Entry?
 
     private struct Entry: Identifiable { let row: UUID?; var id: String { row?.uuidString ?? "yeni" } }
@@ -300,24 +392,45 @@ struct FutureDayPlan: View {
             if let message = model.message { Text(message).font(.subheadline).foregroundStyle(Theme.warning) }
             if lines.isEmpty { Text("Bu gün için henüz plan yok.").foregroundStyle(Theme.muted) }
             ForEach(lines) { line in
-                JobRow(line: line, detail: line.settings ? "her hafta" : line.start == nil ? "saati yok" : nil, actions: actions(line)) { EmptyView() }
+                JobRow(line: line, detail: detail(line), actions: actions(line)) { EmptyView() }
+                    .opacity(line.skipped ? 0.5 : 1)
             }
             Button { sheet = Entry(row: nil) } label: {
                 Label("İş ekle", systemImage: "plus").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
-            Text("Bütün günü yazdırmak için Koç'a “çarşamba için plan yaz” de. Günü gelince bu plan kendiliğinden o günün planı olur; bugünün listesine karışmaz.")
+            Text("Bütün günü yazdırmak için Koç'a “\(TodayText.dayName(day)) için plan yaz” de.")
                 .font(.caption).foregroundStyle(Theme.muted)
         }
         .sheet(item: $length) { JobLengthSheet(target: $0) }
+        .sheet(item: $moving) { line in
+            JobStartSheet(title: line.title, start: line.start ?? 12 * 60) { model.moveFuture(line, to: $0, on: day) }
+        }
         .sheet(item: $sheet) { AheadItemSheet(plans: model, day: day, rowID: $0.row) }
         .confirmationDialog(deleting.map { "“\($0.title)” silinsin mi?" } ?? "", isPresented: Binding(
             get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { line in
-            Button("Sil", role: .destructive) { model.removeFuture(line, on: day) }
+            let whole = model.futureMinutes(line, on: day)
+            if whole > line.minutes {
+                Button("Yalnız bu parçayı sil (\(TodayText.duration(line.minutes)))", role: .destructive) { model.removeFuture(line, on: day) }
+                Button("İşin tamamını sil (\(TodayText.duration(whole)))", role: .destructive) { model.removeFuture(line, whole: true, on: day) }
+            } else {
+                Button("Sil", role: .destructive) { model.removeFuture(line, on: day) }
+            }
         } message: { _ in Text("Yalnız bu günden kalkar.") }
     }
 
+    private func detail(_ line: JobLine) -> String? {
+        if line.skipped { return "bu gün yok" }
+        let kind = line.settings ? "her hafta" : line.start == nil ? "saati yok" : nil
+        let parts = [kind, line.clashes ? "çakışıyor" : nil].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     private func actions(_ line: JobLine) -> [SwipeAction] {
-        if line.settings { return [] }
+        if line.settings {
+            return [line.skipped
+                    ? SwipeAction(title: "Geri getir", systemImage: "arrow.uturn.backward", tint: Theme.accent) { model.skipFuture(line, false, on: day) }
+                    : SwipeAction(title: "Bu gün yok", systemImage: "calendar.badge.minus", tint: Theme.warning) { model.skipFuture(line, true, on: day) }]
+        }
 
         if line.enteredAhead {
             return [SwipeAction(title: "Düzenle", systemImage: "pencil", tint: Theme.accent) { sheet = Entry(row: line.id) }]
@@ -325,7 +438,7 @@ struct FutureDayPlan: View {
         let remove = SwipeAction(title: "Sil", systemImage: "trash", tint: Theme.warning) { deleting = line }
         if line.fixed { return [remove] }
         return [SwipeAction(title: "Süre", systemImage: "clock", tint: Theme.accent) {
-            length = .init(title: line.title, minutes: model.futureMinutes(line, on: day)) { model.resizeFuture(line, to: $0, on: day) }
-        }, remove]
+            length = .init(title: line.title, minutes: model.futureMinutes(line, on: day), parts: model.futureParts(line, on: day).count) { model.resizeFuture(line, to: $0, on: day) }
+        }, SwipeAction(title: "Saat", systemImage: "clock.arrow.circlepath", tint: Theme.accent) { moving = line }, remove]
     }
 }

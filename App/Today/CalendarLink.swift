@@ -197,7 +197,6 @@ final class CalendarLink {
             if reading { onEvents?([]) }
             return
         }
-        let own = verifiedCalendarID()
         let all = store.calendars(for: .event)
 
 
@@ -217,6 +216,25 @@ final class CalendarLink {
               let after = try? day.adding(days: 2), let afterStart = try? after.start(in: zone) else { return }
 
         let end = afterStart.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60))
+        let events = busyEvents(all, from: start, to: end)
+        let busy = CalendarBusy(events: events, day: day, timeZone: zone)
+        todayCount = busy.entries.count + busy.allDay.count
+        lastRead = Date()
+        onEvents?(events)
+    }
+
+
+
+    func busyEvents(on day: LocalDay) -> [CalendarEvent] {
+        let zone = TimeZone.current
+        guard isAvailable, reading, hasFullAccess, let start = try? day.start(in: zone), let after = try? day.adding(days: 1),
+              let afterStart = try? after.start(in: zone) else { return [] }
+        return busyEvents(store.calendars(for: .event), from: start,
+                          to: afterStart.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60)))
+    }
+
+    private func busyEvents(_ all: [EKCalendar], from start: Date, to end: Date) -> [CalendarEvent] {
+        let own = verifiedCalendarID(), previous = UserDefaults.standard.string(forKey: Self.previousLocalKey)
         let chosen = all.filter { !excluded.contains($0.calendarIdentifier) }
 
 
@@ -225,21 +243,15 @@ final class CalendarLink {
         let adoptable = ownIsICloud ? nil
             : CalendarOwnCalendar.adoptionCandidate(all.map(Self.candidate), provenIDs: provenCalendarIDs(all),
                                                     declinedIDs: Self.declinedAdoptions())?.id
-        var events: [CalendarEvent] = []
-        if !chosen.isEmpty {
-            let predicate = store.predicateForEvents(withStart: start, end: end, calendars: chosen)
-            events = store.events(matching: predicate).filter {
+        guard !chosen.isEmpty else { return [] }
+        let predicate = store.predicateForEvents(withStart: start, end: end, calendars: chosen)
+        return store.events(matching: predicate).filter {
                 !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: own, marker: $0.url)
                     && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: previous, marker: $0.url)
                     && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: adoptable, marker: $0.url)
             }.prefix(200).map {
                 CalendarEvent(title: $0.title ?? "", start: $0.startDate, end: $0.endDate, isAllDay: $0.isAllDay)
             }
-        }
-        let busy = CalendarBusy(events: events, day: day, timeZone: zone)
-        todayCount = busy.entries.count + busy.allDay.count
-        lastRead = Date()
-        onEvents?(events)
     }
 
 

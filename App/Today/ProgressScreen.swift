@@ -190,7 +190,7 @@ struct ProgressDayCard: View {
 
             if !isFuture {
                 let manual = life.state?.manualColor(on: day)
-                ChoiceChips(options: LifePilotState.DayColor.allCases.map { QuickOption(title: LifeCalendarCard.name($0), systemImage: "circle.fill") }
+                ChoiceChips(options: LifeCalendarCard.colourOptions
                                 + [QuickOption(title: "Otomatik", systemImage: "wand.and.stars")],
                             selected: manual.map(LifeCalendarCard.name) ?? "Otomatik") { picked in
                     life.setDayColor(LifePilotState.DayColor.allCases.first { LifeCalendarCard.name($0) == picked }, on: day)

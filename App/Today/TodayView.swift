@@ -108,7 +108,7 @@ struct TodayView: View {
             .sheet(isPresented: $showMorning) { MorningCheckInView(model: model) }
             .task(id: model.day) {
                 guard model.historyDay == nil, let day = model.day, morningOfferedDay != day.description,
-                      model.acceptedPlan == nil, model.loadProblem == nil, model.awayToday == nil,
+                      model.acceptedPlan == nil || (model.carriedEnd ?? .max) <= model.nowMinute, model.loadProblem == nil, model.awayToday == nil,
                       model.nowMinute < 12 * 60 else { return }
                 guard !showPreview && !showTasks && !settingsOpen && doneTarget == nil
                         && postponing == nil && activeTaskID == nil else { return }
@@ -277,6 +277,10 @@ struct TodayView: View {
                 }
                 UntimedJobs(model: model)
                 OverflowJobs(model: model, start: startFromPlan)
+
+                if model.carriedEnd != nil {
+                    Button { showMorning = true } label: { Text("Günümü planla").frame(maxWidth: .infinity) }.buttonStyle(ThemePrimaryButtonStyle()).padding(.top, 6)
+                }
             } else {
                 emptyPlan
             }
@@ -379,6 +383,7 @@ struct TodayView: View {
             Button(item.isLocked ? "Kilidi aç" : "Bu saate kilitle", systemImage: item.isLocked ? "lock.open" : "lock") {
                 model.setLocked(item.taskID, !item.isLocked)
             }
+            Button("Saatsiz yap", systemImage: "clock.badge.xmark") { model.setUntimed(model.openParts([row.id.rawValue]).map(\.id), true) }
             #if canImport(EventKit)
             CalendarMenuButtons(item: model.calendarItem(for: item))
             #endif
@@ -477,7 +482,7 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 6) {
             Picker("Bu gece kaça kadar", selection: Binding(get: { model.until }, set: { model.setUntil($0) })) {
                 Text("Her zamanki gibi").tag(Int?.none)
-                ForEach(Self.nightEnds(model.until), id: \.self) { Text(TodayText.clock($0)).tag(Int?.some($0)) }
+                ForEach(Self.nightEnds(model.until), id: \.self) { Text(TodayText.clock($0 % (24 * 60))).tag(Int?.some($0)) }
             }
             Text("05.00'ten sonrası için Koç'a “sabah 7'ye kadar çalışacağım” yaz; kalan iş yeni günün başına yazılır.")
                 .font(.caption).foregroundStyle(Theme.muted)

@@ -683,6 +683,8 @@ struct StudyAssignSheet: View {
                 }
             }
         }
+
+        .environment(\.font, nil).tint(Theme.accent).foregroundStyle(Theme.text)
         .presentationDetents([.medium, .large])
         .onAppear { if source == nil, let start { source = start.source; topic = start.topic } }
     }

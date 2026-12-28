@@ -443,9 +443,10 @@ final class ClaudeLink {
 
 
 
+
     var awaitingApproval: [ClaudeBridge.Ledger.Entry] {
         guard let day = try? LocalDay(planningDayContaining: Date(), in: .current) else { return [] }
-        return ledger.awaitingApproval.filter { $0.planningDay == day.description }
+        return ledger.awaitingApproval.filter { $0.planningDay == day.description || laterDay($0) != nil }
     }
 
 

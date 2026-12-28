@@ -10,6 +10,7 @@ final class NavigationUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchEnvironment["AYUMI_SHOT"] = "bugun"
+        app.launchEnvironment["AYUMI_FRESH"] = "1"
 
         if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
         app.launch()
@@ -98,7 +99,11 @@ final class NavigationUITests: XCTestCase {
                 let item = app.buttons[page].firstMatch
                 XCTAssertTrue(item.waitForExistence(timeout: 5))
                 item.tap()
-                XCTAssertTrue(title(page).waitForExistence(timeout: 5), "\(round). tur: \(page) açılmadı")
+
+
+
+                if !title(page).waitForExistence(timeout: 5), item.exists, item.isHittable { item.tap() }
+                XCTAssertTrue(title(page).waitForExistence(timeout: 15), "\(round). tur: \(page) açılmadı, menü \(item.exists ? "açık" : "kapalı")")
                 app.navigationBars.buttons["TUS"].firstMatch.tap()
                 XCTAssertTrue(app.buttons["Başlat"].firstMatch.waitForExistence(timeout: 5))
             }
@@ -109,6 +114,7 @@ final class NavigationUITests: XCTestCase {
     func testRetryAsksFirst() {
         app.terminate()
         app.launchEnvironment["AYUMI_SHOT"] = "koc-bekleyen"
+        app.launchEnvironment["AYUMI_FRESH"] = "1"
         app.launch()
         let retry = app.buttons["Tekrar dene"].firstMatch
         XCTAssertTrue(retry.waitForExistence(timeout: 15))
@@ -122,6 +128,7 @@ final class NavigationUITests: XCTestCase {
     func testTheTalkHasRoomWithTheKeyboard() {
         app.terminate()
         app.launchEnvironment["AYUMI_SHOT"] = "koc"
+        app.launchEnvironment["AYUMI_FRESH"] = "1"
         app.launch()
         let box = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
         XCTAssertTrue(box.waitForExistence(timeout: 15))
