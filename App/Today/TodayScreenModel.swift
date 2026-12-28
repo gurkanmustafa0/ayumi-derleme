@@ -652,6 +652,8 @@ final class TodayScreenModel {
     }
 
 
+
+    var startProblem: String?
     @ObservationIgnored var studyTimerRunning: () -> Bool = { false }
 
 
@@ -1203,11 +1205,17 @@ final class TodayScreenModel {
 
 
         var question: String?
-        let initial: DayDraft
+        var initial: DayDraft
         if fromClaude {
             initial = try intent.draft(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText,
                                        studyTimerRunning: timer, replacingEarlierPlan: replacingEarlierPlan,
                                        fromClaude: true, calendar: calendarBusy)
+
+            let night = state.nightStudy(coachFacts(day), on: day)
+            if night > 0, initial.tasks.contains(where: { $0.module == "study" }) {
+                initial.nightStudy = night
+                initial.notes.append("05:00'ten sonra süren \(TodayText.duration(night)) gece çalışması bunun dışında; geceden sayıldı.")
+            }
         } else {
             let coached = try intent.coachedDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText,
                                                 facts: coachFacts(day), studyTimerRunning: timer, calendar: calendarBusy,

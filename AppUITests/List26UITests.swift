@@ -118,6 +118,17 @@ final class List26UITests: XCTestCase {
     }
 
 
+    func testStartingWorkUnderTheStopwatchSaysWhy() {
+        let app = start("bugun-ogun-sayac")
+        let go = app.buttons.matching(NSPredicate(format: "label IN {'Şimdi başla: Market', 'Şimdi başla: Eczane'}")).firstMatch
+        for _ in 0..<8 where !(go.exists && go.isHittable) { app.swipeUp() }
+        XCTAssertTrue(go.waitForExistence(timeout: 10)); go.tap()
+        XCTAssertTrue(app.alerts["Başlatılamadı"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Tamam"].tap()
+        XCTAssertTrue(go.waitForExistence(timeout: 5))
+    }
+
+
     func testTheDateOpensACalendar() {
         let app = start("bugun-ileri")
         XCTAssertTrue(app.staticTexts["Randevu"].firstMatch.waitForExistence(timeout: 20))

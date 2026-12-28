@@ -48,6 +48,8 @@ final class StudyReadings {
 
     private var active: StudyTimer??
 
+    private var stretches: [LocalDay: (all: [Range<Int>], night: [Range<Int>])] = [:]
+
 
     private func use(_ workspace: PilotStudyWorkspace?) {
         if hasSource && workspace == source {
@@ -67,6 +69,17 @@ final class StudyReadings {
         bookChoices = [:]
         shares = [:]
         active = nil
+        stretches = [:]
+    }
+
+
+    func stretches(_ workspace: PilotStudyWorkspace?, on day: LocalDay) -> (all: [Range<Int>], night: [Range<Int>]) {
+        use(workspace)
+        if let known = stretches[day] { return known }
+        let all = (try? workspace?.journal.savedStretches(on: day, in: .current)) ?? []
+        let night = all.isEmpty ? [] : (try? workspace?.journal.savedStretches(on: day, in: .current, ofNight: true)) ?? []
+        stretches[day] = (all, night)
+        return (all, night)
     }
 
 

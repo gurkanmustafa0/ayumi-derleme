@@ -1712,6 +1712,7 @@ extension CoachPilotState {
         }
         if let t = draft.dayType { r.dayType = Codes.dayType(t) }
         if let until = draft.until { r.until = until }
+        if let night = draft.nightStudy, night > (r.studyBefore ?? 0) { r.studyBefore = night }
 
         let late = Dictionary(draft.nextPins.map { ($0.taskID, $0) }, uniquingKeysWith: { a, _ in a })
         let lateTasks = r.tasks.filter { late[$0.id] != nil }

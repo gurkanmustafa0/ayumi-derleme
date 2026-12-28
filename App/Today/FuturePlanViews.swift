@@ -106,14 +106,16 @@ extension TodayScreenModel {
         refreshClock()
 
         guard !studyTimers().contains(where: \.running) else {
-            message = "TUS sayacı çalışıyor. Önce sayacı duraklat ya da bitir, sonra bu işi başlat."
+            startProblem = "TUS sayacı çalışıyor. Önce sayacı duraklat ya da bitir, sonra bu işi başlat."
             return false
         }
         let busy = calendarBusy
         let ok = perform { s, day in try s.startNow(id, on: day, nowMinute: self.nowMinute, operationID: Self.newOperation(), calendar: busy) }
         if !ok, session != nil, message?.hasPrefix("Bu saate taşınamadı") == true {
-            message = "Şu ana alınamadı: şu an sabit bir zaman, takvim etkinliği, kilitli bir iş ya da saati kayıtlı biten bir iş var."
+            message = "Şu ana alınamadı: bu iş bitmeden sabit bir zaman, takvim etkinliği ya da kilitli bir iş başlıyor veya şu an sürüyor. Saati kayıtlı biten bir iş de engel olabilir."
         }
+
+        if !ok { startProblem = message; message = nil }
         syncPlanNotifications(askPermission: false)
         return ok
     }
@@ -376,6 +378,8 @@ struct OverflowJobs: View {
 
 struct UntimedJobs: View {
     @Bindable var model: TodayScreenModel
+
+    var start: ((RecordID) -> Void)? = nil
     @State private var length: JobLengthSheet.Target?
     @State private var deleting: JobLine?
 
@@ -385,7 +389,11 @@ struct UntimedJobs: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Saatsiz").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
                 ForEach(jobs) { job in
-                    JobRow(line: job, detail: job.done ? "yapıldı" : nil, actions: job.done ? [] : [
+                    JobRow(line: job, detail: job.done ? "yapıldı" : nil, actions: job.done ? [] : (start.map { start in
+                        [SwipeAction(title: "Başlat", systemImage: "play.circle", tint: Theme.accent) {
+                            if job.isStudy { start(RecordID(job.id)) } else { withAnimation(Theme.spring) { _ = model.startNow(job.id) } }
+                        }]
+                    } ?? []) + [
                         SwipeAction(title: "Süre", systemImage: "clock", tint: Theme.accent) {
                             length = .init(title: job.title, minutes: job.minutes) { model.resizeJob(job.ids, to: $0) }
                         },

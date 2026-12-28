@@ -150,7 +150,15 @@ enum OrderedPlacement {
 
 
         var showers = kind(.shower)
+        var drumsPlaced = false
         let workoutEnd = workoutLatestEnd(input.rules)
+        func placeDrums() {
+            for task in kind(.drums) where enough(task) {
+                if let at = start(task, study: false, latestEnd: drumsLatestEnd) { put(task, at: at, study: false) }
+                else { fail(task, .tooLate) }
+            }
+        }
+        func placeSport() {
         for task in kind(.workout) where enough(task) {
             let shower = showers.first
             let length = task.durationMinutes + (shower?.durationMinutes ?? 0)
@@ -166,6 +174,22 @@ enum OrderedPlacement {
                 put(task, at: at, study: false)
             } else { fail(task) }
         }
+        }
+        let empty = (taken, remaining, spots, why, showers)
+        placeSport()
+
+
+        if input.rules >= 7, !kind(.drums).isEmpty, !kind(.workout).isEmpty {
+            let sportFirst = (taken, remaining, spots, why, showers)
+            placeDrums()
+            if kind(.drums).contains(where: { why[$0.id] == .tooLate }) {
+                (taken, remaining, spots, why, showers) = empty
+                placeDrums()
+                placeSport()
+                let all = (kind(.workout) + kind(.drums)).allSatisfy { spots[$0.id] != nil } && showers.count <= sportFirst.4.count
+                if !all { (taken, remaining, spots, why, showers) = sportFirst } else { drumsPlaced = true }
+            } else { (taken, remaining, spots, why, showers) = sportFirst }
+        }
 
         if input.rules >= 7, let sport = kind(.workout).first, !kind(.workout).contains(where: { spots[$0.id] != nil }) {
             for task in showers { fail(task, why[sport.id] ?? .noFreeSlot) }
@@ -174,10 +198,7 @@ enum OrderedPlacement {
         for task in showers where enough(task) {
             if let at = start(task, study: false, latestEnd: Int.max) { put(task, at: at, study: false) } else { fail(task) }
         }
-        for task in kind(.drums) where enough(task) {
-            if let at = start(task, study: false, latestEnd: drumsLatestEnd) { put(task, at: at, study: false) }
-            else { fail(task, .tooLate) }
-        }
+        if !drumsPlaced { placeDrums() }
 
         let dinnerAt = input.rules >= 7 ? mealRoom : rules.map { $0.dinnerStart } ?? 0
         for task in kind(.dinner) where enough(task) {

@@ -55,6 +55,8 @@ struct TodayView: View {
     @State private var postponing: [UUID]?
 
     @State private var studyStartProblem: String?
+    @State private var wasTiming = false
+    @State private var visit = 0
     @Environment(\.scenePhase) private var scenePhase
 
     @Environment(\.appSettings) private var appSettings
@@ -106,10 +108,14 @@ struct TodayView: View {
                 .presentationDetents([.medium])
             }
             .sheet(isPresented: $showMorning) { MorningCheckInView(model: model) }
-            .task(id: MorningKey(day: model.day, nightOver: (model.carriedEnd ?? 0) <= model.nowMinute, timing: timing)) {
+            .task(id: MorningKey(day: model.day, nightOver: (model.carriedEnd ?? 0) <= model.nowMinute, timing: timing, visit: visit)) {
+
+
+                if timing { wasTiming = true; return }
+                if wasTiming { wasTiming = false; return }
                 guard model.historyDay == nil, let day = model.day, morningOfferedDay != day.description,
                       model.acceptedPlan == nil || (model.carriedEnd ?? .max) <= model.nowMinute, model.loadProblem == nil, model.awayToday == nil,
-                      model.nowMinute < 12 * 60 else { return }
+                      model.nowMinute < 18 * 60 else { return }
                 guard !showPreview && !showTasks && !settingsOpen && doneTarget == nil
                         && postponing == nil && activeTaskID == nil && !timing else { return }
                 morningOfferedDay = day.description
@@ -123,6 +129,7 @@ struct TodayView: View {
                 Button("TUS'a geç") { studyStartProblem = nil; openStudy?() }
                 Button("Tamam", role: .cancel) { studyStartProblem = nil }
             } message: { Text($0) }
+            .modifier(StartProblemAlert(model: model))
 
             .modifier(AheadDoneQuestions(model: model, openStudy: openStudy))
             .sheet(item: $doneTarget) { target in MarkDoneView(model: model, item: target.item) }
@@ -136,6 +143,7 @@ struct TodayView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
+                    visit += 1
                     model.refreshClock()
                     model.nextQuote()
                     model.syncPlanNotifications(askPermission: false)
@@ -275,7 +283,7 @@ struct TodayView: View {
                 VStack(spacing: 0) {
                     ForEach(rows) { row in planRow(row, current: board.current) }
                 }
-                UntimedJobs(model: model)
+                UntimedJobs(model: model, start: startFromPlan)
                 OverflowJobs(model: model, start: startFromPlan)
 
                 if model.carriedEnd != nil {
@@ -500,7 +508,7 @@ struct TodayView: View {
 
 
 
-    private struct MorningKey: Equatable { let day: LocalDay?; let nightOver, timing: Bool }
+    private struct MorningKey: Equatable { let day: LocalDay?; let nightOver, timing: Bool; let visit: Int }
 
     private static func nightEnds(_ chosen: Int?) -> [Int] {
         let hours = [26, 27, 28, 29].map { $0 * 60 }
@@ -1119,6 +1127,17 @@ extension TodayScreenModel {
 
 
 
+
+
+private struct StartProblemAlert: ViewModifier {
+    @Bindable var model: TodayScreenModel
+    func body(content: Content) -> some View {
+        content.alert("Başlatılamadı", isPresented: Binding(get: { model.startProblem != nil }, set: { if !$0 { model.startProblem = nil } }),
+                      presenting: model.startProblem) { _ in
+            Button("Tamam", role: .cancel) { model.startProblem = nil }
+        } message: { Text($0) }
+    }
+}
 
 private struct AheadDoneQuestions: ViewModifier {
     @Bindable var model: TodayScreenModel

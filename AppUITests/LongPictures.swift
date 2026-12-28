@@ -44,6 +44,9 @@ final class LongPictures: XCTestCase {
         open("tus-yanlis"); app.cells.element(boundBy: 0).swipeLeft(); save("ac-yanlis-sil")
         open("bugun-ileri"); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Çarşamba'")).firstMatch.tap(); save("ac-gun-sec")
         open("ayarlar"); tap("Plan ayarları"); save("ac-plan-ayar-1"); app.swipeUp(); save("ac-plan-ayar-2"); app.swipeUp(); save("ac-plan-ayar-3")
+        open("bugun-ogun-sayac"); for _ in 0..<4 where !app.buttons["Şimdi başla: Market"].firstMatch.isHittable { app.swipeUp() }
+        tap("Şimdi başla: Market"); save("ac-baslatilamadi")
+        open("bugun-sigmayan"); tap("İşlemler: Kargo"); save("ac-saatsiz-menu")
         open("tus-tekrar"); save("ac-tekrarlar")
         open("ilerleme"); app.swipeUp(); tap("İyi"); save("ac-gun-rengi")
         open("bugun"); tap("Bateri"); save("ac-bateri")

@@ -372,13 +372,16 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
 
 
 
-    public func savedStretches(on day: LocalDay, in zone: TimeZone) throws -> [Range<Int>] {
+
+    public func savedStretches(on day: LocalDay, in zone: TimeZone, ofNight: Bool = false) throws -> [Range<Int>] {
         let projection = try projection()
 
         let saved = Set(projection.records.filter { $0.day == day }.compactMap { sessionOfRecord($0.id.rawValue) })
         let midnight = try day.start(in: zone), first = LocalDay.planningRolloverMinutes, last = first + 24 * 60
         func minute(_ date: Date) -> Int { min(max(Int((date.timeIntervalSince(midnight) / 60).rounded()), first), last) }
-        return projection.coordinator.sessions.values.filter { saved.contains($0.sessionID.rawValue) }.flatMap(\.closedIntervals)
+        return projection.coordinator.sessions.values.filter {
+            saved.contains($0.sessionID.rawValue) && (!ofNight || $0.startedAt.timeIntervalSince(midnight) < Double(first * 60))
+        }.flatMap(\.closedIntervals)
             .compactMap { let a = minute($0.start), b = minute($0.end); return a < b ? a..<b : nil }.sorted { $0.lowerBound < $1.lowerBound }
     }
 

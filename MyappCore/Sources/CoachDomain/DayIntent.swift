@@ -286,6 +286,9 @@ public struct DayDraft: Equatable, Sendable {
 
     public var until: Int? = nil
 
+
+    public var nightStudy: Int? = nil
+
     public var nextPins: [CoachPilotState.TimedRecord] = []
 
 

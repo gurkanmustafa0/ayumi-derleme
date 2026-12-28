@@ -86,7 +86,7 @@ enum ShotRoute {
 
     static func seed(today: TodayScreenModel, study: StudyPilotScreenModel, life: LifePilotScreenModel) {
         defer {
-            if ["odak", "calisiyor", "bitir"].contains(name) { study.startFree() }
+            if ["odak", "calisiyor", "bitir", "bugun-ogun-sayac"].contains(name) { study.startFree() }
             if name == "odak" { study.focusOpen = true }
             if name == "bitir" { study.finish() }
         }
@@ -137,7 +137,7 @@ enum ShotRoute {
             today.addTask(title: "Uzun iş 2", minutes: 700, tier: .normal, module: .life)
             today.addTask(title: "Kargo (saatsiz)", minutes: 15, tier: .normal, module: .life)
         }
-        if name == "bugun-ogun" {
+        if name.hasPrefix("bugun-ogun") {
             today.addTask(title: "Akşam yemeği", minutes: 40, tier: .minimum, module: .life)
             today.addTask(title: "Market", minutes: 10, tier: .normal, module: .life)
             today.addTask(title: "Eczane", minutes: 10, tier: .normal, module: .life)
