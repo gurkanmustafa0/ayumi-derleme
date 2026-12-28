@@ -1084,7 +1084,11 @@ extension CoachPilotState {
         guard !appliedOperations.contains(operationID.rawValue) else { return false }
         var copy = self
         guard try change(&copy) else { return false }
-        if !copy.record(for: day).accepted.isEmpty {
+        if copy.record(for: day).accepted.last?.carried == true {
+
+            try copy.replanNext(day, calendar: calendar)
+            copy.remember(operationID)
+        } else if copy.hasOwnPlan(on: day) {
             let input = try copy.previewInput(for: day, nowMinute: Self.aheadNowMinute, calendar: calendar)
             _ = try copy.accept(input, on: day, operationID: operationID, revisionID: revisionID, calendar: calendar)
         } else {

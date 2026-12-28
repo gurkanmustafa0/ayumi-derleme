@@ -1393,7 +1393,7 @@ final class TodayScreenModel {
         guard let day, let state else { return [:] }
         var goals: [String: Int] = [:]
         for back in 0..<max(0, days) {
-            guard let d = try? day.adding(days: -back), !state.record(for: d).accepted.isEmpty,
+            guard let d = try? day.adding(days: -back), state.hasOwnPlan(on: d),
                   let s = state.study(on: d) else { continue }
             goals[d.description] = back == 0 ? s.todayGoal : s.pastGoal
         }

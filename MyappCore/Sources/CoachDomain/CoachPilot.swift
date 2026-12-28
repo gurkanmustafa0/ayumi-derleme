@@ -657,7 +657,8 @@ extension CoachPilotState {
     public func shownPlan(for day: LocalDay) throws -> DailyPlan? {
         guard let plan = try acceptedPlan(for: day) else { return nil }
         let r = record(for: day)
-        let tasks = Set(r.tasks.map(\.id)).union(r.completed.map(\.taskID))
+
+        let tasks = Set(r.tasks.filter { $0.untimed != true }.map(\.id)).union(r.completed.map(\.taskID))
         let fixed = Set((settings.fixed(on: day) + r.fixed).map(\.id))
         let items = plan.items.filter { tasks.contains($0.taskID.rawValue) }
         let blocks = plan.blocks.filter {
@@ -686,7 +687,8 @@ extension CoachPilotState {
 
     func shownInput(_ input: InputRecord, on day: LocalDay) -> InputRecord {
         let r = record(for: day)
-        let tasks = Set(r.tasks.map(\.id)).union(r.completed.map(\.taskID))
+
+        let tasks = Set(r.tasks.filter { $0.untimed != true }.map(\.id)).union(r.completed.map(\.taskID))
         let fixed = Set((settings.fixed(on: day) + r.fixed).map(\.id))
         var out = input
         out.tasks.removeAll { !tasks.contains($0.id) }
@@ -1258,10 +1260,11 @@ extension CoachPilotState {
         guard !kept.isEmpty, !kept.allSatisfy({ $0.carried == true }) else {
             let late = (try? next.adding(days: -1)).map { untouchedLate(on: $0) } ?? []
             var r = record(for: next)
+
+            let ids = Set(late.map(\.task.id) + (kept.last?.input.tasks ?? []).map(\.id)).intersection(r.tasks.map(\.id))
             r.accepted = []
             days[next.description] = r
-            let ids = Set(late.map(\.task.id))
-            guard !late.isEmpty else { return }
+            guard !ids.isEmpty else { return }
             var input = try previewInput(for: next, nowMinute: Self.aheadNowMinute, calendar: calendar)
             input.tasks.removeAll { !ids.contains($0.id) }
             input.locks.removeAll { !ids.contains($0.taskID) }
@@ -1279,7 +1282,12 @@ extension CoachPilotState {
     public func carriedEnd(on day: LocalDay) -> Int? {
         let a = record(for: day).accepted
         guard let last = a.last, last.carried == true else { return nil }
-        return last.input.locks.map(\.end).max()
+        return last.input.locks.map(\.end).max() ?? MinuteRange.rolloverMinute
+    }
+
+
+    public func hasOwnPlan(on day: LocalDay) -> Bool {
+        record(for: day).accepted.last.map { $0.carried != true } ?? false
     }
 
 
@@ -1516,7 +1524,7 @@ extension CoachPilotState {
         let newLocks = input.locks
         return change(day, operationID) { r in
             r.locks = r.locks.filter { $0.taskID != taskID.rawValue } + newLocks.filter { $0.taskID == taskID.rawValue }
-            r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: input))
+            r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: input, carried: r.accepted.last?.carried))
         }
     }
 
@@ -1550,7 +1558,7 @@ extension CoachPilotState {
         var trial = self
         let changed = trial.change(day, operationID) { r in
             r.locks = r.locks.filter { $0.taskID != taskID.rawValue } + [lock]
-            r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: input))
+            r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: input, carried: r.accepted.last?.carried))
         }
 
         guard changed, let moved = try trial.acceptedPlan(for: day)?.items.first(where: { $0.taskID == taskID }),

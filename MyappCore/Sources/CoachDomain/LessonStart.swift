@@ -288,7 +288,7 @@ extension CoachPilotState {
         let changed = trial.change(day, operation) { r in
             r.tasks = listTasks
             r.locks = r.locks.filter { !lessonIDs.contains(RecordID($0.taskID)) } + locks
-            r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: input))
+            r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: input, carried: r.accepted.last?.carried))
         }
 
         guard changed, let moved = try trial.acceptedPlan(for: day),

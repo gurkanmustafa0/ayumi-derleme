@@ -59,7 +59,7 @@ extension CoachPilotState {
 
     public func morningStudyProposal(on day: LocalDay) -> Int? {
         let r = record(for: day)
-        guard r.accepted.isEmpty else { return nil }
+        guard !hasOwnPlan(on: day) else { return nil }
         let done = Set(r.completed.map(\.taskID))
         let open = r.tasks.filter {
             DayIntent.isAheadTaskID($0.id) && $0.module == Codes.module(.study) && !done.contains($0.id)
@@ -74,7 +74,7 @@ extension CoachPilotState {
     public func aheadCoachLines(on day: LocalDay) -> [String] {
         let r = record(for: day)
         let done = Set(r.completed.map(\.taskID))
-        let planned = !r.accepted.isEmpty
+        let planned = hasOwnPlan(on: day)
         return aheadKnown(on: day).map { row in
             var line: String
             if row.fixed, let s = row.start {

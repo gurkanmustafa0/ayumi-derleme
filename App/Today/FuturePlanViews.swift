@@ -77,6 +77,12 @@ extension TodayScreenModel {
     }
 
 
+    func undoneParts(_ id: UUID) -> [UUID] {
+        let done = completedTaskIDs, key = LessonChain.key(id)
+        return tasks.filter { LessonChain.key($0.id) == key && !done.contains($0.id) }.map(\.id)
+    }
+
+
     var carriedEnd: Int? { day.flatMap { state?.carriedEnd(on: $0) } }
 
 
@@ -90,7 +96,7 @@ extension TodayScreenModel {
 
     func setUntimed(_ ids: [UUID], _ untimed: Bool) {
         let saved = perform { s, day in s.setUntimed(Set(ids), untimed, on: day, operationID: Self.newOperation()) }
-        if saved, !untimed, acceptedPlan != nil { previewRequested = true }
+        if saved, acceptedPlan != nil, carriedEnd == nil { previewRequested = true }
     }
 
 
@@ -444,6 +450,6 @@ struct FutureDayPlan: View {
         if line.fixed { return [remove] }
         return [SwipeAction(title: "Süre", systemImage: "clock", tint: Theme.accent) {
             length = .init(title: line.title, minutes: model.futureMinutes(line, on: day), parts: model.futureParts(line, on: day).count) { model.resizeFuture(line, to: $0, on: day) }
-        }, SwipeAction(title: "Saat", systemImage: "clock.arrow.circlepath", tint: Theme.accent) { moving = line }, remove]
+        }] + (line.ids.count == 1 ? [SwipeAction(title: "Saat", systemImage: "clock.arrow.circlepath", tint: Theme.accent) { moving = line }] : []) + [remove]
     }
 }

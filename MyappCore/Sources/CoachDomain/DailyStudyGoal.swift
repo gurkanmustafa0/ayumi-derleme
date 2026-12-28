@@ -63,7 +63,7 @@ extension CoachPilotState {
 
 
     public func plannedStudyMinutes(on day: LocalDay) -> Int? {
-        guard !record(for: day).accepted.isEmpty else { return nil }
+        guard hasOwnPlan(on: day) else { return nil }
 
         return (study(on: day)?.todayGoal ?? 0) + (record(for: day).studyBefore ?? 0)
     }
@@ -75,7 +75,7 @@ extension CoachPilotState {
 
 
     public func morningStudyPrefill(on day: LocalDay) -> Int? {
-        guard !record(for: day).accepted.isEmpty else { return nil }
+        guard hasOwnPlan(on: day) else { return nil }
         let chosen = record(for: day).studyAsked ?? study(on: day)?.accepted ?? 0
         return chosen > 0 ? chosen : nil
     }

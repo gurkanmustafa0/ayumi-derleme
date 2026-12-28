@@ -106,7 +106,7 @@ struct TodayView: View {
                 .presentationDetents([.medium])
             }
             .sheet(isPresented: $showMorning) { MorningCheckInView(model: model) }
-            .task(id: model.day) {
+            .task(id: MorningKey(day: model.day, nightOver: (model.carriedEnd ?? 0) <= model.nowMinute)) {
                 guard model.historyDay == nil, let day = model.day, morningOfferedDay != day.description,
                       model.acceptedPlan == nil || (model.carriedEnd ?? .max) <= model.nowMinute, model.loadProblem == nil, model.awayToday == nil,
                       model.nowMinute < 12 * 60 else { return }
@@ -383,7 +383,7 @@ struct TodayView: View {
             Button(item.isLocked ? "Kilidi aç" : "Bu saate kilitle", systemImage: item.isLocked ? "lock.open" : "lock") {
                 model.setLocked(item.taskID, !item.isLocked)
             }
-            Button("Saatsiz yap", systemImage: "clock.badge.xmark") { model.setUntimed(model.openParts([row.id.rawValue]).map(\.id), true) }
+            Button("Saatsiz yap", systemImage: "clock.badge.xmark") { model.setUntimed(model.undoneParts(row.id.rawValue), true) }
             #if canImport(EventKit)
             CalendarMenuButtons(item: model.calendarItem(for: item))
             #endif
@@ -488,6 +488,10 @@ struct TodayView: View {
                 .font(.caption).foregroundStyle(Theme.muted)
         }
     }
+
+
+
+    private struct MorningKey: Equatable { let day: LocalDay?; let nightOver: Bool }
 
     private static func nightEnds(_ chosen: Int?) -> [Int] {
         let hours = [26, 27, 28, 29].map { $0 * 60 }
