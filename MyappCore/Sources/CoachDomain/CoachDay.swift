@@ -681,17 +681,24 @@ extension CoachPilotState {
 
             let linked = own.filter { i in runs[i].session.flatMap { record(for: day).timerLinks?[$0.uuidString] } != nil }
             let shared = own.filter { !linked.contains($0) }
-            let kept = days.filter { d in shared.contains { tie(d, runs[$0], on: day) == .same } }.reduce(0) { sum, d in
+            var free = left
+            for d in days {
 
-                let given = runs.filter { run in run.session.flatMap { record(for: day).timerLinks?[$0.uuidString] } == d.id }.reduce(0) { $0 + $1.minutes }
-                return sum + max(d.minutes - given, 0)
+                var need = d.minutes - runs.filter { run in run.session.flatMap { record(for: day).timerLinks?[$0.uuidString] } == d.id }.reduce(0) { $0 + $1.minutes }
+
+
+
+                let from = min(max(d.createdAt ?? 0, 0), locks.first { $0.taskID == d.id }?.start ?? Int.max)
+                for i in shared where need > 0 && tie(d, runs[i], on: day) == .same {
+                    guard runs[i].ranges.last.map({ $0.upperBound >= from }) ?? !done.contains(t.id) else { continue }
+                    let part = min(need, free[i])
+                    free[i] -= part
+                    need -= part
+                }
             }
-            var free = linked.reduce(0) { $0 + left[$1] } + max(shared.reduce(0) { $0 + left[$1] } - kept, 0)
-            guard need > 0, free > 0, his || free >= need else { continue }
-
-            for i in linked + shared.reversed() {
-                let part = min(left[i], t.minutes - share.covered[t.id]!, free)
-                free -= part
+            guard need > 0, his || own.reduce(0, { $0 + free[$1] }) >= need else { continue }
+            for i in linked + shared {
+                let part = min(free[i], t.minutes - share.covered[t.id]!)
                 share.covered[t.id]! += part
                 left[i] -= part
             }
@@ -706,6 +713,9 @@ extension CoachPilotState {
         share.beside += lessons.filter { !done.contains($0.id) }.reduce(0) { $0 + share.covered[$1.id]! }
         return share
     }
+
+
+    func isOf(_ task: TaskRecord, _ run: StudyRun, on day: LocalDay) -> Bool { tie(task, run, on: day) == .same }
 
 
 

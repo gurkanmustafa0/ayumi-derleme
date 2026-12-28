@@ -173,25 +173,34 @@ extension CoachPilotState {
             return true
         }
 
-        for t in tasks where ticks[t.id].map({ $0.auto == nil }) ?? false { _ = take(t.minutes, from: line(t), force: true) }
         var newTasks: [TaskRecord] = []
         var reopen: [UUID] = []
 
 
-        var own: Set<UUID> = []
+
+        var own: Set<UUID> = [], given: [UUID: Int] = [:]
         if recorded.kind == .study, let links = r.timerLinks {
-            for t in tasks where ticks[t.id].map({ $0.auto != nil }) ?? !undone.contains(t.id) {
-                let mine = pool.indices.filter { i in pool[i].session.flatMap { links[$0.uuidString] } == t.id }
-                guard !mine.isEmpty, mine.reduce(0, { $0 + pool[$1].minutes }) >= t.minutes else { continue }
+            for t in tasks where ticks[t.id] != nil || !undone.contains(t.id) {
+                let byHand = ticks[t.id].map { $0.auto == nil } ?? false
+                let mine = pool.indices.filter { i in
+                    guard let session = pool[i].session, links[session.uuidString] == t.id else { return false }
+                    return facts?.runs?.first { $0.session == session }.map { isOf(t, $0, on: day) } ?? true
+                }
+                guard !mine.isEmpty, byHand || mine.reduce(0, { $0 + pool[$1].minutes }) >= t.minutes else { continue }
                 var need = t.minutes
                 for i in mine {
                     let part = min(need, pool[i].minutes)
                     pool[i] = .init(minutes: pool[i].minutes - part, at: pool[i].at, session: pool[i].session)
                     need -= part
                 }
+                given[t.id] = t.minutes - need
                 own.insert(t.id)
                 if ticks[t.id] == nil { newTasks.append(t) }
             }
+        }
+        for t in tasks where ticks[t.id].map({ $0.auto == nil }) ?? false {
+            let need = t.minutes - (given[t.id] ?? 0)
+            if need > 0 { _ = take(need, from: line(t), force: true) }
         }
 
 
