@@ -454,6 +454,8 @@ struct TodayView: View {
 
 
     private func startFromPlan(_ id: RecordID) {
+        let before = study.openTimer?.sessionID
+        defer { if let now = study.openTimer?.sessionID, now != before { model.linkTimer(now.rawValue, to: id) } }
         guard let title = model.studyTaskTitle(id), let choice = studyStart?(title), case .start = choice, let startStudy else {
             study.startFree()
             return

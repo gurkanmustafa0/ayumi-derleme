@@ -346,19 +346,22 @@ extension DayIntent {
         let study = Codes.module(.study)
         let ownLessons = wanted.contains { $0.area == "tus" }
         var goal: Int?
+
+
         let nightLoose = state.nightStudy(facts, on: day)
-        let carriedMinutes = state.carriedStudy(on: day).reduce(0) { $0 + $1.minutes } + nightLoose
+        let openNight = Set(state.carriedStudy(on: day).map(\.id)).subtracting(doneIDs)
+        let nightMinutes = state.carriedStudy(on: day).filter { doneIDs.contains($0.id) }.reduce(0) { $0 + $1.minutes } + nightLoose
         if nightLoose > 0 { notes.append("05:00'ten sonra süren \(TodayText.duration(nightLoose)) gece çalışması bunun dışında; geceden sayıldı.") }
         if let s = studyMinutes {
             let verdict = StudyQuote.verdict(quote: studyQuote, minutes: s, ownerText: ownerText)
-            if verdict == .accepted { goal = s + carriedMinutes } else if let note = StudyQuote.note(verdict, claimed: s, quote: studyQuote) { notes.append(note) }
+            if verdict == .accepted { goal = s + nightMinutes } else if let note = StudyQuote.note(verdict, claimed: s, quote: studyQuote) { notes.append(note) }
         }
         if goal == nil, !refuses(.study), !sick, !ownLessons {
             if let kept = state.morningStudyPrefill(on: day) {
-                goal = kept + carriedMinutes
+                goal = kept + nightMinutes
             } else if place != nil || back == true {
                 let g = place == "ev" || back == true ? Self.freeDayStudy : Self.hardDayStudy
-                goal = g + carriedMinutes
+                goal = g + nightMinutes
                 assumptions.append("Ders süresi söylemedin; \(TodayText.duration(g)) varsaydım. Kabul etmeden hedef olmaz, istersen değiştir.")
             }
         }
@@ -366,21 +369,15 @@ extension DayIntent {
             wanted.removeAll { $0.area == "yasam" && [.workout, .drums, .shower].contains(kind($0.title)) }
             notes.append("Hastaysan bugün önce dinlen; spor ve bateri yazmadım. Şiddetli, ani ya da olağan dışı bir belirti varsa planı bırak, sağlık kuruluşuna başvur.")
         }
-        let doneStudy = r.tasks.filter { $0.module == study && doneIDs.contains($0.id) }.reduce(0) { $0 + $1.minutes }
-
-
-
-
-        let recorded = max(facts.studiedMinutes ?? 0, doneStudy)
-        let nightStudied = state.nightLessonStudied(facts, on: day, nowMinute: nowMinute)
-        let studied = recorded - min(recorded - doneStudy, nightStudied)
+        let own = state.dayStudy(facts, on: day)
+        let studied = nightMinutes + own.all
         if facts.studiedMinutes == nil { notes.append("Bugünkü ders süresinin tamamı bilinmiyor; kalan süreyi yalnız bilinen kısma göre hesapladım.") }
 
 
-        patch.studyAsked = goal.map { max($0 - carriedMinutes, 0) }
+        patch.studyAsked = goal.map { max($0 - nightMinutes, 0) }
 
-        patch.studyBefore = goal != nil ? max(studied - doneStudy, 0) : ownLessons && nightLoose > 0 ? nightLoose : nil
-        patch.studyNight = (goal != nil || ownLessons) && facts.runs != nil ? state.looseNight(facts, on: day) : nil
+        patch.studyBefore = goal != nil ? nightLoose + own.beside : ownLessons && nightLoose > 0 ? nightLoose : nil
+        patch.studyNight = (goal != nil || ownLessons) && facts.runs != nil ? nightLoose : nil
 
 
         var out = self
@@ -430,7 +427,7 @@ extension DayIntent {
             }
             let (bare, skeleton) = try make([])
             guard let goal else { return (bare, 0, 0, true) }
-            let lessons = skeleton.items.filter { isStudy(bare, $0.taskID) }
+            let lessons = skeleton.items.filter { isStudy(bare, $0.taskID) && !openNight.contains($0.taskID.rawValue) }
             let kept = lessons.reduce(0) { $0 + $1.range.duration }
             let missing = max(goal - studied - kept, 0)
             guard missing > 0 else { return (bare, kept, 0, true) }
@@ -442,7 +439,7 @@ extension DayIntent {
                 let (draft, plan) = try make(pieces)
 
 
-                let placed = plan.items.filter { isStudy(draft, $0.taskID) }.reduce(0) { $0 + $1.range.duration }
+                let placed = plan.items.filter { isStudy(draft, $0.taskID) && !openNight.contains($0.taskID.rawValue) }.reduce(0) { $0 + $1.range.duration }
                 if placed == kept + pieces.reduce(0, +) || pieces.isEmpty { return (draft, placed, goal - studied - placed, exact) }
                 pieces.removeLast()
                 exact = false
@@ -575,9 +572,11 @@ extension DayIntent {
 
 
 public struct StudyRun: Equatable, Sendable {
+    public var session: UUID?
 
 
     public var minutes: Int
+
 
 
     public var ranges: [Range<Int>]
@@ -586,12 +585,23 @@ public struct StudyRun: Equatable, Sendable {
     public var book: [String]
     public var topic: String?
 
-    public init(minutes: Int, ranges: [Range<Int>], night: [Range<Int>] = [], book: [String] = [], topic: String? = nil) {
-        self.minutes = minutes; self.ranges = ranges; self.night = night; self.book = book; self.topic = topic
+    public init(session: UUID? = nil, minutes: Int, ranges: [Range<Int>], night: [Range<Int>] = [], book: [String] = [], topic: String? = nil) {
+        self.session = session; self.minutes = minutes; self.ranges = ranges; self.night = night; self.book = book; self.topic = topic
     }
 
 
-    var nightMinutes: Int { ranges == night ? minutes : min(minutes, night.reduce(0) { $0 + $1.count }) }
+    var nightMinutes: Int { night.isEmpty ? 0 : ranges == night ? minutes : min(minutes, night.reduce(0) { $0 + $1.count }) }
+}
+
+
+struct NightShare: Equatable {
+
+    var covered: [UUID: Int] = [:]
+
+    var used: [Int] = []
+
+
+    var beside = 0
 }
 
 
@@ -611,10 +621,13 @@ extension CoachPilotState {
 
 
 
-    private static func tie(_ title: String, _ run: StudyRun) -> Tie {
-        if LessonChain.links(title, book: run.book, topic: run.topic) { return .same }
+
+    private func tie(_ task: TaskRecord, _ run: StudyRun, on day: LocalDay) -> Tie {
+        if LessonChain.links(task.title, book: run.book, topic: run.topic) { return .same }
         func subject(_ t: String) -> Bool { TaskShaping.words(t).contains { !LessonChain.genericWords.contains($0) } }
-        return subject(title) && (run.book + [run.topic].compactMap { $0 }).contains(where: subject) ? .other : .unknown
+        if subject(task.title), (run.book + [run.topic].compactMap { $0 }).contains(where: subject) { return .other }
+        guard let from = run.session.flatMap({ record(for: day).timerLinks?[$0.uuidString] }) else { return .unknown }
+        return LessonChain.key(from) == LessonChain.key(task.id) ? .same : .other
     }
 
     private static func common(_ ranges: [Range<Int>], _ l: TimedRecord) -> Int {
@@ -622,46 +635,113 @@ extension CoachPilotState {
     }
 
 
-    private func nightSlots(on day: LocalDay) -> [(task: TaskRecord, lock: TimedRecord)] {
-        let locks = record(for: day).locks
-        return carriedStudy(on: day).compactMap { t in locks.first { $0.taskID == t.id }.map { (t, $0) } }
-    }
 
 
 
 
 
-    func nightLessonStudied(_ facts: CoachDayFacts, on day: LocalDay, nowMinute: Int = MinuteRange.maxEnd) -> Int {
+
+
+
+    func nightShare(_ facts: CoachDayFacts, on day: LocalDay) -> NightShare {
+        let runs = facts.runs ?? [], locks = record(for: day).locks
         let done = Set(record(for: day).completed.map(\.taskID))
-        let open = nightSlots(on: day).filter { !done.contains($0.task.id) && $0.lock.end <= nowMinute }
-        return (facts.runs ?? []).reduce(0) { sum, run in
-            sum + min(run.minutes, open.reduce(0) { part, slot in
-                switch Self.tie(slot.task.title, run) {
-                case .same: return part + Self.common(run.ranges, slot.lock)
-                case .unknown: return part + Self.common(run.night, slot.lock)
-                case .other: return part
+        let lessons = carriedStudy(on: day)
+        var share = NightShare()
+        var left = runs.map(\.minutes)
+        for t in lessons {
+            share.covered[t.id] = 0
+            guard let lock = locks.first(where: { $0.taskID == t.id }) else { continue }
+            for (i, run) in runs.enumerated() {
+                let ranges: [Range<Int>]
+                switch tie(t, run, on: day) {
+                case .same: ranges = run.ranges
+                case .unknown: ranges = run.night
+                case .other: continue
                 }
-            })
+                let part = min(Self.common(ranges, lock), left[i], t.minutes - share.covered[t.id]!)
+                share.covered[t.id]! += part
+                left[i] -= part
+            }
         }
+        for t in lessons {
+            let need = t.minutes - share.covered[t.id]!
+            let his = done.contains(t.id)
+            let own = runs.indices.filter { i in
+                guard left[i] > 0 else { return false }
+                let tie = tie(t, runs[i], on: day)
+                return tie == .same || (his && tie == .unknown && runs[i].ranges.isEmpty)
+            }
+            guard need > 0, his || own.reduce(0, { $0 + left[$1] }) >= need else { continue }
+            for i in own {
+                let part = min(left[i], t.minutes - share.covered[t.id]!)
+                share.covered[t.id]! += part
+                left[i] -= part
+            }
+        }
+
+        for (i, run) in runs.enumerated() {
+            let taken = run.minutes - left[i]
+            let loose = min(max(run.nightMinutes - taken, 0), left[i])
+            share.used.append(taken + loose)
+            share.beside += loose
+        }
+        share.beside += lessons.filter { !done.contains($0.id) }.reduce(0) { $0 + share.covered[$1.id]! }
+        return share
+    }
+
+
+
+    public func nightStudy(_ facts: CoachDayFacts, on day: LocalDay) -> Int { nightShare(facts, on: day).beside }
+
+
+
+
+    func dayStudy(_ facts: CoachDayFacts, on day: LocalDay) -> (all: Int, beside: Int) {
+        let r = record(for: day), done = Set(r.completed.map(\.taskID)), night = Set(carriedStudy(on: day).map(\.id))
+        let ticked = r.tasks.filter { $0.module == Codes.module(.study) && done.contains($0.id) && !night.contains($0.id) }.reduce(0) { $0 + $1.minutes }
+        let recorded = max((facts.studiedMinutes ?? 0) - nightShare(facts, on: day).used.reduce(0, +), 0)
+        return (max(recorded, ticked), max(recorded - ticked, 0))
     }
 
 
 
 
-    func looseNight(_ facts: CoachDayFacts, on day: LocalDay) -> Int {
-        let slots = nightSlots(on: day)
-        return (facts.runs ?? []).reduce(0) { sum, run in
-            sum + max(run.nightMinutes - slots.filter { Self.tie($0.task.title, run) != .other }
-                .reduce(0) { $0 + Self.common(run.night, $1.lock) }, 0)
+
+
+
+    public func nightTicks(_ facts: CoachDayFacts, on day: LocalDay, nowMinute: Int) -> ActivityChange {
+        guard facts.runs != nil else { return .init(complete: [], reopen: []) }
+        let r = record(for: day), share = nightShare(facts, on: day)
+        var complete: [TimedRecord] = [], reopen: [UUID] = []
+        for t in carriedStudy(on: day) where Self.activityKind(of: t) == .study {
+            let covered = share.covered[t.id] ?? 0
+            if let tick = r.completed.first(where: { $0.taskID == t.id }) {
+                if tick.auto == ActivityKind.study.rawValue, covered < t.minutes { reopen.append(t.id) }
+            } else if t.minutes > 0, covered >= t.minutes, !(r.ownerUnticked ?? []).contains(t.id) {
+                let now = min(max(nowMinute, 1), MinuteRange.maxEnd)
+                let lock = r.locks.first { $0.taskID == t.id }.flatMap { $0.end <= now ? $0 : nil }
+                complete.append(TimedRecord(taskID: t.id, start: lock?.start ?? max(0, now - t.minutes), end: lock?.end ?? now,
+                                            auto: ActivityKind.study.rawValue))
+            }
+        }
+        return .init(complete: complete, reopen: reopen)
+    }
+
+    public mutating func applyNightTicks(_ facts: CoachDayFacts, on day: LocalDay, nowMinute: Int, operationID: OperationID) -> Bool {
+        let ticks = nightTicks(facts, on: day, nowMinute: nowMinute)
+        guard !ticks.isEmpty else { return false }
+        return change(day, operationID) { r in
+            r.completed.removeAll { ticks.reopen.contains($0.taskID) }
+            r.completed.append(contentsOf: ticks.complete)
         }
     }
 
 
 
-    public func nightStudy(_ facts: CoachDayFacts, on day: LocalDay) -> Int {
-        let r = record(for: day), done = Set(r.completed.map(\.taskID))
-        let ticked = r.tasks.filter { $0.module == Codes.module(.study) && done.contains($0.id) }.reduce(0) { $0 + $1.minutes }
-        return max(min(looseNight(facts, on: day), (facts.studiedMinutes ?? 0) - ticked - nightLessonStudied(facts, on: day)), 0)
+    public mutating func linkTimer(_ session: UUID, to task: UUID, on day: LocalDay, operationID: OperationID) -> Bool {
+        guard carriedStudy(on: day).contains(where: { $0.id == task }), record(for: day).timerLinks?[session.uuidString] == nil else { return false }
+        return change(day, operationID) { $0.timerLinks = ($0.timerLinks ?? [:]).merging([session.uuidString: task]) { a, _ in a } }
     }
 
 
@@ -672,23 +752,19 @@ extension CoachPilotState {
     public func claudeStudyParts(_ draft: DayDraft, facts: CoachDayFacts, on day: LocalDay) -> DayStudyParts? {
         guard facts.runs != nil else { return nil }
         let r = record(for: day), study = Codes.module(.study)
-        let night = nightStudy(facts, on: day), raw = looseNight(facts, on: day)
+        let night = nightStudy(facts, on: day)
         let adds = draft.tasks.contains { $0.module == study }
         guard draft.replacesEarlierPlan else {
             guard adds, r.studyNight == nil else { return nil }
-            return .init(asked: r.studyAsked, before: max(r.studyBefore ?? 0, night), night: raw)
+            return .init(asked: r.studyAsked, before: max(r.studyBefore ?? 0, night), night: night)
         }
         let leaving = Set(draft.replacing + draft.moving + draft.skipping)
         guard adds || r.tasks.contains(where: { $0.module == study && !leaving.contains($0.id) }) else {
             return .init(asked: nil, before: nil, night: nil)
         }
         var before = max((r.studyBefore ?? 0) - (r.studyNight ?? 0), 0)
-        if let studied = facts.studiedMinutes {
-            let done = Set(r.completed.map(\.taskID))
-            let ticked = r.tasks.filter { $0.module == study && done.contains($0.id) }.reduce(0) { $0 + $1.minutes }
-            before = min(before, max(studied - ticked - nightLessonStudied(facts, on: day) - night, 0))
-        }
-        return .init(asked: nil, before: before + night, night: raw)
+        if facts.studiedMinutes != nil { before = min(before, dayStudy(facts, on: day).beside) }
+        return .init(asked: nil, before: before + night, night: night)
     }
 
 
@@ -698,7 +774,7 @@ extension CoachPilotState {
     @discardableResult
     public mutating func refreshNight(_ facts: CoachDayFacts, on day: LocalDay, operationID: OperationID) -> Bool {
         guard facts.runs != nil, let known = record(for: day).studyNight else { return false }
-        let now = looseNight(facts, on: day)
+        let now = nightStudy(facts, on: day)
         guard now != known else { return false }
         return change(day, operationID) { r in
             r.studyBefore = min(max((r.studyBefore ?? 0) + now - known, 0), 1440)

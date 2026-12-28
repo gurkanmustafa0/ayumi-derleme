@@ -41,9 +41,12 @@ extension CoachPilotState {
 
             public let at: Int?
 
-            public init(minutes: Int, at: Int?) {
+            public let session: UUID?
+
+            public init(minutes: Int, at: Int?, session: UUID? = nil) {
                 self.minutes = max(0, minutes)
                 self.at = at
+                self.session = session
             }
         }
 
@@ -119,7 +122,9 @@ extension CoachPilotState {
 
 
 
-    public func activityChange(_ recorded: ActivityRecorded, on day: LocalDay, nowMinute: Int) -> ActivityChange {
+
+
+    public func activityChange(_ recorded: ActivityRecorded, on day: LocalDay, nowMinute: Int, facts: CoachDayFacts? = nil) -> ActivityChange {
         let r = record(for: day)
         let plan = try? acceptedPlan(for: day)
         let ticks = Dictionary(r.completed.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
@@ -127,7 +132,8 @@ extension CoachPilotState {
 
         let planned = Set(r.accepted.last?.input.completed.map(\.taskID) ?? [])
         let undone = Set(r.ownerUnticked ?? [])
-        let tasks = activityTasks(recorded.kind, on: day, plan: plan)
+        let night = recorded.kind == .study ? Set(carriedStudy(on: day).map(\.id)) : []
+        let tasks = activityTasks(recorded.kind, on: day, plan: plan).filter { !night.contains($0.id) }
         let starts = plannedStarts(plan)
         func line(_ t: TaskRecord) -> Int { min(max(t.createdAt ?? 0, 0), starts[t.id] ?? Int.max) }
 
@@ -141,6 +147,16 @@ extension CoachPilotState {
             case (nil, nil): return a.offset < b.offset
             }
         }.map(\.element)
+        if recorded.kind == .study, let facts, let runs = facts.runs {
+            var used: [UUID: Int] = [:]
+            for (run, minutes) in zip(runs, nightShare(facts, on: day).used) { if let id = run.session { used[id, default: 0] += minutes } }
+            for i in pool.indices {
+                guard let id = pool[i].session, let night = used[id], night > 0 else { continue }
+                let part = min(night, pool[i].minutes)
+                pool[i] = .init(minutes: pool[i].minutes - part, at: pool[i].at, session: id)
+                used[id] = night - part
+            }
+        }
 
 
         func take(_ need: Int, from: Int, force: Bool = false) -> Bool {
@@ -151,7 +167,7 @@ extension CoachPilotState {
             var left = need
             for i in usable where left > 0 {
                 let used = min(left, pool[i].minutes)
-                pool[i] = .init(minutes: pool[i].minutes - used, at: pool[i].at)
+                pool[i] = .init(minutes: pool[i].minutes - used, at: pool[i].at, session: pool[i].session)
                 left -= used
             }
             return true
@@ -215,8 +231,8 @@ extension CoachPilotState {
 
 
     public mutating func applyActivity(_ recorded: ActivityRecorded, on day: LocalDay, nowMinute: Int,
-                                       takeBack: Bool = false, operationID: OperationID) -> Bool {
-        let change = activityChange(recorded, on: day, nowMinute: nowMinute)
+                                       takeBack: Bool = false, facts: CoachDayFacts? = nil, operationID: OperationID) -> Bool {
+        let change = activityChange(recorded, on: day, nowMinute: nowMinute, facts: facts)
         guard !change.isEmpty(takeBack: takeBack) else { return false }
         return self.change(day, operationID) { r in
             if takeBack {

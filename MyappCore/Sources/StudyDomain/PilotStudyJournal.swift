@@ -370,6 +370,7 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
     }
 
 
+
     public struct SavedRun: Equatable, Sendable {
         public let session: UUID
 
@@ -391,7 +392,7 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
         let projection = try projection()
         var records: [UUID: [StudyWorkRecord]] = [:]
         for r in projection.records where r.day == day {
-            if let session = sessionOfRecord(r.id.rawValue) { records[session, default: []].append(r) }
+            records[sessionOfRecord(r.id.rawValue) ?? r.id.rawValue, default: []].append(r)
         }
         let midnight = try day.start(in: zone), first = LocalDay.planningRolloverMinutes, last = first + 24 * 60
         let dawn = midnight.addingTimeInterval(Double(first * 60))
@@ -399,9 +400,9 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
             func minute(_ date: Date) -> Int { min(max(Int((date.timeIntervalSince(midnight) / 60).rounded()), first), last) }
             return intervals.compactMap { let a = minute($0.start), b = minute($0.end); return a < b ? a..<b : nil }
         }
-        return projection.coordinator.sessions.values.compactMap { s -> SavedRun? in
-            guard let own = records[s.sessionID.rawValue] else { return nil }
-            let all = s.closedIntervals.sorted { $0.start < $1.start }
+        let sessions = Dictionary(projection.coordinator.sessions.values.map { ($0.sessionID.rawValue, $0) }, uniquingKeysWith: { a, _ in a })
+        return records.map { id, own -> SavedRun in
+            let all = (sessions[id]?.closedIntervals ?? []).sorted { $0.start < $1.start }
             var night: [StudyInterval] = [], end: Date?
             for i in all {
                 guard i.start < dawn || end.map({ i.start.timeIntervalSince($0) <= 3600 }) == true else { break }
@@ -411,7 +412,7 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
             let seconds = own.reduce(0) { $0 + $1.secondsByPhase.values.reduce(0, +) }
             let source = own[0].sourceID.rawValue, topic = own[0].topicID?.rawValue
             let book = UnassignedStudy.isUnassigned(source) ? nil : catalog.sources.first { $0.id == source }
-            return SavedRun(session: s.sessionID.rawValue, minutes: Int((seconds / 60).rounded()), ranges: minutes(all), night: minutes(night),
+            return SavedRun(session: id, minutes: Int((seconds / 60).rounded()), ranges: minutes(all), night: minutes(night),
                             book: [book?.title, book?.course].compactMap { $0 },
                             topic: topic.flatMap { id in catalog.topics.first { $0.id == id }?.title })
         }.sorted { ($0.ranges.first?.lowerBound ?? 0, $0.session.uuidString) < ($1.ranges.first?.lowerBound ?? 0, $1.session.uuidString) }

@@ -982,15 +982,19 @@ final class TodayScreenModel {
         guard let day, day == workDay, let state else { return false }
         let now = nowMinute
         func back(_ r: CoachPilotState.ActivityRecorded) -> Bool { takeBack && r.kind != .study }
+
+
+        let tus = recorded.contains { $0.kind == .study }
+        let facts = tus ? coachFacts(day) : nil
         guard recorded.contains(where: {
-            !state.activityChange($0, on: day, nowMinute: now).isEmpty(takeBack: back($0))
-        }) else { return false }
+            !state.activityChange($0, on: day, nowMinute: now, facts: facts).isEmpty(takeBack: back($0))
+        }) || facts.map({ !state.nightTicks($0, on: day, nowMinute: now).isEmpty }) == true else { return false }
         let shown = message
         let saved = perform { s, d in
             guard d == workDay else { return false }
-            var changed = false
+            var changed = facts.map { s.applyNightTicks($0, on: d, nowMinute: now, operationID: Self.newOperation()) } ?? false
             for r in recorded {
-                changed = s.applyActivity(r, on: d, nowMinute: now, takeBack: back(r),
+                changed = s.applyActivity(r, on: d, nowMinute: now, takeBack: back(r), facts: facts,
                                           operationID: Self.newOperation()) || changed
             }
             return changed
@@ -999,6 +1003,13 @@ final class TodayScreenModel {
         message = saved ? shown : "Yaptığın iş plana işlenemedi; bir sonraki kayıtta yeniden denenecek."
         if saved { syncPlanNotifications(askPermission: false) }
         return saved
+    }
+
+
+    func linkTimer(_ session: UUID, to id: RecordID) {
+        guard let day, let state, state.carriedStudy(on: day).contains(where: { $0.id == id.rawValue }) else { return }
+        let shown = message
+        if perform({ s, d in s.linkTimer(session, to: id.rawValue, on: d, operationID: Self.newOperation()) }) { message = shown }
     }
 
 
@@ -1026,6 +1037,7 @@ final class TodayScreenModel {
             guard let work = deferredWork else { return }
             deferredWork = nil
             applyRecordedWork(work.recorded, for: work.day, takeBack: work.takeBack)
+            if work.recorded.contains(where: { $0.kind == .study }) { refreshNight() }
         }
     }
     @ObservationIgnored private var deferredWork: (recorded: [CoachPilotState.ActivityRecorded], day: LocalDay,
@@ -1273,8 +1285,11 @@ final class TodayScreenModel {
                                replacingEarlierPlan: replacingEarlierPlan, fromClaude: true, calendar: busy)
             : try intent.coachedDay(on: day, in: base, nowMinute: start, ownerText: ownerText, facts: coachFacts(day),
                                     calendar: busy, nextCalendar: calendarBusy(after: day)).draft
+        var given = made
 
-        let draft = try base.stretched(made, on: day, nowMinute: start, calendar: busy, nextCalendar: calendarBusy(after: day))
+        if fromClaude { given.studyParts = base.claudeStudyParts(made, facts: coachFacts(day), on: day) }
+
+        let draft = try base.stretched(given, on: day, nowMinute: start, calendar: busy, nextCalendar: calendarBusy(after: day))
         let shown = try base.previewing(draft, on: day, nowMinute: start, calendar: busy)
         let all = base.record(for: day).tasks + draft.tasks
         var titles: [UUID: String] = [:]
@@ -1416,7 +1431,7 @@ final class TodayScreenModel {
         for back in 0..<max(0, days) {
             guard let d = try? day.adding(days: -back), state.hasOwnPlan(on: d),
                   let s = state.study(on: d) else { continue }
-            goals[d.description] = back == 0 ? s.todayGoal : s.pastGoal
+            goals[d.description] = (back == 0 ? s.todayGoal : s.pastGoal) + (state.record(for: d).studyBefore ?? 0)
         }
         return goals
     }
@@ -1535,8 +1550,13 @@ final class TodayScreenModel {
 
     @discardableResult
     func markDonePlanned(_ id: RecordID, minutes: Int) -> Bool {
-        let done = perform { s, day in try s.tickDone(id, minutes: minutes, on: day, operationID: Self.newOperation()) }
-        if done { aheadDone(id, actual: nil, hint: minutes) }
+        var ticked = false
+        let done = perform { s, day in
+            ticked = try s.tickDone(id, minutes: minutes, on: day, operationID: Self.newOperation())
+            return ticked
+        }
+
+        if done, ticked { aheadDone(id, actual: nil, hint: minutes) }
         syncPlanNotifications(askPermission: false)
         return done
     }
@@ -1772,10 +1792,13 @@ final class TodayScreenModel {
 
 
         let now = nowMinute
+        var ticked = false
         let done = perform { s, day in
-            try s.markDoneAsPlanned(item.taskID, range: item.range, on: day, nowMinute: now, operationID: Self.newOperation())
+            ticked = try s.markDoneAsPlanned(item.taskID, range: item.range, on: day, nowMinute: now, operationID: Self.newOperation())
+            return ticked
         }
-        if done { aheadDone(item.taskID, actual: nil, hint: item.range.duration) }
+
+        if done, ticked { aheadDone(item.taskID, actual: nil, hint: item.range.duration) }
         syncPlanNotifications(askPermission: false)
     }
 

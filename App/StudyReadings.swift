@@ -77,7 +77,7 @@ final class StudyReadings {
         use(workspace)
         if let known = runs[day] { return known }
         let read = (try? workspace?.journal.savedRuns(on: day, in: .current))?.map {
-            StudyRun(minutes: $0.minutes, ranges: $0.ranges, night: $0.night, book: $0.book, topic: $0.topic)
+            StudyRun(session: $0.session, minutes: $0.minutes, ranges: $0.ranges, night: $0.night, book: $0.book, topic: $0.topic)
         }
         runs[day] = .some(read)
         return read
@@ -180,22 +180,22 @@ final class StudyReadings {
                                    total: Int?) -> [CoachPilotState.ActivityRecorded.Piece]? {
         guard let total, let projection = try? workspace?.journal.projection(),
               let start = try? day.start(in: timeZone) else { return nil }
-        var result: [(seconds: Double, at: Int?)] = []
+        var result: [(seconds: Double, at: Int?, session: UUID)] = []
         for record in projection.records where record.day == day {
             guard let seconds = record.totalSeconds, seconds > 0 else { continue }
             let at = projection.coordinator.sessions[record.id].map { timer -> Int in
                 let minute = Int((timer.lastTransitionAt.timeIntervalSince(start) / 60).rounded(.down))
                 return min(max(minute, 0), MinuteRange.maxEnd)
             }
-            result.append((seconds, at))
+            result.append((seconds, at, workspace?.journal.sessionOfRecord(record.id.rawValue) ?? record.id.rawValue))
         }
 
 
         var parts = result.sorted { ($0.at ?? Int.max) < ($1.at ?? Int.max) }
-            .map { CoachPilotState.ActivityRecorded.Piece(minutes: Int(($0.seconds / 60).rounded(.down)), at: $0.at) }
+            .map { CoachPilotState.ActivityRecorded.Piece(minutes: Int(($0.seconds / 60).rounded(.down)), at: $0.at, session: $0.session) }
         let left = total - parts.reduce(0) { $0 + $1.minutes }
         if left > 0, let last = parts.indices.last {
-            parts[last] = .init(minutes: parts[last].minutes + left, at: parts[last].at)
+            parts[last] = .init(minutes: parts[last].minutes + left, at: parts[last].at, session: parts[last].session)
         }
         return parts
     }

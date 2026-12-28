@@ -494,6 +494,9 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
         public var studyNight: Int?
 
 
+        public var timerLinks: [String: UUID]?
+
+
         public var until: Int?
 
         public init() {}
@@ -836,7 +839,10 @@ extension CoachPilotState {
             for item in plan.items { slot[item.taskID.rawValue] = item.range.duration }
             let pending = Set(plan.pendingLocks.map(\.taskID.rawValue))
             var openPlaced = 0
-            for t in open where known.contains(t.id) {
+
+
+            let night = Set(carriedStudy(on: day).map(\.id))
+            for t in open where known.contains(t.id) && !night.contains(t.id) {
                 if let length = slot[t.id] {
                     openPlaced += min(t.minutes, length)
                     waiting += max(0, t.minutes - length)
@@ -847,7 +853,7 @@ extension CoachPilotState {
             placed = doneMinutes + openPlaced
             var seen = Set(tasks.filter { done.contains($0.id) }.map(\.id))
             var decided = doneMinutes
-            for t in acceptedTasks where seen.insert(t.id).inserted {
+            for t in acceptedTasks where !night.contains(t.id) && seen.insert(t.id).inserted {
                 if let length = slot[t.id] { decided += min(t.minutes, length) }
             }
             decidedPlaced = decided
@@ -1809,7 +1815,7 @@ extension CoachPilotState {
 extension CoachPilotState.DayRecord {
     private enum CodingKeys: String, CodingKey {
         case dayType, level, tasks, fixed, completed, locks, accepted, notes, badDay, ownerUnticked, studyDay, postponeReasons, fixedMarks,
-             woke, outing, refused, form, studyAsked, studyBefore, studyNight, until
+             woke, outing, refused, form, studyAsked, studyBefore, studyNight, timerLinks, until
     }
 
 
@@ -1922,6 +1928,7 @@ extension CoachPilotState.DayRecord {
         studyAsked = try c.decodeIfPresent(Int.self, forKey: .studyAsked)
         studyBefore = try c.decodeIfPresent(Int.self, forKey: .studyBefore)
         studyNight = try c.decodeIfPresent(Int.self, forKey: .studyNight)
+        timerLinks = try c.decodeIfPresent([String: UUID].self, forKey: .timerLinks)
         until = try c.decodeIfPresent(Int.self, forKey: .until)
     }
 
@@ -1947,6 +1954,7 @@ extension CoachPilotState.DayRecord {
         try c.encodeIfPresent(studyAsked, forKey: .studyAsked)
         try c.encodeIfPresent(studyBefore, forKey: .studyBefore)
         try c.encodeIfPresent(studyNight, forKey: .studyNight)
+        try c.encodeIfPresent(timerLinks, forKey: .timerLinks)
         try c.encodeIfPresent(until, forKey: .until)
     }
 }
