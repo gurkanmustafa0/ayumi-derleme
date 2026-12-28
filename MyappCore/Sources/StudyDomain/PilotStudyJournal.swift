@@ -384,6 +384,8 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
 
         public let book: [String]
         public let topic: String?
+
+        public let bookTopics: [String]
     }
 
 
@@ -414,7 +416,8 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
             let book = UnassignedStudy.isUnassigned(source) ? nil : catalog.sources.first { $0.id == source }
             return SavedRun(session: id, minutes: Int((seconds / 60).rounded()), ranges: minutes(all), night: minutes(night),
                             book: [book?.title, book?.course].compactMap { $0 },
-                            topic: topic.flatMap { id in catalog.topics.first { $0.id == id }?.title })
+                            topic: topic.flatMap { id in catalog.topics.first { $0.id == id }?.title },
+                            bookTopics: book.map { b in catalog.topics.filter { $0.sourceID == b.id }.map(\.title) } ?? [])
         }.sorted { ($0.ranges.first?.lowerBound ?? 0, $0.session.uuidString) < ($1.ranges.first?.lowerBound ?? 0, $1.session.uuidString) }
     }
 

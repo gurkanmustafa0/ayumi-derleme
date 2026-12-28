@@ -66,6 +66,21 @@ extension CoachPilotState {
             .init(kind: kind, pieces: [Piece(minutes: .max, at: at)])
         }
 
+
+
+
+        public static func wholeMinutes(_ seconds: [Double], total: Int) -> [Int] {
+            var parts = seconds.map { Int(($0 / 60).rounded(.down)) }
+            var left = total - parts.reduce(0, +)
+            let order = seconds.indices.sorted { a, b in
+                let x = seconds[a].truncatingRemainder(dividingBy: 60), y = seconds[b].truncatingRemainder(dividingBy: 60)
+                return x != y ? x > y : a < b
+            }
+            for i in order where left > 0 { parts[i] += 1; left -= 1 }
+            if left > 0, let last = parts.indices.last { parts[last] += left }
+            return parts
+        }
+
         static func add(_ a: Int, _ b: Int) -> Int { a > Int.max - b ? Int.max : a + b }
     }
 
@@ -96,6 +111,7 @@ extension CoachPilotState {
     public struct ActivityChange: Equatable, Sendable {
         public let complete: [TimedRecord]
         public let reopen: [UUID]
+
 
 
 
@@ -203,21 +219,29 @@ extension CoachPilotState {
         }
 
 
-        func covered(_ t: TaskRecord) -> Bool {
-            guard given[t.id] == nil || rest(t) > 0 else { return true }
-            if take(rest(t), for: t) { return true }
+
+        func missing(_ t: TaskRecord) -> Int {
+            guard given[t.id] == nil || rest(t) > 0 else { return 0 }
+            if take(rest(t), for: t) { return 0 }
+            let before = pool.reduce(0) { $0 + $1.minutes }
             _ = take(rest(t), for: t, force: true)
-            return false
+            return max(rest(t) - (before - pool.reduce(0) { $0 + $1.minutes }), 1)
         }
 
 
         var moved: [UUID] = []
         for t in tasks {
-            guard let tick = ticks[t.id], tick.auto != nil, !covered(t), tick.auto == recorded.kind.rawValue, !planned.contains(t.id) else { continue }
+            guard let tick = ticks[t.id], tick.auto != nil else { continue }
+            let short = missing(t)
+            guard short > 0, tick.auto == recorded.kind.rawValue, !planned.contains(t.id) else { continue }
             reopen.append(t.id)
-            if facts?.runs != nil, pool.indices.contains(where: { i in
-                linked(i) && links[runs[i].session?.uuidString ?? ""] == t.id && !isOf(t, runs[i], on: day)
-            }) { moved.append(t.id) }
+            let elsewhere = runs.indices.filter { i in
+                facts?.runs != nil && linked(i) && links[runs[i].session?.uuidString ?? ""] == t.id && !isOf(t, runs[i], on: day)
+                    && r.tasks.contains { o in
+                        o.id != t.id && o.module == t.module && LessonChain.links(o.title, book: runs[i].book, topic: runs[i].topic)
+                    }
+            }.reduce(0) { $0 + runs[$1].minutes }
+            if elsewhere >= short { moved.append(t.id) }
         }
         let open = tasks.filter { ticks[$0.id] == nil && !undone.contains($0.id) }
 
@@ -225,7 +249,7 @@ extension CoachPilotState {
         for t in open where given[t.id] != nil {
             for i in pool.indices where !linked(i) && isOf(t, runs[i], on: day) && (pool[i].at.map { $0 >= line(t) } ?? true) { give(t, i) }
         }
-        for t in open where covered(t) { newTasks.append(t) }
+        for t in open where missing(t) == 0 { newTasks.append(t) }
         return ActivityChange(complete: Self.ranges(for: newTasks, on: day, plan: plan,
                                                     taken: r.completed.filter { !reopen.contains($0.taskID) },
                                                     nowMinute: nowMinute, kind: recorded.kind),

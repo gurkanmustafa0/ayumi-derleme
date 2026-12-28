@@ -585,8 +585,12 @@ public struct StudyRun: Equatable, Sendable {
     public var book: [String]
     public var topic: String?
 
-    public init(session: UUID? = nil, minutes: Int, ranges: [Range<Int>], night: [Range<Int>] = [], book: [String] = [], topic: String? = nil) {
+    public var bookTopics: [String]
+
+    public init(session: UUID? = nil, minutes: Int, ranges: [Range<Int>], night: [Range<Int>] = [], book: [String] = [], topic: String? = nil,
+                bookTopics: [String] = []) {
         self.session = session; self.minutes = minutes; self.ranges = ranges; self.night = night; self.book = book; self.topic = topic
+        self.bookTopics = bookTopics
     }
 
 
@@ -622,10 +626,14 @@ extension CoachPilotState {
 
 
 
+
+
     private func tie(_ task: TaskRecord, _ run: StudyRun, on day: LocalDay) -> Tie {
+        let from = run.session.flatMap { record(for: day).timerLinks?[$0.uuidString] }
+        if let from, LessonChain.key(from) == LessonChain.key(task.id), LessonChain.links(task.title, to: run.topic.map { [$0] } ?? run.bookTopics) { return .same }
         let named = LessonChain.links(task.title, book: run.book, topic: run.topic)
         if !named, Self.namesSubject(task.title), (run.book + [run.topic].compactMap { $0 }).contains(where: Self.namesSubject) { return .other }
-        if let from = run.session.flatMap({ record(for: day).timerLinks?[$0.uuidString] }) {
+        if let from {
             return LessonChain.key(from) == LessonChain.key(task.id) ? .same : .other
         }
         return named ? .same : .unknown
@@ -644,7 +652,7 @@ extension CoachPilotState {
         if LessonChain.key(from) == LessonChain.key(task.id) { return isOf(task, run, on: day) }
 
         guard let row = r.tasks.first(where: { $0.id == from }) ?? r.accepted.reversed().lazy.compactMap({ $0.input.tasks.first { $0.id == from } }).first
-        else { return run.book.isEmpty && run.topic == nil }
+        else { return false }
         return isOf(row, run, on: day) && LessonChain.links(task.title, book: [row.title], topic: nil)
     }
 
