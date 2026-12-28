@@ -1465,6 +1465,7 @@ final class TodayScreenModel {
         let now = nowMinute
         perform { s, day in try s.undoAccept(on: day, operationID: Self.newOperation(), calendar: busy,
                                                 nextCalendar: self.calendarBusy(after: day), nowMinute: now) }
+        refreshNight()
         syncPlanNotifications(askPermission: false)
     }
 
@@ -1493,6 +1494,7 @@ final class TodayScreenModel {
                              operationID: Self.newOperation(), calendar: busy,
                              nextCalendar: self.calendarBusy(after: expectedDay), nowMinute: now)
         }
+        refreshNight()
         syncPlanNotifications(askPermission: false)
         if ok { return nil }
 

@@ -624,17 +624,50 @@ extension CoachPilotState {
 
     private func tie(_ task: TaskRecord, _ run: StudyRun, on day: LocalDay) -> Tie {
         let named = LessonChain.links(task.title, book: run.book, topic: run.topic)
-        func subject(_ t: String) -> Bool { TaskShaping.words(t).contains { !LessonChain.genericWords.contains($0) } }
-        if !named, subject(task.title), (run.book + [run.topic].compactMap { $0 }).contains(where: subject) { return .other }
+        if !named, Self.namesSubject(task.title), (run.book + [run.topic].compactMap { $0 }).contains(where: Self.namesSubject) { return .other }
         if let from = run.session.flatMap({ record(for: day).timerLinks?[$0.uuidString] }) {
             return LessonChain.key(from) == LessonChain.key(task.id) ? .same : .other
         }
         return named ? .same : .unknown
     }
 
+    private static func namesSubject(_ t: String) -> Bool { TaskShaping.words(t).contains { !LessonChain.genericWords.contains($0) } }
+
+
+
+
+
+    func serves(_ task: TaskRecord, _ run: StudyRun, on day: LocalDay) -> Bool {
+        let r = record(for: day)
+        guard let from = run.session.flatMap({ r.timerLinks?[$0.uuidString] }) else { return true }
+        if LessonChain.links(task.title, book: run.book, topic: run.topic) || !Self.namesSubject(task.title) { return true }
+        if LessonChain.key(from) == LessonChain.key(task.id) { return isOf(task, run, on: day) }
+
+        guard let row = r.tasks.first(where: { $0.id == from }) ?? r.accepted.reversed().lazy.compactMap({ $0.input.tasks.first { $0.id == from } }).first
+        else { return run.book.isEmpty && run.topic == nil }
+        return isOf(row, run, on: day) && LessonChain.links(task.title, book: [row.title], topic: nil)
+    }
+
+
+
+
+    func giveLinked(_ lessons: [TaskRecord], _ runs: [StudyRun], on day: LocalDay, _ give: (TaskRecord, Int) -> Void) {
+        guard let links = record(for: day).timerLinks, !links.isEmpty else { return }
+        for piece in [false, true] {
+            for t in lessons {
+                for (i, run) in runs.enumerated() {
+                    guard let from = run.session.flatMap({ links[$0.uuidString] }), (from != t.id) == piece,
+                          LessonChain.key(from) == LessonChain.key(t.id), isOf(t, run, on: day) else { continue }
+                    give(t, i)
+                }
+            }
+        }
+    }
+
     private static func common(_ ranges: [Range<Int>], _ l: TimedRecord) -> Int {
         ranges.reduce(0) { $0 + max(min($1.upperBound, l.end) - max($1.lowerBound, l.start), 0) }
     }
+
 
 
 
@@ -652,8 +685,13 @@ extension CoachPilotState {
         let lessons = carriedStudy(on: day)
         var share = NightShare()
         var left = runs.map(\.minutes)
+        for t in lessons { share.covered[t.id] = 0 }
+        giveLinked(lessons, runs, on: day) { t, i in
+            let part = min(left[i], t.minutes - share.covered[t.id]!)
+            share.covered[t.id]! += part
+            left[i] -= part
+        }
         for t in lessons {
-            share.covered[t.id] = 0
             guard let lock = locks.first(where: { $0.taskID == t.id }) else { continue }
             for (i, run) in runs.enumerated() {
                 let ranges: [Range<Int>]
@@ -672,15 +710,13 @@ extension CoachPilotState {
         for t in lessons {
             let need = t.minutes - share.covered[t.id]!
             let his = hisTicks.contains(t.id)
+
             let own = runs.indices.filter { i in
-                guard left[i] > 0 else { return false }
+                guard left[i] > 0, runs[i].session.flatMap({ record(for: day).timerLinks?[$0.uuidString] }) == nil else { return false }
                 let tie = tie(t, runs[i], on: day)
                 return tie == .same || (his && tie == .unknown && runs[i].ranges.isEmpty)
             }
 
-
-            let linked = own.filter { i in runs[i].session.flatMap { record(for: day).timerLinks?[$0.uuidString] } != nil }
-            let shared = own.filter { !linked.contains($0) }
             var free = left
             for d in days {
 
@@ -689,7 +725,7 @@ extension CoachPilotState {
 
 
                 let from = min(max(d.createdAt ?? 0, 0), locks.first { $0.taskID == d.id }?.start ?? Int.max)
-                for i in shared where need > 0 && tie(d, runs[i], on: day) == .same {
+                for i in own where need > 0 && tie(d, runs[i], on: day) == .same {
                     guard runs[i].ranges.last.map({ $0.upperBound >= from }) ?? !done.contains(t.id) else { continue }
                     let part = min(need, free[i])
                     free[i] -= part
@@ -697,7 +733,7 @@ extension CoachPilotState {
                 }
             }
             guard need > 0, his || own.reduce(0, { $0 + free[$1] }) >= need else { continue }
-            for i in linked + shared {
+            for i in own {
                 let part = min(free[i], t.minutes - share.covered[t.id]!)
                 share.covered[t.id]! += part
                 left[i] -= part
@@ -724,11 +760,22 @@ extension CoachPilotState {
 
 
 
+
     func dayStudy(_ facts: CoachDayFacts, on day: LocalDay) -> (all: Int, beside: Int) {
         let r = record(for: day), done = Set(r.completed.map(\.taskID)), night = Set(carriedStudy(on: day).map(\.id))
         let ticked = r.tasks.filter { $0.module == Codes.module(.study) && done.contains($0.id) && !night.contains($0.id) }.reduce(0) { $0 + $1.minutes }
-        let recorded = max((facts.studiedMinutes ?? 0) - nightShare(facts, on: day).used.reduce(0, +), 0)
-        return (max(recorded, ticked), max(recorded - ticked, 0))
+        let used = nightShare(facts, on: day).used
+        let recorded = max((facts.studiedMinutes ?? 0) - used.reduce(0, +), 0)
+        let runs = facts.runs ?? []
+        var left = zip(runs, used).map { $0.minutes - $1 }, open = 0, got: [UUID: Int] = [:]
+        giveLinked(r.tasks.filter { $0.module == Codes.module(.study) && !night.contains($0.id) }, runs, on: day) { t, i in
+            let part = min(left[i], t.minutes - (got[t.id] ?? 0))
+            got[t.id, default: 0] += part
+            left[i] -= part
+            if !done.contains(t.id) { open += part }
+        }
+        let all = max(recorded, ticked + min(open, recorded))
+        return (all, all - ticked)
     }
 
 
