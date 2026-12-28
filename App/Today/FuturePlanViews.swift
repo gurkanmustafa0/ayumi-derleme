@@ -104,10 +104,15 @@ extension TodayScreenModel {
     @discardableResult
     func startNow(_ id: UUID) -> Bool {
         refreshClock()
+
+        guard !studyTimers().contains(where: \.running) else {
+            message = "TUS sayacı çalışıyor. Önce sayacı duraklat ya da bitir, sonra bu işi başlat."
+            return false
+        }
         let busy = calendarBusy
         let ok = perform { s, day in try s.startNow(id, on: day, nowMinute: self.nowMinute, operationID: Self.newOperation(), calendar: busy) }
         if !ok, session != nil, message?.hasPrefix("Bu saate taşınamadı") == true {
-            message = "Şu ana alınamadı: şu an sabit bir zaman, takvim etkinliği ya da kilitli bir iş var."
+            message = "Şu ana alınamadı: şu an sabit bir zaman, takvim etkinliği, kilitli bir iş ya da saati kayıtlı biten bir iş var."
         }
         syncPlanNotifications(askPermission: false)
         return ok

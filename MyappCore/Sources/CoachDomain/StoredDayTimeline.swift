@@ -52,7 +52,8 @@ public struct StoredDayTimeline: Equatable, Sendable {
         guard let plan = try? state.acceptedPlan(for: day) else {
             return .init(availability: .unavailable, rows: [], unplaced: [])
         }
-        let meals = CoachPilotState.mealIDs(in: input)
+
+        let meals = (input.rules ?? 0) >= 7 ? CoachPilotState.mealIDs(in: input) : []
         for item in plan.items {
             let id = item.taskID.rawValue
             rows.append(.init(id: "plan-" + id.uuidString, title: title(id), kind: .planned,

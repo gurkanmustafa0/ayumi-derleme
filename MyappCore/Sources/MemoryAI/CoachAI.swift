@@ -989,12 +989,14 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
             (5...240).contains($0.minutes) && !$0.title.trimmingCharacters(in: .whitespaces).isEmpty
         }
 
+
         let commands = raw.commands.filter { !CoachCommand.Kind.bridgeOnly.contains($0.kind) }
+        let refused = raw.commands.filter { CoachCommand.Kind.bridgeOnly.contains($0.kind) }.map { CoachCommand.refusedMark + $0.kind.rawValue }
         return CoachAnswer(reply: raw.reply, suggestions: kept, meals: raw.meals.filter(\.isPlausible).map(\.cleaned),
                            day: raw.day.map(CoachPrompt.withoutEmptyFacts),
                            remember: cleanRemember(raw.remember), commands: Array(commands.prefix(CoachCommand.limit * 2)),
                            appIssues: cleanAppIssues(raw.appIssues),
-                           unreadableCommands: Array(raw.unreadableCommands.prefix(CoachCommand.limit)), webSearch: raw.webSearch)
+                           unreadableCommands: Array((refused + raw.unreadableCommands).prefix(CoachCommand.limit)), webSearch: raw.webSearch)
     }
 }
 

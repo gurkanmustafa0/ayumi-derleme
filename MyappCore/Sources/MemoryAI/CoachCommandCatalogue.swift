@@ -549,6 +549,8 @@ extension CoachCommand {
 
     static let wholeList = "*"
 
+    static let refusedMark = "!"
+
 
 
 
@@ -558,6 +560,9 @@ extension CoachCommand {
         var kept: [CoachCommand] = []
         var dropped: [String] = unreadable.map { name in
             if name == wholeList { return "Koç'un yazdığı işlemler okunamadı; hiçbiri yapılmadı" }
+            if name.hasPrefix(refusedMark), let kind = Kind(rawValue: String(name.dropFirst())) {
+                return "\(spec(kind).summary): Koç bunu böyle yapamaz; yapılmadı. Günü yazıp “… için plan yaz” de"
+            }
             return Kind(rawValue: name).map { "\(spec($0).summary): okunamadı" } ?? "Bilinmeyen işlem (\(String(name.prefix(30))))"
         }
         for c in raw {

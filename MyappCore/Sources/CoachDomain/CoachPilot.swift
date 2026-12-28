@@ -415,6 +415,8 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
         public var started: UUID?
         public var nightBefore: Int?
 
+        public var startedUntimed: Bool?
+
         public init(revisionID: UUID, input: InputRecord, restores: UUID? = nil,
                     replaced: [UUID]? = nil, added: [UUID]? = nil, late: [LateRecord]? = nil, untimed: [TaskRecord]? = nil,
                     recalled: [LateRecord]? = nil, untimedOff: [TaskRecord]? = nil, carried: Bool? = nil) {
@@ -556,6 +558,24 @@ extension CoachPilotState {
         let r = record(for: day)
         if let listed = r.tasks.first(where: { $0.id == taskID.rawValue }) { return listed.title }
         return r.accepted.flatMap(\.input.tasks).last { $0.id == taskID.rawValue }?.title
+    }
+
+
+
+    public func ringsAtStart(_ item: TodayItem, on day: LocalDay, nowMinute: Int) -> Bool {
+        planForm(on: day).showsTimes && item.state == .upcoming && item.range.start > nowMinute
+            && !mealIDs(on: day).contains(item.taskID.rawValue) && planItemIsCurrent(item.taskID, range: item.range, on: day)
+    }
+
+
+
+
+    public mutating func markDoneAsPlanned(_ id: RecordID, range: MinuteRange, on day: LocalDay, nowMinute: Int,
+                                           operationID: OperationID) throws -> Bool {
+        if nowMinute < range.end || mealIDs(on: day).contains(id.rawValue) {
+            return try markDoneSaid(id, minutes: range.duration, on: day, operationID: operationID)
+        }
+        return try markDone(id, start: range.start, end: range.end, on: day, operationID: operationID)
     }
 
 
@@ -1253,6 +1273,9 @@ extension CoachPilotState {
             r.locks = target.input.locks + carried.filter { c in !target.input.locks.contains { $0.taskID == c.taskID } }
 
             if let before = undone.nightBefore, let id = undone.started, r.until == undone.input.locks.first(where: { $0.taskID == id })?.end { r.until = before == 0 ? nil : before }
+            if undone.startedUntimed == true, let id = undone.started, !r.completed.contains(where: { $0.taskID == id }) {
+                for i in r.tasks.indices where r.tasks[i].id == id { r.tasks[i].untimed = true }
+            }
             r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: target.input,
                                              restores: target.revisionID, carried: target.carried))
         }
@@ -1612,6 +1635,7 @@ extension CoachPilotState {
 
 
 
+
     @discardableResult
     public mutating func startNow(_ id: UUID, on day: LocalDay, nowMinute: Int, operationID: OperationID,
                                   revisionID: RevisionID = RevisionID(UUID()), calendar: CalendarBusy = .none) throws -> Bool {
@@ -1624,14 +1648,10 @@ extension CoachPilotState {
 
         let started = r.accepted.compactMap { a in a.started.flatMap { id in a.input.locks.first { $0.taskID == id } } }
         var nightBefore: Int?
+        let wasUntimed = task.untimed == true
         _ = copy.change(day, OperationID(UUID())) { r in
             for i in r.tasks.indices where r.tasks[i].id == id { r.tasks[i].untimed = nil }
             r.locks.removeAll { $0.taskID == id || (started.contains($0) && $0.start <= nowMinute && nowMinute < $0.end) }
-            for i in r.completed.indices where !r.completed[i].isUntimed && r.completed[i].start < range.end && nowMinute < r.completed[i].end {
-                let c = r.completed[i]
-                if c.start < nowMinute { r.completed[i].end = nowMinute }
-                else { r.completed[i] = TimedRecord.said(c.taskID, minutes: c.end - c.start) }
-            }
             r.locks.append(TimedRecord(taskID: id, start: range.start, end: range.end))
             if range.end > max(settings.windowEnd, r.until ?? 0) { nightBefore = r.until ?? 0; r.until = range.end }
         }
@@ -1642,6 +1662,7 @@ extension CoachPilotState {
         if let last = copy.days[day.description]?.accepted.indices.last {
             copy.days[day.description]?.accepted[last].started = id
             copy.days[day.description]?.accepted[last].nightBefore = nightBefore
+            copy.days[day.description]?.accepted[last].startedUntimed = wasUntimed ? true : nil
         }
         self = copy
         return true
@@ -1787,6 +1808,7 @@ extension CoachPilotState.DayRecord {
         var carried: Bool?
         var started: UUID?
         var nightBefore: Int?
+        var startedUntimed: Bool?
 
 
 
@@ -1804,6 +1826,7 @@ extension CoachPilotState.DayRecord {
             untimedOff = a.untimedOff
             started = a.started
             nightBefore = a.nightBefore
+            startedUntimed = a.startedUntimed
             carried = a.carried
             input = a.input
             var place: [UUID: Int] = [:]
@@ -1847,6 +1870,7 @@ extension CoachPilotState.DayRecord {
                                                   recalled: recalled, untimedOff: untimedOff, carried: carried)
             a.started = started
             a.nightBefore = nightBefore
+            a.startedUntimed = startedUntimed
             return a
         }
     }

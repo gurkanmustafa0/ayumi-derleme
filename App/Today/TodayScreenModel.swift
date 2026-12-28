@@ -1750,8 +1750,12 @@ final class TodayScreenModel {
     func markDoneAsPlanned(_ item: TodayItem) {
 
 
-        if mealIDs.contains(item.taskID.rawValue) { _ = markDonePlanned(item.taskID, minutes: item.range.duration); return }
-        _ = markDoneTimed(item.taskID, start: item.range.start, end: item.range.end, actual: false)
+        let now = nowMinute
+        let done = perform { s, day in
+            try s.markDoneAsPlanned(item.taskID, range: item.range, on: day, nowMinute: now, operationID: Self.newOperation())
+        }
+        if done { aheadDone(item.taskID, actual: nil, hint: item.range.duration) }
+        syncPlanNotifications(askPermission: false)
     }
 
 
@@ -1781,8 +1785,8 @@ final class TodayScreenModel {
         if let day, state?.planForm(on: day).showsTimes ?? true, let board = board() {
 
 
-            for item in board.items where item.state == .upcoming && item.range.start > nowMinute
-                && (state?.planItemIsCurrent(item.taskID, range: item.range, on: day) ?? false) {
+
+            for item in board.items where state?.ringsAtStart(item, on: day, nowMinute: nowMinute) == true {
                 let nudge = TodayText.startNudge(title: title(item.taskID))
                 requests.append(.init(id: "\(day.description)-\(item.taskID.rawValue.uuidString)",
                                       title: nudge.title, body: nudge.body,

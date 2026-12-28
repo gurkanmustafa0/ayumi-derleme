@@ -6,6 +6,9 @@ import SharedKernel
 public struct CoachDayFacts: Equatable, Sendable {
 
     public var studiedMinutes: Int?
+
+
+    public var studyStretches: [Range<Int>] = []
     public var workoutDone: Bool
     public var drumsMinutes: Int
 
@@ -364,10 +367,15 @@ extension DayIntent {
         let doneStudy = r.tasks.filter { $0.module == study && doneIDs.contains($0.id) }.reduce(0) { $0 + $1.minutes }
 
 
+
+
         let recorded = max(facts.studiedMinutes ?? 0, doneStudy)
         let passed = Set(r.locks.filter { $0.end <= nowMinute }.map(\.taskID))
-        let openNight = state.carriedStudy(on: day).filter { passed.contains($0.id) && !doneIDs.contains($0.id) }.reduce(0) { $0 + $1.minutes }
-        let studied = recorded - min(recorded - doneStudy, openNight)
+        let openNight = Set(state.carriedStudy(on: day).map(\.id).filter { passed.contains($0) && !doneIDs.contains($0) })
+        let nightStudied = r.locks.filter { openNight.contains($0.taskID) }.reduce(0) { sum, l in
+            sum + facts.studyStretches.reduce(0) { $0 + max(min($1.upperBound, l.end) - max($1.lowerBound, l.start), 0) }
+        }
+        let studied = recorded - min(recorded - doneStudy, nightStudied)
         if facts.studiedMinutes == nil { notes.append("Bugünkü ders süresinin tamamı bilinmiyor; kalan süreyi yalnız bilinen kısma göre hesapladım.") }
 
 

@@ -166,6 +166,7 @@ struct MyappPilotApp: App {
             let gate = StudyTimeToday(reading: readings.reading(studyModel.workspace, on: day),
                                       activity: readings.activity(studyModel.workspace, on: day))
             facts.studiedMinutes = gate.exactMinutes
+            facts.studyStretches = (try? studyModel.workspace?.journal.savedStretches(on: day, in: .current)) ?? []
             guard let life = lifeModel.state else { return facts }
             facts.workoutDone = life.workout(on: day) != nil
             facts.drumsMinutes = life.practice(.drums, on: day)?.minutes ?? 0
