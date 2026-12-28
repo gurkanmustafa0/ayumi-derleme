@@ -658,7 +658,7 @@ extension CoachPilotState {
         guard let plan = try acceptedPlan(for: day) else { return nil }
         let r = record(for: day)
 
-        let tasks = Set(r.tasks.filter { $0.untimed != true }.map(\.id)).union(r.completed.map(\.taskID))
+        let tasks = Set(r.tasks.map(\.id)).union(r.completed.map(\.taskID)).subtracting(r.tasks.filter { $0.untimed == true }.map(\.id))
         let fixed = Set((settings.fixed(on: day) + r.fixed).map(\.id))
         let items = plan.items.filter { tasks.contains($0.taskID.rawValue) }
         let blocks = plan.blocks.filter {
@@ -688,7 +688,7 @@ extension CoachPilotState {
     func shownInput(_ input: InputRecord, on day: LocalDay) -> InputRecord {
         let r = record(for: day)
 
-        let tasks = Set(r.tasks.filter { $0.untimed != true }.map(\.id)).union(r.completed.map(\.taskID))
+        let tasks = Set(r.tasks.map(\.id)).union(r.completed.map(\.taskID)).subtracting(r.tasks.filter { $0.untimed == true }.map(\.id))
         let fixed = Set((settings.fixed(on: day) + r.fixed).map(\.id))
         var out = input
         out.tasks.removeAll { !tasks.contains($0.id) }

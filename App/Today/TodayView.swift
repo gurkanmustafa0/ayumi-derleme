@@ -106,12 +106,12 @@ struct TodayView: View {
                 .presentationDetents([.medium])
             }
             .sheet(isPresented: $showMorning) { MorningCheckInView(model: model) }
-            .task(id: MorningKey(day: model.day, nightOver: (model.carriedEnd ?? 0) <= model.nowMinute)) {
+            .task(id: MorningKey(day: model.day, nightOver: (model.carriedEnd ?? 0) <= model.nowMinute, timing: timing)) {
                 guard model.historyDay == nil, let day = model.day, morningOfferedDay != day.description,
                       model.acceptedPlan == nil || (model.carriedEnd ?? .max) <= model.nowMinute, model.loadProblem == nil, model.awayToday == nil,
                       model.nowMinute < 12 * 60 else { return }
                 guard !showPreview && !showTasks && !settingsOpen && doneTarget == nil
-                        && postponing == nil && activeTaskID == nil && (study.openTimer.map { $0.status == .finished } ?? true) else { return }
+                        && postponing == nil && activeTaskID == nil && !timing else { return }
                 morningOfferedDay = day.description
                 showMorning = true
             }
@@ -489,9 +489,11 @@ struct TodayView: View {
         }
     }
 
+    private var timing: Bool { study.openTimer.map { $0.status != .finished } ?? false }
 
 
-    private struct MorningKey: Equatable { let day: LocalDay?; let nightOver: Bool }
+
+    private struct MorningKey: Equatable { let day: LocalDay?; let nightOver, timing: Bool }
 
     private static func nightEnds(_ chosen: Int?) -> [Int] {
         let hours = [26, 27, 28, 29].map { $0 * 60 }
