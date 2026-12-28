@@ -370,31 +370,51 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
     }
 
 
+    public struct SavedRun: Equatable, Sendable {
+        public let session: UUID
+
+        public let minutes: Int
 
 
 
 
+        public let ranges: [Range<Int>]
+        public let night: [Range<Int>]
 
-    public func savedStretches(on day: LocalDay, in zone: TimeZone, ofNight: Bool = false) throws -> [Range<Int>] {
+        public let book: [String]
+        public let topic: String?
+    }
+
+
+
+    public func savedRuns(on day: LocalDay, in zone: TimeZone) throws -> [SavedRun] {
         let projection = try projection()
-
-        let saved = Set(projection.records.filter { $0.day == day }.compactMap { sessionOfRecord($0.id.rawValue) })
+        var records: [UUID: [StudyWorkRecord]] = [:]
+        for r in projection.records where r.day == day {
+            if let session = sessionOfRecord(r.id.rawValue) { records[session, default: []].append(r) }
+        }
         let midnight = try day.start(in: zone), first = LocalDay.planningRolloverMinutes, last = first + 24 * 60
-        func minute(_ date: Date) -> Int { min(max(Int((date.timeIntervalSince(midnight) / 60).rounded()), first), last) }
-        return projection.coordinator.sessions.values.filter { saved.contains($0.sessionID.rawValue) }
-            .flatMap { s -> [StudyInterval] in
-                guard ofNight else { return s.closedIntervals }
-                let dawn = midnight.addingTimeInterval(Double(first * 60))
-                var last: Date?
-                var night: [StudyInterval] = []
-                for i in s.closedIntervals.sorted(by: { $0.start < $1.start }) {
-                    guard i.start < dawn || last.map({ i.start.timeIntervalSince($0) <= 3600 }) == true else { break }
-                    night.append(i)
-                    last = i.end
-                }
-                return night
+        let dawn = midnight.addingTimeInterval(Double(first * 60))
+        func minutes(_ intervals: [StudyInterval]) -> [Range<Int>] {
+            func minute(_ date: Date) -> Int { min(max(Int((date.timeIntervalSince(midnight) / 60).rounded()), first), last) }
+            return intervals.compactMap { let a = minute($0.start), b = minute($0.end); return a < b ? a..<b : nil }
+        }
+        return projection.coordinator.sessions.values.compactMap { s -> SavedRun? in
+            guard let own = records[s.sessionID.rawValue] else { return nil }
+            let all = s.closedIntervals.sorted { $0.start < $1.start }
+            var night: [StudyInterval] = [], end: Date?
+            for i in all {
+                guard i.start < dawn || end.map({ i.start.timeIntervalSince($0) <= 3600 }) == true else { break }
+                night.append(i)
+                end = i.end
             }
-            .compactMap { let a = minute($0.start), b = minute($0.end); return a < b ? a..<b : nil }.sorted { $0.lowerBound < $1.lowerBound }
+            let seconds = own.reduce(0) { $0 + $1.secondsByPhase.values.reduce(0, +) }
+            let source = own[0].sourceID.rawValue, topic = own[0].topicID?.rawValue
+            let book = UnassignedStudy.isUnassigned(source) ? nil : catalog.sources.first { $0.id == source }
+            return SavedRun(session: s.sessionID.rawValue, minutes: Int((seconds / 60).rounded()), ranges: minutes(all), night: minutes(night),
+                            book: [book?.title, book?.course].compactMap { $0 },
+                            topic: topic.flatMap { id in catalog.topics.first { $0.id == id }?.title })
+        }.sorted { ($0.ranges.first?.lowerBound ?? 0, $0.session.uuidString) < ($1.ranges.first?.lowerBound ?? 0, $1.session.uuidString) }
     }
 
 

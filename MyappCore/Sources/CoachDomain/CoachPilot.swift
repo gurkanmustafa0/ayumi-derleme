@@ -417,6 +417,8 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
         public var startedUntimed: Bool?
 
+        public var studyWas: DayStudyParts?
+
         public init(revisionID: UUID, input: InputRecord, restores: UUID? = nil,
                     replaced: [UUID]? = nil, added: [UUID]? = nil, late: [LateRecord]? = nil, untimed: [TaskRecord]? = nil,
                     recalled: [LateRecord]? = nil, untimedOff: [TaskRecord]? = nil, carried: Bool? = nil) {
@@ -486,6 +488,10 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
 
         public var studyBefore: Int?
+
+
+
+        public var studyNight: Int?
 
 
         public var until: Int?
@@ -570,10 +576,11 @@ extension CoachPilotState {
 
 
 
+
     public mutating func markDoneAsPlanned(_ id: RecordID, range: MinuteRange, on day: LocalDay, nowMinute: Int,
                                            operationID: OperationID) throws -> Bool {
         if nowMinute < range.end || mealIDs(on: day).contains(id.rawValue) {
-            return try markDoneSaid(id, minutes: range.duration, on: day, operationID: operationID)
+            return try tickDone(id, minutes: range.duration, on: day, operationID: operationID)
         }
         return try markDone(id, start: range.start, end: range.end, on: day, operationID: operationID)
     }
@@ -1273,6 +1280,7 @@ extension CoachPilotState {
             r.locks = target.input.locks + carried.filter { c in !target.input.locks.contains { $0.taskID == c.taskID } }
 
             if let before = undone.nightBefore, let id = undone.started, r.until == undone.input.locks.first(where: { $0.taskID == id })?.end { r.until = before == 0 ? nil : before }
+            undone.studyWas?.put(in: &r)
             if undone.startedUntimed == true, let id = undone.started, !r.completed.contains(where: { $0.taskID == id }) {
                 for i in r.tasks.indices where r.tasks[i].id == id { r.tasks[i].untimed = true }
             }
@@ -1530,6 +1538,15 @@ extension CoachPilotState {
 
 
 
+    public mutating func tickDone(_ taskID: RecordID, minutes: Int, on day: LocalDay, operationID: OperationID) throws -> Bool {
+        guard !record(for: day).completed.contains(where: { $0.taskID == taskID.rawValue }) else { return false }
+        return try markDoneSaid(taskID, minutes: minutes, on: day, operationID: operationID)
+    }
+
+
+
+
+
 
 
     public mutating func markDoneSaid(_ taskID: RecordID, minutes: Int, on day: LocalDay,
@@ -1712,7 +1729,7 @@ extension CoachPilotState {
         }
         if let t = draft.dayType { r.dayType = Codes.dayType(t) }
         if let until = draft.until { r.until = until }
-        if let night = draft.nightStudy, night > (r.studyBefore ?? 0) { r.studyBefore = night }
+        draft.studyParts?.put(in: &r)
 
         let late = Dictionary(draft.nextPins.map { ($0.taskID, $0) }, uniquingKeysWith: { a, _ in a })
         let lateTasks = r.tasks.filter { late[$0.id] != nil }
@@ -1725,6 +1742,7 @@ extension CoachPilotState {
             r.form = patch.form == .timed ? nil : patch.form.rawValue
             r.studyAsked = patch.studyAsked
             r.studyBefore = patch.studyBefore
+            r.studyNight = patch.studyNight
         }
         days[day.description] = r
         if !draft.recalling.isEmpty {
@@ -1791,7 +1809,7 @@ extension CoachPilotState {
 extension CoachPilotState.DayRecord {
     private enum CodingKeys: String, CodingKey {
         case dayType, level, tasks, fixed, completed, locks, accepted, notes, badDay, ownerUnticked, studyDay, postponeReasons, fixedMarks,
-             woke, outing, refused, form, studyAsked, studyBefore, until
+             woke, outing, refused, form, studyAsked, studyBefore, studyNight, until
     }
 
 
@@ -1810,6 +1828,7 @@ extension CoachPilotState.DayRecord {
         var started: UUID?
         var nightBefore: Int?
         var startedUntimed: Bool?
+        var studyWas: DayStudyParts?
 
 
 
@@ -1828,6 +1847,7 @@ extension CoachPilotState.DayRecord {
             started = a.started
             nightBefore = a.nightBefore
             startedUntimed = a.startedUntimed
+            studyWas = a.studyWas
             carried = a.carried
             input = a.input
             var place: [UUID: Int] = [:]
@@ -1872,6 +1892,7 @@ extension CoachPilotState.DayRecord {
             a.started = started
             a.nightBefore = nightBefore
             a.startedUntimed = startedUntimed
+            a.studyWas = studyWas
             return a
         }
     }
@@ -1900,6 +1921,7 @@ extension CoachPilotState.DayRecord {
         form = try c.decodeIfPresent(String.self, forKey: .form)
         studyAsked = try c.decodeIfPresent(Int.self, forKey: .studyAsked)
         studyBefore = try c.decodeIfPresent(Int.self, forKey: .studyBefore)
+        studyNight = try c.decodeIfPresent(Int.self, forKey: .studyNight)
         until = try c.decodeIfPresent(Int.self, forKey: .until)
     }
 
@@ -1924,6 +1946,7 @@ extension CoachPilotState.DayRecord {
         try c.encodeIfPresent(form, forKey: .form)
         try c.encodeIfPresent(studyAsked, forKey: .studyAsked)
         try c.encodeIfPresent(studyBefore, forKey: .studyBefore)
+        try c.encodeIfPresent(studyNight, forKey: .studyNight)
         try c.encodeIfPresent(until, forKey: .until)
     }
 }

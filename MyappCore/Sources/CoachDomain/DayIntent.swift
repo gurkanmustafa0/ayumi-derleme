@@ -287,7 +287,7 @@ public struct DayDraft: Equatable, Sendable {
     public var until: Int? = nil
 
 
-    public var nightStudy: Int? = nil
+    public var studyParts: DayStudyParts? = nil
 
     public var nextPins: [CoachPilotState.TimedRecord] = []
 
@@ -313,6 +313,7 @@ public struct DayPatch: Equatable, Sendable {
     public var form: PlanForm
     public var studyAsked: Int?
     public var studyBefore: Int?
+    public var studyNight: Int?
 }
 
 extension DayIntent {
@@ -1001,6 +1002,7 @@ extension CoachPilotState {
         _ = try copy.accept(shown, shownOn: shownOn, today: today, operationID: acceptOperation, revisionID: revisionID,
                             calendar: calendar)
         copy.recordReplacement(draft, on: today, revisionID: revisionID, before: self)
+        copy.recordStudyParts(draft, on: today, revisionID: revisionID, before: self)
         if !draft.nextPins.isEmpty || !draft.recalling.isEmpty, let next = Self.nextDay(after: today) {
             try copy.replanNext(next, calendar: nextCalendar)
         }
@@ -1017,6 +1019,14 @@ extension CoachPilotState {
         taken += record(for: next).locks.filter { !draft.recalling.contains($0.taskID) }.map { ($0.start, $0.end) }
         if let whole = try? MinuteRange(start: 0, end: MinuteRange.maxEnd) { taken += nextCalendar.ranges(in: whole).map { ($0.start, $0.end) } }
         guard !draft.nextPins.contains(where: { p in taken.contains { p.start < $0.1 && $0.0 < p.end } }) else { throw CoachPilotError.stalePreview }
+    }
+
+
+
+    private mutating func recordStudyParts(_ draft: DayDraft, on day: LocalDay, revisionID: RevisionID, before: CoachPilotState) {
+        guard draft.patch != nil || draft.studyParts != nil,
+              let i = days[day.description]?.accepted.lastIndex(where: { $0.revisionID == revisionID.rawValue }) else { return }
+        days[day.description]?.accepted[i].studyWas = DayStudyParts(before.record(for: day))
     }
 
 
@@ -1197,6 +1207,7 @@ extension CoachPilotState {
         copy.markSkipped(draft.skipping, on: day, today: today)
         _ = try copy.accept(shown, on: day, operationID: acceptOperation, revisionID: revisionID, calendar: calendar)
         copy.recordReplacement(draft, on: day, revisionID: revisionID, before: self)
+        copy.recordStudyParts(draft, on: day, revisionID: revisionID, before: self)
         if !draft.nextPins.isEmpty || !draft.recalling.isEmpty, let next = Self.nextDay(after: day) {
             try copy.replanNext(next, calendar: nextCalendar)
         }

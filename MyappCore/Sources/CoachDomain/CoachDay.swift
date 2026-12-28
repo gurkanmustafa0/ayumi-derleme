@@ -8,10 +8,7 @@ public struct CoachDayFacts: Equatable, Sendable {
     public var studiedMinutes: Int?
 
 
-    public var studyStretches: [Range<Int>] = []
-
-
-    public var nightStretches: [Range<Int>] = []
+    public var runs: [StudyRun]?
     public var workoutDone: Bool
     public var drumsMinutes: Int
 
@@ -383,6 +380,7 @@ extension DayIntent {
         patch.studyAsked = goal.map { max($0 - carriedMinutes, 0) }
 
         patch.studyBefore = goal != nil ? max(studied - doneStudy, 0) : ownLessons && nightLoose > 0 ? nightLoose : nil
+        patch.studyNight = (goal != nil || ownLessons) && facts.runs != nil ? state.looseNight(facts, on: day) : nil
 
 
         var out = self
@@ -573,27 +571,138 @@ extension DayIntent {
     }
 }
 
+
+
+
+public struct StudyRun: Equatable, Sendable {
+
+
+    public var minutes: Int
+
+
+    public var ranges: [Range<Int>]
+    public var night: [Range<Int>]
+
+    public var book: [String]
+    public var topic: String?
+
+    public init(minutes: Int, ranges: [Range<Int>], night: [Range<Int>] = [], book: [String] = [], topic: String? = nil) {
+        self.minutes = minutes; self.ranges = ranges; self.night = night; self.book = book; self.topic = topic
+    }
+
+
+    var nightMinutes: Int { ranges == night ? minutes : min(minutes, night.reduce(0) { $0 + $1.count }) }
+}
+
+
+public struct DayStudyParts: Codable, Equatable, Sendable {
+    public var asked: Int?
+    public var before: Int?
+    public var night: Int?
+
+    init(_ r: CoachPilotState.DayRecord) { asked = r.studyAsked; before = r.studyBefore; night = r.studyNight }
+    init(asked: Int?, before: Int?, night: Int?) { self.asked = asked; self.before = before; self.night = night }
+
+    func put(in r: inout CoachPilotState.DayRecord) { r.studyAsked = asked; r.studyBefore = before; r.studyNight = night }
+}
+
 extension CoachPilotState {
-    private static func common(_ a: Range<Int>, _ l: TimedRecord) -> Int { max(min(a.upperBound, l.end) - max(a.lowerBound, l.start), 0) }
+    private enum Tie { case same, other, unknown }
+
+
+
+    private static func tie(_ title: String, _ run: StudyRun) -> Tie {
+        if LessonChain.links(title, book: run.book, topic: run.topic) { return .same }
+        func subject(_ t: String) -> Bool { TaskShaping.words(t).contains { !LessonChain.genericWords.contains($0) } }
+        return subject(title) && (run.book + [run.topic].compactMap { $0 }).contains(where: subject) ? .other : .unknown
+    }
+
+    private static func common(_ ranges: [Range<Int>], _ l: TimedRecord) -> Int {
+        ranges.reduce(0) { $0 + max(min($1.upperBound, l.end) - max($1.lowerBound, l.start), 0) }
+    }
+
+
+    private func nightSlots(on day: LocalDay) -> [(task: TaskRecord, lock: TimedRecord)] {
+        let locks = record(for: day).locks
+        return carriedStudy(on: day).compactMap { t in locks.first { $0.taskID == t.id }.map { (t, $0) } }
+    }
+
+
 
 
 
     func nightLessonStudied(_ facts: CoachDayFacts, on day: LocalDay, nowMinute: Int = MinuteRange.maxEnd) -> Int {
-        let r = record(for: day), done = Set(r.completed.map(\.taskID))
-        let open = Set(carriedStudy(on: day).map(\.id).filter { !done.contains($0) })
-        return r.locks.filter { open.contains($0.taskID) && $0.end <= nowMinute }.reduce(0) { sum, l in
-            sum + facts.studyStretches.reduce(0) { $0 + Self.common($1, l) }
+        let done = Set(record(for: day).completed.map(\.taskID))
+        let open = nightSlots(on: day).filter { !done.contains($0.task.id) && $0.lock.end <= nowMinute }
+        return (facts.runs ?? []).reduce(0) { sum, run in
+            sum + min(run.minutes, open.reduce(0) { part, slot in
+                switch Self.tie(slot.task.title, run) {
+                case .same: return part + Self.common(run.ranges, slot.lock)
+                case .unknown: return part + Self.common(run.night, slot.lock)
+                case .other: return part
+                }
+            })
         }
     }
 
 
 
 
+    func looseNight(_ facts: CoachDayFacts, on day: LocalDay) -> Int {
+        let slots = nightSlots(on: day)
+        return (facts.runs ?? []).reduce(0) { sum, run in
+            sum + max(run.nightMinutes - slots.filter { Self.tie($0.task.title, run) != .other }
+                .reduce(0) { $0 + Self.common(run.night, $1.lock) }, 0)
+        }
+    }
+
+
+
     public func nightStudy(_ facts: CoachDayFacts, on day: LocalDay) -> Int {
-        let r = record(for: day), done = Set(r.completed.map(\.taskID)), night = Set(carriedStudy(on: day).map(\.id))
-        let slots = r.locks.filter { night.contains($0.taskID) }
-        let loose = facts.nightStretches.reduce(0) { sum, a in sum + a.count - slots.reduce(0) { $0 + Self.common(a, $1) } }
+        let r = record(for: day), done = Set(r.completed.map(\.taskID))
         let ticked = r.tasks.filter { $0.module == Codes.module(.study) && done.contains($0.id) }.reduce(0) { $0 + $1.minutes }
-        return max(min(loose, (facts.studiedMinutes ?? 0) - ticked - nightLessonStudied(facts, on: day)), 0)
+        return max(min(looseNight(facts, on: day), (facts.studiedMinutes ?? 0) - ticked - nightLessonStudied(facts, on: day)), 0)
+    }
+
+
+
+
+
+
+    public func claudeStudyParts(_ draft: DayDraft, facts: CoachDayFacts, on day: LocalDay) -> DayStudyParts? {
+        guard facts.runs != nil else { return nil }
+        let r = record(for: day), study = Codes.module(.study)
+        let night = nightStudy(facts, on: day), raw = looseNight(facts, on: day)
+        let adds = draft.tasks.contains { $0.module == study }
+        guard draft.replacesEarlierPlan else {
+            guard adds, r.studyNight == nil else { return nil }
+            return .init(asked: r.studyAsked, before: max(r.studyBefore ?? 0, night), night: raw)
+        }
+        let leaving = Set(draft.replacing + draft.moving + draft.skipping)
+        guard adds || r.tasks.contains(where: { $0.module == study && !leaving.contains($0.id) }) else {
+            return .init(asked: nil, before: nil, night: nil)
+        }
+        var before = max((r.studyBefore ?? 0) - (r.studyNight ?? 0), 0)
+        if let studied = facts.studiedMinutes {
+            let done = Set(r.completed.map(\.taskID))
+            let ticked = r.tasks.filter { $0.module == study && done.contains($0.id) }.reduce(0) { $0 + $1.minutes }
+            before = min(before, max(studied - ticked - nightLessonStudied(facts, on: day) - night, 0))
+        }
+        return .init(asked: nil, before: before + night, night: raw)
+    }
+
+
+
+
+
+    @discardableResult
+    public mutating func refreshNight(_ facts: CoachDayFacts, on day: LocalDay, operationID: OperationID) -> Bool {
+        guard facts.runs != nil, let known = record(for: day).studyNight else { return false }
+        let now = looseNight(facts, on: day)
+        guard now != known else { return false }
+        return change(day, operationID) { r in
+            r.studyBefore = min(max((r.studyBefore ?? 0) + now - known, 0), 1440)
+            r.studyNight = now
+        }
     }
 }

@@ -166,7 +166,7 @@ struct MyappPilotApp: App {
             let gate = StudyTimeToday(reading: readings.reading(studyModel.workspace, on: day),
                                       activity: readings.activity(studyModel.workspace, on: day))
             facts.studiedMinutes = gate.exactMinutes
-            (facts.studyStretches, facts.nightStretches) = readings.stretches(studyModel.workspace, on: day)
+            facts.runs = readings.runs(studyModel.workspace, on: day)
             guard let life = lifeModel.state else { return facts }
             facts.workoutDone = life.workout(on: day) != nil
             facts.drumsMinutes = life.practice(.drums, on: day)?.minutes ?? 0
@@ -1097,6 +1097,8 @@ struct MyappPilotApp: App {
     private func tickPlan(_ work: RecordedWork?, takeBack: Bool = false) {
         guard let work else { return }
         today.applyRecordedWork(work.items, for: work.day, takeBack: takeBack)
+
+        if study.syncHoldReason == nil { today.refreshNight() }
     }
 
     private func replanNotifications() {

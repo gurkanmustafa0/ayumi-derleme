@@ -1003,6 +1003,19 @@ final class TodayScreenModel {
 
 
 
+
+    func refreshNight() {
+        guard !previewOpen, let day, let state, state.record(for: day).studyNight != nil else { return }
+        let facts = coachFacts(day)
+        var trial = state
+        guard trial.refreshNight(facts, on: day, operationID: Self.newOperation()) else { return }
+        let shown = message
+        perform { s, d in d == day && s.refreshNight(facts, on: d, operationID: Self.newOperation()) }
+        message = shown
+    }
+
+
+
     @ObservationIgnored var previewOpen = false {
         didSet {
             guard oldValue, !previewOpen else { return }
@@ -1211,9 +1224,9 @@ final class TodayScreenModel {
                                        studyTimerRunning: timer, replacingEarlierPlan: replacingEarlierPlan,
                                        fromClaude: true, calendar: calendarBusy)
 
-            let night = state.nightStudy(coachFacts(day), on: day)
+            let facts = coachFacts(day), night = state.nightStudy(facts, on: day)
+            initial.studyParts = state.claudeStudyParts(initial, facts: facts, on: day)
             if night > 0, initial.tasks.contains(where: { $0.module == "study" }) {
-                initial.nightStudy = night
                 initial.notes.append("05:00'ten sonra süren \(TodayText.duration(night)) gece çalışması bunun dışında; geceden sayıldı.")
             }
         } else {
@@ -1522,7 +1535,7 @@ final class TodayScreenModel {
 
     @discardableResult
     func markDonePlanned(_ id: RecordID, minutes: Int) -> Bool {
-        let done = perform { s, day in try s.markDoneSaid(id, minutes: minutes, on: day, operationID: Self.newOperation()) }
+        let done = perform { s, day in try s.tickDone(id, minutes: minutes, on: day, operationID: Self.newOperation()) }
         if done { aheadDone(id, actual: nil, hint: minutes) }
         syncPlanNotifications(askPermission: false)
         return done

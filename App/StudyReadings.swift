@@ -47,8 +47,7 @@ final class StudyReadings {
     private var pieces: [LocalDay: [CoachPilotState.ActivityRecorded.Piece]?] = [:]
 
     private var active: StudyTimer??
-
-    private var stretches: [LocalDay: (all: [Range<Int>], night: [Range<Int>])] = [:]
+    private var runs: [LocalDay: [StudyRun]?] = [:]
 
 
     private func use(_ workspace: PilotStudyWorkspace?) {
@@ -69,17 +68,19 @@ final class StudyReadings {
         bookChoices = [:]
         shares = [:]
         active = nil
-        stretches = [:]
+        runs = [:]
     }
 
 
-    func stretches(_ workspace: PilotStudyWorkspace?, on day: LocalDay) -> (all: [Range<Int>], night: [Range<Int>]) {
+
+    func runs(_ workspace: PilotStudyWorkspace?, on day: LocalDay) -> [StudyRun]? {
         use(workspace)
-        if let known = stretches[day] { return known }
-        let all = (try? workspace?.journal.savedStretches(on: day, in: .current)) ?? []
-        let night = all.isEmpty ? [] : (try? workspace?.journal.savedStretches(on: day, in: .current, ofNight: true)) ?? []
-        stretches[day] = (all, night)
-        return (all, night)
+        if let known = runs[day] { return known }
+        let read = (try? workspace?.journal.savedRuns(on: day, in: .current))?.map {
+            StudyRun(minutes: $0.minutes, ranges: $0.ranges, night: $0.night, book: $0.book, topic: $0.topic)
+        }
+        runs[day] = .some(read)
+        return read
     }
 
 
