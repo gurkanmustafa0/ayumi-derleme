@@ -77,16 +77,20 @@ public struct TodayBoard: Equatable, Sendable {
 
 
 
+
+
     public static func build(plan: DailyPlan, nowMinute: Int, completedTaskIDs: Set<RecordID>,
                              activeTaskID: RecordID? = nil,
                              completedRanges: [RecordID: MinuteRange] = [:],
-                             withdrawn: Set<RecordID> = []) -> TodayBoard {
+                             withdrawn: Set<RecordID> = [], loose: Set<RecordID> = []) -> TodayBoard {
         let classified = plan.items.map { item -> TodayItem in
             let state: TodayItemState
             if completedTaskIDs.contains(item.taskID) {
                 state = .done
             } else if item.taskID == activeTaskID {
                 state = .inProgress
+            } else if loose.contains(item.taskID) {
+                state = .upcoming
             } else if item.range.end <= nowMinute {
                 state = .timePassed
             } else if item.range.start <= nowMinute {
@@ -116,7 +120,7 @@ public struct TodayBoard: Equatable, Sendable {
         where seen.insert(id).inserted {
             done.append(TodayDoneItem(taskID: id, recordedRange: completedRanges[id]))
         }
-        let next = Array(classified.filter { $0.state == .upcoming || ($0.state == .now && $0 != current) }.prefix(3))
+        let next = Array(classified.filter { !loose.contains($0.taskID) }.filter { $0.state == .upcoming || ($0.state == .now && $0 != current) }.prefix(3))
         let passed = classified.filter { $0.state == .timePassed }
         let r = plan.rationale
         let remaining = max(0, r.capacityMinutes - r.completedMinutes - r.lockedMinutes - r.scheduledMinutes)

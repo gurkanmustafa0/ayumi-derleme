@@ -369,9 +369,7 @@ extension CoachCommand {
                         modules: coach)
         case .setTimeRules:
             return Spec(kind, .settings, "Saat tercihleri (yeni planlarda)",
-                        [.init("on", "true|false"), .init("wakeBuffer", "dk 0-180"), .init("morningEnd", "spor en geç SS:DD"),
-                         .init("drumsStart", "SS:DD"), .init("drumsEnd", "SS:DD"), .init("dinnerStart", "SS:DD"),
-                         .init("dinnerMinutes", "15-180")], tier: .b, modules: coach)
+                        [.init("on", "true|false"), .init("wakeBuffer", "kalkınca boşluk, dk 0-180")], tier: .b, modules: coach)
         case .setNotifications:
             return Spec(kind, .settings, "Bildirim ayarları",
                         [.init("on", "true|false"), .init("motivation", "true|false"), .init("nightQuiz", "true|false"),

@@ -85,8 +85,8 @@ struct ProgressScreen: View {
             }
         } else {
             VStack(spacing: 16) {
-                weekColumn
                 calendarColumn
+                weekColumn
             }
         }
     }
@@ -248,8 +248,9 @@ struct ProgressDayCard: View {
     }
 
     private var recordLines: [String] {
-        var lines: [String] = ["TUS: " + tus]
-        lines += studyLines.map { "   " + $0 }
+
+        var lines: [String] = studyLines.count == 1 && studyLines[0].contains(tus) ? ["TUS: " + studyLines[0]]
+            : ["TUS: " + tus] + studyLines.map { "   " + $0 }
         guard !isFuture, let state = life.state else { return lines }
         if state.workout(on: day) != nil { lines.append("Spor: antrenman yapıldı") }
         for (activity, name) in [(LifePilotState.Activity.drums, "Bateri"), (.english, "İngilizce")] {

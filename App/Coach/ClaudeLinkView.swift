@@ -402,7 +402,7 @@ struct DayProposalSheet: View {
                     }
                     ForEach(p.plan.items, id: \.taskID) { item in
                         HStack(spacing: 14) {
-                            Text(TodayText.range(item.range)).font(.body.monospacedDigit().weight(.semibold))
+                            Text(TodayText.planned(item, in: p.input)).font(.body.monospacedDigit().weight(.semibold))
                             Text(p.title(item.taskID))
                             Spacer()
                             if p.studyIDs.contains(item.taskID.rawValue) {

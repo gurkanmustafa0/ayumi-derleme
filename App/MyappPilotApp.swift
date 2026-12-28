@@ -677,7 +677,7 @@ struct MyappPilotApp: App {
                                                overflow: plan.overflow.map(\.taskID))
             done = counts.done; total = counts.total
             let input = state.record(for: day).accepted.last?.input
-            upcoming = board.items.filter { [TodayItemState.now, .inProgress, .upcoming].contains($0.state) }
+            upcoming = board.items.filter { !today.mealIDs.contains($0.taskID.rawValue) && [TodayItemState.now, .inProgress, .upcoming].contains($0.state) }
                 .sorted { $0.range.start < $1.range.start }
                 .prefix(6).map { item in
                     let id = item.taskID.rawValue
@@ -784,7 +784,7 @@ struct MyappPilotApp: App {
         let gaps = neglected(on: day)
         if !gaps.isEmpty { lines.append("Bir süredir yok: " + NeglectedGoals.line(gaps)) }
         if let week = life.week { lines.append("Spor bu hafta: \(week.completed)/\(week.target)") }
-        if life.goodStreak > 0 { lines.append("Yeşil gün serisi: \(life.goodStreak) gün") }
+        if life.goodStreak > 1 { lines.append("Yeşil gün serisi: \(life.goodStreak) gün") }
         if let next = life.upcomingEvents.first { lines.append("Yaklaşan · \(Self.shortDay(next.day)): \(next.title)") }
         lines += dayFactLines(day)
         return lines
@@ -831,8 +831,9 @@ struct MyappPilotApp: App {
     private func coachContext(codes: Bool) -> CoachContext {
         var plan: [String] = []
         if let board = today.board() {
+            let meals = today.mealIDs
             plan = board.items.map { item in
-                "\(TodayText.clock(item.range.start)) \(today.title(item.taskID)) (\(TodayText.duration(item.range.end - item.range.start)))"
+                "\(meals.contains(item.taskID.rawValue) ? "saatsiz (acıkınca)" : TodayText.clock(item.range.start)) \(today.title(item.taskID)) (\(TodayText.duration(item.range.end - item.range.start)))"
             }
             plan += board.done.map { "Bitti: \(today.title($0.taskID))" }
         }
@@ -1805,7 +1806,8 @@ struct MyappPilotApp: App {
         let timed = state.planForm(on: day).showsTimes
         let study = items.filter { today.isStudyTask($0.taskID) }
         let byNow = study.reduce(0) { $0 + max(0, min($1.range.end, today.nowMinute) - $1.range.start) }
-        let open = items.filter { $0.state != .done && !today.leftTheList($0.taskID) }
+        let meals = today.mealIDs
+        let open = items.filter { $0.state != .done && !today.leftTheList($0.taskID) && !meals.contains($0.taskID.rawValue) }
         let made = CoachBriefing.make(.init(
             nowMinute: today.nowMinute, goal: today.dailyStudyGoal.minutes, studied: facts.studiedMinutes,
             plannedByNow: timed && board != nil ? byNow : nil, workoutDone: facts.workoutDone,

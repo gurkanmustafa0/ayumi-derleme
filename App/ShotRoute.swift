@@ -137,8 +137,14 @@ enum ShotRoute {
             today.addTask(title: "Uzun iş 2", minutes: 700, tier: .normal, module: .life)
             today.addTask(title: "Kargo (saatsiz)", minutes: 15, tier: .normal, module: .life)
         }
+        if name == "bugun-ogun" {
+            today.addTask(title: "Akşam yemeği", minutes: 40, tier: .minimum, module: .life)
+            today.addTask(title: "Market", minutes: 10, tier: .normal, module: .life)
+            today.addTask(title: "Eczane", minutes: 10, tier: .normal, module: .life)
+        }
         if let preview = today.makePreview() { _ = today.accept(preview) }
-        if name == "bugun-ileri", let later = try? day.adding(days: 3) {
+
+        if name == "bugun-ileri", let later = try? day.adding(days: (9 - day.isoWeekday) % 7 + 1) {
             let intent = DayIntent(fixed: [.init(title: "Randevu", start: "15:00", end: "16:00")],
                                    tasks: [.init(title: "TUS", minutes: 240, area: "tus"), .init(title: "Market", minutes: 30, area: "yasam")])
             if let p = today.propose(intent, madeAt: Date(), ownerText: "", expectedDay: later, replacingEarlierPlan: true, fromClaude: true) { _ = today.confirm(p) }

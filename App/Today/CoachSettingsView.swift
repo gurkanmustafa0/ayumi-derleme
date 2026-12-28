@@ -118,16 +118,11 @@ struct CoachSettingsView: View {
             Toggle("Saat tercihlerini kullan", isOn: rulesOn)
             if draft.timeRules?.enabled == true {
                 DurationField(title: "Uyandıktan sonra boşluk", minutes: rule(\.wakeBufferMinutes), range: 0...120, step: 15)
-                MinutePicker(title: "Spor (sabah) en geç", minute: rule(\.morningEnd), range: 60...(24 * 60))
-                MinutePicker(title: "Bateri başlangıç", minute: rule(\.drumsStart))
-                MinutePicker(title: "Bateri bitiş", minute: rule(\.drumsEnd))
-                MinutePicker(title: "Akşam yemeği", minute: rule(\.dinnerStart), range: 0...(23 * 60))
-                DurationField(title: "Yemek süresi", minutes: rule(\.dinnerMinutes), range: 15...180, step: 15)
             }
         } header: {
             Text("Saat tercihleri")
         } footer: {
-            Text("Spor sabah, bateri bu saatler arasında, akşam yemeği saati boş kalır. Sığmazsa iş en yakın boş saate konur; sabit saatlere ve kilitli işlere dokunulmaz. TUS en geç 00:30'da biter. Yeni planlarda geçerli.")
+            Text("Spor günün her saatinde olabilir, en geç 00:00'da biter. Bateri de öyle, en geç 20:00'de biter. Akşam yemeği acıkınca: planda yeri ayrılır ama saati yazmaz, bildirimi gelmez. Sabit saatlere ve kilitli işlere dokunulmaz. Yeni planlarda geçerli.")
         }
     }
 

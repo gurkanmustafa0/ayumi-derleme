@@ -411,6 +411,10 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
         public var carried: Bool?
 
+
+        public var started: UUID?
+        public var nightBefore: Int?
+
         public init(revisionID: UUID, input: InputRecord, restores: UUID? = nil,
                     replaced: [UUID]? = nil, added: [UUID]? = nil, late: [LateRecord]? = nil, untimed: [TaskRecord]? = nil,
                     recalled: [LateRecord]? = nil, untimedOff: [TaskRecord]? = nil, carried: Bool? = nil) {
@@ -871,6 +875,35 @@ extension CoachPilotState {
         }.count
     }
 
+
+
+
+
+    public func mealIDs(on day: LocalDay) -> Set<UUID> {
+        let r = record(for: day), held = Set(r.locks.map(\.taskID))
+        return Set(r.tasks.filter { Self.isMeal($0.title, module: $0.module) && !held.contains($0.id) }.map(\.id))
+    }
+
+
+    public static func isMeal(_ title: String, module: String) -> Bool {
+        module != Codes.module(.study) && TaskShaping.timedKind(forTitle: title, module: .life) == .dinner
+    }
+
+
+    public static func mealIDs(in input: InputRecord) -> Set<UUID> {
+        let held = Set(input.locks.map(\.taskID))
+        return Set(input.tasks.filter { isMeal($0.title, module: $0.module) && !held.contains($0.id) }.map(\.id))
+    }
+
+
+
+
+    public func carriedStudy(on day: LocalDay) -> [TaskRecord] {
+        guard let before = try? day.adding(days: -1) else { return [] }
+        let ids = Set(record(for: before).accepted.flatMap { ($0.late ?? []).map(\.task.id) })
+        return record(for: day).tasks.filter { ids.contains($0.id) && $0.module == Codes.module(.study) }
+    }
+
     public func board(for day: LocalDay, nowMinute: Int, activeTaskID: RecordID? = nil) throws -> TodayBoard? {
         guard let plan = try shownPlan(for: day) else { return nil }
         let completed = record(for: day).completed
@@ -887,7 +920,8 @@ extension CoachPilotState {
         let withdrawn = Set(plan.blocks.filter { $0.kind == .completed && (!done.contains($0.id) || said.contains($0.id)) }
             .map(\.id))
         return TodayBoard.build(plan: plan, nowMinute: nowMinute, completedTaskIDs: done,
-                                activeTaskID: activeTaskID, completedRanges: ranges, withdrawn: withdrawn)
+                                activeTaskID: activeTaskID, completedRanges: ranges, withdrawn: withdrawn,
+                                loose: Set(mealIDs(on: day).map { RecordID($0) }))
     }
 
     func currentInput(for day: LocalDay, nowMinute: Int, calendar: CalendarBusy = .none) throws -> InputRecord {
@@ -1217,6 +1251,8 @@ extension CoachPilotState {
             r.tasks.append(contentsOf: restored)
 
             r.locks = target.input.locks + carried.filter { c in !target.input.locks.contains { $0.taskID == c.taskID } }
+
+            if let before = undone.nightBefore, let id = undone.started, r.until == undone.input.locks.first(where: { $0.taskID == id })?.end { r.until = before == 0 ? nil : before }
             r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: target.input,
                                              restores: target.revisionID, carried: target.carried))
         }
@@ -1384,7 +1420,8 @@ extension CoachPilotState {
         guard let plan = try? shownPlan(for: day) else { return [] }
         var out: [AheadNotification] = []
 
-        for item in plan.items where planForm(on: day).showsTimes && planItemIsCurrent(item.taskID, range: item.range, on: day) {
+        let meals = mealIDs(on: day)
+        for item in plan.items where planForm(on: day).showsTimes && !meals.contains(item.taskID.rawValue) && planItemIsCurrent(item.taskID, range: item.range, on: day) {
             out.append(.init(key: "\(day.description)-\(item.taskID.rawValue.uuidString)",
                              title: title(of: item.taskID, on: day) ?? "İş", minute: item.range.start))
         }
@@ -1571,6 +1608,47 @@ extension CoachPilotState {
 
 
 
+
+
+
+
+    @discardableResult
+    public mutating func startNow(_ id: UUID, on day: LocalDay, nowMinute: Int, operationID: OperationID,
+                                  revisionID: RevisionID = RevisionID(UUID()), calendar: CalendarBusy = .none) throws -> Bool {
+        guard !appliedOperations.contains(operationID.rawValue) else { return false }
+        let r = record(for: day)
+        guard let task = r.tasks.first(where: { $0.id == id }), !r.completed.contains(where: { $0.taskID == id }) else { throw CoachPilotError.unknownTask }
+        let range: MinuteRange
+        do { range = try MinuteRange(start: nowMinute, end: nowMinute + task.minutes) } catch { throw CoachPilotError.invalidRecord("move") }
+        var copy = self
+
+        let started = r.accepted.compactMap { a in a.started.flatMap { id in a.input.locks.first { $0.taskID == id } } }
+        var nightBefore: Int?
+        _ = copy.change(day, OperationID(UUID())) { r in
+            for i in r.tasks.indices where r.tasks[i].id == id { r.tasks[i].untimed = nil }
+            r.locks.removeAll { $0.taskID == id || (started.contains($0) && $0.start <= nowMinute && nowMinute < $0.end) }
+            for i in r.completed.indices where !r.completed[i].isUntimed && r.completed[i].start < range.end && nowMinute < r.completed[i].end {
+                let c = r.completed[i]
+                if c.start < nowMinute { r.completed[i].end = nowMinute }
+                else { r.completed[i] = TimedRecord.said(c.taskID, minutes: c.end - c.start) }
+            }
+            r.locks.append(TimedRecord(taskID: id, start: range.start, end: range.end))
+            if range.end > max(settings.windowEnd, r.until ?? 0) { nightBefore = r.until ?? 0; r.until = range.end }
+        }
+        let input = try copy.previewInput(for: day, nowMinute: nowMinute, calendar: calendar)
+        guard try copy.accept(input, on: day, operationID: operationID, revisionID: revisionID, calendar: calendar),
+              let item = try copy.acceptedPlan(for: day)?.items.first(where: { $0.taskID.rawValue == id }),
+              item.origin == .locked, item.range == range else { throw CoachPilotError.invalidRecord("move") }
+        if let last = copy.days[day.description]?.accepted.indices.last {
+            copy.days[day.description]?.accepted[last].started = id
+            copy.days[day.description]?.accepted[last].nightBefore = nightBefore
+        }
+        self = copy
+        return true
+    }
+
+
+
     mutating func applyDraftChange(_ draft: DayDraft, on day: LocalDay, next: LocalDay, operationID: OperationID) {
         var r = record(for: day)
         let moving = Set(draft.moving), gone = moving.union(draft.replacing).union(draft.skipping).union(draft.dropping)
@@ -1707,6 +1785,8 @@ extension CoachPilotState.DayRecord {
         var recalled: [CoachPilotState.LateRecord]?
         var untimedOff: [CoachPilotState.TaskRecord]?
         var carried: Bool?
+        var started: UUID?
+        var nightBefore: Int?
 
 
 
@@ -1722,6 +1802,8 @@ extension CoachPilotState.DayRecord {
             untimed = a.untimed
             recalled = a.recalled
             untimedOff = a.untimedOff
+            started = a.started
+            nightBefore = a.nightBefore
             carried = a.carried
             input = a.input
             var place: [UUID: Int] = [:]
@@ -1760,9 +1842,12 @@ extension CoachPilotState.DayRecord {
                 }
                 whole.tasks = tasks
             }
-            return CoachPilotState.AcceptedRecord(revisionID: revisionID, input: whole, restores: restores,
+            var a = CoachPilotState.AcceptedRecord(revisionID: revisionID, input: whole, restores: restores,
                                                   replaced: replaced, added: added, late: late, untimed: untimed,
                                                   recalled: recalled, untimedOff: untimedOff, carried: carried)
+            a.started = started
+            a.nightBefore = nightBefore
+            return a
         }
     }
 

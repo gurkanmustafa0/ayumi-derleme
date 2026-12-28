@@ -184,7 +184,8 @@ struct FixTimeSheet: View {
         case .done(let id, _, _, _):
             ok = model.correctDone(id, start: start, end: end)
         case .move(let id, _, let s, _):
-            ok = start == s || model.moveTask(id, start: start)
+
+            ok = (start == s && !model.mealIDs.contains(id.rawValue)) || model.moveTask(id, start: start)
         }
         if ok { dismiss() }
     }

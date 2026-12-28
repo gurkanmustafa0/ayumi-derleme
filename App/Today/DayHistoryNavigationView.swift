@@ -13,6 +13,7 @@ struct DayHistoryNavigationView: View {
     @Binding var selectedDay: LocalDay?
     let state: CoachPilotState?
     let model: TodayScreenModel
+    @State private var picking = false
 
     private var day: LocalDay { selectedDay ?? today }
 
@@ -26,12 +27,15 @@ struct DayHistoryNavigationView: View {
                         .frame(width: 30, height: 26)
                 }
                 .accessibilityLabel("Önceki gün")
-                Text(label)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(day == today ? Theme.muted : Theme.accent)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                    .padding(.horizontal, 2)
-                    .contentShape(Rectangle())
+                Button { picking = true } label: {
+                    Text(label)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(day == today ? Theme.muted : Theme.accent)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .padding(.horizontal, 2).frame(minHeight: 26)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityHint("Takvimden gün seç")
 
                     .highPriorityGesture(DragGesture(minimumDistance: 30).onEnded { value in
                         guard abs(value.translation.width) > 1.5 * abs(value.translation.height) else { return }
@@ -50,8 +54,12 @@ struct DayHistoryNavigationView: View {
             .padding(.top, 2)
             .mainPageSwipeExcluded()
             if selectedDay != nil {
-                Button("Bugüne dön") { selectedDay = nil }
-                    .buttonStyle(.bordered)
+                Button { selectedDay = nil } label: {
+                    Label("Bugüne dön", systemImage: "arrow.uturn.backward").font(.subheadline.weight(.medium))
+                        .foregroundStyle(Theme.accent).frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         if day > today { FutureDayPlan(model: model, day: day) }
@@ -61,6 +69,7 @@ struct DayHistoryNavigationView: View {
             }
         }
         .padding(.horizontal, 12)
+        .sheet(isPresented: $picking) { DayPickSheet(day: day, today: today) { selectedDay = $0 == today ? nil : $0 } }
         .onChange(of: today) { _, now in
             if selectedDay == now { selectedDay = nil }
         }
@@ -119,7 +128,7 @@ struct DayHistoryNavigationView: View {
         VStack(spacing: 0) {
             ForEach(rows) { row in
                 HStack(alignment: .top, spacing: 10) {
-                    Text(TodayText.range(row.range))
+                    Text(row.loose ? "acıkınca" : TodayText.range(row.range))
                         .font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
                         .frame(minWidth: 95, alignment: .leading)
                     VStack(alignment: .leading, spacing: 3) {
@@ -144,5 +153,48 @@ struct DayHistoryNavigationView: View {
             return row.completed ? "Plan · tamamlandı" :
                 (day < today ? "Plan · tamamlanma kaydı yok" : "Onaylı plan")
         }
+    }
+}
+
+
+private struct DayPickSheet: View {
+    let day: LocalDay
+    let today: LocalDay
+    let pick: (LocalDay) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var date = Date()
+
+
+    private static let week: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.locale = Locale(identifier: "tr_TR")
+        c.timeZone = .current
+        c.firstWeekday = 2
+        return c
+    }()
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                DatePicker("Gün", selection: $date, displayedComponents: .date)
+                    .datePickerStyle(.graphical).labelsHidden()
+                    .environment(\.locale, Locale(identifier: "tr_TR"))
+                    .environment(\.calendar, Self.week)
+                    .tint(Theme.accent).padding(.horizontal, 16)
+            }
+            .background(Theme.background)
+            .navigationTitle("Güne git").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Git") {
+                        if let d = try? LocalDay(containing: date, in: .current) { pick(d) }
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .onAppear { if let d = try? day.start(in: .current) { date = d } }
     }
 }

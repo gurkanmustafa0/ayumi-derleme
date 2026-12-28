@@ -334,8 +334,10 @@ struct TodayView: View {
         let range = row.isDone ? (row.doneRange ?? row.item?.range) : row.item?.range
         let said = model.saidMinutes[row.id.rawValue]
         let length = said ?? range.map { $0.end - $0.start }
-        let clock: String? = showsTimes && !fromRecord && said == nil ? range.map { TodayText.clock($0.start) } : nil
-        let state = row.isDone ? "yapıldı" : now && showsTimes ? row.item.map { remainingText($0.range) } : passed ? "saati geçti" : nil
+
+        let meal = !row.isDone && model.mealIDs.contains(row.id.rawValue)
+        let clock: String? = showsTimes && !fromRecord && said == nil && !meal ? range.map { TodayText.clock($0.start) } : nil
+        let state = row.isDone ? "yapıldı" : now && showsTimes ? row.item.map { remainingText($0.range) } : passed ? "saati geçti" : meal ? "acıkınca" : nil
         let isStudy = model.isStudyTask(row.id)
         return SwipeRow(actions: taskActions(row, title: title), tap: isStudy ? openStudy : slot == .accent ? nil : { openArea?(slot) }) {
             PlanRow(clock: clock, showsClock: showsTimes, title: title, detail: [length.map { TodayText.duration($0) }, state].compactMap { $0 }.joined(separator: " · "),
@@ -343,6 +345,8 @@ struct TodayView: View {
                 if let item = row.item, !row.isDone {
                     if isStudy, study.openTimer.map({ $0.status == .finished }) ?? true {
                         rowButton("play.circle.fill", "Başlat: \(title)", slot) { startFromPlan(row.id) }
+                    } else if !isStudy, !meal, showsTimes, !now {
+                        rowButton("play.circle.fill", "Şimdi başla: \(title)", slot) { withAnimation(Theme.spring) { _ = model.startNow(row.id.rawValue) } }
                     }
                     rowButton("circle", "Tamamla: \(title)", slot) { withAnimation(Theme.spring) { model.markDoneAsPlanned(item) } }
                 } else {
@@ -380,12 +384,15 @@ struct TodayView: View {
         if let item = row.item, !row.isDone {
             Button("Tamamlandı, süresini gireyim", systemImage: "clock") { doneTarget = DoneTarget(item: item) }
             Button("Saatini değiştir", systemImage: "clock.arrow.circlepath") { editTime(row, title: title) }
-            Button(item.isLocked ? "Kilidi aç" : "Bu saate kilitle", systemImage: item.isLocked ? "lock.open" : "lock") {
-                model.setLocked(item.taskID, !item.isLocked)
+
+            if item.isLocked || !model.mealIDs.contains(row.id.rawValue) {
+                Button(item.isLocked ? "Kilidi aç" : "Bu saate kilitle", systemImage: item.isLocked ? "lock.open" : "lock") {
+                    model.setLocked(item.taskID, !item.isLocked)
+                }
             }
             Button("Saatsiz yap", systemImage: "clock.badge.xmark") { model.setUntimed(model.undoneParts(row.id.rawValue), true) }
             #if canImport(EventKit)
-            CalendarMenuButtons(item: model.calendarItem(for: item))
+            if !model.mealIDs.contains(row.id.rawValue) { CalendarMenuButtons(item: model.calendarItem(for: item)) }
             #endif
             Button("Sil", systemImage: "trash", role: .destructive) {
                 deleting = Deleting(id: row.id, title: title, fixed: false, everyDay: model.isRoutineTask(row.id.rawValue))
@@ -938,6 +945,7 @@ private struct MorningCheckInView: View {
         let start: Int
         let range: MinuteRange
         let title: String
+        var loose = false
     }
 
     private func planTitle(_ id: RecordID, _ p: TodayScreenModel.DayProposal) -> String {
@@ -962,8 +970,10 @@ private struct MorningCheckInView: View {
 
     private func timeline(_ p: TodayScreenModel.DayProposal) -> [Line] {
         let names = Dictionary(p.input.fixed.map { ($0.id, $0.title) }, uniquingKeysWith: { a, _ in a })
+        let meals = CoachPilotState.mealIDs(in: p.input)
         let tasks = p.plan.items.map { item in
-            Line(id: "task-\(item.taskID.rawValue)", start: item.range.start, range: item.range, title: planTitle(item.taskID, p))
+            Line(id: "task-\(item.taskID.rawValue)", start: item.range.start, range: item.range, title: planTitle(item.taskID, p),
+                 loose: meals.contains(item.taskID.rawValue))
         }
         let fixed = p.plan.blocks.enumerated().map { index, b in
             Line(id: "fixed-\(index)-\(b.id.rawValue)", start: b.range.start, range: b.range,
@@ -975,7 +985,7 @@ private struct MorningCheckInView: View {
     @ViewBuilder private func preview(_ p: TodayScreenModel.DayProposal) -> some View {
         Section("Saat saat") {
             ForEach(timeline(p)) { line in
-                LabeledContent(line.title, value: TodayText.range(line.range))
+                LabeledContent(line.title, value: line.loose ? "acıkınca · " + TodayText.duration(line.range.duration) : TodayText.range(line.range))
             }
         }
         Section("TUS süresi") {

@@ -30,6 +30,8 @@ struct JobLine: Identifiable, Equatable {
     var why: String? = nil
 
     var enteredAhead = false
+
+    var meal = false
     var id: UUID { ids[0] }
 
     var slot: ThemePalette.Slot {
@@ -94,6 +96,23 @@ extension TodayScreenModel {
         if saved, acceptedPlan != nil { previewRequested = true }
     }
 
+
+    var mealIDs: Set<UUID> { day.flatMap { state?.mealIDs(on: $0) } ?? [] }
+
+
+
+    @discardableResult
+    func startNow(_ id: UUID) -> Bool {
+        refreshClock()
+        let busy = calendarBusy
+        let ok = perform { s, day in try s.startNow(id, on: day, nowMinute: self.nowMinute, operationID: Self.newOperation(), calendar: busy) }
+        if !ok, session != nil, message?.hasPrefix("Bu saate taşınamadı") == true {
+            message = "Şu ana alınamadı: şu an sabit bir zaman, takvim etkinliği ya da kilitli bir iş var."
+        }
+        syncPlanNotifications(askPermission: false)
+        return ok
+    }
+
     func setUntimed(_ ids: [UUID], _ untimed: Bool) {
         let saved = perform { s, day in s.setUntimed(Set(ids), untimed, on: day, operationID: Self.newOperation()) }
         if saved, acceptedPlan != nil, carriedEnd == nil { previewRequested = true }
@@ -144,6 +163,9 @@ extension TodayScreenModel {
                 o.id != out[i].id && !o.skipped && o.start.map { $0 < s + out[i].minutes && s < $0 + o.minutes } == true
             }
         }
+
+        let meals = state.mealIDs(on: later)
+        for i in out.indices where meals.contains(out[i].id) { out[i].start = nil; out[i].meal = true }
         let rest = r.tasks.filter { !timed.contains($0.id) }
         return out + Self.jobs(rest.filter { !DayIntent.isAheadTaskID($0.id) })
             + rest.filter { DayIntent.isAheadTaskID($0.id) }.map {
@@ -306,13 +328,18 @@ struct OverflowJobs: View {
     @State private var length: JobLengthSheet.Target?
     @State private var deleting: JobLine?
 
+    private func begin(_ job: JobLine) {
+        if job.isStudy { start(RecordID(job.id)) } else { withAnimation(Theme.spring) { _ = model.startNow(job.id) } }
+    }
+
     var body: some View {
         let jobs = model.overflowJobs
         if !jobs.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Bugüne sığmayan").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
                 ForEach(jobs) { job in
-                    JobRow(line: job, detail: job.why, actions: (job.isStudy ? [SwipeAction(title: "Başlat", systemImage: "play.circle", tint: Theme.accent) { start(RecordID(job.id)) }] : []) + [
+                    JobRow(line: job, detail: job.why, actions: [
+                        SwipeAction(title: "Başlat", systemImage: "play.circle", tint: Theme.accent) { begin(job) },
                         SwipeAction(title: "Tamamla", systemImage: "checkmark.circle", tint: Theme.completed) { model.markUntimedDone(job) },
                         SwipeAction(title: "Süre", systemImage: "clock", tint: Theme.accent) {
                             let parts = model.openParts(job.ids)
@@ -321,12 +348,10 @@ struct OverflowJobs: View {
                         SwipeAction(title: "Saatsiz", systemImage: "clock.badge.xmark", tint: Theme.muted) { model.setUntimed(job.ids, true) },
                         SwipeAction(title: "Sil", systemImage: "trash", tint: Theme.warning) { deleting = job },
                     ]) {
-                        if job.isStudy {
-                            Button { start(RecordID(job.id)) } label: {
-                                Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(Theme.area(.tus)).frame(width: 44, height: 44)
-                            }
-                            .buttonStyle(.plain).accessibilityLabel("Başlat: \(job.title)")
+                        Button { begin(job) } label: {
+                            Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(Theme.areaText(job.slot)).frame(width: 44, height: 44)
                         }
+                        .buttonStyle(.plain).accessibilityLabel("Başlat: \(job.title)")
                     }
                 }
             }
@@ -414,7 +439,7 @@ struct FutureDayPlan: View {
         }
         .sheet(item: $length) { JobLengthSheet(target: $0) }
         .sheet(item: $moving) { line in
-            JobStartSheet(title: line.title, start: line.start ?? 12 * 60) { model.moveFuture(line, to: $0, on: day) }
+            JobStartSheet(title: line.title, start: line.start ?? (line.meal ? 19 * 60 + 30 : 12 * 60)) { model.moveFuture(line, to: $0, on: day) }
         }
         .sheet(item: $sheet) { AheadItemSheet(plans: model, day: day, rowID: $0.row) }
         .confirmationDialog(deleting.map { "“\($0.title)” silinsin mi?" } ?? "", isPresented: Binding(
@@ -431,7 +456,7 @@ struct FutureDayPlan: View {
 
     private func detail(_ line: JobLine) -> String? {
         if line.skipped { return "bu gün yok" }
-        let kind = line.settings ? "her hafta" : line.start == nil ? "saati yok" : nil
+        let kind = line.settings ? "her hafta" : line.meal ? "acıkınca" : line.start == nil ? "saati yok" : nil
         let parts = [kind, line.clashes ? "çakışıyor" : nil].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

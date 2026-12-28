@@ -71,21 +71,12 @@ extension CoachCommand {
         case .setTimeRules:
             var args: [String: JSONValue] = [:]
             guard flag("on", into: &args) else { return nil }
-            for key in ["morningEnd", "drumsStart", "drumsEnd", "dinnerStart"] {
-                let c = clock(key)
-                guard c.ok else { return nil }
-                if let v = c.value { args[key] = .string(v) }
-            }
+
+
             if self.args["wakeBuffer"] != nil {
                 guard let m = int("wakeBuffer"), (0...180).contains(m) else { return nil }
                 args["wakeBuffer"] = .number(Double(m))
             }
-            if self.args["dinnerMinutes"] != nil {
-                guard let m = int("dinnerMinutes"), (15...180).contains(m) else { return nil }
-                args["dinnerMinutes"] = .number(Double(m))
-            }
-            if let s = Self.dayMinute(args["drumsStart"].flatMap(Self.textValue)),
-               let e = Self.dayMinute(args["drumsEnd"].flatMap(Self.textValue)), s >= e { return nil }
             guard !args.isEmpty else { return nil }
             return make(args: args)
         case .setNotifications:
@@ -152,11 +143,6 @@ extension CoachCommand {
             var parts: [String] = []
             if let on = bool("on") { parts.append(on ? "açık" : "kapalı") }
             if let m = int("wakeBuffer") { parts.append("uyandıktan sonra \(m) dk boşluk") }
-            if let v = string("morningEnd") { parts.append("spor en geç \(v)") }
-            if let s = string("drumsStart") { parts.append("bateri başlangıç \(s)") }
-            if let e = string("drumsEnd") { parts.append("bateri bitiş \(e)") }
-            if let d = string("dinnerStart") { parts.append("akşam yemeği \(d)") }
-            if let m = int("dinnerMinutes") { parts.append("yemek \(m) dk") }
             return "Saat tercihleri: " + parts.joined(separator: ", ")
         case .setNotifications:
             var parts = [onOff("on", "bildirimler"), onOff("motivation", "motivasyon sözü"), onOff("nightQuiz", "gece soruları"),

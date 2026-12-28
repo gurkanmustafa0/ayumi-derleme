@@ -76,7 +76,9 @@ extension CoachPilotState {
 
     public func morningStudyPrefill(on day: LocalDay) -> Int? {
         guard hasOwnPlan(on: day) else { return nil }
-        let chosen = record(for: day).studyAsked ?? study(on: day)?.accepted ?? 0
+
+        let night = carriedStudy(on: day).reduce(0) { $0 + $1.minutes }
+        let chosen = record(for: day).studyAsked ?? max((study(on: day)?.accepted ?? 0) - night, 0)
         return chosen > 0 ? chosen : nil
     }
 }

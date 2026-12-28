@@ -686,11 +686,10 @@ struct TUSBooksCard: View {
         var text: String = left + " · " + paceText + " · tahmini bitiş " + StudyTurkish.date(finish)
         if let exam = TUSExam.day {
             let margin = exam.days(since: finish)
-            if margin > 0 {
-                text += " (sınavdan " + String(margin) + " gün önce)"
-            } else if margin == 0 {
+
+            if margin == 0 {
                 text += " (sınav günü)"
-            } else {
+            } else if margin < 0 {
                 text += " (sınavdan " + String(-margin) + " gün sonra)"
             }
         }

@@ -91,15 +91,18 @@ struct CoachDayCard: View {
         let start: Int
         let minutes: Int
         let title: String
+
+        var loose = false
     }
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private func clock(_ line: Line) -> some View {
-        Text(TodayText.clock(line.start)).font(.subheadline.weight(.semibold)).monospacedDigit().fixedSize().frame(minWidth: 46, alignment: .leading)
+        Text(line.loose ? "–" : TodayText.clock(line.start)).font(.subheadline.weight(.semibold)).monospacedDigit().fixedSize().frame(minWidth: 46, alignment: .leading)
+            .accessibilityLabel(line.loose ? "Acıkınca" : TodayText.clock(line.start))
     }
     private func length(_ line: Line) -> some View {
-        Text(TodayText.duration(line.minutes)).font(.subheadline).monospacedDigit().foregroundStyle(Theme.muted)
+        Text((line.loose ? "acıkınca · " : "") + TodayText.duration(line.minutes)).font(.subheadline).monospacedDigit().foregroundStyle(Theme.muted)
     }
 
 
@@ -108,7 +111,11 @@ struct CoachDayCard: View {
 
     private static func lines(_ p: TodayScreenModel.DayProposal) -> [Line] {
         let names = Dictionary(p.input.fixed.map { ($0.id, $0.title) }, uniquingKeysWith: { a, _ in a })
-        let work = p.plan.items.map { Line(id: "t\($0.taskID.rawValue)", start: $0.range.start, minutes: $0.range.duration, title: Self.shown(p.title($0.taskID))) }
+        let meals = p.form.showsTimes ? CoachPilotState.mealIDs(in: p.input) : []
+        let work = p.plan.items.map {
+            Line(id: "t\($0.taskID.rawValue)", start: $0.range.start, minutes: $0.range.duration, title: Self.shown(p.title($0.taskID)),
+                 loose: meals.contains($0.taskID.rawValue))
+        }
         let fixed = p.plan.blocks.enumerated().compactMap { i, b -> Line? in
             guard b.kind != .completed, let name = names[b.id.rawValue] else { return nil }
             return Line(id: "f\(i)", start: b.range.start, minutes: b.range.duration, title: name)

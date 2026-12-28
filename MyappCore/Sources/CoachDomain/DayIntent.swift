@@ -489,7 +489,11 @@ extension DayIntent {
         let replaceable = Set(staying.filter { Self.isCoachStudyBlock($0) && !held.contains($0.id) }.map(\.id))
 
 
-        let matching = staying.filter { !replaceable.contains($0.id) && !earlierIDs.contains($0.id) }
+
+
+        let carried = state.carriedStudy(on: day), carriedIDs = Set(carried.map(\.id))
+        let carriedMinutes = carried.reduce(0) { $0 + $1.minutes }
+        let matching = staying.filter { !replaceable.contains($0.id) && !earlierIDs.contains($0.id) && !carriedIDs.contains($0.id) }
         var listed = Set(matching.map { key($0.title) })
 
 
@@ -618,16 +622,19 @@ extension DayIntent {
         if let coached {
             stated = coached.goal
         } else if let s = studyMinutes, fromClaude {
-            stated = s
+            stated = s + carriedMinutes
             let said = s == 0 ? "TUS yok" : TodayText.duration(s) + " TUS"
             notes.append("Claude planı: \(said).")
         } else if let s = studyMinutes {
             let verdict = StudyQuote.verdict(quote: studyQuote, minutes: s, ownerText: ownerText)
             if verdict == .accepted {
-                stated = s
+                stated = s + carriedMinutes
             } else if let note = StudyQuote.note(verdict, claimed: s, quote: studyQuote) {
                 notes.append(note)
             }
+        }
+        if carriedMinutes > 0, stated != nil || planStudy {
+            notes.append("Geceden taşan \(TodayText.duration(carriedMinutes)) ders bunun dışında; geceden sayıldı.")
         }
         let oldCoachBlocks = open.filter { Self.isCoachStudyBlock($0) && !moving.contains($0.id) }
 
@@ -1137,8 +1144,13 @@ extension CoachPilotState {
                 for i in r.tasks.indices where r.tasks[i].id == id { r.tasks[i].untimed = nil }
             }
         }
-        if let plan = try copy.acceptedPlan(for: day),
-           plan.items.first(where: { $0.taskID.rawValue == id })?.range.start != start { throw CoachPilotError.invalidRecord("move") }
+        if !copy.hasOwnPlan(on: day) {
+
+
+            let taken = copy.record(for: day).locks.filter { $0.taskID != id }.map { ($0.start, $0.end) }
+                + copy.fixedBlocks(on: day).map { ($0.start, $0.end) } + calendar.entries.map { ($0.start, $0.end) }
+            guard !taken.contains(where: { $0.0 < range.end && range.start < $0.1 }) else { throw CoachPilotError.invalidRecord("move") }
+        } else if let plan = try copy.acceptedPlan(for: day), plan.items.first(where: { $0.taskID.rawValue == id })?.range.start != start { throw CoachPilotError.invalidRecord("move") }
         self = copy
         return changed
     }

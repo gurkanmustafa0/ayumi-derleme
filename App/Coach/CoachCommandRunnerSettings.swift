@@ -54,11 +54,6 @@ extension CoachCommandRunner {
             var r = s.timeRules ?? { var d = TimeRules.ownerDefault; d.enabled = false; return d }()
             if let on = c.bool("on") { r.enabled = on }
             if let m = c.int("wakeBuffer") { r.wakeBufferMinutes = m }
-            if let m = CoachCommand.minute(c.string("morningEnd")) { r.morningEnd = m }
-            if let m = CoachCommand.minute(c.string("drumsStart")) { r.drumsStart = m }
-            if let m = CoachCommand.minute(c.string("drumsEnd")) { r.drumsEnd = m }
-            if let m = CoachCommand.minute(c.string("dinnerStart")) { r.dinnerStart = m }
-            if let m = c.int("dinnerMinutes") { r.dinnerMinutes = m }
             s.timeRules = r
             return saveSettings(s, todayFixed: today.fixedBlocks)
         case .setNotifications:

@@ -21,6 +21,12 @@ public enum TodayText {
         return String(format: "%02d:%02d", m / 60, m % 60)
     }
 
+
+
+    public static func planned(_ item: PlannedItem, in input: CoachPilotState.InputRecord) -> String {
+        CoachPilotState.mealIDs(in: input).contains(item.taskID.rawValue) ? "acıkınca · " + duration(item.range.duration) : range(item.range)
+    }
+
     public static func range(_ r: MinuteRange) -> String { "\(clock(r.start))–\(clock(r.end))" }
 
 

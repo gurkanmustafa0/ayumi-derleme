@@ -894,13 +894,13 @@ struct TUSBookDetail: View {
             if book.minutes > 0 { LabeledContent("Toplam süre", value: TUSBooks.minutes(book.minutes)) }
             if !held, let pace = StudyMeasuredPace.make(records: facts.records, source: book.id, on: day, unit: .pages),
                (1...1200).contains(pace.minutesPerTen) {
-                LabeledContent("10 sayfa (tahmin)", value: String(format: "%.0f dk", pace.minutesPerTen))
+                LabeledContent("10 sayfa (tahmin)", value: TodayText.duration(Int(pace.minutesPerTen.rounded())))
                 Text("Son 14 gün, \(pace.samples) uyumlu süre kaydı. İstersen bu hızı TUS’ta sayfa önerisi ayarından açabilirsin.")
                     .font(.caption).foregroundStyle(Theme.muted)
             }
             if let pace = StudyMeasuredPace.make(records: facts.records, source: book.id, on: day, unit: .answeredQuestions),
                (1...1200).contains(pace.minutesPerTen) {
-                LabeledContent("10 soru (tahmin)", value: String(format: "%.0f dk", pace.minutesPerTen))
+                LabeledContent("10 soru (tahmin)", value: TodayText.duration(Int(pace.minutesPerTen.rounded())))
                 Text("Son 14 gün, \(pace.samples) uyumlu süre kaydı; boşlar sayılmaz.")
                     .font(.caption).foregroundStyle(Theme.muted)
             }

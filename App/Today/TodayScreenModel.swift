@@ -1251,7 +1251,7 @@ final class TodayScreenModel {
             ? try intent.draft(on: day, in: base, nowMinute: start, ownerText: ownerText, studyTimerRunning: false,
                                replacingEarlierPlan: replacingEarlierPlan, fromClaude: true, calendar: busy)
             : try intent.coachedDay(on: day, in: base, nowMinute: start, ownerText: ownerText, facts: coachFacts(day),
-                                    calendar: busy).draft
+                                    calendar: busy, nextCalendar: calendarBusy(after: day)).draft
 
         let draft = try base.stretched(made, on: day, nowMinute: start, calendar: busy, nextCalendar: calendarBusy(after: day))
         let shown = try base.previewing(draft, on: day, nowMinute: start, calendar: busy)
@@ -1749,6 +1749,8 @@ final class TodayScreenModel {
 
     func markDoneAsPlanned(_ item: TodayItem) {
 
+
+        if mealIDs.contains(item.taskID.rawValue) { _ = markDonePlanned(item.taskID, minutes: item.range.duration); return }
         _ = markDoneTimed(item.taskID, start: item.range.start, end: item.range.end, actual: false)
     }
 
@@ -2016,7 +2018,7 @@ final class TodayScreenModel {
         } catch CoachPilotError.invalidRecord(let what) where what == "goals" {
             message = "Hedef kaydedilemedi: adı boş olamaz, en çok 60 harf; uzun dönem en çok 3, dönem hedefi en çok 5."
         } catch CoachPilotError.invalidRecord(let what) where what == "timeRules" {
-            message = "Saat tercihleri kaydedilemedi: bateri başlangıcı bitişten önce olmalı."
+            message = "Saat tercihleri kaydedilemedi."
         } catch CoachPilotError.invalidRecord(let what) where what == "habit" {
             message = "Alışkanlık kaydedilemedi: yazılar çok uzun ya da alt sınırın süresi yok."
         } catch CoachPilotError.invalidRecord(let what) where what == "measurementZone" {

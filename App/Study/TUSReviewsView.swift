@@ -50,6 +50,35 @@ enum TUSNames {
 }
 
 
+struct TUSReviewsLine: View {
+    let workspace: PilotStudyWorkspace
+
+    static func due(_ workspace: PilotStudyWorkspace) -> StudyDueReviews? {
+        guard let today = try? LocalDay(planningDayContaining: Date(), in: .current) else { return nil }
+        return try? StudyDueReviews.read(workspace, on: today)
+    }
+
+    var body: some View {
+        if let due = Self.due(workspace), due.actionableCount > 0 {
+            NavigationLink(value: StudyPilotPage.reviews) {
+                HStack(spacing: 10) {
+                    Image(systemName: "calendar.badge.clock").foregroundStyle(due.overdue.isEmpty ? Theme.accent : Theme.warning).accessibilityHidden(true)
+                    Text([due.today.isEmpty ? nil : "Bugün \(due.today.count) tekrar",
+                          due.overdue.isEmpty ? nil : "\(due.overdue.count) gecikmiş tekrar"].compactMap { $0 }.joined(separator: " · "))
+                        .font(.subheadline.weight(.medium)).foregroundStyle(Theme.text)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true)
+                }
+                .padding(.horizontal).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+
 
 struct TUSReviewsPage: View {
     enum Tab: String, CaseIterable { case today = "Bugün", late = "Geciken", next = "Yaklaşan" }
@@ -61,6 +90,7 @@ struct TUSReviewsPage: View {
     @State private var completing: PilotReviewApproval?
     @State private var postponing: PilotReviewApproval?
     @State private var note: String?
+    @State private var opened = false
 
     var body: some View {
         let today = try? LocalDay(planningDayContaining: Date(), in: .current)
@@ -79,6 +109,12 @@ struct TUSReviewsPage: View {
             }
         }.listRowBackground(Theme.card) }
         .themedList()
+
+        .onAppear {
+            guard !opened else { return }
+            opened = true
+            if let due = TUSReviewsLine.due(workspace), due.today.isEmpty, !due.overdue.isEmpty { tab = .late }
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: StudyPilotPage.reviewAdd) { Image(systemName: "plus") }.accessibilityLabel("Tekrar ekle")

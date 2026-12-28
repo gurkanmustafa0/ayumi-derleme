@@ -102,6 +102,43 @@ final class List26UITests: XCTestCase {
     }
 
 
+    func testTheMealHasNoHourAndWorkStartsNow() {
+        let app = start("bugun-ogun")
+        let meal = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Akşam yemeği' AND label CONTAINS 'acıkınca'")).firstMatch
+        for _ in 0..<6 where !meal.exists { app.swipeUp() }
+        XCTAssertTrue(meal.waitForExistence(timeout: 10))
+
+        let go = app.buttons.matching(NSPredicate(format: "label IN {'Şimdi başla: Market', 'Şimdi başla: Eczane'}")).firstMatch
+        for _ in 0..<6 where !(go.exists && go.isHittable) { app.swipeUp() }
+        XCTAssertTrue(go.waitForExistence(timeout: 5))
+        let label = go.label
+        go.tap()
+        XCTAssertTrue(app.buttons[label].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.images["Kilitli"].firstMatch.waitForExistence(timeout: 5) || app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Kilitli'")).firstMatch.exists)
+    }
+
+
+    func testTheDateOpensACalendar() {
+        let app = start("bugun-ileri")
+        XCTAssertTrue(app.staticTexts["Randevu"].firstMatch.waitForExistence(timeout: 20))
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Çarşamba'")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Güne git"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["Git"].tap()
+        XCTAssertTrue(app.staticTexts["Randevu"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["Bugüne dön"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Bugünün planı"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+
+    func testWaitingReviewsAreOneTapAway() {
+        let app = start("tus")
+        let line = app.buttons.matching(NSPredicate(format: "label CONTAINS 'gecikmiş tekrar'")).firstMatch
+        for _ in 0..<4 where !(line.exists && line.isHittable) { app.swipeUp() }
+        XCTAssertTrue(line.waitForExistence(timeout: 10)); line.tap()
+        XCTAssertTrue(app.navigationBars["Tekrarlar"].waitForExistence(timeout: 5))
+    }
+
+
     func testNoHelperBoxOnToday() {
         let app = start("bugun")
         XCTAssertTrue(app.staticTexts["Bugün"].firstMatch.waitForExistence(timeout: 20))

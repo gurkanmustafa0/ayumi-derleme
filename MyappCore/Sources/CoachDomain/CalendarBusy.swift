@@ -173,7 +173,9 @@ extension CoachPilotState {
     public func calendarItems(on day: LocalDay, timeZone: TimeZone) -> [CalendarWriteItem] {
         guard let plan = try? shownPlan(for: day) else { return [] }
         let done = Set(record(for: day).completed.map(\.taskID))
-        return plan.items.filter { !done.contains($0.taskID.rawValue) }.compactMap {
+
+        let meals = mealIDs(on: day)
+        return plan.items.filter { !done.contains($0.taskID.rawValue) && !meals.contains($0.taskID.rawValue) }.compactMap {
             calendarItem(taskID: $0.taskID, range: $0.range, on: day, timeZone: timeZone)
         }
     }

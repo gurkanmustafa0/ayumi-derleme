@@ -12,6 +12,8 @@ public struct StoredDayTimeline: Equatable, Sendable {
         public let kind: Kind
         public let range: MinuteRange
         public let completed: Bool
+
+        public var loose = false
     }
     public let availability: Availability
     public let rows: [Row]
@@ -50,10 +52,11 @@ public struct StoredDayTimeline: Equatable, Sendable {
         guard let plan = try? state.acceptedPlan(for: day) else {
             return .init(availability: .unavailable, rows: [], unplaced: [])
         }
+        let meals = CoachPilotState.mealIDs(in: input)
         for item in plan.items {
             let id = item.taskID.rawValue
             rows.append(.init(id: "plan-" + id.uuidString, title: title(id), kind: .planned,
-                              range: item.range, completed: doneIDs.contains(id)))
+                              range: item.range, completed: doneIDs.contains(id), loose: meals.contains(id)))
         }
         for lock in plan.pendingLocks {
             let id = lock.taskID.rawValue

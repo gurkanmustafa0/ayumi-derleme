@@ -34,7 +34,7 @@ struct DayRingsRow: View {
         VStack(spacing: 14) {
         if let day {
             HStack {
-                Text("Günün planı").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                Text("Bugün").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
                 Spacer(minLength: 8)
                 Text(DayShare.text(day)).font(.headline).monospacedDigit().foregroundStyle(Theme.text)
             }

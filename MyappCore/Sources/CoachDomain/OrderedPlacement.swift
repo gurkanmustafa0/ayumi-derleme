@@ -13,9 +13,13 @@ enum OrderedPlacement {
 
     static let drumsLatestEnd = 20 * 60
 
-    static let workoutLatestEnd = 24 * 60 + 30
+
+    static func workoutLatestEnd(_ rules: Int) -> Int { rules >= 7 ? 24 * 60 : 24 * 60 + 30 }
 
     static let dinnerSoonMinutes = 90
+
+
+    static let mealRoom = 19 * 60 + 30
 
     static let step = 5
 
@@ -146,6 +150,7 @@ enum OrderedPlacement {
 
 
         var showers = kind(.shower)
+        let workoutEnd = workoutLatestEnd(input.rules)
         for task in kind(.workout) where enough(task) {
             let shower = showers.first
             let length = task.durationMinutes + (shower?.durationMinutes ?? 0)
@@ -153,13 +158,18 @@ enum OrderedPlacement {
 
 
             if let joined, let shower, length <= remaining,
-               let at = start(joined, study: false, latestEnd: min(workoutLatestEnd + shower.durationMinutes, input.window.end)) {
+               let at = start(joined, study: false, latestEnd: min(workoutEnd + shower.durationMinutes, input.window.end)) {
                 put(task, at: at, study: false)
                 put(shower, at: at + task.durationMinutes, study: false)
                 showers.removeFirst()
-            } else if let at = start(task, study: false, latestEnd: workoutLatestEnd) {
+            } else if let at = start(task, study: false, latestEnd: workoutEnd) {
                 put(task, at: at, study: false)
             } else { fail(task) }
+        }
+
+        if input.rules >= 7, let sport = kind(.workout).first, !kind(.workout).contains(where: { spots[$0.id] != nil }) {
+            for task in showers { fail(task, why[sport.id] ?? .noFreeSlot) }
+            showers = []
         }
         for task in showers where enough(task) {
             if let at = start(task, study: false, latestEnd: Int.max) { put(task, at: at, study: false) } else { fail(task) }
@@ -169,7 +179,7 @@ enum OrderedPlacement {
             else { fail(task, .tooLate) }
         }
 
-        let dinnerAt = rules.map { $0.dinnerStart } ?? 0
+        let dinnerAt = input.rules >= 7 ? mealRoom : rules.map { $0.dinnerStart } ?? 0
         for task in kind(.dinner) where enough(task) {
 
             let home = max(earliest, taken.filter(\.away).map(\.range.end).max() ?? 0)

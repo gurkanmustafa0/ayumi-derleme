@@ -343,16 +343,17 @@ extension DayIntent {
         let study = Codes.module(.study)
         let ownLessons = wanted.contains { $0.area == "tus" }
         var goal: Int?
+        let carriedMinutes = state.carriedStudy(on: day).reduce(0) { $0 + $1.minutes }
         if let s = studyMinutes {
             let verdict = StudyQuote.verdict(quote: studyQuote, minutes: s, ownerText: ownerText)
-            if verdict == .accepted { goal = s } else if let note = StudyQuote.note(verdict, claimed: s, quote: studyQuote) { notes.append(note) }
+            if verdict == .accepted { goal = s + carriedMinutes } else if let note = StudyQuote.note(verdict, claimed: s, quote: studyQuote) { notes.append(note) }
         }
         if goal == nil, !refuses(.study), !sick, !ownLessons {
             if let kept = state.morningStudyPrefill(on: day) {
-                goal = kept
+                goal = kept + carriedMinutes
             } else if place != nil || back == true {
                 let g = place == "ev" || back == true ? Self.freeDayStudy : Self.hardDayStudy
-                goal = g
+                goal = g + carriedMinutes
                 assumptions.append("Ders süresi söylemedin; \(TodayText.duration(g)) varsaydım. Kabul etmeden hedef olmaz, istersen değiştir.")
             }
         }
@@ -361,10 +362,16 @@ extension DayIntent {
             notes.append("Hastaysan bugün önce dinlen; spor ve bateri yazmadım. Şiddetli, ani ya da olağan dışı bir belirti varsa planı bırak, sağlık kuruluşuna başvur.")
         }
         let doneStudy = r.tasks.filter { $0.module == study && doneIDs.contains($0.id) }.reduce(0) { $0 + $1.minutes }
-        let studied = max(facts.studiedMinutes ?? 0, doneStudy)
+
+
+        let recorded = max(facts.studiedMinutes ?? 0, doneStudy)
+        let passed = Set(r.locks.filter { $0.end <= nowMinute }.map(\.taskID))
+        let openNight = state.carriedStudy(on: day).filter { passed.contains($0.id) && !doneIDs.contains($0.id) }.reduce(0) { $0 + $1.minutes }
+        let studied = recorded - min(recorded - doneStudy, openNight)
         if facts.studiedMinutes == nil { notes.append("Bugünkü ders süresinin tamamı bilinmiyor; kalan süreyi yalnız bilinen kısma göre hesapladım.") }
 
-        patch.studyAsked = goal
+
+        patch.studyAsked = goal.map { max($0 - carriedMinutes, 0) }
         patch.studyBefore = goal == nil ? nil : max(studied - doneStudy, 0)
 
 

@@ -215,6 +215,7 @@ struct StudyPilotView: View {
                 ScreenHeader(kicker: examKicker, title: "TUS") { menu }
                 OtherDeviceTimerBanner()
                 StudyClockCard(study: study)
+                TUSReviewsLine(workspace: workspace)
                 TUSCardsCard(workspace: workspace)
                 if !incomingDecks.isEmpty {
                     TUSClaudeDecksCard(decks: incomingDecks, previewing: $claudeDeckPreview, finish: onIncomingHandled)

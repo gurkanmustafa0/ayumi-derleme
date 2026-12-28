@@ -37,7 +37,7 @@ struct LifeCalendarCard: View {
             HStack {
                 LifeSectionTitle("Takvim", systemImage: "calendar")
                 Spacer()
-                if model.goodStreak > 0 {
+                if model.goodStreak > 1 {
                     Label("\(model.goodStreak) gün yeşil", systemImage: "flame.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.warning)
