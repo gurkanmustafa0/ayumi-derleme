@@ -178,9 +178,26 @@ extension CoachPilotState {
         var reopen: [UUID] = []
 
 
+        var own: Set<UUID> = []
+        if recorded.kind == .study, let links = r.timerLinks {
+            for t in tasks where ticks[t.id].map({ $0.auto != nil }) ?? !undone.contains(t.id) {
+                let mine = pool.indices.filter { i in pool[i].session.flatMap { links[$0.uuidString] } == t.id }
+                guard !mine.isEmpty, mine.reduce(0, { $0 + pool[$1].minutes }) >= t.minutes else { continue }
+                var need = t.minutes
+                for i in mine {
+                    let part = min(need, pool[i].minutes)
+                    pool[i] = .init(minutes: pool[i].minutes - part, at: pool[i].at, session: pool[i].session)
+                    need -= part
+                }
+                own.insert(t.id)
+                if ticks[t.id] == nil { newTasks.append(t) }
+            }
+        }
+
+
         let autoTicked = tasks.filter { ticks[$0.id].map { $0.auto != nil } ?? false }
         let open = tasks.filter { ticks[$0.id] == nil && !undone.contains($0.id) }
-        for task in autoTicked + open {
+        for task in autoTicked + open where !own.contains(task.id) {
 
 
             let covered = take(task.minutes, from: line(task))

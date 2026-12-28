@@ -1007,7 +1007,6 @@ final class TodayScreenModel {
 
 
     func linkTimer(_ session: UUID, to id: RecordID) {
-        guard let day, let state, state.carriedStudy(on: day).contains(where: { $0.id == id.rawValue }) else { return }
         let shown = message
         if perform({ s, d in s.linkTimer(session, to: id.rawValue, on: d, operationID: Self.newOperation()) }) { message = shown }
     }

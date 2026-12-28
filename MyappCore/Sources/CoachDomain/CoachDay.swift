@@ -623,16 +623,19 @@ extension CoachPilotState {
 
 
     private func tie(_ task: TaskRecord, _ run: StudyRun, on day: LocalDay) -> Tie {
-        if LessonChain.links(task.title, book: run.book, topic: run.topic) { return .same }
+        let named = LessonChain.links(task.title, book: run.book, topic: run.topic)
         func subject(_ t: String) -> Bool { TaskShaping.words(t).contains { !LessonChain.genericWords.contains($0) } }
-        if subject(task.title), (run.book + [run.topic].compactMap { $0 }).contains(where: subject) { return .other }
-        guard let from = run.session.flatMap({ record(for: day).timerLinks?[$0.uuidString] }) else { return .unknown }
-        return LessonChain.key(from) == LessonChain.key(task.id) ? .same : .other
+        if !named, subject(task.title), (run.book + [run.topic].compactMap { $0 }).contains(where: subject) { return .other }
+        if let from = run.session.flatMap({ record(for: day).timerLinks?[$0.uuidString] }) {
+            return LessonChain.key(from) == LessonChain.key(task.id) ? .same : .other
+        }
+        return named ? .same : .unknown
     }
 
     private static func common(_ ranges: [Range<Int>], _ l: TimedRecord) -> Int {
         ranges.reduce(0) { $0 + max(min($1.upperBound, l.end) - max($1.lowerBound, l.start), 0) }
     }
+
 
 
 
@@ -664,17 +667,31 @@ extension CoachPilotState {
                 left[i] -= part
             }
         }
+        let hisTicks = Set(record(for: day).completed.filter { $0.auto == nil }.map(\.taskID)), night = Set(lessons.map(\.id))
+        let days = record(for: day).tasks.filter { $0.module == Codes.module(.study) && !night.contains($0.id) }
         for t in lessons {
             let need = t.minutes - share.covered[t.id]!
-            let his = done.contains(t.id)
+            let his = hisTicks.contains(t.id)
             let own = runs.indices.filter { i in
                 guard left[i] > 0 else { return false }
                 let tie = tie(t, runs[i], on: day)
                 return tie == .same || (his && tie == .unknown && runs[i].ranges.isEmpty)
             }
-            guard need > 0, his || own.reduce(0, { $0 + left[$1] }) >= need else { continue }
-            for i in own {
-                let part = min(left[i], t.minutes - share.covered[t.id]!)
+
+
+            let linked = own.filter { i in runs[i].session.flatMap { record(for: day).timerLinks?[$0.uuidString] } != nil }
+            let shared = own.filter { !linked.contains($0) }
+            let kept = days.filter { d in shared.contains { tie(d, runs[$0], on: day) == .same } }.reduce(0) { sum, d in
+
+                let given = runs.filter { run in run.session.flatMap { record(for: day).timerLinks?[$0.uuidString] } == d.id }.reduce(0) { $0 + $1.minutes }
+                return sum + max(d.minutes - given, 0)
+            }
+            var free = linked.reduce(0) { $0 + left[$1] } + max(shared.reduce(0) { $0 + left[$1] } - kept, 0)
+            guard need > 0, free > 0, his || free >= need else { continue }
+
+            for i in linked + shared.reversed() {
+                let part = min(left[i], t.minutes - share.covered[t.id]!, free)
+                free -= part
                 share.covered[t.id]! += part
                 left[i] -= part
             }
@@ -738,9 +755,8 @@ extension CoachPilotState {
     }
 
 
-
     public mutating func linkTimer(_ session: UUID, to task: UUID, on day: LocalDay, operationID: OperationID) -> Bool {
-        guard carriedStudy(on: day).contains(where: { $0.id == task }), record(for: day).timerLinks?[session.uuidString] == nil else { return false }
+        guard record(for: day).tasks.contains(where: { $0.id == task && $0.module == Codes.module(.study) }), record(for: day).timerLinks?[session.uuidString] == nil else { return false }
         return change(day, operationID) { $0.timerLinks = ($0.timerLinks ?? [:]).merging([session.uuidString: task]) { a, _ in a } }
     }
 

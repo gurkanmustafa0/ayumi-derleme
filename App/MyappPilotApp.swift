@@ -1807,7 +1807,9 @@ struct MyappPilotApp: App {
         let board = today.board()
         let items = board?.items ?? []
         let timed = state.planForm(on: day).showsTimes
-        let study = items.filter { today.isStudyTask($0.taskID) }
+
+        let night = Set(state.carriedStudy(on: day).map(\.id))
+        let study = items.filter { today.isStudyTask($0.taskID) && ($0.state == .done || !night.contains($0.taskID.rawValue)) }
         let byNow = study.reduce(0) { $0 + max(0, min($1.range.end, today.nowMinute) - $1.range.start) }
         let meals = today.mealIDs
         let open = items.filter { $0.state != .done && !today.leftTheList($0.taskID) && !meals.contains($0.taskID.rawValue) }
