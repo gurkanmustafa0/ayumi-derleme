@@ -381,7 +381,8 @@ extension DayIntent {
 
 
         patch.studyAsked = goal.map { max($0 - carriedMinutes, 0) }
-        patch.studyBefore = goal == nil ? nil : max(studied - doneStudy, 0)
+
+        patch.studyBefore = goal != nil ? max(studied - doneStudy, 0) : ownLessons && nightLoose > 0 ? nightLoose : nil
 
 
         var out = self
