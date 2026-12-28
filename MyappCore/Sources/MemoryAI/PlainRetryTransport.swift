@@ -26,10 +26,13 @@ public struct PlainRetryTransport<Base: AITransport>: AITransport {
 enum PlainRetry {
 
 
+
     static func isAboutSchema(_ data: Data) -> Bool {
-        let text = String(decoding: data, as: UTF8.self).lowercased()
-        guard text.contains("invalid_request_error") else { return false }
-        return ["schema", "compiled grammar", "output_config", "union type", "optional parameter"].contains { text.contains($0) }
+        struct Refusal: Decodable { struct Detail: Decodable { let type: String; let message: String }; let error: Detail }
+        guard let e = try? JSONDecoder().decode(Refusal.self, from: data).error, e.type == "invalid_request_error" else { return false }
+        let m = e.message.lowercased()
+        return m.contains("output_config.format") || m.contains("schema is too complex") || m.contains("compiled grammar is too large")
+            || (m.contains("schema") && (m.contains("union types") || m.contains("optional parameters")))
     }
 
 

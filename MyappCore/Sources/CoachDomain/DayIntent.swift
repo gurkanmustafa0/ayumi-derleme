@@ -984,6 +984,7 @@ extension CoachPilotState {
             }
         }
         var copy = self
+        try checkCarried(draft, from: today, nextCalendar: nextCalendar)
         _ = try copy.apply(draft, on: today, operationID: draftOperation)
 
         copy.markSkipped(draft.skipping, on: today, today: today)
@@ -991,10 +992,21 @@ extension CoachPilotState {
                             calendar: calendar)
         copy.recordReplacement(draft, on: today, revisionID: revisionID, before: self)
         if !draft.nextPins.isEmpty || !draft.recalling.isEmpty, let next = Self.nextDay(after: today) {
-            copy.replanNext(next, calendar: nextCalendar)
+            try copy.replanNext(next, calendar: nextCalendar)
         }
         self = copy
         return true
+    }
+
+
+
+
+    private func checkCarried(_ draft: DayDraft, from day: LocalDay, nextCalendar: CalendarBusy) throws {
+        guard !draft.nextPins.isEmpty, let next = Self.nextDay(after: day) else { return }
+        var taken = fixedBlocks(on: next).map { ($0.start, $0.end) }
+        taken += record(for: next).locks.filter { !draft.recalling.contains($0.taskID) }.map { ($0.start, $0.end) }
+        if let whole = try? MinuteRange(start: 0, end: MinuteRange.maxEnd) { taken += nextCalendar.ranges(in: whole).map { ($0.start, $0.end) } }
+        guard !draft.nextPins.contains(where: { p in taken.contains { p.start < $0.1 && $0.0 < p.end } }) else { throw CoachPilotError.stalePreview }
     }
 
 
@@ -1075,6 +1087,9 @@ extension CoachPilotState {
         if !copy.record(for: day).accepted.isEmpty {
             let input = try copy.previewInput(for: day, nowMinute: Self.aheadNowMinute, calendar: calendar)
             _ = try copy.accept(input, on: day, operationID: operationID, revisionID: revisionID, calendar: calendar)
+        } else {
+
+            copy.remember(operationID)
         }
         self = copy
         return true
@@ -1145,7 +1160,8 @@ extension CoachPilotState {
     public mutating func confirmAhead(_ draft: DayDraft, shown: InputRecord, for day: LocalDay, today: LocalDay,
                                       routineCopies: [TaskRecord] = [], routineOperation: OperationID,
                                       draftOperation: OperationID, acceptOperation: OperationID,
-                                      revisionID: RevisionID, calendar: CalendarBusy = .none) throws -> Bool {
+                                      revisionID: RevisionID, calendar: CalendarBusy = .none,
+                                      nextCalendar: CalendarBusy = .none) throws -> Bool {
         guard Self.canPlanAhead(day, today: today) else { throw CoachPilotError.dayChanged }
         if appliedOperations.contains(draftOperation.rawValue) && appliedOperations.contains(acceptOperation.rawValue) {
             return false
@@ -1157,10 +1173,14 @@ extension CoachPilotState {
         }
         var copy = self
         try copy.withAheadCopies(routineCopies, on: day, operationID: routineOperation)
+        try checkCarried(draft, from: day, nextCalendar: nextCalendar)
         _ = try copy.apply(draft, on: day, operationID: draftOperation)
         copy.markSkipped(draft.skipping, on: day, today: today)
         _ = try copy.accept(shown, on: day, operationID: acceptOperation, revisionID: revisionID, calendar: calendar)
         copy.recordReplacement(draft, on: day, revisionID: revisionID, before: self)
+        if !draft.nextPins.isEmpty || !draft.recalling.isEmpty, let next = Self.nextDay(after: day) {
+            try copy.replanNext(next, calendar: nextCalendar)
+        }
         self = copy
         return true
     }

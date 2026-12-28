@@ -35,7 +35,11 @@ public enum WorkCode {
 
     public static func named(_ text: String, in tasks: [CoachPilotState.TaskRecord]) -> [CoachPilotState.TaskRecord] {
         let (title, code) = split(text)
-        if let code { return tasks.filter { Self.code($0.id) == code } }
+        if let code {
+            let hit = tasks.filter { Self.code($0.id) == code }
+
+            return Set(hit.map { LessonChain.key($0.id) }).count == 1 ? hit : []
+        }
         let key = TaskShaping.matchKey(title)
         return tasks.filter { TaskShaping.matchKey($0.title) == key }
     }

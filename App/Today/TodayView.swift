@@ -111,7 +111,7 @@ struct TodayView: View {
                       model.acceptedPlan == nil || (model.carriedEnd ?? .max) <= model.nowMinute, model.loadProblem == nil, model.awayToday == nil,
                       model.nowMinute < 12 * 60 else { return }
                 guard !showPreview && !showTasks && !settingsOpen && doneTarget == nil
-                        && postponing == nil && activeTaskID == nil else { return }
+                        && postponing == nil && activeTaskID == nil && (study.openTimer.map { $0.status == .finished } ?? true) else { return }
                 morningOfferedDay = day.description
                 showMorning = true
             }

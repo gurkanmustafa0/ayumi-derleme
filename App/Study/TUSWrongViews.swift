@@ -27,8 +27,9 @@ enum TUSWrongs {
     }
 
 
-    static func removeNote(hasCard: Bool) -> String {
-        hasCard ? "Bekleyen tekrarı ve kartı da silinir. Geri alınamaz." : "Bekleyen tekrarı da silinir. Geri alınamaz."
+    static func removeNote(hasCard: Bool, unlinked: Bool = false) -> String {
+        if unlinked { return "Bekleyen tekrarı da silinir. Aynı metinli kart yalnız sen seçersen silinir; geçmişi de gider. Geri alınamaz." }
+        return hasCard ? "Bekleyen tekrarı ve kartı da silinir. Geri alınamaz." : "Bekleyen tekrarı da silinir. Geri alınamaz."
     }
 
 
@@ -95,10 +96,11 @@ struct TUSWrongPage: View {
         } message: { _ in Text("Soruyu kendi kaynağından yeniden çöz, sonra seç.") }
         .confirmationDialog("Bu yanlış silinsin mi?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible, presenting: removing) { note in
-            Button("Sil", role: .destructive) { remove(note) }
+            Button(workspace.unlinkedWrongCard(note) == nil ? "Sil" : "Sil, kart kalsın", role: .destructive) { remove(note) }
+            if let card = workspace.unlinkedWrongCard(note) { Button("Kartıyla birlikte sil", role: .destructive) { remove(note, card: card.id) } }
             Button("Vazgeç", role: .cancel) {}
         } message: { note in
-            Text(TUSWrongs.removeNote(hasCard: workspace.wrongQuestionCard(note) != nil))
+            Text(TUSWrongs.removeNote(hasCard: workspace.wrongQuestionCard(note) != nil, unlinked: workspace.unlinkedWrongCard(note) != nil))
         }
         .sheet(isPresented: Binding(get: { scheduling != nil }, set: { if !$0 { scheduling = nil } })) {
             NavigationStack {
@@ -194,9 +196,9 @@ struct TUSWrongPage: View {
         }
     }
 
-    private func remove(_ note: PilotWrongNote) {
+    private func remove(_ note: PilotWrongNote, card: UUID? = nil) {
         let operation = UUID()
-        _ = commit { _ = try $0.removeWrongQuestion(note, operation: operation) }
+        _ = commit { _ = try $0.removeWrongQuestion(note, operation: operation, alsoCard: card) }
     }
 
     private func schedule() {
@@ -254,9 +256,10 @@ struct TUSWrongForm: View {
                 if let note {
                     Section { Button("Yanlışı sil", role: .destructive) { confirmRemove = true } }
                         .confirmationDialog("Bu yanlış silinsin mi?", isPresented: $confirmRemove, titleVisibility: .visible) {
-                            Button("Sil", role: .destructive) { remove(note) }
+                            Button(workspace.unlinkedWrongCard(note) == nil ? "Sil" : "Sil, kart kalsın", role: .destructive) { remove(note) }
+                            if let card = workspace.unlinkedWrongCard(note) { Button("Kartıyla birlikte sil", role: .destructive) { remove(note, card: card.id) } }
                             Button("Vazgeç", role: .cancel) {}
-                        } message: { Text(TUSWrongs.removeNote(hasCard: workspace.wrongQuestionCard(note) != nil)) }
+                        } message: { Text(TUSWrongs.removeNote(hasCard: workspace.wrongQuestionCard(note) != nil, unlinked: workspace.unlinkedWrongCard(note) != nil)) }
                 }
             }.listRowBackground(Theme.card) }
             .themedList()
@@ -284,9 +287,9 @@ struct TUSWrongForm: View {
         loaded = true
     }
 
-    private func remove(_ note: PilotWrongNote) {
+    private func remove(_ note: PilotWrongNote, card: UUID? = nil) {
         let operation = editOperation
-        if commit({ _ = try $0.removeWrongQuestion(note, operation: operation) }) { dismiss() }
+        if commit({ _ = try $0.removeWrongQuestion(note, operation: operation, alsoCard: card) }) { dismiss() }
     }
 
     private func save() {

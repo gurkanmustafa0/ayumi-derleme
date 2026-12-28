@@ -51,11 +51,11 @@ final class List26UITests: XCTestCase {
     }
 
 
-    func testAWeeklyTimeIsLeftOutOnOneDay() {
+    func testAWeeklyTimeIsLeftOutOnOneDay() throws {
         let app = start("bugun-ileri")
         XCTAssertTrue(app.staticTexts["Randevu"].firstMatch.waitForExistence(timeout: 20))
         let weekly = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'İşlemler: Bateri dersi' OR label BEGINSWITH 'İşlemler: Evde bateri'")).firstMatch
-        guard weekly.waitForExistence(timeout: 5) else { return }
+        guard weekly.waitForExistence(timeout: 5) else { throw XCTSkip("o gün haftalık saat yok; denenmedi") }
         weekly.tap(); app.buttons["Bu gün yok"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'bu gün yok'")).firstMatch.waitForExistence(timeout: 5))
     }
@@ -69,8 +69,12 @@ final class List26UITests: XCTestCase {
         XCTAssertTrue(book.waitForExistence(timeout: 5)); book.tap()
         let choice = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Örnek Fizyoloji'")).firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 5)); choice.tap()
+        let topic = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Konu'")).firstMatch
+        XCTAssertTrue(topic.waitForExistence(timeout: 5)); topic.tap()
+        let part = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Dolaşım'")).firstMatch
+        XCTAssertTrue(part.waitForExistence(timeout: 5)); part.tap()
         app.navigationBars.buttons["Kaydet"].tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Fizyoloji'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Dolaşım'")).firstMatch.waitForExistence(timeout: 5))
     }
 
 

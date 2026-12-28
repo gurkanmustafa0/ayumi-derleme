@@ -819,9 +819,12 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
         day = d == .null ? nil : d
         remember = try c.decodeIfPresent([String].self, forKey: .remember) ?? []
 
-        let items = (try? c.decodeIfPresent([OneCommand].self, forKey: .commands)) ?? []
+
+
+        let list = Result { try c.decodeIfPresent([OneCommand].self, forKey: .commands) }
+        let items = (try? list.get()) ?? []
         commands = items.compactMap(\.command)
-        unreadableCommands = items.filter { $0.command == nil }.map(\.name)
+        if case .failure = list { unreadableCommands = ["?"] } else { unreadableCommands = items.filter { $0.command == nil }.map(\.name) }
         appIssues = (try? c.decodeIfPresent([String].self, forKey: .appIssues)) ?? []
         webSearch = Self.cleanWebSearch(try? c.decodeIfPresent(String.self, forKey: .webSearch))
     }

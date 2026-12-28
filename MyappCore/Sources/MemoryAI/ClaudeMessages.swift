@@ -361,7 +361,10 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
             return (acc.search + r.search, acc.other + r.other)
         }
         let counted = images == 0 && paused.search + paused.other == 0 ? self : forCounting
-        let request = ((try? counted.body())?.count ?? 0) + 2_000 + images * Self.imageTokenBound
+
+
+        let body = (try? counted.body()) ?? Data()
+        let request = max(body.count, PlainRetry.body(body)?.count ?? 0) + 2_000 + images * Self.imageTokenBound
         let other = max(WebTools.searchResultTokenBound, web?.fetchResultTokenBound ?? 0)
         return (request, paused.search * WebTools.searchResultTokenBound + paused.other * other)
     }

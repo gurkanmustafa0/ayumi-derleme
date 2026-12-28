@@ -1247,11 +1247,13 @@ final class TodayScreenModel {
 
 
         let busy = calendarBusy(on: day)
-        let draft = fromClaude
+        let made = fromClaude
             ? try intent.draft(on: day, in: base, nowMinute: start, ownerText: ownerText, studyTimerRunning: false,
                                replacingEarlierPlan: replacingEarlierPlan, fromClaude: true, calendar: busy)
             : try intent.coachedDay(on: day, in: base, nowMinute: start, ownerText: ownerText, facts: coachFacts(day),
                                     calendar: busy).draft
+
+        let draft = try base.stretched(made, on: day, nowMinute: start, calendar: busy, nextCalendar: calendarBusy(after: day))
         let shown = try base.previewing(draft, on: day, nowMinute: start, calendar: busy)
         let all = base.record(for: day).tasks + draft.tasks
         var titles: [UUID: String] = [:]
@@ -1307,7 +1309,8 @@ final class TodayScreenModel {
         let saved = perform { s, today in
             try s.confirmAhead(p.draft, shown: p.input, for: p.day, today: today, routineCopies: p.routineCopies,
                                routineOperation: p.routineOperation, draftOperation: p.draftOperation,
-                               acceptOperation: p.acceptOperation, revisionID: p.revision, calendar: busy)
+                               acceptOperation: p.acceptOperation, revisionID: p.revision, calendar: busy,
+                               nextCalendar: self.calendarBusy(after: p.day))
         }
 
         if saved { syncPlanNotifications(askPermission: true) }
@@ -1502,6 +1505,17 @@ final class TodayScreenModel {
     func markDoneSaid(_ id: RecordID, minutes: Int) -> Bool {
         let done = perform { s, day in try s.markDoneSaid(id, minutes: minutes, on: day, operationID: Self.newOperation()) }
         if done { aheadDone(id, actual: minutes, hint: minutes) }
+        syncPlanNotifications(askPermission: false)
+        return done
+    }
+
+
+
+
+    @discardableResult
+    func markDonePlanned(_ id: RecordID, minutes: Int) -> Bool {
+        let done = perform { s, day in try s.markDoneSaid(id, minutes: minutes, on: day, operationID: Self.newOperation()) }
+        if done { aheadDone(id, actual: nil, hint: minutes) }
         syncPlanNotifications(askPermission: false)
         return done
     }

@@ -717,11 +717,13 @@ struct MyappPilotApp: App {
         func went(_ b: CoachPilotState.BlockRecord) -> Bool { marks[b.id.uuidString] == CoachPilotState.FixedMark.done.rawValue }
         let drumsTicked: Int = today.tasks.filter { CoachPilotState.isDrumsPractice($0.title) && ticked.contains($0.id) }.reduce(0) { $0 + $1.minutes }
         let drumsWent: Int = fixed.filter { CoachPilotState.isDrumsPractice($0.title) && went($0) }.reduce(0) { $0 + $1.end - $1.start }
-        let drumsMinutes: Int = max(life.practice(.drums)?.minutes ?? 0, drumsTicked + drumsWent)
+        let drumsReal: Int = life.practice(.drums)?.minutes ?? 0
+        let drumsMinutes: Int = max(drumsReal, drumsTicked + drumsWent)
         var drumsText = "Bugün yok"
         let drumsShare: Double? = DayShare.share(done: drumsMinutes, planned: drumsPlanned)
         if drumsPlanned > 0 {
-            drumsText = "\(drumsMinutes) / \(drumsPlanned) dk"
+
+            drumsText = drumsMinutes > drumsReal ? "Tikli" : "\(drumsReal) / \(drumsPlanned) dk"
         } else if drumsMinutes > 0 {
             drumsText = TodayText.duration(drumsMinutes)
         }

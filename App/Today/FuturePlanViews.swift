@@ -95,7 +95,7 @@ extension TodayScreenModel {
 
 
     func markUntimedDone(_ line: JobLine) {
-        for t in tasks where line.ids.contains(t.id) && !completedTaskIDs.contains(t.id) { _ = markDoneSaid(RecordID(t.id), minutes: t.minutes) }
+        for t in tasks where line.ids.contains(t.id) && !completedTaskIDs.contains(t.id) { _ = markDonePlanned(RecordID(t.id), minutes: t.minutes) }
     }
 
 
@@ -341,6 +341,7 @@ struct OverflowJobs: View {
 struct UntimedJobs: View {
     @Bindable var model: TodayScreenModel
     @State private var length: JobLengthSheet.Target?
+    @State private var deleting: JobLine?
 
     var body: some View {
         let jobs = model.untimedJobs
@@ -353,7 +354,7 @@ struct UntimedJobs: View {
                             length = .init(title: job.title, minutes: job.minutes) { model.resizeJob(job.ids, to: $0) }
                         },
                         SwipeAction(title: "Saat ver", systemImage: "clock.badge.checkmark", tint: Theme.muted) { model.setUntimed(job.ids, false) },
-                        SwipeAction(title: "Sil", systemImage: "trash", tint: Theme.warning) { model.removeTasks(job.ids.map { RecordID($0) }) },
+                        SwipeAction(title: "Sil", systemImage: "trash", tint: Theme.warning) { deleting = job },
                     ]) {
                         Button {
                             withAnimation(Theme.spring) {
@@ -370,6 +371,10 @@ struct UntimedJobs: View {
             }
             .padding(.top, 6)
             .sheet(item: $length) { JobLengthSheet(target: $0) }
+            .confirmationDialog(deleting.map { "“\($0.title)” silinsin mi?" } ?? "", isPresented: Binding(
+                get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { job in
+                Button("Sil", role: .destructive) { model.removeTasks(job.ids.map { RecordID($0) }) }
+            } message: { job in Text("\(TodayText.duration(job.minutes)), saatsiz iş; bugünün listesinden kalkar. Geri alınamaz.") }
         }
     }
 }

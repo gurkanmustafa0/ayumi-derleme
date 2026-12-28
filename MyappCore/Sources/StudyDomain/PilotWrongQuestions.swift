@@ -45,8 +45,16 @@ public struct WrongQuestionIDs: Equatable, Sendable {
     public let card: UUID
 
     public let deck: UUID
-    public init(operation: UUID = UUID(), note: UUID = UUID(), card: UUID = UUID(), deck: UUID = UUID()) {
-        self.operation = operation; self.note = note; self.card = card; self.deck = deck
+
+
+    public init(operation: UUID = UUID(), note: UUID = UUID(), card: UUID? = nil, deck: UUID = UUID()) {
+        self.operation = operation; self.note = note; self.card = card ?? Self.card(of: note); self.deck = deck
+    }
+
+    static func card(of note: UUID) -> UUID {
+        var b = note.uuid
+        b.0 ^= 0xCA; b.1 ^= 0x4D
+        return UUID(uuid: b)
     }
 }
 
@@ -106,26 +114,52 @@ extension PilotStudyWorkspace {
         WrongTopicTally.make(try notebook().wrongNotes)
     }
 
-
-
-
-    public func wrongQuestionCard(_ note: PilotWrongNote) -> StudyCard? {
-        guard let deck = wrongQuestionDeck else { return nil }
-        let same = cardStore.cards.filter { c in
-            c.deckID == deck.id && (c.front + "\nDoğru cevap: " + c.back == note.note
-                || (c.front == note.note && c.back == WrongQuestionDraft.answerInNotebook))
-        }
-        return same.count == 1 ? same[0] : nil
+    private func reads(_ c: StudyCard, as note: PilotWrongNote) -> Bool {
+        c.front + "\nDoğru cevap: " + c.back == note.note
+            || (c.front == note.note && c.back == WrongQuestionDraft.answerInNotebook)
     }
 
 
 
 
+
+
+    public func wrongQuestionCard(_ note: PilotWrongNote) -> StudyCard? {
+        guard let deck = wrongQuestionDeck else { return nil }
+        let id = WrongQuestionIDs.card(of: note.id)
+        return cardStore.cards.first { $0.id == id && $0.deckID == deck.id && reads($0, as: note) }
+    }
+
+
+
+
+
+    public func unlinkedWrongCard(_ note: PilotWrongNote) -> StudyCard? {
+        guard let deck = wrongQuestionDeck, wrongQuestionCard(note) == nil else { return nil }
+        let same = cardStore.cards.filter { $0.deckID == deck.id && reads($0, as: note) }
+        var notes = Set<UUID>()
+        for event in notebookEvents {
+            switch event.mutation {
+            case .addWrong(let n), .editWrong(_, let n): if n.note == note.note { notes.insert(n.id) }
+            default: break
+            }
+        }
+        return same.count == 1 && notes.count <= 1 ? same[0] : nil
+    }
+
+
+
+
+
     @discardableResult
-    public mutating func removeWrongQuestion(_ note: PilotWrongNote, operation: UUID) throws -> Bool {
+    public mutating func removeWrongQuestion(_ note: PilotWrongNote, operation: UUID, alsoCard: UUID? = nil) throws -> Bool {
         var next = self
         guard try next.appendNotebook(.init(operation: operation, mutation: .removeWrong(note))) else { return false }
         if let card = wrongQuestionCard(note) { try next.deleteCard(card.id) }
+        else if let alsoCard {
+            guard unlinkedWrongCard(note)?.id == alsoCard else { throw CardStoreError.missingCard(alsoCard) }
+            try next.deleteCard(alsoCard)
+        }
         self = next
         return true
     }

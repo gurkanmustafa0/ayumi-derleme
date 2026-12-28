@@ -893,7 +893,8 @@ extension CoachPilotState {
 
 
 
-        let busy = (try? MinuteRange(start: settings.windowStart, end: windowEnd(on: day))).map { calendar.blocks(in: $0) } ?? []
+        let opens = min(settings.windowStart, r.locks.map(\.start).min() ?? settings.windowStart)
+        let busy = (try? MinuteRange(start: opens, end: windowEnd(on: day))).map { calendar.blocks(in: $0) } ?? []
 
         let outing = r.outing?.blocks ?? []
 
@@ -906,7 +907,7 @@ extension CoachPilotState {
         let done = Set(r.completed.map(\.taskID))
         let placed = r.tasks.filter { $0.untimed != true || done.contains($0.id) }
         return InputRecord(dayType: r.dayType, level: Codes.level(try level(for: day)),
-                           windowStart: min(settings.windowStart, r.locks.map(\.start).min() ?? settings.windowStart),
+                           windowStart: opens,
                            windowEnd: windowEnd(on: day),
                            capacity: settings.capacity, tasks: placed, fixed: fixedBlocks(on: day) + outing + busy,
                            completed: r.completed, locks: r.locks,
@@ -1203,12 +1204,13 @@ extension CoachPilotState {
         trial.days[day.description, default: DayRecord()].tasks.removeAll { dropped.contains($0.id) }
         trial.days[day.description, default: DayRecord()].tasks.append(contentsOf: restored)
 
-        trial.undoLate(of: r.accepted[position], back: target, on: day, nextCalendar: .none)
+        try trial.undoLate(of: r.accepted[position], back: target, on: day, nextCalendar: .none)
         try trial.checkStillFits(target.input, on: day, calendar: calendar)
         let undone = r.accepted[position]
 
         let carried = (try? day.adding(days: -1)).map { untouchedLate(on: $0).map(\.lock) } ?? []
-        let changed = change(day, operationID) { r in
+        var copy = self
+        let changed = copy.change(day, operationID) { r in
             r.tasks.removeAll { dropped.contains($0.id) }
             r.tasks.append(contentsOf: restored)
 
@@ -1216,14 +1218,15 @@ extension CoachPilotState {
             r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: target.input,
                                              restores: target.revisionID, carried: target.carried))
         }
-        if changed { undoLate(of: undone, back: target, on: day, nextCalendar: nextCalendar) }
+        if changed { try copy.undoLate(of: undone, back: target, on: day, nextCalendar: nextCalendar) }
+        self = copy
         return changed
     }
 
 
 
 
-    private mutating func undoLate(of undone: AcceptedRecord, back target: AcceptedRecord, on day: LocalDay, nextCalendar: CalendarBusy) {
+    private mutating func undoLate(of undone: AcceptedRecord, back target: AcceptedRecord, on day: LocalDay, nextCalendar: CalendarBusy) throws {
         guard undone.late != nil || undone.recalled != nil, let next = try? day.adding(days: 1) else { return }
         let still = untouchedLate(on: day), mine = Set((undone.late ?? []).map(\.task.id)), added = Set(undone.added ?? [])
         var r = record(for: day), n = record(for: next)
@@ -1243,14 +1246,14 @@ extension CoachPilotState {
         days[day.description] = r
         guard n != before else { return }
         days[next.description] = n
-        replanNext(next, calendar: nextCalendar)
+        try replanNext(next, calendar: nextCalendar)
     }
 
 
 
 
 
-    mutating func replanNext(_ next: LocalDay, calendar: CalendarBusy) {
+    mutating func replanNext(_ next: LocalDay, calendar: CalendarBusy) throws {
         let kept = record(for: next).accepted
         guard !kept.isEmpty, !kept.allSatisfy({ $0.carried == true }) else {
             let late = (try? next.adding(days: -1)).map { untouchedLate(on: $0) } ?? []
@@ -1258,15 +1261,16 @@ extension CoachPilotState {
             r.accepted = []
             days[next.description] = r
             let ids = Set(late.map(\.task.id))
-            guard !late.isEmpty, var input = try? previewInput(for: next, nowMinute: Self.aheadNowMinute, calendar: calendar) else { return }
+            guard !late.isEmpty else { return }
+            var input = try previewInput(for: next, nowMinute: Self.aheadNowMinute, calendar: calendar)
             input.tasks.removeAll { !ids.contains($0.id) }
             input.locks.removeAll { !ids.contains($0.taskID) }
-            guard (try? Self.input(input, day: next)) != nil else { return }
+            _ = try Self.input(input, day: next)
             r.accepted = [AcceptedRecord(revisionID: UUID(), input: input, carried: true)]
             days[next.description] = r
             return
         }
-        _ = try? acceptPreview(on: next, nowMinute: Self.aheadNowMinute, operationID: OperationID(UUID()),
+        _ = try acceptPreview(on: next, nowMinute: Self.aheadNowMinute, operationID: OperationID(UUID()),
                                revisionID: RevisionID(UUID()), calendar: calendar)
     }
 
