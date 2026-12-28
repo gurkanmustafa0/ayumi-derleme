@@ -183,10 +183,13 @@ enum OrderedPlacement {
             let sportFirst = (taken, remaining, spots, why, showers)
             placeDrums()
             if kind(.drums).contains(where: { why[$0.id] == .tooLate }) {
+                let withSport = kind(.drums).filter { spots[$0.id] != nil }.count
                 (taken, remaining, spots, why, showers) = empty
                 placeDrums()
                 placeSport()
-                let all = (kind(.workout) + kind(.drums)).allSatisfy { spots[$0.id] != nil } && showers.count <= sportFirst.4.count
+
+                let all = kind(.workout).allSatisfy { spots[$0.id] != nil || sportFirst.2[$0.id] == nil } && showers.count <= sportFirst.4.count
+                    && kind(.drums).filter { spots[$0.id] != nil }.count > withSport
                 if !all { (taken, remaining, spots, why, showers) = sportFirst } else { drumsPlaced = true }
             } else { (taken, remaining, spots, why, showers) = sportFirst }
         }

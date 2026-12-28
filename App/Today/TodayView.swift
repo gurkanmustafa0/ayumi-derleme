@@ -283,7 +283,7 @@ struct TodayView: View {
                 VStack(spacing: 0) {
                     ForEach(rows) { row in planRow(row, current: board.current) }
                 }
-                UntimedJobs(model: model, start: startFromPlan)
+                UntimedJobs(model: model, start: model.carriedEnd == nil ? startFromPlan : nil)
                 OverflowJobs(model: model, start: startFromPlan)
 
                 if model.carriedEnd != nil {
