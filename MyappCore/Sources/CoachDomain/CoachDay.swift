@@ -630,13 +630,23 @@ extension CoachPilotState {
 
     private func tie(_ task: TaskRecord, _ run: StudyRun, on day: LocalDay) -> Tie {
         let from = run.session.flatMap { record(for: day).timerLinks?[$0.uuidString] }
-        if let from, LessonChain.key(from) == LessonChain.key(task.id), LessonChain.links(task.title, to: run.topic.map { [$0] } ?? run.bookTopics) { return .same }
+        if let from, LessonChain.key(from) == LessonChain.key(task.id), Self.inBook(task.title, run) { return .same }
         let named = LessonChain.links(task.title, book: run.book, topic: run.topic)
         if !named, Self.namesSubject(task.title), (run.book + [run.topic].compactMap { $0 }).contains(where: Self.namesSubject) { return .other }
         if let from {
             return LessonChain.key(from) == LessonChain.key(task.id) ? .same : .other
         }
         return named ? .same : .unknown
+    }
+
+
+
+
+    private static func inBook(_ title: String, _ run: StudyRun) -> Bool {
+        func strong(_ t: String) -> Set<String> { Set(TaskShaping.words(t)).subtracting(LessonChain.genericWords).subtracting(["giris", "genel"]) }
+        if let topic = run.topic { return !strong(topic).isEmpty && LessonChain.links(title, to: [topic]) }
+        let own = strong(title)
+        return !own.isEmpty && run.bookTopics.contains { strong($0) == own }
     }
 
     private static func namesSubject(_ t: String) -> Bool { TaskShaping.words(t).contains { !LessonChain.genericWords.contains($0) } }

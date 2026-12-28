@@ -76,8 +76,15 @@ final class StudyReadings {
     func runs(_ workspace: PilotStudyWorkspace?, on day: LocalDay) -> [StudyRun]? {
         use(workspace)
         if let known = runs[day] { return known }
-        let read = (try? workspace?.journal.savedRuns(on: day, in: .current))?.map {
-            StudyRun(session: $0.session, minutes: $0.minutes, ranges: $0.ranges, night: $0.night, book: $0.book, topic: $0.topic, bookTopics: $0.bookTopics)
+
+        let parts = Self.readPieces(workspace, on: day, timeZone: .current, total: reading(workspace, on: day).minutes)
+            .map { (pieces: [CoachPilotState.ActivityRecorded.Piece]) -> [UUID?: Int] in
+                Dictionary(pieces.map { ($0.session, $0.minutes) }, uniquingKeysWith: +)
+            }
+        let read = (try? workspace?.journal.savedRuns(on: day, in: .current))?.map { (r: PilotStudyJournal.SavedRun) -> StudyRun in
+            let minutes: Int = parts.map { $0[r.session] ?? 0 } ?? r.minutes
+            return StudyRun(session: r.session, minutes: minutes, ranges: r.ranges, night: r.night, book: r.book, topic: r.topic,
+                            bookTopics: r.bookTopics)
         }
         runs[day] = .some(read)
         return read
