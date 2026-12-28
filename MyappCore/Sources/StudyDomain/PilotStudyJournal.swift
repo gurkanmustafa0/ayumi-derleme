@@ -386,6 +386,11 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
         public let topic: String?
 
         public let bookTopics: [String]
+
+
+
+        public let seconds: Double
+        public let end: Int?
     }
 
 
@@ -403,6 +408,13 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
             return intervals.compactMap { let a = minute($0.start), b = minute($0.end); return a < b ? a..<b : nil }
         }
         let sessions = Dictionary(projection.coordinator.sessions.values.map { ($0.sessionID.rawValue, $0) }, uniquingKeysWith: { a, _ in a })
+
+        func ended(_ id: UUID, _ all: [StudyInterval]) -> Int? {
+            guard let timer = sessions[id] else { return nil }
+            let from = dawn, to = midnight.addingTimeInterval(Double(last * 60))
+            let own = all.last { $0.start < to && $0.end > from }.map { min($0.end, to) } ?? timer.lastTransitionAt
+            return min(max(Int((own.timeIntervalSince(midnight) / 60).rounded(.down)), 0), last)
+        }
         return records.map { id, own -> SavedRun in
             let all = (sessions[id]?.closedIntervals ?? []).sorted { $0.start < $1.start }
             var night: [StudyInterval] = [], end: Date?
@@ -417,7 +429,8 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
             return SavedRun(session: id, minutes: Int((seconds / 60).rounded()), ranges: minutes(all), night: minutes(night),
                             book: [book?.title, book?.course].compactMap { $0 },
                             topic: topic.flatMap { id in catalog.topics.first { $0.id == id }?.title },
-                            bookTopics: book.map { b in catalog.topics.filter { $0.sourceID == b.id }.map(\.title) } ?? [])
+                            bookTopics: book.map { b in catalog.topics.filter { $0.sourceID == b.id }.map(\.title) } ?? [],
+                            seconds: seconds, end: ended(id, all))
         }.sorted { ($0.ranges.first?.lowerBound ?? 0, $0.session.uuidString) < ($1.ranges.first?.lowerBound ?? 0, $1.session.uuidString) }
     }
 

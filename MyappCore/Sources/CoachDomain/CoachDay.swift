@@ -655,10 +655,18 @@ extension CoachPilotState {
 
 
 
-    func serves(_ task: TaskRecord, _ run: StudyRun, on day: LocalDay) -> Bool {
+
+
+
+    func serves(_ task: TaskRecord, _ run: StudyRun, on day: LocalDay, at: Int?, line: (TaskRecord) -> Int) -> Bool {
         let r = record(for: day)
-        guard let from = run.session.flatMap({ r.timerLinks?[$0.uuidString] }) else { return true }
         if LessonChain.links(task.title, book: run.book, topic: run.topic) || !Self.namesSubject(task.title) { return true }
+        guard let from = run.session.flatMap({ r.timerLinks?[$0.uuidString] }) else {
+            return !r.tasks.contains { o in
+                o.id != task.id && Self.activityKind(of: o) == .study && LessonChain.links(o.title, book: run.book, topic: run.topic)
+                    && (at.map { $0 >= line(o) } ?? true)
+            }
+        }
         if LessonChain.key(from) == LessonChain.key(task.id) { return isOf(task, run, on: day) }
 
         guard let row = r.tasks.first(where: { $0.id == from }) ?? r.accepted.reversed().lazy.compactMap({ $0.input.tasks.first { $0.id == from } }).first
@@ -786,6 +794,10 @@ extension CoachPilotState {
         let recorded = max((facts.studiedMinutes ?? 0) - used.reduce(0, +), 0)
         let runs = facts.runs ?? []
         var left = zip(runs, used).map { $0.minutes - $1 }, open = 0, got: [UUID: Int] = [:]
+
+        for (task, records) in r.tickedBy ?? [:] where UUID(uuidString: task).map(done.contains) == true {
+            for i in runs.indices { if let id = runs[i].session, let held = records[id.uuidString] { left[i] = max(left[i] - held, 0) } }
+        }
         giveLinked(r.tasks.filter { $0.module == Codes.module(.study) && !night.contains($0.id) }, runs, on: day) { t, i in
             let part = min(left[i], t.minutes - (got[t.id] ?? 0))
             got[t.id, default: 0] += part

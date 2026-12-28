@@ -68,6 +68,13 @@ extension CoachPilotState {
 
 
 
+        public static func pieces(_ records: [(seconds: Double, end: Int?, session: UUID)], total: Int) -> [Piece] {
+            let own = records.filter { $0.seconds > 0 }.sorted { ($0.end ?? Int.max) < ($1.end ?? Int.max) }
+            return zip(own, wholeMinutes(own.map(\.seconds), total: total)).map { Piece(minutes: $1, at: $0.end, session: $0.session) }
+        }
+
+
+
 
         public static func wholeMinutes(_ seconds: [Double], total: Int) -> [Int] {
             var parts = seconds.map { Int(($0 / 60).rounded(.down)) }
@@ -116,8 +123,11 @@ extension CoachPilotState {
 
 
         public var moved: [UUID] = []
+
+
+        public var by: [UUID: [UUID: Int]] = [:]
         public var isEmpty: Bool { complete.isEmpty && reopen.isEmpty }
-        public func isEmpty(takeBack: Bool) -> Bool { complete.isEmpty && moved.isEmpty && (!takeBack || reopen.isEmpty) }
+        public func isEmpty(takeBack: Bool) -> Bool { complete.isEmpty && moved.isEmpty && by.isEmpty && (!takeBack || reopen.isEmpty) }
     }
 
 
@@ -167,6 +177,9 @@ extension CoachPilotState {
             case (nil, nil): return a.offset < b.offset
             }
         }.map(\.element)
+
+        var recordedNow: [UUID: Int] = [:]
+        for p in pool { if let id = p.session { recordedNow[id, default: 0] += p.minutes } }
         if recorded.kind == .study, let facts, let runs = facts.runs {
             var used: [UUID: Int] = [:]
             for (run, minutes) in zip(runs, nightShare(facts, on: day).used) { if let id = run.session { used[id, default: 0] += minutes } }
@@ -183,65 +196,75 @@ extension CoachPilotState {
             facts?.runs?.first { $0.session != nil && $0.session == p.session } ?? StudyRun(session: p.session, minutes: p.minutes, ranges: [])
         }
         func linked(_ i: Int) -> Bool { pool[i].session.map { links[$0.uuidString] != nil } ?? false }
+        let study = recorded.kind == .study
+        func may(_ t: TaskRecord, _ i: Int) -> Bool { !study || serves(t, runs[i], on: day, at: pool[i].at, line: line) }
 
-
-        func take(_ need: Int, for t: TaskRecord, force: Bool = false) -> Bool {
-            let from = line(t)
-            let usable = pool.indices.filter { i in (pool[i].at.map { $0 >= from } ?? true) && (!linked(i) || serves(t, runs[i], on: day)) }
-            if usable.contains(where: { pool[$0].minutes == .max }) { return true }
-            let available = usable.reduce(0) { ActivityRecorded.add($0, pool[$1].minutes) }
-            guard available >= need || force else { return false }
-            var left = need
-            for i in usable where left > 0 {
-                let used = min(left, pool[i].minutes)
-                pool[i] = .init(minutes: pool[i].minutes - used, at: pool[i].at, session: pool[i].session)
-                left -= used
-            }
-            return true
-        }
-
-        var newTasks: [TaskRecord] = []
-        var reopen: [UUID] = []
-
-
-
-        var given: [UUID: Int] = [:]
-        func give(_ t: TaskRecord, _ i: Int) {
-            let part = min(t.minutes - (given[t.id] ?? 0), pool[i].minutes)
-            guard part > 0 else { return }
-            pool[i] = .init(minutes: pool[i].minutes - part, at: pool[i].at, session: pool[i].session)
-            given[t.id, default: 0] += part
-        }
-        if !links.isEmpty { giveLinked(tasks, runs, on: day, give) }
+        var given: [UUID: Int] = [:], by: [UUID: [UUID: Int]] = [:]
         func rest(_ t: TaskRecord) -> Int { t.minutes - (given[t.id] ?? 0) }
-        for t in tasks where ticks[t.id].map({ $0.auto == nil }) ?? false {
-            if rest(t) > 0 { _ = take(rest(t), for: t, force: true) }
+        func give(_ t: TaskRecord, _ i: Int, atMost: Int = .max) {
+            let part = min(rest(t), pool[i].minutes, atMost)
+            guard part > 0 else { return }
+            pool[i] = .init(minutes: pool[i].minutes == .max ? .max : pool[i].minutes - part, at: pool[i].at, session: pool[i].session)
+            given[t.id, default: 0] += part
+            if let id = pool[i].session { by[t.id, default: [:]][id, default: 0] += part }
         }
 
 
 
         func missing(_ t: TaskRecord) -> Int {
-            guard given[t.id] == nil || rest(t) > 0 else { return 0 }
-            if take(rest(t), for: t) { return 0 }
-            let before = pool.reduce(0) { $0 + $1.minutes }
-            _ = take(rest(t), for: t, force: true)
-            return max(rest(t) - (before - pool.reduce(0) { $0 + $1.minutes }), 1)
+            let from = line(t)
+            for i in pool.indices where (pool[i].at.map { $0 >= from } ?? true) && may(t, i) { give(t, i) }
+            return max(rest(t), 0)
         }
 
 
-        var moved: [UUID] = []
-        for t in tasks {
-            guard let tick = ticks[t.id], tick.auto != nil else { continue }
-            let short = missing(t)
-            guard short > 0, tick.auto == recorded.kind.rawValue, !planned.contains(t.id) else { continue }
+
+
+        let auto = tasks.filter { ticks[$0.id].map { $0.auto != nil } ?? false }
+        func stood(_ t: TaskRecord) -> [String: Int] { study ? r.tickedBy?[t.id.uuidString] ?? [:] : [:] }
+        func keep(_ t: TaskRecord, _ ok: (Int) -> Bool) {
+            var left = stood(t)
+            for i in pool.indices {
+                guard let id = pool[i].session?.uuidString, let had = left[id], had > 0, ok(i) else { continue }
+                let before = given[t.id] ?? 0
+                give(t, i, atMost: had)
+                left[id] = had - ((given[t.id] ?? 0) - before)
+            }
+        }
+        for t in auto where planned.contains(t.id) { keep(t) { _ in true } }
+
+
+
+        if !links.isEmpty { giveLinked(tasks, runs, on: day) { give($0, $1) } }
+        for t in auto { keep(t) { may(t, $0) } }
+        for t in tasks where ticks[t.id].map({ $0.auto == nil }) ?? false { _ = missing(t) }
+
+        var newTasks: [TaskRecord] = [], reopen: [UUID] = [], moved: [UUID] = [], evidence: [UUID: [UUID: Int]] = [:]
+        for t in auto {
+            let short = missing(t), had = stood(t), has = by[t.id] ?? [:]
+            guard short > 0 else {
+                if study, !has.isEmpty, had != Dictionary(uniqueKeysWithValues: has.map { ($0.key.uuidString, $0.value) }) { evidence[t.id] = has }
+                continue
+            }
+            guard ticks[t.id]?.auto == recorded.kind.rawValue, !planned.contains(t.id) else { continue }
             reopen.append(t.id)
-            let elsewhere = runs.indices.filter { i in
-                facts?.runs != nil && linked(i) && links[runs[i].session?.uuidString ?? ""] == t.id && !isOf(t, runs[i], on: day)
-                    && r.tasks.contains { o in
-                        o.id != t.id && o.module == t.module && LessonChain.links(o.title, book: runs[i].book, topic: runs[i].topic)
-                    }
-            }.reduce(0) { $0 + runs[$1].minutes }
-            if elsewhere >= short { moved.append(t.id) }
+
+
+            var absent = 0, away = 0
+            for (id, minutes) in had {
+                let now = min(minutes, UUID(uuidString: id).flatMap { recordedNow[$0] } ?? 0)
+                absent += minutes - now
+                away += max(now - (UUID(uuidString: id).flatMap { has[$0] } ?? 0), 0)
+            }
+            if facts?.runs != nil, away > 0, short > absent { moved.append(t.id) }
+        }
+        if !moved.isEmpty {
+
+
+            var without = self
+            without.days[day.description]?.completed.removeAll { moved.contains($0.taskID) }
+            let next = without.activityChange(recorded, on: day, nowMinute: nowMinute, facts: facts)
+            return ActivityChange(complete: next.complete, reopen: moved + next.reopen, moved: moved + next.moved, by: next.by)
         }
         let open = tasks.filter { ticks[$0.id] == nil && !undone.contains($0.id) }
 
@@ -249,11 +272,14 @@ extension CoachPilotState {
         for t in open where given[t.id] != nil {
             for i in pool.indices where !linked(i) && isOf(t, runs[i], on: day) && (pool[i].at.map { $0 >= line(t) } ?? true) { give(t, i) }
         }
-        for t in open where missing(t) == 0 { newTasks.append(t) }
+        for t in open where missing(t) == 0 {
+            newTasks.append(t)
+            if study { evidence[t.id] = by[t.id] }
+        }
         return ActivityChange(complete: Self.ranges(for: newTasks, on: day, plan: plan,
                                                     taken: r.completed.filter { !reopen.contains($0.taskID) },
                                                     nowMinute: nowMinute, kind: recorded.kind),
-                              reopen: reopen, moved: moved)
+                              reopen: reopen, moved: moved, by: evidence)
     }
 
 
@@ -298,6 +324,13 @@ extension CoachPilotState {
             r.completed.removeAll { gone.contains($0.taskID) && $0.auto != nil }
             let there = Set(r.completed.map(\.taskID))
             r.completed.append(contentsOf: change.complete.filter { !there.contains($0.taskID) })
+            guard recorded.kind == .study else { return }
+
+            var by = r.tickedBy ?? [:]
+            for (task, records) in change.by { by[task.uuidString] = Dictionary(uniqueKeysWithValues: records.map { ($0.key.uuidString, $0.value) }) }
+            let auto = Set(r.completed.filter { $0.auto == recorded.kind.rawValue }.map(\.taskID.uuidString))
+            by = by.filter { auto.contains($0.key) }
+            r.tickedBy = by.isEmpty ? nil : by
         }
     }
 

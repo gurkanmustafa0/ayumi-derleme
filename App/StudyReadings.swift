@@ -185,20 +185,8 @@ final class StudyReadings {
 
     private static func readPieces(_ workspace: PilotStudyWorkspace?, on day: LocalDay, timeZone: TimeZone,
                                    total: Int?) -> [CoachPilotState.ActivityRecorded.Piece]? {
-        guard let total, let projection = try? workspace?.journal.projection(),
-              let start = try? day.start(in: timeZone) else { return nil }
-        var result: [(seconds: Double, at: Int?, session: UUID)] = []
-        for record in projection.records where record.day == day {
-            guard let seconds = record.totalSeconds, seconds > 0 else { continue }
-            let at = projection.coordinator.sessions[record.id].map { timer -> Int in
-                let minute = Int((timer.lastTransitionAt.timeIntervalSince(start) / 60).rounded(.down))
-                return min(max(minute, 0), MinuteRange.maxEnd)
-            }
-            result.append((seconds, at, workspace?.journal.sessionOfRecord(record.id.rawValue) ?? record.id.rawValue))
-        }
-        result.sort { ($0.at ?? Int.max) < ($1.at ?? Int.max) }
-        return zip(result, CoachPilotState.ActivityRecorded.wholeMinutes(result.map(\.seconds), total: total))
-            .map { .init(minutes: $1, at: $0.at, session: $0.session) }
+        guard let total, let runs = try? workspace?.journal.savedRuns(on: day, in: timeZone) else { return nil }
+        return CoachPilotState.ActivityRecorded.pieces(runs.map { ($0.seconds, $0.end, $0.session) }, total: total)
     }
 
 

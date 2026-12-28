@@ -497,6 +497,10 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
         public var timerLinks: [String: UUID]?
 
 
+
+        public var tickedBy: [String: [String: Int]]?
+
+
         public var until: Int?
 
         public init() {}
@@ -1815,7 +1819,7 @@ extension CoachPilotState {
 extension CoachPilotState.DayRecord {
     private enum CodingKeys: String, CodingKey {
         case dayType, level, tasks, fixed, completed, locks, accepted, notes, badDay, ownerUnticked, studyDay, postponeReasons, fixedMarks,
-             woke, outing, refused, form, studyAsked, studyBefore, studyNight, timerLinks, until
+             woke, outing, refused, form, studyAsked, studyBefore, studyNight, timerLinks, tickedBy, until
     }
 
 
@@ -1929,6 +1933,7 @@ extension CoachPilotState.DayRecord {
         studyBefore = try c.decodeIfPresent(Int.self, forKey: .studyBefore)
         studyNight = try c.decodeIfPresent(Int.self, forKey: .studyNight)
         timerLinks = try c.decodeIfPresent([String: UUID].self, forKey: .timerLinks)
+        tickedBy = try c.decodeIfPresent([String: [String: Int]].self, forKey: .tickedBy)
         until = try c.decodeIfPresent(Int.self, forKey: .until)
     }
 
@@ -1955,6 +1960,7 @@ extension CoachPilotState.DayRecord {
         try c.encodeIfPresent(studyBefore, forKey: .studyBefore)
         try c.encodeIfPresent(studyNight, forKey: .studyNight)
         try c.encodeIfPresent(timerLinks, forKey: .timerLinks)
+        try c.encodeIfPresent(tickedBy, forKey: .tickedBy)
         try c.encodeIfPresent(until, forKey: .until)
     }
 }
