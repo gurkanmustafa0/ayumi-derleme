@@ -748,7 +748,9 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
     public var isEmpty: Bool {
         reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && suggestions.isEmpty && meals.isEmpty
-            && day == nil && remember.isEmpty && commands.isEmpty && appIssues.isEmpty && unreadableCommands.isEmpty
+            && day == nil && remember.isEmpty && commands.isEmpty && appIssues.isEmpty
+
+            && unreadableCommands.allSatisfy { $0 == CoachCommand.wholeList }
     }
 
 
@@ -821,10 +823,11 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
 
 
-        let list = Result { try c.decodeIfPresent([OneCommand].self, forKey: .commands) }
+
+        let list = Result { try c.decode([OneCommand].self, forKey: .commands) }
         let items = (try? list.get()) ?? []
         commands = items.compactMap(\.command)
-        if case .failure = list { unreadableCommands = ["?"] } else { unreadableCommands = items.filter { $0.command == nil }.map(\.name) }
+        if case .failure = list { unreadableCommands = [CoachCommand.wholeList] } else { unreadableCommands = items.filter { $0.command == nil }.map(\.name) }
         appIssues = (try? c.decodeIfPresent([String].self, forKey: .appIssues)) ?? []
         webSearch = Self.cleanWebSearch(try? c.decodeIfPresent(String.self, forKey: .webSearch))
     }

@@ -549,6 +549,9 @@ extension CoachCommand {
         "Bu işlem fotoğraflı/web'li bir cevaptan geldiği için gösterilmedi; isteğini ayrıca yaz."
 
 
+    static let wholeList = "*"
+
+
 
 
 
@@ -556,7 +559,8 @@ extension CoachCommand {
                               fromWebOrPhoto: Bool = false) -> Review {
         var kept: [CoachCommand] = []
         var dropped: [String] = unreadable.map { name in
-            Kind(rawValue: name).map { "\(spec($0).summary): okunamadı" } ?? "Bilinmeyen işlem (\(String(name.prefix(30))))"
+            if name == wholeList { return "Koç'un yazdığı işlemler okunamadı; hiçbiri yapılmadı" }
+            return Kind(rawValue: name).map { "\(spec($0).summary): okunamadı" } ?? "Bilinmeyen işlem (\(String(name.prefix(30))))"
         }
         for c in raw {
             if let why = c.manualOnlyReason {

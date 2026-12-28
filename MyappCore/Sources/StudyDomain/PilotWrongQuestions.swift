@@ -134,17 +134,21 @@ extension PilotStudyWorkspace {
 
 
 
+
     public func unlinkedWrongCard(_ note: PilotWrongNote) -> StudyCard? {
         guard let deck = wrongQuestionDeck, wrongQuestionCard(note) == nil else { return nil }
         let same = cardStore.cards.filter { $0.deckID == deck.id && reads($0, as: note) }
-        var notes = Set<UUID>()
+        var notes = Set<UUID>(), owned = Set<UUID>()
         for event in notebookEvents {
             switch event.mutation {
-            case .addWrong(let n), .editWrong(_, let n): if n.note == note.note { notes.insert(n.id) }
+            case .addWrong(let n), .editWrong(_, let n):
+                owned.insert(WrongQuestionIDs.card(of: n.id))
+                if n.note == note.note { notes.insert(n.id) }
             default: break
             }
         }
-        return same.count == 1 && notes.count <= 1 ? same[0] : nil
+        guard same.count == 1, notes.count <= 1, !owned.contains(same[0].id) else { return nil }
+        return same[0]
     }
 
 
