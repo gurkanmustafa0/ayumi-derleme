@@ -30,6 +30,8 @@ public struct ClaudeStreamReader: Sendable {
 
     private var closed: Set<Int> = []
 
+    private var isEnding = false
+
     public private(set) var isComplete = false
 
     public private(set) var failure: String?
@@ -57,7 +59,8 @@ public struct ClaudeStreamReader: Sendable {
             if case .object(let m)? = event["message"], message.isEmpty { message = m }
             else { isDamaged = true }
         case "content_block_start":
-            guard let i = Self.index(event), blocks[i] == nil, case .object(let block)? = event["content_block"],
+
+            guard let i = Self.index(event), i == blocks.count, !isEnding, case .object(let block)? = event["content_block"],
                   case .string(let kind)? = block["type"] else { isDamaged = true; return nil }
             blocks[i] = block
             if kind == "text" {
@@ -66,7 +69,7 @@ public struct ClaudeStreamReader: Sendable {
                 if !t.isEmpty { return t }
             }
         case "content_block_delta":
-            guard let i = Self.index(event), blocks[i] != nil, !closed.contains(i), case .object(let delta)? = event["delta"],
+            guard let i = Self.index(event), blocks[i] != nil, !closed.contains(i), !isEnding, case .object(let delta)? = event["delta"],
                   case .string? = delta["type"] else { isDamaged = true; return nil }
             return add(delta, to: i)
         case "content_block_stop":
@@ -76,6 +79,7 @@ public struct ClaudeStreamReader: Sendable {
             if input == nil, !raw.isEmpty { isDamaged = true }
             blocks[i]?["input"] = input ?? .object([:])
         case "message_delta":
+            isEnding = true
 
             isCounted = false
             if case .object(let delta)? = event["delta"] { for (k, v) in delta { message[k] = v } }

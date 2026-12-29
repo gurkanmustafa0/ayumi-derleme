@@ -215,13 +215,16 @@ struct ThoughtTurnSheet: View {
 
     @State private var reminderReceipt: ThoughtFormReceipt<LifePilotState.ReminderRecord>?
     @State private var cardReceipt: ThoughtFormReceipt<AskedAgainCard>?
+    private typealias Base = ThoughtFormBase<LifePilotState.NoteTrace, PilotStudyWorkspace.NoteTrace>
 
-    @State private var reminderBase = ThoughtFormBase<LifePilotState.NoteTrace>(nil)
-    @State private var cardBase = ThoughtFormBase<PilotStudyWorkspace.NoteTrace>(nil)
-    @State private var initialized = false
-    private static func changed(_ what: String) -> String {
-        "Bu form açıkken \(what) kayıtları değişti. Bu nottan bu arada bir şey yapılıp bitirilmiş ya da silinmiş olabilir. Hiçbir şey yazılmadı. Yine de yeni bir tane istiyorsan yeniden Kaydet'e bas."
+
+    @State private var base = Base(nil)
+    @State private var asking: Base.Trace?
+    private var trace: Base.Trace? {
+        guard let life = life.state, let workspace = study.workspace else { return nil }
+        return .init(life: life.noteTrace(thought.id), cards: workspace.noteTrace)
     }
+    @State private var initialized = false
     private static let staleForm = "Bu formun önceki kaydı değişmiş veya sonucu belirsiz. Hiçbir şey yeniden yazılmadı. Önce Yaşam/TUS kaydını kontrol et. Formu kapatıp yeniden açarak kaydetmek yeni bir dönüşüm sayılır. Yazdıklarını kopyalayabilirsin."
     @Environment(\.dismiss) private var dismiss
 
@@ -251,17 +254,34 @@ struct ThoughtTurnSheet: View {
             .navigationTitle(kind == .card ? "Tekrar sorusu" : kind == .reminder ? "Hatırlat" : "Görev yap").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Kaydet", action: save).fontWeight(.semibold) }
+                ToolbarItem(placement: .confirmationAction) { Button("Kaydet") { save() }.fontWeight(.semibold) }
+            }
+            .alert("Yeni kayıt oluşturulsun mu?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { seen in
+                Button("Yeni kayıt oluştur") { save(agreed: seen) }
+                Button("Vazgeç", role: .cancel) { problem = "Hiçbir şey yazılmadı. Yazdıkların burada." }
+            } message: { _ in
+                Text("Bu form açıkken kayıtların değişti. Bu nottan öbür cihazında bir şey yapılıp bitirilmiş ya da silinmiş olabilir. Henüz hiçbir şey yazılmadı.")
             }
             .onAppear {
                 guard !initialized else { return }
                 initialized = true
-                reminderBase = .init(life.state?.noteTrace(thought.id))
-                cardBase = .init(study.workspace?.noteTrace)
+                base = Base(trace)
                 title = thought.title(kind == .reminder ? LifePilotState.maximumTextLength : 80)
                 question = thought.text
                 date = Self.evening()
             }
+            #if AYUMI_SHOTS
+            .task {
+
+
+                guard ShotRoute.name == "aklima-eski-form" else { return }
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                _ = study.applyEdit {
+                    _ = try $0.askAgain(.init(course: "Örnek", question: "Örnek?", answer: "Evet"), ofNote: thought.id, on: today.day, syncEnabled: false)
+                    try $0.deleteCard(thought.id)
+                }
+            }
+            #endif
         }
         .presentationDetents([.medium, .large])
     }
@@ -279,13 +299,26 @@ struct ThoughtTurnSheet: View {
         return Array(all.filter { !$0.isEmpty && seen.insert($0.lowercased(with: Locale(identifier: "tr_TR"))).inserted }.prefix(8))
     }
 
-    private func save() {
+
+    private func save(agreed: Base.Trace? = nil) {
 
 
         guard let all = ThoughtsView.confirmed(today, life, study), let day = today.day, let state = today.state else { problem = ThoughtsView.planUnread; return }
         if let refusal = state.thoughtRefusal(thought.id, kind, today: day, all) {
             problem = refusal + " Yazdıkların burada; kapatmadan kopyalayabilirsin."
             return
+        }
+
+
+
+        let isOwn = reminderReceipt != nil || cardReceipt != nil
+        let isInUse = all.reminders?.contains(thought.id) == true || all.cards?.contains(thought.id) == true
+        if !isOwn, !isInUse {
+            guard let now = trace else { problem = ThoughtsView.planUnread; return }
+            guard base.allows(now, agreed: agreed) else {
+                if agreed == nil { problem = nil; asking = now } else { problem = "Sen onaylarken kayıtlar yine değişti. Hiçbir şey yazılmadı; Kaydet'e basınca yeniden sorulur." }
+                return
+            }
         }
         switch kind {
         case .card:
@@ -298,8 +331,6 @@ struct ThoughtTurnSheet: View {
             case .refuse: problem = Self.staleForm; return
             case .first: break
             }
-            guard let workspace = study.workspace else { problem = ThoughtsView.planUnread; return }
-            if workspace.liveCards(ofNote: thought.id).isEmpty, !cardBase.isCurrent(workspace.noteTrace) { problem = Self.changed("TUS kart"); return }
 
 
             let failed = study.applyEdit { outcome = try $0.askAgain(card, ofNote: thought.id, on: today.day, syncEnabled: TUSCards.syncEnabled) }
@@ -342,7 +373,6 @@ struct ThoughtTurnSheet: View {
                 var validation = lifeState
                 do { _ = try validation.saveReminder(record, again: true, operationID: OperationID(UUID())) }
                 catch { problem = "Hatırlatıcı bilgileri geçersiz. Adı ve tarihi kontrol et."; return }
-                guard reminderBase.isCurrent(lifeState.noteTrace(thought.id)) else { problem = Self.changed("Yaşam"); return }
                 reminderReceipt = .init(note: thought.id, input: record, confirmed: false)
                 guard life.saveReminder(record, again: true) else { problem = life.message; return }
                 reminderReceipt = .init(note: thought.id, input: record, confirmed: true)

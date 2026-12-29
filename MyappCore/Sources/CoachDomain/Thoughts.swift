@@ -78,15 +78,16 @@ public struct ThoughtFormReceipt<Input: Equatable>: Equatable {
 
 
 
-public struct ThoughtFormBase<Trace: Equatable>: Equatable {
-    private var trace: Trace?
-
-    public init(_ trace: Trace?) { self.trace = trace }
-
-    public mutating func isCurrent(_ now: Trace) -> Bool {
-        defer { trace = now }
-        return trace == now
+public struct ThoughtFormBase<Life: Equatable, Cards: Equatable>: Equatable {
+    public struct Trace: Equatable {
+        public let life: Life, cards: Cards
+        public init(life: Life, cards: Cards) { self.life = life; self.cards = cards }
     }
+
+    public let opened: Trace?
+    public init(_ opened: Trace?) { self.opened = opened }
+
+    public func allows(_ now: Trace, agreed: Trace? = nil) -> Bool { opened == now || agreed == now }
 }
 
 

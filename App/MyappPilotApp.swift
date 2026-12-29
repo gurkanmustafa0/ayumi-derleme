@@ -1985,7 +1985,7 @@ struct MyappPilotApp: App {
         else if name.hasPrefix("koc") { coach.showShot(); selectedTab = .coach }
         else if name == "tema" { openAppSettings(at: .appearance) }
         else if name == "ayarlar" { openAppSettings(at: nil) }
-        else if name == "aklima" { showThoughts = true }
+        else if name.hasPrefix("aklima") { showThoughts = true }
         else if name.hasPrefix("sayfa-") { shotPage = true }
     }
 
