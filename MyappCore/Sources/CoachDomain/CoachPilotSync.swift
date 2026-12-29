@@ -150,7 +150,8 @@ extension CoachPilotState {
     public static func notesMadeTwice(base: Data, local: Data, remote: Data) -> [String] {
         guard let b = try? CoachPilotSession.decode(base), let l = try? CoachPilotSession.decode(local), let r = try? CoachPilotSession.decode(remote) else { return [] }
         var left = twice(b, l, r).union(answeredApart(b, l, r))
-        return [l, r, b].flatMap { $0.memory?.thoughts ?? [] }.filter { $0.gone != true && left.remove($0.id) != nil }.map { $0.title(60) }
+        let named = [l, r, b].flatMap { $0.memory?.thoughts ?? [] }.filter { $0.text != Thought.goneText && left.remove($0.id) != nil }.map { $0.title(60) }
+        return named + left.map { _ in Thought.goneText }
     }
 
 

@@ -213,11 +213,17 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
 
     public private(set) var fillStage: PilotFillStage?
 
+
+
+    public private(set) var noteCards: [NoteCard]?
+
+    public var usesNoteCards: Bool { noteCards != nil }
+
     public init(catalog: StudyCatalog) {
         journal = PilotStudyJournal(catalog: catalog); notebookEvents = []
     }
 
-    private enum CodingKeys: String, CodingKey { case journal, notebookEvents, bookPlan, cards, cardReviews, cardHistory, contentGoal, contentGoalHistory, fillStage }
+    private enum CodingKeys: String, CodingKey { case journal, notebookEvents, bookPlan, cards, cardReviews, cardHistory, contentGoal, contentGoalHistory, fillStage, noteCards }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         journal = try c.decode(PilotStudyJournal.self, forKey: .journal)
@@ -235,6 +241,7 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
             cardHistory = history
         }
         fillStage = try c.decodeIfPresent(PilotFillStage.self, forKey: .fillStage)
+        noteCards = try c.decodeIfPresent([NoteCard].self, forKey: .noteCards)
         _ = try notebook()
         try bookPlan?.validate(against: journal.catalog)
         try validateContentGoals(against: journal.catalog)
@@ -261,6 +268,7 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
             }
         }
         try c.encodeIfPresent(fillStage, forKey: .fillStage)
+        try c.encodeIfPresent(noteCards, forKey: .noteCards)
     }
 
     public mutating func updateCatalog(_ catalog: StudyCatalog) throws {
@@ -345,6 +353,14 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
     }
 
 
+    mutating func setNoteCards(_ links: [NoteCard]) throws {
+        var next = self
+        next.noteCards = links.isEmpty ? nil : links
+        try next.validateCards()
+        self = next
+    }
+
+
 
 
 
@@ -356,6 +372,9 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
         next.cards = store.isEmpty ? nil : store
         next.cardReviews = history.recent.isEmpty ? nil : history.recent
         next.cardHistory = history.folded.isEmpty ? nil : history.folded
+
+        let links = (noteCards ?? []).filter { live.contains($0.card) }
+        next.noteCards = links.isEmpty ? nil : links
         try next.validateCards()
         self = next
     }

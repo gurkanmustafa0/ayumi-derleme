@@ -226,9 +226,10 @@ public struct CoachMemory: Codable, Equatable, Sendable {
 
         let answers = Thought.answers(a, b, base: base), asked = answers.filter { $0 != Thought.all }
         both.kept = asked.first ?? answers.first ?? a.kept
+        both.keptBy = [a, b].first { $0.kept == both.kept && $0.keptBy != base?.keptBy }?.keptBy ?? a.keptBy ?? b.keptBy
         if both.gone == true { both.text = [a, b].first(where: { $0.gone == true && $0.text != Thought.goneText })?.text ?? Thought.goneText }
         if Set(asked).count == 2 {
-            both.turn = nil; both.kept = nil; both.gone = nil
+            both.turn = nil; both.kept = nil; both.keptBy = nil; both.gone = nil
             both.text = [a.text, b.text].first(where: { $0 != Thought.goneText }) ?? Thought.goneText
         }
         if let k = both.kept, let turn = Thought.Turn(rawValue: k) { both.turn = turn }

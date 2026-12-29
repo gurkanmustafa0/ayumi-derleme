@@ -51,6 +51,11 @@ extension PilotStudyWorkspace {
             guard let revision = revisions[event.cardID] else { throw PilotCardError.unknownCard(event.cardID) }
             guard event.cardRevision <= revision else { throw PilotCardError.staleCard(event.cardID) }
         }
+        var linked = Set<[UUID]>()
+        for link in noteCards ?? [] {
+            guard revisions[link.card] != nil else { throw PilotCardError.unknownCard(link.card) }
+            guard linked.insert([link.note, link.card]).inserted else { throw PilotCardError.conflictingOperation(link.card) }
+        }
         var foldedCards = Set<UUID>()
         for entry in cardHistory ?? [] {
             try entry.validate()

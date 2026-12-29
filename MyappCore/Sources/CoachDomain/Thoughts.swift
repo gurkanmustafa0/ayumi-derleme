@@ -25,11 +25,13 @@ public struct Thought: Codable, Equatable, Sendable, Identifiable {
     public var gone: Bool?
 
     public var kept: String?
+
+    public var keptBy: String?
     static let all = "all"
     static let goneText = "Silinen not"
 
     static func answers(_ a: Thought, _ b: Thought, base: Thought?) -> [String] {
-        [a.kept, b.kept].compactMap { $0 != base?.kept ? $0 : nil }
+        [a, b].compactMap { $0.keptBy != base?.keptBy || $0.kept != base?.kept ? $0.kept : nil }
     }
     public init(id: UUID, day: LocalDay, text: String, turn: Turn? = nil) { self.id = id; self.day = day.description; self.text = text; self.turn = turn }
 
@@ -89,7 +91,7 @@ extension CoachPilotState {
         guard !appliedOperations.contains(operationID.rawValue), openThoughts.contains(where: { $0.id == id }) else { return false }
         var copy = self
         guard try make(&copy), copy.editThought(id, turn: .some(.task), operationID: operationID) else { return false }
-        copy.showThoughtLeftovers(id)
+        copy.showThoughtLeftovers(since: self)
         self = copy
         return true
     }
@@ -169,6 +171,7 @@ extension CoachPilotState {
     public mutating func settleThought(_ id: UUID, keep: Thought.Turn?, words: String = "", today: LocalDay, operationID: OperationID) -> Bool {
         var all = memory?.thoughts ?? []
         guard !appliedOperations.contains(operationID.rawValue), let i = all.firstIndex(where: { $0.id == id }) else { return false }
+        all[i].keptBy = operationID.rawValue.uuidString
         if let keep {
             all[i].turn = keep
             all[i].kept = keep.rawValue
@@ -203,9 +206,12 @@ extension CoachPilotState {
     }
 
 
-    private mutating func showThoughtLeftovers(_ id: UUID) {
+
+
+    private mutating func showThoughtLeftovers(since old: CoachPilotState) {
         guard let was = leftoversDismissed else { return }
-        let map = was.mapValues { ids in ids.filter { s in UUID(uuidString: s).map { !Self.isWork($0, of: id) } ?? true } }.filter { !$0.value.isEmpty }
+        let new = Set(days.flatMap { key, r in Set(r.tasks.map(\.id)).subtracting((old.days[key]?.tasks ?? []).map(\.id)).map(\.uuidString) })
+        let map = was.mapValues { ids in ids.filter { !new.contains($0) } }.filter { !$0.value.isEmpty }
         leftoversDismissed = map.isEmpty ? nil : map
     }
 

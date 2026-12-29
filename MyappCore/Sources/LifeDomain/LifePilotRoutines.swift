@@ -222,10 +222,11 @@ extension LifePilotState {
     }
 
 
-    public mutating func saveReminder(_ reminder: ReminderRecord, operationID: OperationID) throws -> Bool {
+
+    public mutating func saveReminder(_ reminder: ReminderRecord, again: Bool = false, operationID: OperationID) throws -> Bool {
         var r = reminder
         r.title = try Self.cleanText(reminder.title, allowEmpty: false)
-        if let old = reminders.first(where: { $0.id == r.id }) { r.completedDay = old.completedDay }
+        if let old = reminders.first(where: { $0.id == r.id }) { r.completedDay = again ? nil : old.completedDay }
         if r.isRepeating { r.completedDay = nil }
         try Self.checkReminder(r)
         return try once(operationID) { s in

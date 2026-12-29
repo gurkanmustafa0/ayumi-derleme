@@ -90,7 +90,7 @@ struct ThoughtsView: View {
 
 
     static func reminders(_ life: LifePilotScreenModel) -> Set<UUID> { Set((life.state?.openReminders ?? []).map(\.id)) }
-    static func cards(_ study: StudyPilotScreenModel) -> Set<UUID> { Set((study.workspace?.cardStore.cards ?? []).filter { $0.status == .active }.map(\.id)) }
+    static func cards(_ study: StudyPilotScreenModel) -> Set<UUID> { study.workspace?.notesWithCards ?? [] }
 
     private var doubles: [CoachPilotState.ThoughtDouble] {
         guard let day = today.day, let state = today.state else { return [] }
@@ -111,13 +111,13 @@ struct ThoughtsView: View {
 
 
     private func answer(_ d: CoachPilotState.ThoughtDouble, _ keep: Thought.Turn) -> String {
-        let rest = d.kinds.filter { $0 != keep }.map { $0 == .card ? "kart arşive" : $0 == .task ? "görev silinsin" : "hatırlatıcı silinsin" }
+        let rest = d.kinds.filter { $0 != keep }.map { $0 == .card ? (study.workspace?.noteMadeCard(d.id) == true ? "kart arşive" : "kart da destesinde kalsın ama nottan ayrılsın") : $0 == .task ? "görev silinsin" : "hatırlatıcı silinsin" }
         return Self.name(keep) + " kalsın, " + rest.joined(separator: ", ")
     }
 
 
     private func what(_ id: UUID) -> String {
-        life.state?.openReminders.first { $0.id == id }?.title ?? study.workspace?.cardStore.cards.first { $0.id == id }?.front ?? ""
+        life.state?.openReminders.first { $0.id == id }?.title ?? study.workspace?.liveCards(ofNote: id).first?.front ?? ""
     }
 
 
@@ -129,7 +129,7 @@ struct ThoughtsView: View {
                 life.removeReminder(d.id)
                 guard !Self.reminders(life).contains(d.id) else { saved = life.message ?? "Hatırlatıcı silinemedi."; return }
             }
-            if keep != .card, d.kinds.contains(.card), let failed = study.applyEdit({ try $0.setCardArchived(d.id, true) }) { saved = failed; return }
+            if keep != .card, d.kinds.contains(.card), let failed = study.applyEdit({ try $0.retireCards(ofNote: d.id) }) { saved = failed; return }
         }
         saved = today.settleThought(d.id, keep: keep, words: what) ? "Tamam." : (today.message ?? "Kaydedilemedi; yeniden dene.")
     }
@@ -255,14 +255,18 @@ struct ThoughtTurnSheet: View {
             var outcome: AskedAgainCard.Outcome?
             let card = AskedAgainCard(course: clean(course), topic: nil, question: clean(question), answer: clean(answer), source: nil)
 
-            let failed = study.applyEdit { outcome = try $0.askAgain(card, id: thought.id, typed: true, on: today.day, syncEnabled: TUSCards.syncEnabled) }
+            let failed = study.applyEdit { outcome = try $0.askAgain(card, ofNote: thought.id, on: today.day, syncEnabled: TUSCards.syncEnabled) }
             if let failed { problem = failed; return }
+            if case let .already(deck, true, _)? = outcome {
+                problem = "\"\(deck)\" destesinde bu kart başka sözlerle duruyor. Hiçbir şey yazılmadı, yazdıkların burada. Kartı destesinden düzeltebilir ya da soruyu farklı sorabilirsin."
+                return
+            }
             finish(outcome?.text ?? "Tekrar sırasına girdi.")
         case .reminder:
             guard let day = try? LocalDay(containing: date, in: .current) else { problem = "Tarih okunamadı."; return }
             let c = Calendar.current.dateComponents([.hour, .minute], from: date)
             let time = String(format: "%02d:%02d", c.hour ?? 9, c.minute ?? 0)
-            guard life.saveReminder(.init(id: thought.id, area: .other, title: title, dueDay: day, dueTime: time)) else { problem = life.message; return }
+            guard life.saveReminder(.init(id: thought.id, area: .other, title: title, dueDay: day, dueTime: time), again: true) else { problem = life.message; return }
             finish("Hatırlatıcı kuruldu.")
         default:
             let name = title.trimmingCharacters(in: .whitespacesAndNewlines)

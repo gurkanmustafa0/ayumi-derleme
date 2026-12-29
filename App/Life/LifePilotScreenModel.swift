@@ -892,8 +892,8 @@ final class LifePilotScreenModel {
     }
 
     @discardableResult
-    func saveReminder(_ reminder: LifePilotState.ReminderRecord) -> Bool {
-        let saved = perform { s, _ in try s.saveReminder(reminder, operationID: Self.newOperation()) }
+    func saveReminder(_ reminder: LifePilotState.ReminderRecord, again: Bool = false) -> Bool {
+        let saved = perform { s, _ in try s.saveReminder(reminder, again: again, operationID: Self.newOperation()) }
         if saved { syncReminderNotifications(askPermission: true) }
         return saved
     }

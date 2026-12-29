@@ -259,7 +259,7 @@ private struct NotesMadeTwice: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(notes.enumerated()), id: \.offset) { _, note in
-                Text("\"\(note)\" notunu iki cihazda ayrı işe çevirmişsin. Seçmediğin cihazdaki öbür yeni plan değişiklikleri de kenara alınır; kart ya da hatırlatıcıya çevirdiysen o ayrıca durur.")
+                Text("\"\(note)\" notunu iki cihazda ayrı işe çevirmişsin ya da ne kalacağına iki ayrı cevap vermişsin. Seçmediğin cihazdaki öbür yeni plan değişiklikleri de kenara alınır; kart ya da hatırlatıcıya çevirdiysen o ayrıca durur, Aklıma geldi sorar.")
                     .font(.footnote)
             }
         }
