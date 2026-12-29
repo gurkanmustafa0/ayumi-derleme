@@ -96,14 +96,17 @@ extension CoachPilotState {
         return true
     }
 
+
+
     @discardableResult
-    public mutating func removeThought(_ id: UUID, operationID: OperationID) -> Bool {
+    public mutating func removeThought(_ id: UUID, made: Thought.Turn? = nil, operationID: OperationID) -> Bool {
         let all = memory?.thoughts ?? []
         guard !appliedOperations.contains(operationID.rawValue), all.contains(where: { $0.id == id }) else { return false }
         setThoughts(all.compactMap { t in
             guard t.id == id else { return t }
-            guard let turn = t.turn, turn != .done, t.gone != true else { return nil }
+            guard let turn = t.turn.flatMap({ $0 == .done ? nil : $0 }) ?? made, t.gone != true else { return nil }
             var left = t
+            left.turn = turn
             left.text = Thought.goneText; left.gone = true
             return left
         })

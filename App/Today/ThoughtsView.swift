@@ -67,7 +67,7 @@ struct ThoughtsView: View {
                         ForEach(closed) { t in
                             LabeledContent(t.text, value: t.turn?.title ?? "").foregroundStyle(Theme.muted)
                                 .swipeActions {
-                                    Button("Sil", role: .destructive) { today.removeThought(t.id) }
+                                    Button("Sil", role: .destructive) { today.removeThought(t.id, made: made(t.id)) }
                                     if t.turn == .done { Button("Geri al") { today.turnThought(t.id, nil) } }
                                 }
                         }
@@ -105,7 +105,7 @@ struct ThoughtsView: View {
             ForEach(d.kinds, id: \.self) { k in Button(answer(d, k)) { settle(d, keep: k) } }
             Button("Hepsi kalsın") { settle(d, keep: nil) }
         } header: { Text("İki cihazda iki ayrı şeye çevrilmiş") } footer: {
-            Text("Bu nottan hem " + d.kinds.map { Self.name($0).lowercased(with: Locale(identifier: "tr_TR")) }.joined(separator: " hem ") + " var. Sen seçmeden hiçbiri değişmez. Kaldırılan kart silinmez, tekrar geçmişiyle arşive gider.")
+            Text("Bu nottan hem " + d.kinds.map { Self.name($0).lowercased(with: Locale(identifier: "tr_TR")) }.joined(separator: " hem ") + " var. Sen seçmeden hiçbiri değişmez." + (d.kinds.contains(.card) && study.workspace?.noteMadeCard(d.id) == true ? " Arşive giden kart, tekrar geçmişiyle durur." : ""))
         }.listRowBackground(Theme.card)
     }
 
@@ -121,9 +121,12 @@ struct ThoughtsView: View {
     }
 
 
+    private func made(_ id: UUID) -> Thought.Turn? { Self.cards(study).contains(id) ? .card : Self.reminders(life).contains(id) ? .reminder : nil }
+
+
 
     private func settle(_ d: CoachPilotState.ThoughtDouble, keep: Thought.Turn?) {
-        let what = what(d.id)
+        guard today.settleThought(d.id, keep: keep, words: what(d.id)) else { saved = today.message ?? "Kaydedilemedi; yeniden dene."; return }
         if let keep {
             if keep != .reminder, d.kinds.contains(.reminder) {
                 life.removeReminder(d.id)
@@ -131,7 +134,7 @@ struct ThoughtsView: View {
             }
             if keep != .card, d.kinds.contains(.card), let failed = study.applyEdit({ try $0.retireCards(ofNote: d.id) }) { saved = failed; return }
         }
-        saved = today.settleThought(d.id, keep: keep, words: what) ? "Tamam." : (today.message ?? "Kaydedilemedi; yeniden dene.")
+        saved = "Tamam."
     }
 
     private func save() {
@@ -167,7 +170,7 @@ struct ThoughtsView: View {
             .font(.subheadline).buttonStyle(.borderless).foregroundStyle(Theme.accent)
         }
         .padding(.vertical, 2)
-        .swipeActions { Button("Sil", role: .destructive) { today.removeThought(t.id) } }
+        .swipeActions { Button("Sil", role: .destructive) { today.removeThought(t.id, made: made(t.id)) } }
     }
 }
 
@@ -258,7 +261,11 @@ struct ThoughtTurnSheet: View {
             let failed = study.applyEdit { outcome = try $0.askAgain(card, ofNote: thought.id, on: today.day, syncEnabled: TUSCards.syncEnabled) }
             if let failed { problem = failed; return }
             if case let .already(deck, true, _)? = outcome {
-                problem = "\"\(deck)\" destesinde bu kart başka sözlerle duruyor. Hiçbir şey yazılmadı, yazdıkların burada. Kartı destesinden düzeltebilir ya da soruyu farklı sorabilirsin."
+                if let own = study.workspace?.liveCards(ofNote: thought.id).first {
+                    problem = "Bu nottan zaten bir kart yapılmış: \"\(own.front)\". Yeni bir şey yazılmadı. Ayrı bir soru istiyorsan yazdıklarını kopyala, bu notu Tamam ile kapat ve yeni bir not aç."
+                } else {
+                    problem = "Aynı soru \"\(deck)\" destesinde başka cevapla duruyor. Yeni bir şey yazılmadı. Soruyu farklı sorabilir ya da yazdıklarını kopyalayıp o kartı destesinden düzeltebilirsin."
+                }
                 return
             }
             finish(outcome?.text ?? "Tekrar sırasına girdi.")

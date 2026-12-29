@@ -1999,7 +1999,7 @@ final class TodayScreenModel {
 
     func editThought(_ id: UUID, _ text: String) { perform { s, _ in s.editThought(id, text: text, operationID: Self.newOperation()) } }
 
-    func removeThought(_ id: UUID) { perform { s, _ in s.removeThought(id, operationID: Self.newOperation()) } }
+    func removeThought(_ id: UUID, made: Thought.Turn?) { perform { s, _ in s.removeThought(id, made: made, operationID: Self.newOperation()) } }
 
 
 

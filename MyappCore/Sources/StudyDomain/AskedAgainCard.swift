@@ -87,6 +87,8 @@ public struct AskedAgainCard: Equatable, Sendable {
 
 
 
+
+
 public struct NoteCard: Codable, Equatable, Sendable {
     public let note: UUID
     public let card: UUID
@@ -117,8 +119,10 @@ extension PilotStudyWorkspace {
             if differs { return outcome }
             own = false
         }
-        if id != note {
-            let links = next.noteCards ?? []
+        let links = next.noteCards ?? []
+        if id == note {
+            if links.contains(where: { $0.note == note && $0.card == id }) { try next.setNoteCards(links.filter { $0.note != note || $0.card != id }) }
+        } else {
             if let i = links.firstIndex(where: { $0.note == note && $0.card == id }) {
                 if own, !links[i].own { var all = links; all[i].own = true; try next.setNoteCards(all) }
             } else { try next.setNoteCards(links + [NoteCard(note: note, card: id, own: own)]) }
@@ -129,7 +133,9 @@ extension PilotStudyWorkspace {
 
 
     public func liveCards(ofNote note: UUID) -> [StudyCard] {
-        let ids = Set([note] + (noteCards ?? []).filter { $0.note == note }.map(\.card))
+        let links = (noteCards ?? []).filter { $0.note == note }
+        var ids = Set(links.map(\.card))
+        if ids.contains(note) { ids.remove(note) } else { ids.insert(note) }
         let open = Set(cardStore.decks.filter { !$0.isArchived }.map(\.id))
         return cardStore.cards.filter { ids.contains($0.id) && $0.status == .active && open.contains($0.deckID) }
     }
@@ -139,24 +145,32 @@ extension PilotStudyWorkspace {
     public var notesWithCards: Set<UUID> {
         let open = Set(cardStore.decks.filter { !$0.isArchived }.map(\.id))
         let live = Set(cardStore.cards.filter { $0.status == .active && open.contains($0.deckID) }.map(\.id))
-        return live.union((noteCards ?? []).filter { live.contains($0.card) }.map(\.note))
+        let links = noteCards ?? [], free = Set(links.filter { $0.note == $0.card }.map(\.note))
+        return live.subtracting(free).union(links.filter { live.contains($0.card) && $0.note != $0.card }.map(\.note))
     }
 
 
 
     public func noteMadeCard(_ note: UUID) -> Bool {
-        liveCards(ofNote: note).contains { c in c.id == note || (noteCards ?? []).contains { $0.note == note && $0.card == c.id && $0.own } }
+        liveCards(ofNote: note).contains { owns(note, $0.id) }
     }
+
+
+    private func owns(_ note: UUID, _ card: UUID) -> Bool {
+        let links = noteCards ?? []
+        return (card == note || links.contains { $0.note == note && $0.card == card && $0.own }) && !links.contains { $0.card == card && $0.note != note }
+    }
+
 
 
 
     public mutating func retireCards(ofNote note: UUID) throws {
         var next = self
         for c in liveCards(ofNote: note) {
-            if c.id == note || (noteCards ?? []).contains(where: { $0.note == note && $0.card == c.id && $0.own }) { try next.setCardArchived(c.id, true) }
+            if owns(note, c.id) { try next.setCardArchived(c.id, true); continue }
+            let links = (next.noteCards ?? []).filter { $0.note != note || $0.card != c.id }
+            try next.setNoteCards(c.id == note ? links + [NoteCard(note: note, card: note, own: false)] : links)
         }
-        let left = Set(next.liveCards(ofNote: note).map(\.id))
-        if !left.isEmpty { try next.setNoteCards((next.noteCards ?? []).filter { $0.note != note || !left.contains($0.card) }) }
         self = next
     }
 
@@ -166,7 +180,9 @@ extension PilotStudyWorkspace {
         let key = AskedAgainCard.key(card.question), typed = note != nil
 
         let id = typed && store.allIdentities.contains(asked) ? UUID() : asked
-        let mine = note.map { liveCards(ofNote: $0).first } ?? store.cards.first { $0.id == asked }
+
+        let own = note.map { liveCards(ofNote: $0) } ?? store.cards.filter { $0.id == asked }
+        let mine = own.first { AskedAgainCard.key($0.front) == key && AskedAgainCard.answerKey($0.back) == AskedAgainCard.key(card.answer) } ?? own.first
         let same = mine ?? {
 
 

@@ -241,7 +241,11 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
             cardHistory = history
         }
         fillStage = try c.decodeIfPresent(PilotFillStage.self, forKey: .fillStage)
-        noteCards = try c.decodeIfPresent([NoteCard].self, forKey: .noteCards)
+
+        let stored = Set((cards?.cards ?? []).map(\.id))
+        var pairs = Set<[UUID]>()
+        let links = (try c.decodeIfPresent([NoteCard].self, forKey: .noteCards) ?? []).filter { stored.contains($0.card) && pairs.insert([$0.note, $0.card]).inserted }
+        noteCards = links.isEmpty ? nil : links
         _ = try notebook()
         try bookPlan?.validate(against: journal.catalog)
         try validateContentGoals(against: journal.catalog)
