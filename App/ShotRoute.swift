@@ -106,6 +106,11 @@ enum ShotRoute {
                                             questions: back == 2 ? QuestionResult(correct: 30, incorrect: 8, blank: 2) : nil)
                 try ws.appendStudy(PilotStudyEvent(operation: UUID(), mutation: .save(record: PilotStudyRecord(r), fromTimer: false)))
             }
+            if name == "tus-prompt" {
+                let r = try StudyWorkRecord(id: RecordID(UUID()), day: day, sourceID: RecordID(bookA), topicID: RecordID(topic),
+                                            pages: PageSpan(first: 10, last: 14), secondsByPhase: [.firstLearning: 1800], note: "Örnek özel not")
+                try ws.appendStudy(PilotStudyEvent(operation: UUID(), mutation: .save(record: PilotStudyRecord(r), fromTimer: false)))
+            }
             for (offset, first) in [(-3, 42), (0, 60), (1, 80)] {
                 let a = PilotReviewApproval(id: UUID(), subject: .pages(source: bookA, first: first, last: first + 7), due: PilotStudyDay(try day.adding(days: offset)))
                 try ws.appendNotebook(.init(operation: UUID(), mutation: .approve(a)))

@@ -848,11 +848,23 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        reply = try c.decode(String.self, forKey: .reply)
-
-
-        suggestions = ((try? c.decodeIfPresent([One<CoachSuggestion>].self, forKey: .suggestions)) ?? []).compactMap(\.value)
-        meals = ((try? c.decodeIfPresent([One<CoachMeal>].self, forKey: .meals)) ?? []).compactMap(\.value)
+        let words = try c.decode(String.self, forKey: .reply)
+        let suggestionsRead = try? c.decodeIfPresent([One<CoachSuggestion>].self, forKey: .suggestions)
+        let mealsRead = try? c.decodeIfPresent([One<CoachMeal>].self, forKey: .meals)
+        suggestions = (suggestionsRead ?? []).compactMap(\.value)
+        meals = (mealsRead ?? []).compactMap(\.value)
+        let badSuggestions = (suggestionsRead?.count ?? 0) - suggestions.count
+        let badMeals = (mealsRead?.count ?? 0) - meals.count
+        var warnings: [String] = []
+        if badSuggestions > 0 { warnings.append("\(badSuggestions) öneri okunamadı, eklenmedi.") }
+        if badMeals > 0 { warnings.append("\(badMeals) öğün okunamadı, eklenmedi.") }
+        if c.contains(.suggestions), (try? c.decodeNil(forKey: .suggestions)) == false, suggestionsRead == nil {
+            warnings.append("Öneri listesi okunamadı, eklenmedi.")
+        }
+        if c.contains(.meals), (try? c.decodeNil(forKey: .meals)) == false, mealsRead == nil {
+            warnings.append("Öğün listesi okunamadı, eklenmedi.")
+        }
+        reply = Self.withWarnings(words, warnings)
         let d = try c.decodeIfPresent(JSONValue.self, forKey: .day)
         day = d == .null ? nil : d
         remember = ((try? c.decodeIfPresent([One<String>].self, forKey: .remember)) ?? []).compactMap(\.value)
@@ -1014,15 +1026,36 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
     }
 
 
-    static let restLost = "(Cevabın devamı gelmedi. Bu cevaptaki plan ve işlemlerin hiçbiri yapılmadı; istersen yeniden yaz.)"
+    static let restLost = "(Cevabın devamı gelmedi. Bu cevaptaki plan ve işlemlerin hiçbiri yapılmadı; istersen yeniden yaz. Yeniden yazmak yeni bir ücretli istek olur.)"
+    static let restDamaged = "(Cevabın bir parçası yolda kayboldu; sayılara güvenme. Bu cevaptaki plan ve işlemlerin hiçbiri yapılmadı. Yeniden yazmak yeni bir ücretli istek olur.)"
 
+    public var hasIncompleteWarning: Bool {
+        reply.hasSuffix(Self.restLost) || reply.hasSuffix(Self.restDamaged)
+    }
 
+    private static func withWarnings(_ reply: String, _ warnings: [String]) -> String {
+        ([reply].filter { !$0.isEmpty } + warnings).joined(separator: "\n\n")
+    }
 
-
-    static func wordsOnly(_ text: String) -> CoachAnswer? {
+    private static func structuredWords(_ text: String) -> String? {
+        guard let start = text.firstIndex(of: "{") else { return nil }
         var reader = CoachReplyReader()
-        let words = (text.firstIndex(of: "{").map { reader.take(String(text[$0...])) } ?? text).trimmingCharacters(in: .whitespacesAndNewlines)
-        return words.isEmpty ? nil : CoachAnswer(reply: words + "\n\n" + restLost, suggestions: [])
+        let words = reader.take(String(text[start...])).trimmingCharacters(in: .whitespacesAndNewlines)
+        return words.isEmpty ? nil : words
+    }
+
+    static func wordsOnly(_ blocks: [String], combined: String, damaged: Bool) -> CoachAnswer? {
+
+        var words: String?
+        for i in blocks.indices.reversed() where blocks[i].contains("{") {
+            if let recovered = structuredWords(blocks[i...].joined()) { words = recovered; break }
+        }
+        if words == nil { words = structuredWords(combined) }
+        if words == nil, !combined.contains(where: { "{}[]\"".contains($0) }), !combined.contains("```") {
+            words = blocks.reversed().map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
+        }
+        guard let words else { return nil }
+        return CoachAnswer(reply: words + "\n\n" + (damaged ? restDamaged : restLost), suggestions: [])
     }
 
 
@@ -1041,7 +1074,11 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
         let commands = raw.commands.filter { !CoachCommand.Kind.bridgeOnly.contains($0.kind) }
         let refused = raw.commands.filter { CoachCommand.Kind.bridgeOnly.contains($0.kind) }.map { CoachCommand.refusedMark + $0.kind.rawValue }
-        return CoachAnswer(reply: raw.reply, suggestions: kept, meals: raw.meals.filter(\.isPlausible).map(\.cleaned),
+        let meals = raw.meals.filter(\.isPlausible).map(\.cleaned)
+        var warnings: [String] = []
+        if kept.count < raw.suggestions.count { warnings.append("\(raw.suggestions.count - kept.count) öneri geçersiz, eklenmedi.") }
+        if meals.count < raw.meals.count { warnings.append("\(raw.meals.count - meals.count) öğün geçersiz, eklenmedi.") }
+        return CoachAnswer(reply: withWarnings(raw.reply, warnings), suggestions: kept, meals: meals,
                            day: raw.day.map { CoachPrompt.withoutEmptyFacts(CoachPrompt.withKnownWords($0)) },
                            remember: cleanRemember(raw.remember), commands: Array(commands.prefix(CoachCommand.limit * 2)),
                            appIssues: cleanAppIssues(raw.appIssues),
@@ -1426,21 +1463,37 @@ public enum CoachCall {
 
 
                 let damaged = ClaudeReply.isDamaged(data)
+                let blocks = ClaudeReply.textBlocks(data)
+                let asked: String?
+                if damaged {
+                    asked = nil
+                } else if truncated {
 
+                    asked = ClaudeReply.isTokenLimit(data)
+                        ? [blocks.last ?? "", text].first { CoachAnswer.parse($0, alone: true) != nil }
+                        : nil
+                } else {
 
-
-
-                let last = ClaudeReply.textBlocks(data).last ?? ""
-                let asked = damaged ? nil : CoachAnswer.parse(last, alone: truncated) != nil ? last : CoachAnswer.parse(text, alone: true) != nil ? text : nil
-                guard let answer = plainText ? CoachAnswer.plain(text) : asked.flatMap({ CoachAnswer.parse($0) }) else {
-
-                    guard !plainText, let words = CoachAnswer.wordsOnly(last) ?? CoachAnswer.wordsOnly(text) else {
+                    var candidate: String?
+                    for block in blocks.reversed() {
+                        if CoachAnswer.parse(block) != nil { candidate = block; break }
+                        if block.contains("{") || block.contains("}") { break }
+                    }
+                    let afterLastBrace = text.lastIndex(of: "}").map { text[text.index(after: $0)...] }
+                    let combinedComplete = afterLastBrace?.contains("{") != true && CoachAnswer.parse(text) != nil
+                    asked = candidate ?? (combinedComplete ? text : nil)
+                }
+                let plainAnswer = CoachAnswer.plain(text).map {
+                    damaged ? CoachAnswer(reply: $0.reply + "\n\n" + CoachAnswer.restDamaged, suggestions: []) : $0
+                }
+                guard let answer = plainText ? plainAnswer : asked.flatMap({ CoachAnswer.parse($0) }) else {
+                    guard !plainText, let words = CoachAnswer.wordsOnly(blocks, combined: text, damaged: damaged) else {
                         return .failure(.nothingToShow(cost: cost, cut: truncated, outputTokens: usage.output))
                     }
                     return .success(.done(.init(answer: words, cost: cost, truncated: true, usedWeb: webUse.usedTools,
                                                 inputTokens: inputTokens, outputTokens: usage.output, raw: words.reply, isPlain: true), webUse))
                 }
-                return .success(.done(.init(answer: answer, cost: cost, truncated: truncated, usedWeb: webUse.usedTools,
+                return .success(.done(.init(answer: answer, cost: cost, truncated: plainText && truncated, usedWeb: webUse.usedTools,
                                             inputTokens: inputTokens, outputTokens: usage.output, raw: plainText ? nil : asked,
                                             isPlain: plainText), webUse))
             case .apiError, .multipleIterations:

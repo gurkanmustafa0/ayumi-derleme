@@ -758,7 +758,7 @@ final class CoachScreenModel {
             let arrived = Date(), firstText = self.firstTextAt
             self.isSending = false
             self.inFlightWeb = false
-            live.stop()
+            let streamed = live.stop()
             self.liveReply = ""
 
             defer { self.sendNextQueued() }
@@ -772,6 +772,13 @@ final class CoachScreenModel {
                 self.timings = Array((self.timings + [timing]).suffix(CoachTiming.kept))
             case .failure(let error):
                 if self.leavingID != nil { self.failQueued(Self.describe(error), mayHaveArrived: mayHaveArrived) } else { self.notice(Self.describe(error)) }
+                if mayHaveArrived, generation == self.notesGeneration, turn.chat == self.chats.currentID,
+                   error == .unreadable || error == .lost,
+                   !streamed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+
+                    self.notice(streamed + "\n\n(Cevabın alınabilen kısmı. Ücret doğrulanamadı; hiçbir plan veya işlem uygulanmadı. Yeniden yazmak yeni bir ücretli istek olur.)")
+                    self.saveChats()
+                }
             }
         }
     }
@@ -893,7 +900,7 @@ final class CoachScreenModel {
                    : "Not eklenmedi: aynı notu daha önce silmişsin ya da koçun not alanı dolu. Hafıza bölümünden kendin ekleyebilirsin.")
         }
         if unreadableDay { notice("Koçun gönderdiği plan okunamadı; gününü bir daha yazar mısın?") }
-        if call.truncated { notice("Cevap yarıda kesildi.") }
+        if call.truncated && !call.answer.hasIncompleteWarning { notice("Cevap yarıda kesildi.") }
         guard isFresh else {
             if policy.autoSendsWeb, let webQuery {
                 notice("Koç internette \"\(webQuery)\" aramak istemişti; uygulama kapandığı için aramadı. İstersen \"internette bak\" diye yaz.")
@@ -1572,7 +1579,12 @@ final class LiveReply: @unchecked Sendable {
         }
     }
 
-    func stop() { lock.lock(); stopped = true; lock.unlock() }
+    func stop() -> String {
+        lock.lock()
+        defer { lock.unlock() }
+        stopped = true
+        return text
+    }
 
     private func taken() -> (String, Date)? {
         lock.lock()

@@ -509,6 +509,7 @@ public enum ClaudeReply: Equatable, Sendable {
 
     static let damagedStop = "damaged_on_the_way"
     static func isDamaged(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.stop_reason == damagedStop }
+    static func isTokenLimit(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.stop_reason == "max_tokens" }
 
     public var usage: AIUsage? {
         switch self {

@@ -138,6 +138,28 @@ final class List26UITests: XCTestCase {
     }
 
 
+
+    func testTheTUSPromptIsCopied() {
+        let app = start("tus-prompt")
+        let menu = app.buttons["TUS menüsü"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Sohbette başlat"].exists)
+        menu.tap()
+        let item = app.buttons["TUS soru promptu"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5)); item.tap()
+        XCTAssertTrue(app.navigationBars["TUS soru promptu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Fizyoloji · Örnek Fizyoloji · Dolaşım · s. 10–14"].firstMatch.waitForExistence(timeout: 5))
+        let copy = app.buttons["Promptu kopyala"].firstMatch
+        for _ in 0..<4 where !(copy.exists && copy.isHittable) { app.swipeUp() }
+        XCTAssertTrue(app.buttons["Promptu paylaş"].firstMatch.exists)
+        copy.tap()
+        XCTAssertTrue(app.buttons["Kopyalandı"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'özel not'")).firstMatch.exists)
+        app.buttons["Kapat"].firstMatch.tap()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+    }
+
+
     func testTheMealHasNoHourAndWorkStartsNow() {
         let app = start("bugun-ogun")
         let meal = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Akşam yemeği' AND label CONTAINS 'acıkınca'")).firstMatch

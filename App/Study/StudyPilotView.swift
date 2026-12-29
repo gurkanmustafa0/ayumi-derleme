@@ -79,6 +79,7 @@ struct StudyPilotView: View {
     var refresh: () async -> Void = {}
 
     @State private var contentGoalEditorOpen = false
+    @State private var promptOpen = false
 
     @State private var path: [StudyPilotPage] = []
     @State private var freeTimeChoice: Int?
@@ -134,6 +135,7 @@ struct StudyPilotView: View {
 
     private func withSheets<V: View>(_ content: V) -> some View {
         content
+        .sheet(isPresented: $promptOpen) { TUSPromptSheet(workspace: workspace) }
         .sheet(item: $editing) { target in
             let notebook = try? workspace.notebook()
             let open: Set<PilotReviewSubject> = Set((notebook?.scheduled ?? []).map(\.subject))
@@ -238,6 +240,7 @@ struct StudyPilotView: View {
             Button("Tekrarlar", systemImage: "calendar.badge.clock") { path.append(.reviews) }
             Button("Yanlış defteri", systemImage: "exclamationmark.bubble") { path.append(.wrong) }
             Button("Kayıtlar", systemImage: "clock.arrow.circlepath") { path.append(.history) }
+            Button("TUS soru promptu", systemImage: "questionmark.bubble") { promptOpen = true }
             Button("Yol haritası", systemImage: "map") { path.append(.route) }
         } label: {
             Image(systemName: "ellipsis").font(.title3.weight(.semibold)).foregroundStyle(Theme.text).frame(width: 44, height: 44)

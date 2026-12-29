@@ -59,10 +59,21 @@ public struct CalendarBusy: Equatable, Sendable {
 
 
 
-    public func holds(title: String, minute: Int?) -> Bool {
-        let name = Self.clean(title)
-        guard let minute else { return allDay.contains(name) }
-        return entries.contains { $0.title == name && $0.start == minute }
+
+
+    public func missing<E>(_ events: [E], title: (E) -> String, minute: (E) -> Int?) -> [E] {
+        var names = allDay, timed = entries
+        return events.filter { event in
+            let name = Self.clean(title(event))
+            if let start = minute(event) {
+                guard let i = timed.firstIndex(where: { $0.title == name && $0.start == start }) else { return true }
+                timed.remove(at: i)
+            } else {
+                guard let i = names.firstIndex(of: name) else { return true }
+                names.remove(at: i)
+            }
+            return false
+        }
     }
 
 

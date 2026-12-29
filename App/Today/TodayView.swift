@@ -291,7 +291,7 @@ struct TodayView: View {
     @ViewBuilder private func planSection(_ board: TodayBoard?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Bugünün planı").font(.title3.weight(.bold)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-            eventLines(dayEvents.filter { !model.calendarBusy.holds(title: $0.title, minute: $0.minute) })
+            eventLines(model.calendarBusy.missing(dayEvents, title: \.title, minute: \.minute))
             if let board {
                 if board.needsAttention {
                     Button { showPreview = true } label: { Label("Bir çakışma kararını bekliyor", systemImage: "exclamationmark.circle") }

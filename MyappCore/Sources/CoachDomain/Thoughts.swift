@@ -56,6 +56,25 @@ public struct Thought: Codable, Equatable, Sendable, Identifiable {
 
 
 
+
+
+public struct ThoughtFormReceipt<Input: Equatable>: Equatable {
+    public enum Retry: Equatable { case first, closeOnly, refuse }
+    public let note: UUID
+    public let input: Input
+    public let confirmed: Bool
+    public init(note: UUID, input: Input, confirmed: Bool) {
+        self.note = note; self.input = input; self.confirmed = confirmed
+    }
+    public static func retry(_ previous: Self?, note: UUID, input: Input) -> Retry {
+        guard let previous, previous.note == note else { return .first }
+        return previous.confirmed && previous.input == input ? .closeOnly : .refuse
+    }
+}
+
+
+
+
 public struct ThoughtOutputs: Equatable, Sendable {
     public let reminders: Set<UUID>?
     public let cards: Set<UUID>?
