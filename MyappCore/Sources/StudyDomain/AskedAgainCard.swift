@@ -121,7 +121,9 @@ extension PilotStudyWorkspace {
         }
         let links = next.noteCards ?? []
         if id == note {
-            if links.contains(where: { $0.note == note && $0.card == id }) { try next.setNoteCards(links.filter { $0.note != note || $0.card != id }) }
+
+            let kept = links.filter { $0.note != note || $0.card != id }.map { $0.card == id ? NoteCard(note: $0.note, card: id, own: false) : $0 }
+            if kept != links { try next.setNoteCards(kept) }
         } else {
             if let i = links.firstIndex(where: { $0.note == note && $0.card == id }) {
                 if own, !links[i].own { var all = links; all[i].own = true; try next.setNoteCards(all) }
