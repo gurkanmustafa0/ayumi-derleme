@@ -11,6 +11,7 @@ final class LongPictures: XCTestCase {
         app = XCUIApplication()
         app.launchEnvironment["AYUMI_SHOT"] = screen
         app.launchEnvironment["AYUMI_FRESH"] = "1"
+        app.launchEnvironment["TZ"] = DayClock.zone
         app.launch()
         Thread.sleep(forTimeInterval: 4)
     }

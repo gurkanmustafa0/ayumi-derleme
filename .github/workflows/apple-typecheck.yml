@@ -212,3 +212,6 @@ jobs:
       - name: Show the pictures on their own branch
         if: always() && inputs.screens == ''
         run: bash tools/shots/publish.sh "$RUNNER_TEMP/shots" ekranlar/ayumi-26
+      - name: Show the asked few
+        if: always() && inputs.screens != ''
+        run: bash tools/shots/publish.sh "$RUNNER_TEMP/shots" ekranlar/kisa
