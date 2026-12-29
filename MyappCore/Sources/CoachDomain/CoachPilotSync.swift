@@ -107,21 +107,35 @@ extension CoachPilotState {
 
 
 
+
     private static func oneNoteTwice(_ b: CoachPilotState, _ l: CoachPilotState, _ r: CoachPilotState) -> Bool {
-        func turns(_ s: CoachPilotState) -> [UUID: Thought.Turn] { Dictionary((s.memory?.thoughts ?? []).compactMap { t in t.turn.map { (t.id, $0) } }, uniquingKeysWith: { a, _ in a }) }
-        let was = turns(b), here = turns(l), there = turns(r)
-        func work(_ id: UUID, _ s: CoachPilotState) -> [String: [TaskRecord]] {
-            let ahead = DayIntent.aheadTaskID(id)
+        let was = Dictionary((b.memory?.thoughts ?? []).compactMap { t in t.turn.map { (t.id, $0) } }, uniquingKeysWith: { x, _ in x })
+        let known = Set((b.memory?.thoughts ?? []).map(\.id))
+        let notes = known.union((l.memory?.thoughts ?? []).map(\.id)).union((r.memory?.thoughts ?? []).map(\.id))
+
+        return notes.contains { id in (was[id] == nil || was[id] == .done) && madeTwice(id, l, r) }
+    }
+
+    private static func madeTwice(_ id: UUID, _ l: CoachPilotState, _ r: CoachPilotState) -> Bool {
+        func turn(_ s: CoachPilotState) -> Thought.Turn? { s.memory?.thoughts?.first { $0.id == id }?.turn.flatMap { $0 == .done ? nil : $0 } }
+        let ahead = DayIntent.aheadTaskID(id)
+        func work(_ s: CoachPilotState) -> [String: [TaskRecord]] {
             func mine(_ t: UUID) -> Bool { LessonChain.key(t) == LessonChain.key(id) || AheadPlan.sameLine(t, ahead) }
             return s.days.compactMapValues { d in
                 let own = d.tasks.filter { mine($0.id) }
                 return own.isEmpty && !d.fixed.contains { mine($0.id) } ? nil : own
             }
         }
-        return here.contains { id, turn in
-            guard was[id] == nil || was[id] == .done, let other = there[id], turn != .done, other != .done, was[id] != turn || was[id] != other else { return false }
-            return turn != other || (turn == .task && work(id, l) != work(id, r))
-        }
+        let here = work(l), there = work(r), a = turn(l), c = turn(r)
+        let madeHere = a != nil || !here.isEmpty, madeThere = c != nil || !there.isEmpty
+        guard madeHere, madeThere else { return false }
+        return here != there || (a != nil && c != nil && a != c)
+    }
+
+
+    public static func notesMadeTwice(local: Data, remote: Data) -> [String] {
+        guard let l = try? CoachPilotSession.decode(local), let r = try? CoachPilotSession.decode(remote) else { return [] }
+        return (l.memory?.thoughts ?? []).filter { madeTwice($0.id, l, r) }.map { $0.title(60) }
     }
 
 

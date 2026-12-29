@@ -122,6 +122,10 @@ struct DeviceSyncSection: View {
                             Text(PilotDocumentRules.title(module)).font(.headline)
                             Text("Bu bölümü iki cihazda da değiştirmişsin. Hangisi kalsın?")
                                 .font(.footnote).foregroundStyle(Theme.muted)
+                            ForEach(sync.notesMadeTwice(module), id: \.self) { note in
+                                Text("\"\(note)\" notunu iki cihazda ayrı işe çevirmişsin. Birini seçince öteki cihazdaki öbür yeni plan değişiklikleri de kenara alınır; kart ya da hatırlatıcıya çevirdiysen o ayrıca durur.")
+                                    .font(.footnote)
+                            }
                             if let size = sync.sizes(module) {
                                 Text("Bu cihazda \(Self.kb(size.mine)), öteki cihazda \(Self.kb(size.theirs)) veri var.")
                                     .font(.footnote).foregroundStyle(Theme.muted)

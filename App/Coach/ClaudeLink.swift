@@ -268,7 +268,8 @@ final class ClaudeLink {
     var gptLines: (HelperShare.Fields) -> HelperShare.Shared? = { _ in nil }
 
     private func take(_ s: HelperShare.State) {
-        gptOn = s.on; gptShare = s.fields; gptRev = s.rev; lastSummary = nil
+        if gptOn != s.on || gptShare != s.fields { lastSummary = nil }
+        gptOn = s.on; gptShare = s.fields; gptRev = s.rev
     }
 
     func loadGpt() async {
@@ -1038,7 +1039,9 @@ final class ClaudeLink {
                 if force || did || stale || s.text != lastSummary || shared != lastShared {
 
 
-                    if shared != nil {
+
+
+                    if gptOn != false || stale {
                         await loadGpt()
                         guard current() else { return }
                         shared = gptOn == true ? gptLines(gptShare.subtracting(gptHeld)) : nil

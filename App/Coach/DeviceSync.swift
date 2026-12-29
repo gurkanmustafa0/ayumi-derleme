@@ -586,6 +586,14 @@ final class DeviceSync {
     }
 
 
+    func notesMadeTwice(_ module: SyncModule) -> [String] {
+        guard module == .coach, let review = replica.state.reviews[SyncModules.key(module)],
+              case let .document(mine) = documents.read(module),
+              let remote = review.remote?.payload, let theirs = SyncDocument.decode(remote)?.payload else { return [] }
+        return CoachPilotState.notesMadeTwice(local: mine.payload, remote: theirs)
+    }
+
+
 
 
     func replacementLines(_ choice: SyncFirstChoice) -> [String] {
