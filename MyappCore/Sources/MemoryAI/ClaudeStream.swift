@@ -6,6 +6,22 @@ import Foundation
 
 
 
+
+
+
+public struct StreamLines: Sendable {
+    private var line: [UInt8] = []
+    public init() {}
+
+    public mutating func take(_ byte: UInt8) -> String? {
+        guard byte == 0x0A else { line.append(byte); return nil }
+        if line.last == 0x0D { line.removeLast() }
+        defer { line.removeAll(keepingCapacity: true) }
+        return String(decoding: line, as: UTF8.self)
+    }
+}
+
+
 public struct ClaudeStreamReader: Sendable {
     private var message: [String: JSONValue] = [:]
     private var blocks: [Int: [String: JSONValue]] = [:]
@@ -16,14 +32,17 @@ public struct ClaudeStreamReader: Sendable {
 
     public private(set) var failure: String?
 
+
+    private var isDamaged = false
+
     public init() {}
 
 
     public mutating func take(_ line: String) -> String? {
-        guard line.hasPrefix("data:"),
-              let data = line.dropFirst(5).trimmingCharacters(in: .whitespaces).data(using: .utf8),
+        guard line.hasPrefix("data:") else { return nil }
+        guard let data = line.dropFirst(5).trimmingCharacters(in: .whitespaces).data(using: .utf8),
               case .object(let event)? = try? JSONDecoder().decode(JSONValue.self, from: data),
-              case .string(let type)? = event["type"] else { return nil }
+              case .string(let type)? = event["type"] else { isDamaged = true; return nil }
         switch type {
         case "message_start":
             if case .object(let m)? = event["message"] { message = m }
@@ -87,6 +106,7 @@ public struct ClaudeStreamReader: Sendable {
     public var body: Data? {
         guard isComplete, !message.isEmpty else { return nil }
         var whole = message
+        if isDamaged { whole["stop_reason"] = .string(ClaudeReply.damagedStop) }
         whole["content"] = .array(blocks.keys.sorted().map { i in
             var block = blocks[i] ?? [:]
             if let t = texts[i] { block["text"] = .string(t) }

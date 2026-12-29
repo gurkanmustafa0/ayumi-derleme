@@ -614,7 +614,7 @@ final class CoachScreenModel {
             }
         }
         guard let words = CoachPrompt.ownerWords(task: task, text: text, hasImage: image != nil),
-              let request = CoachPrompt.request(task: task, text: text, history: history, context: context,
+              var request = CoachPrompt.request(task: task, text: text, history: history, context: context,
                                                 model: chatModel, image: image, appNote: note, web: web) else {
             if image != nil { notice("Fotoğraf gönderilemedi (çok büyük ya da okunamadı).") }
             return
@@ -625,6 +625,10 @@ final class CoachScreenModel {
             return
         }
         guard let book = ledger else { notice(Self.describe(.ledgerUnavailable)); return }
+
+        if let roomy = CoachPrompt.request(task: task, text: text, history: history, context: context,
+                                           model: chatModel, image: image, appNote: note, web: web, roomy: true),
+           CoachCall.fits(roomy, exchange: exchange, ledger: book, now: Date()) { request = roomy }
 
         guard let maxCost = CoachCall.turnCeiling(request, exchange: exchange, ledger: book, now: Date()),
               let firstNano = request.worstCaseNanoDollars else { return }
@@ -1482,7 +1486,10 @@ final class CoachScreenModel {
             return status == 401 ? "Anahtar geçersiz görünüyor; ücret yok." : "İstek kabul edilmedi (\(status)); ücret yok."
         case .uncertain(let status):
             return "Sunucu meşgul ya da hata verdi (\(status)). Ücret belirsiz; tutar ayrılmış duruyor, ayarlardan kontrol et."
-        case .unreadable: return "Cevap okunamadı. Ücret belirsizse tutar ayrılmış duruyor."
+        case .unreadable: return "Cevap geldi ama ücreti doğrulanamadı; tutar ayrılmış duruyor. Yapay zekâ ayarlarından kontrol et."
+        case .nothingToShow(let cost, let cut, let tokens):
+            return cut ? "Koç'un cevap sınırı daha yazmaya başlamadan doldu (\(tokens) belirteç). Ücreti \(cost), bütçeye yazıldı. Daha kısa bir istekle ya da başka modelle dene."
+                : "Koç boş cevap verdi (\(tokens) belirteç). Ücreti \(cost), bütçeye yazıldı."
         case .costAboveReservation(let cost):
             return "Cevap isteğin sınırlarını aştı (bildirilen ücret \(cost)); ücret ayrılmış sayıldı, cevap kullanılmadı. Faturayı kontrol edip ayarlardan kapatana kadar ücretli istek gönderilmez."
         }

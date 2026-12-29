@@ -79,7 +79,9 @@ struct URLSessionTransport: AITransport {
                 return .response(status: http.statusCode, data: data, serverDate: date)
             }
             var reader = ClaudeStreamReader()
-            for try await line in bytes.lines {
+            var lines = StreamLines()
+            for try await byte in bytes {
+                guard let line = lines.take(byte) else { continue }
                 if let text = reader.take(line) { onText(text) }
                 if reader.isComplete || reader.failure != nil { break }
             }

@@ -144,7 +144,12 @@ public struct CoachCommand: Codable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
-        kind = try c.decode(Kind.self, forKey: AnyKey("kind"))
+
+        let name = try c.decode(String.self, forKey: AnyKey("kind")), folded = CoachPrompt.word(name)
+        guard let known = Kind(rawValue: name) ?? Kind.allCases.first(where: { $0.rawValue.lowercased() == folded }) else {
+            throw DecodingError.dataCorruptedError(forKey: AnyKey("kind"), in: c, debugDescription: "kind")
+        }
+        kind = known
         var extra: [String: JSONValue] = [:]
         if c.contains(AnyKey("args")) {
             if let object = try? c.decode([String: JSONValue].self, forKey: AnyKey("args")) {

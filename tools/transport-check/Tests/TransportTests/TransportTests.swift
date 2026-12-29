@@ -95,6 +95,17 @@ final class TransportTests: XCTestCase {
 
 
 
+    func testLineSeparatorsInTheWordsDoNotLoseThem() async throws {
+        let odd = events.replacingOccurrences(of: "Merhaba", with: "Mer\u{2028}ha\u{85}ba\u{2029}!")
+        let server = try Server(head + odd.replacingOccurrences(of: "\n", with: "\r\n") + end), url = try await server.start()
+        guard case .response(200, let data, _) = await URLSessionTransport(endpoint: url).send(body: body, headers: []) else { return XCTFail() }
+        let whole = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual((whole["content"] as? [[String: Any]])?.first?["text"] as? String, "Mer\u{2028}ha\u{85}ba\u{2029}!")
+        XCTAssertEqual(whole["stop_reason"] as? String, "end_turn")
+    }
+
+
+
     private final class Stub: URLProtocol {
         nonisolated(unsafe) static var code = URLError.Code.notConnectedToInternet
         nonisolated(unsafe) static var status: Int?

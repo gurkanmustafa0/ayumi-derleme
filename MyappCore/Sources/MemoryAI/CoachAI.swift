@@ -445,6 +445,26 @@ public enum CoachPrompt {
             }
         })
     }
+
+
+
+    static func word(_ s: String) -> String {
+        s.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "İ", with: "i").lowercased()
+    }
+    private static let dayWords: Set<String> = ["energy", "place", "form", "workout", "drums"]
+
+    static func withKnownWords(_ day: JSONValue) -> JSONValue {
+        guard case .object(var o) = day else { return day }
+        for key in dayWords { if case .string(let s)? = o[key] { o[key] = .string(word(s)) } }
+        if case .array(let tasks)? = o["tasks"] {
+            o["tasks"] = .array(tasks.map { t in
+                guard case .object(var one) = t, case .string(let area)? = one["area"] else { return t }
+                one["area"] = .string(word(area))
+                return .object(one)
+            })
+        }
+        return .object(o)
+    }
     static func choice(_ values: [String]) -> JSONValue {
         .object(["type": .string("string"), "enum": .array(values.map { .string($0) })])
     }
@@ -516,6 +536,11 @@ public enum CoachPrompt {
 
 
     public static let maxTokens = 16_000
+
+
+
+
+    public static let roomyMaxTokens = 32_000
 
 
     public static let historyLimit = 24
@@ -623,7 +648,7 @@ public enum CoachPrompt {
     public static func request(task: CoachTask, text: String?, history: [ClaudeRequest.Message],
                                context: CoachContext, model: CoachModel = .opus,
                                image: ClaudeRequest.ImageData? = nil, appNote: String? = nil,
-                               web: Bool = false) -> ClaudeRequest? {
+                               web: Bool = false, roomy: Bool = false) -> ClaudeRequest? {
         guard let owner = ownerWords(task: task, text: text, hasImage: image != nil) else { return nil }
         let words = withAppNote(appNote, owner)
         if let image, image.base64.isEmpty || image.byteCount > CoachImage.maxBytes { return nil }
@@ -642,7 +667,7 @@ public enum CoachPrompt {
 
 
         if !web, let stance = CoachStance.read(owner).instruction { messages.append(.init(role: "system", content: stance)) }
-        let tokens = web ? webMaxTokens : lesson ? lessonMaxTokens : maxTokens
+        let tokens = web ? webMaxTokens : lesson ? lessonMaxTokens : roomy ? roomyMaxTokens : maxTokens
 
         return ClaudeRequest(stableSystem: web ? webSystem : stableSystem, profileSystem: web ? nil : context.renderedProfile,
                              volatileSystem: web ? context.renderedForWeb : context.rendered, messages: messages, effort: task.effort,
@@ -654,6 +679,10 @@ public enum CoachPrompt {
 public struct CoachSuggestion: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable {
         case tus, sport, drums, reading, rest, other
+
+        public init(from decoder: Decoder) throws {
+            self = Self(rawValue: CoachPrompt.word(try decoder.singleValueContainer().decode(String.self))) ?? .other
+        }
     }
     public let title: String
     public let minutes: Int
@@ -812,14 +841,21 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
         }
     }
 
+    private struct One<T: Decodable>: Decodable {
+        let value: T?
+        init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+    }
+
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         reply = try c.decode(String.self, forKey: .reply)
-        suggestions = try c.decode([CoachSuggestion].self, forKey: .suggestions)
-        meals = try c.decodeIfPresent([CoachMeal].self, forKey: .meals) ?? []
+
+
+        suggestions = ((try? c.decodeIfPresent([One<CoachSuggestion>].self, forKey: .suggestions)) ?? []).compactMap(\.value)
+        meals = ((try? c.decodeIfPresent([One<CoachMeal>].self, forKey: .meals)) ?? []).compactMap(\.value)
         let d = try c.decodeIfPresent(JSONValue.self, forKey: .day)
         day = d == .null ? nil : d
-        remember = try c.decodeIfPresent([String].self, forKey: .remember) ?? []
+        remember = ((try? c.decodeIfPresent([One<String>].self, forKey: .remember)) ?? []).compactMap(\.value)
 
 
 
@@ -978,6 +1014,18 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
     }
 
 
+    static let restLost = "(Cevabın devamı gelmedi. Bu cevaptaki plan ve işlemlerin hiçbiri yapılmadı; istersen yeniden yaz.)"
+
+
+
+
+    static func wordsOnly(_ text: String) -> CoachAnswer? {
+        var reader = CoachReplyReader()
+        let words = (text.firstIndex(of: "{").map { reader.take(String(text[$0...])) } ?? text).trimmingCharacters(in: .whitespacesAndNewlines)
+        return words.isEmpty ? nil : CoachAnswer(reply: words + "\n\n" + restLost, suggestions: [])
+    }
+
+
 
     public static func parse(_ text: String) -> CoachAnswer? {
         func read(_ t: Substring) -> CoachAnswer? { try? JSONDecoder().decode(CoachAnswer.self, from: Data(t.utf8)) }
@@ -993,7 +1041,7 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
         let commands = raw.commands.filter { !CoachCommand.Kind.bridgeOnly.contains($0.kind) }
         let refused = raw.commands.filter { CoachCommand.Kind.bridgeOnly.contains($0.kind) }.map { CoachCommand.refusedMark + $0.kind.rawValue }
         return CoachAnswer(reply: raw.reply, suggestions: kept, meals: raw.meals.filter(\.isPlausible).map(\.cleaned),
-                           day: raw.day.map(CoachPrompt.withoutEmptyFacts),
+                           day: raw.day.map { CoachPrompt.withoutEmptyFacts(CoachPrompt.withKnownWords($0)) },
                            remember: cleanRemember(raw.remember), commands: Array(commands.prefix(CoachCommand.limit * 2)),
                            appIssues: cleanAppIssues(raw.appIssues),
                            unreadableCommands: Array((refused + raw.unreadableCommands).prefix(CoachCommand.limit)), webSearch: raw.webSearch)
@@ -1060,6 +1108,10 @@ public enum CoachCallError: Error, Equatable, Sendable {
 
     case costAboveReservation(Money)
     case unreadable
+
+
+
+    case nothingToShow(cost: Money, cut: Bool, outputTokens: Int)
 
     var isBudget: Bool {
         if case .budget = self { return true }
@@ -1143,6 +1195,13 @@ public enum CoachCall {
         let utc = TimeZone(identifier: "UTC") ?? .current
         let room = ledger.remaining(month: AIBudgetLedger.month(of: now, timeZone: utc))
         return turnCeiling(request, exchange: exchange, room: room)
+    }
+
+
+    public static func fits(_ request: ClaudeRequest, exchange: AIExchange, ledger: AIBudgetLedger, now: Date) -> Bool {
+        guard let nano = request.worstCaseNanoDollars else { return false }
+        let month = AIBudgetLedger.month(of: now, timeZone: TimeZone(identifier: "UTC") ?? .current)
+        return exchange.money(nanoDollars: nano) <= ledger.remaining(month: month)
     }
 
 
@@ -1361,13 +1420,24 @@ public enum CoachCall {
                 return .success(.paused(text, content, container, cost, webUse))
             case .text(let text, _, _), .truncated(let text, _, _):
 
-                guard let answer = plainText ? CoachAnswer.plain(text) : CoachAnswer.parse(text) else {
-                    return .failure(.unreadable)
-                }
                 var truncated = false
                 if case .truncated = reply { truncated = true }
+
+
+                let damaged = ClaudeReply.isDamaged(data)
+
+
+                let whole = plainText || damaged ? nil : ([text] + ClaudeReply.textBlocks(data).reversed()).lazy.compactMap { CoachAnswer.parse($0) }.first
+                guard let answer = plainText ? CoachAnswer.plain(text) : whole else {
+
+                    guard !plainText, let words = CoachAnswer.wordsOnly(text) else {
+                        return .failure(.nothingToShow(cost: cost, cut: truncated, outputTokens: usage.output))
+                    }
+                    return .success(.done(.init(answer: words, cost: cost, truncated: true, usedWeb: webUse.usedTools,
+                                                inputTokens: inputTokens, outputTokens: usage.output, raw: words.reply, isPlain: true), webUse))
+                }
                 return .success(.done(.init(answer: answer, cost: cost, truncated: truncated, usedWeb: webUse.usedTools,
-                                            inputTokens: inputTokens, outputTokens: usage.output, raw: plainText ? nil : text,
+                                            inputTokens: inputTokens, outputTokens: usage.output, raw: plainText ? nil : answer == CoachAnswer.parse(text) ? text : ClaudeReply.textBlocks(data).last { CoachAnswer.parse($0) != nil } ?? text,
                                             isPlain: plainText), webUse))
             case .apiError, .multipleIterations:
                 return .failure(.unreadable)

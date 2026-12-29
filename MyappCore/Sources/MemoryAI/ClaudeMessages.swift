@@ -492,13 +492,23 @@ public enum ClaudeReply: Equatable, Sendable {
                             output: raw.usage.output_tokens)
         if raw.stop_reason == "refusal" { return .refused(model: raw.model, usage: usage) }
         let text = raw.content.filter { $0.type == "text" }.compactMap(\.text).joined()
-        if raw.stop_reason == "max_tokens" { return .truncated(text, model: raw.model, usage: usage) }
+
+
+        if raw.stop_reason != "end_turn", raw.stop_reason != "stop_sequence", raw.stop_reason != "pause_turn", raw.stop_reason != nil { return .truncated(text, model: raw.model, usage: usage) }
         if raw.stop_reason == "pause_turn" {
             guard let paused = try? decoder.decode(RawContent.self, from: data) else { throw ParseError.unreadable }
             return .paused(text, model: raw.model, usage: usage, content: paused.content, container: paused.container?.id)
         }
         return .text(text, model: raw.model, usage: usage)
     }
+
+
+    static func textBlocks(_ data: Data) -> [String] {
+        ((try? JSONDecoder().decode(Raw.self, from: data))?.content ?? []).filter { $0.type == "text" }.compactMap(\.text)
+    }
+
+    static let damagedStop = "damaged_on_the_way"
+    static func isDamaged(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.stop_reason == damagedStop }
 
     public var usage: AIUsage? {
         switch self {
