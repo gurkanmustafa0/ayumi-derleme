@@ -59,6 +59,18 @@ final class LifePilotScreenModel {
         }
     }
 
+
+
+
+    func confirmed() -> Bool {
+        do {
+            let stored = try store.load(.life, supportedSchema: LifePilotState.schemaVersion)
+            let fresh = try stored.map { try LifePilotSession.decode($0.payload) } ?? LifePilotState()
+            if fresh != state { load() }
+            return state == fresh
+        } catch { return false }
+    }
+
     func load() {
         lastQuick = nil
         do {

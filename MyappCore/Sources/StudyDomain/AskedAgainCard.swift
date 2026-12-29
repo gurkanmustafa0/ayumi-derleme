@@ -101,8 +101,11 @@ extension PilotStudyWorkspace {
 
 
     @discardableResult
-    public mutating func askAgain(_ card: AskedAgainCard, id: UUID, on day: LocalDay? = nil, syncEnabled: Bool = true) throws -> AskedAgainCard.Outcome {
-        try placeAsked(card, id: id, note: nil, on: day, syncEnabled: syncEnabled).0
+
+
+
+    public mutating func askAgain(_ card: AskedAgainCard, id: UUID, onlyNew: Bool = false, on day: LocalDay? = nil, syncEnabled: Bool = true) throws -> AskedAgainCard.Outcome {
+        try placeAsked(card, id: id, note: nil, onlyNew: onlyNew, on: day, syncEnabled: syncEnabled).0
     }
 
 
@@ -113,7 +116,7 @@ extension PilotStudyWorkspace {
     @discardableResult
     public mutating func askAgain(_ card: AskedAgainCard, ofNote note: UUID, on day: LocalDay? = nil, syncEnabled: Bool = true) throws -> AskedAgainCard.Outcome {
         var next = self
-        let (outcome, id) = try next.placeAsked(card, id: note, note: note, on: day, syncEnabled: syncEnabled)
+        let (outcome, id) = try next.placeAsked(card, id: note, note: note, onlyNew: false, on: day, syncEnabled: syncEnabled)
         var own = true
         if case let .already(_, differs, _) = outcome {
             if differs { return outcome }
@@ -123,6 +126,7 @@ extension PilotStudyWorkspace {
         if id == note {
 
             let kept = links.filter { $0.note != note || $0.card != id }.map { $0.card == id ? NoteCard(note: $0.note, card: id, own: false) : $0 }
+                + [NoteCard(note: note, card: note, own: true)]
             if kept != links { try next.setNoteCards(kept) }
         } else {
             if let i = links.firstIndex(where: { $0.note == note && $0.card == id }) {
@@ -136,8 +140,8 @@ extension PilotStudyWorkspace {
 
     public func liveCards(ofNote note: UUID) -> [StudyCard] {
         let links = (noteCards ?? []).filter { $0.note == note }
-        var ids = Set(links.map(\.card))
-        if ids.contains(note) { ids.remove(note) } else { ids.insert(note) }
+        var ids = Set(links.map(\.card)).union([note])
+        if links.contains(where: { $0.card == note && !$0.own }) { ids.remove(note) }
         let open = Set(cardStore.decks.filter { !$0.isArchived }.map(\.id))
         return cardStore.cards.filter { ids.contains($0.id) && $0.status == .active && open.contains($0.deckID) }
     }
@@ -147,7 +151,7 @@ extension PilotStudyWorkspace {
     public var notesWithCards: Set<UUID> {
         let open = Set(cardStore.decks.filter { !$0.isArchived }.map(\.id))
         let live = Set(cardStore.cards.filter { $0.status == .active && open.contains($0.deckID) }.map(\.id))
-        let links = noteCards ?? [], free = Set(links.filter { $0.note == $0.card }.map(\.note))
+        let links = noteCards ?? [], free = Set(links.filter { $0.note == $0.card && !$0.own }.map(\.note))
         return live.subtracting(free).union(links.filter { live.contains($0.card) && $0.note != $0.card }.map(\.note))
     }
 
@@ -158,9 +162,10 @@ extension PilotStudyWorkspace {
     }
 
 
+
     private func owns(_ note: UUID, _ card: UUID) -> Bool {
         let links = noteCards ?? []
-        return (card == note || links.contains { $0.note == note && $0.card == card && $0.own }) && !links.contains { $0.card == card && $0.note != note }
+        return (card == note || links.contains { $0.note == note && $0.card == card && $0.own }) && !links.contains { $0.card == card && $0.note != note && ($0.note != card || $0.own) }
     }
 
 
@@ -169,14 +174,16 @@ extension PilotStudyWorkspace {
     public mutating func retireCards(ofNote note: UUID) throws {
         var next = self
         for c in liveCards(ofNote: note) {
-            if owns(note, c.id) { try next.setCardArchived(c.id, true); continue }
+
+
+            if owns(note, c.id) { try next.setCardArchived(c.id, true) }
             let links = (next.noteCards ?? []).filter { $0.note != note || $0.card != c.id }
             try next.setNoteCards(c.id == note ? links + [NoteCard(note: note, card: note, own: false)] : links)
         }
         self = next
     }
 
-    private mutating func placeAsked(_ card: AskedAgainCard, id asked: UUID, note: UUID?, on day: LocalDay?, syncEnabled: Bool) throws -> (AskedAgainCard.Outcome, UUID) {
+    private mutating func placeAsked(_ card: AskedAgainCard, id asked: UUID, note: UUID?, onlyNew: Bool, on day: LocalDay?, syncEnabled: Bool) throws -> (AskedAgainCard.Outcome, UUID) {
         let store = cardStore
         func deck(_ c: StudyCard) -> CardDeck? { store.decks.first { $0.id == c.deckID } }
         let key = AskedAgainCard.key(card.question), typed = note != nil
@@ -199,14 +206,14 @@ extension PilotStudyWorkspace {
 
                 let same = AskedAgainCard.answerKey(c.back) == AskedAgainCard.key(card.answer)
                 guard let home = deck(c) else { return false }
-                if typed, !same, c.status == .archived || home.isArchived { return false }
+                if typed && !same || onlyNew, c.status == .archived || home.isArchived { return false }
                 if AskedAgainCard.isDeck(home, of: card.course, in: journal.catalog) { return same || topic == its }
                 return same && !AskedAgainCard.isMine(c) && !AskedAgainCard.isLesson(home, in: journal.catalog)
             }
             return all.first { $0.status == .active && deck($0)?.isArchived == false } ?? all.first
         }()
         if let same, let home = deck(same) {
-            guard same.status == .active, !home.isArchived else {
+            guard same.status == .active && !home.isArchived || onlyNew else {
 
 
                 var next = store, title = home.title
@@ -243,7 +250,10 @@ extension PilotStudyWorkspace {
                 case .notDue(let next): due = next
                 }
             }
-            let other = was != now || (typed && AskedAgainCard.key(same.front) != key)
+
+            let moved = own.contains(same) && !AskedAgainCard.isDeck(home, of: card.course, in: journal.catalog)
+                && (AskedAgainCard.isMine(same) || AskedAgainCard.isLesson(home, in: journal.catalog))
+            let other = was != now || (typed && (AskedAgainCard.key(same.front) != key || moved))
             return (.already(deck: home.title, differs: other, next: due.map { $0 == day ? "bugün" : $0.description }), same.id)
         }
         let catalog = journal.catalog

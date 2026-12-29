@@ -92,9 +92,13 @@ public struct CoachCommand: Codable, Equatable, Sendable {
     public var requestID: UUID?
 
 
-    public func with(requestID id: UUID) -> CoachCommand {
+    public var onlyNew = false
+
+
+    public func with(requestID id: UUID, onlyNew: Bool = false) -> CoachCommand {
         var c = self
         c.requestID = id
+        c.onlyNew = onlyNew
         return c
     }
 

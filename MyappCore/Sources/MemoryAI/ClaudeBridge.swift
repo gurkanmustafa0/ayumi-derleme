@@ -109,7 +109,8 @@ public enum ClaudeBridge {
 
         public let source: String?
 
-        var by: String { source == "gpt" ? "GPT: " : "" }
+        static let gptMark = "GPT: "
+        var by: String { source == "gpt" ? Self.gptMark : "" }
 
         private enum Keys: String, CodingKey { case id, planningDay, line, command, source }
         public init(from decoder: Decoder) throws {
@@ -595,7 +596,7 @@ public enum ClaudeBridge {
                                          revision: out.revision))
                     }
                 } else {
-                    record(run(ok.with(requestID: requestID(item.id))), original: aheadOriginal(ok))
+                    record(run(ok.with(requestID: requestID(item.id), onlyNew: item.source == "gpt")), original: aheadOriginal(ok))
                 }
             } else {
                 record("Bu sürüm bu işlemi tanımıyor; uygulamayı güncelle.")
@@ -718,7 +719,7 @@ public enum ClaudeBridge {
             reason = out.failure
             if out.failure == nil { saved = out }
         } else {
-            reason = run(ok.with(requestID: requestID(e.id)))
+            reason = run(ok.with(requestID: requestID(e.id), onlyNew: e.line.hasPrefix(Item.gptMark)))
         }
 
 

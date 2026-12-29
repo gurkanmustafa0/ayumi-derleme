@@ -1480,7 +1480,7 @@ struct MyappPilotApp: App {
 
     private var thoughtDoubles: Int {
         guard let day = today.day, let state = today.state, state.memory?.thoughts != nil else { return 0 }
-        return state.thoughtDoubles(today: day, reminders: ThoughtsView.reminders(life), cards: ThoughtsView.cards(study)).count
+        return state.thoughtDoubles(today: day, ThoughtsView.outputs(life, study)).count
     }
 
     private var thoughtsSheet: some View {

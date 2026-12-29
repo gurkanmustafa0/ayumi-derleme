@@ -124,6 +124,18 @@ final class TodayScreenModel {
 
 
 
+
+
+
+    func confirmed() -> Bool {
+        do {
+            let stored = try store.load(.coach, supportedSchema: CoachPilotState.schemaVersion)
+            let fresh = try stored.map { try CoachPilotSession.decode($0.payload) } ?? CoachPilotState()
+            if fresh != state { load() }
+            return state == fresh
+        } catch { return false }
+    }
+
     func load() {
         do {
             if let stored = try store.load(.coach, supportedSchema: CoachPilotState.schemaVersion) {
@@ -1999,7 +2011,7 @@ final class TodayScreenModel {
 
     func editThought(_ id: UUID, _ text: String) { perform { s, _ in s.editThought(id, text: text, operationID: Self.newOperation()) } }
 
-    func removeThought(_ id: UUID, made: Thought.Turn?) { perform { s, _ in s.removeThought(id, made: made, operationID: Self.newOperation()) } }
+    func removeThought(_ id: UUID, _ outputs: ThoughtOutputs) { perform { s, _ in s.removeThought(id, outputs, operationID: Self.newOperation()) } }
 
 
 

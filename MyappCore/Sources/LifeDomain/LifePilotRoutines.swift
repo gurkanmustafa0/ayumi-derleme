@@ -222,6 +222,23 @@ extension LifePilotState {
     }
 
 
+    public enum NoteReminder: Equatable, Sendable {
+
+        case write
+
+
+        case written(ReminderRecord)
+
+        case other(ReminderRecord)
+    }
+
+
+    public func noteReminder(_ reminder: ReminderRecord, wrote: ReminderRecord?) -> NoteReminder {
+        guard let there = reminders.first(where: { $0.id == reminder.id }), there.completedDay == nil else { return .write }
+        return wrote == reminder || there == reminder ? .written(there) : .other(there)
+    }
+
+
 
     public mutating func saveReminder(_ reminder: ReminderRecord, again: Bool = false, operationID: OperationID) throws -> Bool {
         var r = reminder

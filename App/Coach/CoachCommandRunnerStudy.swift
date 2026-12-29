@@ -119,7 +119,7 @@ extension CoachCommandRunner {
             var outcome: AskedAgainCard.Outcome?
             let problem = studyApply {
                 outcome = try $0.askAgain(AskedAgainCard(course: course, topic: c.string("topic"), question: question, answer: answer,
-                                                         source: c.string("source")), id: id, on: day, syncEnabled: sync)
+                                                         source: c.string("source")), id: id, onlyNew: c.onlyNew, on: day, syncEnabled: sync)
             }
             return problem ?? outcome.map { CoachLineResult.done($0.text) }
         case .setStudyGoal:

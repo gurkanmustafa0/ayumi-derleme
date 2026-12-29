@@ -67,7 +67,7 @@ struct ThoughtsView: View {
                         ForEach(closed) { t in
                             LabeledContent(t.text, value: t.turn?.title ?? "").foregroundStyle(Theme.muted)
                                 .swipeActions {
-                                    Button("Sil", role: .destructive) { today.removeThought(t.id, made: made(t.id)) }
+                                    Button("Sil", role: .destructive) { remove(t.id) }
                                     if t.turn == .done { Button("Geri al") { today.turnThought(t.id, nil) } }
                                 }
                         }
@@ -89,12 +89,25 @@ struct ThoughtsView: View {
     }
 
 
-    static func reminders(_ life: LifePilotScreenModel) -> Set<UUID> { Set((life.state?.openReminders ?? []).map(\.id)) }
-    static func cards(_ study: StudyPilotScreenModel) -> Set<UUID> { study.workspace?.notesWithCards ?? [] }
+
+    static func outputs(_ life: LifePilotScreenModel, _ study: StudyPilotScreenModel) -> ThoughtOutputs {
+        .init(reminders: life.state.map { Set($0.openReminders.map(\.id)) }, cards: study.workspace?.notesWithCards)
+    }
+
+
+
+
+    static func confirmed(_ today: TodayScreenModel, _ life: LifePilotScreenModel, _ study: StudyPilotScreenModel) -> ThoughtOutputs? {
+        let lifeRead = life.confirmed(), studyRead = study.confirmed()
+        guard today.confirmed() else { return nil }
+        let all = outputs(life, study)
+        return .init(reminders: lifeRead ? all.reminders : nil, cards: studyRead ? all.cards : nil)
+    }
+    static let planUnread = "Plan kayıtları şu an okunamıyor. Hiçbir şey değişmedi. Biraz sonra yeniden dene."
 
     private var doubles: [CoachPilotState.ThoughtDouble] {
         guard let day = today.day, let state = today.state else { return [] }
-        return state.thoughtDoubles(today: day, reminders: Self.reminders(life), cards: Self.cards(study))
+        return state.thoughtDoubles(today: day, Self.outputs(life, study))
     }
 
     private static func name(_ k: Thought.Turn) -> String { k == .task ? "Görev" : k == .reminder ? "Hatırlatıcı" : "Kart" }
@@ -120,17 +133,25 @@ struct ThoughtsView: View {
         life.state?.openReminders.first { $0.id == id }?.title ?? study.workspace?.liveCards(ofNote: id).first?.front ?? ""
     }
 
-
-    private func made(_ id: UUID) -> Thought.Turn? { Self.cards(study).contains(id) ? .card : Self.reminders(life).contains(id) ? .reminder : nil }
+    private func remove(_ id: UUID) {
+        guard let all = Self.confirmed(today, life, study) else { saved = Self.planUnread; return }
+        if let unknown = all.unknown { saved = unknown; return }
+        today.removeThought(id, all)
+        saved = today.message
+    }
 
 
 
     private func settle(_ d: CoachPilotState.ThoughtDouble, keep: Thought.Turn?) {
+
+        guard let all = Self.confirmed(today, life, study), let day = today.day, let state = today.state else { saved = Self.planUnread; return }
+        if let unknown = all.unknown { saved = unknown; return }
+        guard state.thoughtDoubles(today: day, all).contains(where: { $0.id == d.id && $0.kinds == d.kinds }) else { saved = "Bu arada kayıtlar değişti; yeniden bak."; return }
         guard today.settleThought(d.id, keep: keep, words: what(d.id)) else { saved = today.message ?? "Kaydedilemedi; yeniden dene."; return }
         if let keep {
             if keep != .reminder, d.kinds.contains(.reminder) {
                 life.removeReminder(d.id)
-                guard !Self.reminders(life).contains(d.id) else { saved = life.message ?? "Hatırlatıcı silinemedi."; return }
+                guard life.state?.openReminders.contains(where: { $0.id == d.id }) == false else { saved = life.message ?? "Hatırlatıcı silinemedi."; return }
             }
             if keep != .card, d.kinds.contains(.card), let failed = study.applyEdit({ try $0.retireCards(ofNote: d.id) }) { saved = failed; return }
         }
@@ -170,7 +191,7 @@ struct ThoughtsView: View {
             .font(.subheadline).buttonStyle(.borderless).foregroundStyle(Theme.accent)
         }
         .padding(.vertical, 2)
-        .swipeActions { Button("Sil", role: .destructive) { today.removeThought(t.id, made: made(t.id)) } }
+        .swipeActions { Button("Sil", role: .destructive) { remove(t.id) } }
     }
 }
 
@@ -191,6 +212,8 @@ struct ThoughtTurnSheet: View {
     @State private var question = ""
     @State private var answer = ""
     @State private var problem: String?
+
+    @State private var wrote: LifePilotState.ReminderRecord?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -246,8 +269,8 @@ struct ThoughtTurnSheet: View {
     private func save() {
 
 
-        guard let day = today.day, let state = today.state else { problem = "Kayıtlar şu an okunamıyor."; return }
-        if let refusal = state.thoughtRefusal(thought.id, kind, today: day, reminders: ThoughtsView.reminders(life), cards: ThoughtsView.cards(study)) {
+        guard let all = ThoughtsView.confirmed(today, life, study), let day = today.day, let state = today.state else { problem = ThoughtsView.planUnread; return }
+        if let refusal = state.thoughtRefusal(thought.id, kind, today: day, all) {
             problem = refusal + " Yazdıkların burada; kapatmadan kopyalayabilirsin."
             return
         }
@@ -262,7 +285,7 @@ struct ThoughtTurnSheet: View {
             if let failed { problem = failed; return }
             if case let .already(deck, true, _)? = outcome {
                 if let own = study.workspace?.liveCards(ofNote: thought.id).first {
-                    problem = "Bu nottan zaten bir kart yapılmış: \"\(own.front)\". Yeni bir şey yazılmadı. Ayrı bir soru istiyorsan yazdıklarını kopyala, bu notu Tamam ile kapat ve yeni bir not aç."
+                    problem = "Bu nottan zaten bir kart yapılmış: \"\(own.front)\" (\(deck)). Yeni bir şey yazılmadı. Ayrı bir soru istiyorsan yazdıklarını kopyala, bu notu Tamam ile kapat ve yeni bir not aç."
                 } else {
                     problem = "Aynı soru \"\(deck)\" destesinde başka cevapla duruyor. Yeni bir şey yazılmadı. Soruyu farklı sorabilir ya da yazdıklarını kopyalayıp o kartı destesinden düzeltebilirsin."
                 }
@@ -273,8 +296,17 @@ struct ThoughtTurnSheet: View {
             guard let day = try? LocalDay(containing: date, in: .current) else { problem = "Tarih okunamadı."; return }
             let c = Calendar.current.dateComponents([.hour, .minute], from: date)
             let time = String(format: "%02d:%02d", c.hour ?? 9, c.minute ?? 0)
-            guard life.saveReminder(.init(id: thought.id, area: .other, title: title, dueDay: day, dueTime: time), again: true) else { problem = life.message; return }
-            finish("Hatırlatıcı kuruldu.")
+            let record = LifePilotState.ReminderRecord(id: thought.id, area: .other, title: title, dueDay: day, dueTime: time)
+            switch life.state?.noteReminder(record, wrote: wrote) ?? .write {
+            case .write:
+                guard life.saveReminder(record, again: true) else { problem = life.message; return }
+                wrote = record
+                finish("Hatırlatıcı kuruldu.")
+            case .written(let there):
+                finish("Hatırlatıcı kurulu: \(there.title).")
+            case .other(let there):
+                problem = "Bu nottan zaten bir hatırlatıcı kurulmuş: \"\(there.title)\", \(there.dueDay) \(there.dueTime ?? ""). Ona dokunulmadı. Bu notu Tamam ile kapat; hatırlatıcıyı Yaşam'dan düzeltebilirsin. Yazdıkların burada; kapatmadan kopyalayabilirsin."
+            }
         default:
             let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { problem = "İşe bir ad ver."; return }

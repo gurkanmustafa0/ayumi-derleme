@@ -205,6 +205,17 @@ final class StudyPilotScreenModel {
         }
     }
 
+
+
+
+    func confirmed() -> Bool {
+        guard let fresh = try? PilotStudyOwnerSession(stored: read()) else { return false }
+        if fresh.workspace == workspace { return true }
+        guard !formOpen else { return false }
+        load()
+        return workspace == fresh.workspace
+    }
+
     private func read() throws -> PilotStudyStoredPayload? {
         guard let stored = try store.load(.study, supportedSchema: PilotStudyWorkspace.schemaVersion) else {
             return nil

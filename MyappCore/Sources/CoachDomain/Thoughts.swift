@@ -53,6 +53,21 @@ public struct Thought: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
+
+
+
+public struct ThoughtOutputs: Equatable, Sendable {
+    public let reminders: Set<UUID>?
+    public let cards: Set<UUID>?
+    public init(reminders: Set<UUID>?, cards: Set<UUID>?) { self.reminders = reminders; self.cards = cards }
+
+
+    public var unknown: String? {
+        let which = [reminders == nil ? "Yaşam" : nil, cards == nil ? "TUS" : nil].compactMap { $0 }
+        return which.isEmpty ? nil : which.joined(separator: " ve ") + " kayıtları şu an okunamıyor; bu nottan orada bir şey yapılmış olabilir. Hiçbir şey değişmedi. Biraz sonra yeniden dene."
+    }
+}
+
 extension CoachPilotState {
     public var openThoughts: [Thought] { (memory?.thoughts ?? []).filter { $0.turn == nil && $0.gone != true }.reversed() }
     public var closedThoughts: [Thought] { Array((memory?.thoughts ?? []).filter { $0.turn != nil && $0.gone != true }.reversed().prefix(20)) }
@@ -98,8 +113,16 @@ extension CoachPilotState {
 
 
 
+
+
     @discardableResult
-    public mutating func removeThought(_ id: UUID, made: Thought.Turn? = nil, operationID: OperationID) -> Bool {
+    public mutating func removeThought(_ id: UUID, _ outputs: ThoughtOutputs, operationID: OperationID) -> Bool {
+        guard outputs.unknown == nil else { return false }
+        return removeThought(id, made: outputs.cards?.contains(id) == true ? .card : outputs.reminders?.contains(id) == true ? .reminder : nil, operationID: operationID)
+    }
+
+    @discardableResult
+    mutating func removeThought(_ id: UUID, made: Thought.Turn? = nil, operationID: OperationID) -> Bool {
         let all = memory?.thoughts ?? []
         guard !appliedOperations.contains(operationID.rawValue), all.contains(where: { $0.id == id }) else { return false }
         setThoughts(all.compactMap { t in
@@ -138,7 +161,9 @@ extension CoachPilotState {
 
 
 
-    public func thoughtRefusal(_ id: UUID, _ kind: Thought.Turn, today: LocalDay, reminders: Set<UUID>, cards: Set<UUID>) -> String? {
+    public func thoughtRefusal(_ id: UUID, _ kind: Thought.Turn, today: LocalDay, _ outputs: ThoughtOutputs) -> String? {
+        if let unknown = outputs.unknown { return unknown }
+        let reminders = outputs.reminders ?? [], cards = outputs.cards ?? []
         guard let t = memory?.thoughts?.first(where: { $0.id == id }), t.gone != true else { return "Bu not bu arada silinmiş. Hiçbir şey yazılmadı." }
         if let turn = t.turn { return "Bu not bu arada " + (turn == .done ? "kapatılmış" : turn.title) + ". İkinci bir kayıt yazılmadı." }
         let there: [(Thought.Turn, Bool)] = [(.task, hasThoughtWork(id, today: today)), (.reminder, reminders.contains(id)), (.card, cards.contains(id))]
@@ -154,8 +179,10 @@ extension CoachPilotState {
         public var id: UUID { thought.id }
     }
 
-    public func thoughtDoubles(today: LocalDay, reminders: Set<UUID>, cards: Set<UUID>) -> [ThoughtDouble] {
-        (memory?.thoughts ?? []).compactMap { t in
+
+    public func thoughtDoubles(today: LocalDay, _ outputs: ThoughtOutputs) -> [ThoughtDouble] {
+        guard let reminders = outputs.reminders, let cards = outputs.cards else { return [] }
+        return (memory?.thoughts ?? []).compactMap { t in
 
             guard t.kept != Thought.all, reminders.contains(t.id) || cards.contains(t.id) else { return nil }
             var kinds: [Thought.Turn] = []
