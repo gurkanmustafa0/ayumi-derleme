@@ -54,13 +54,24 @@ public struct ClaudeStreamReader: Sendable {
             isCounted = false
             return nil
         }
+
+
+
+        if isComplete, type != "ping", type != "error" {
+            isDamaged = true
+            if type == "message_delta" { isCounted = false }
+            return nil
+        }
         switch type {
         case "message_start":
-            if case .object(let m)? = event["message"], message.isEmpty { message = m }
-            else { isDamaged = true }
+            guard case .object(var m)? = event["message"], message.isEmpty, blocks.isEmpty, !isEnding else { isDamaged = true; return nil }
+            if case .array(let early)? = m["content"], !early.isEmpty { isDamaged = true }
+
+            m["stop_reason"] = nil
+            message = m
         case "content_block_start":
 
-            guard let i = Self.index(event), i == blocks.count, !isEnding, case .object(let block)? = event["content_block"],
+            guard let i = Self.index(event), i == blocks.count, closed.count == i, !message.isEmpty, !isEnding, case .object(let block)? = event["content_block"],
                   case .string(let kind)? = block["type"] else { isDamaged = true; return nil }
             blocks[i] = block
             if kind == "text" {
@@ -73,13 +84,16 @@ public struct ClaudeStreamReader: Sendable {
                   case .string? = delta["type"] else { isDamaged = true; return nil }
             return add(delta, to: i)
         case "content_block_stop":
-            guard let i = Self.index(event), blocks[i] != nil, closed.insert(i).inserted else { isDamaged = true; return nil }
+            guard let i = Self.index(event), blocks[i] != nil, !isEnding, closed.insert(i).inserted else { isDamaged = true; return nil }
             guard let raw = inputs[i] else { return nil }
             let input = raw.data(using: .utf8).flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }
             if input == nil, !raw.isEmpty { isDamaged = true }
             blocks[i]?["input"] = input ?? .object([:])
         case "message_delta":
             isEnding = true
+
+
+            if closed.count != blocks.count { isDamaged = true }
 
             isCounted = false
             if case .object(let delta)? = event["delta"] { for (k, v) in delta { message[k] = v } }
@@ -89,6 +103,8 @@ public struct ClaudeStreamReader: Sendable {
                 var all: [String: JSONValue] = [:]
                 if case .object(let before)? = message["usage"] { all = before }
                 for (k, v) in usage where v != .null { all[k] = v }
+
+                all["server_tool_use"] = usage["server_tool_use"]
                 message["usage"] = .object(all)
                 if case .number(let output)? = usage["output_tokens"], output.isFinite, output >= 0,
                    output <= Double(AIUsage.maximumTokens), output.rounded(.towardZero) == output {
@@ -97,8 +113,7 @@ public struct ClaudeStreamReader: Sendable {
             }
         case "message_stop":
             isComplete = true
-
-            if closed.count != blocks.count { isDamaged = true }
+            if !isEnding || closed.count != blocks.count { isDamaged = true }
         case "error":
             var kind = "api_error"
             if case .object(let e)? = event["error"], case .string(let t)? = e["type"] { kind = t }

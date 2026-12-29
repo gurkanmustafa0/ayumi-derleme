@@ -260,7 +260,8 @@ struct ThoughtTurnSheet: View {
                 Button("Yeni kayıt oluştur") { save(agreed: seen) }
                 Button("Vazgeç", role: .cancel) { problem = "Hiçbir şey yazılmadı. Yazdıkların burada." }
             } message: { _ in
-                Text("Bu form açıkken kayıtların değişti. Bu nottan öbür cihazında bir şey yapılıp bitirilmiş ya da silinmiş olabilir. Henüz hiçbir şey yazılmadı.")
+                Text("Bu form açıkken kayıtların değişti. Bu nottan öbür cihazında bir şey yapılıp bitirilmiş ya da silinmiş olabilir. Henüz hiçbir şey yazılmadı."
+                     + (kind == .reminder ? " Bu notun hatırlatıcısı tamamlandıysa yenisi onun yerine geçer." : ""))
             }
             .onAppear {
                 guard !initialized else { return }

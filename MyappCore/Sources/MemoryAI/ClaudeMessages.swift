@@ -519,6 +519,12 @@ public enum ClaudeReply: Equatable, Sendable {
     static let damagedStop = "damaged_on_the_way"
 
     static func isDamaged(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.isDamaged == true }
+
+
+    static func isCacheCounted(_ data: Data) -> Bool {
+        guard let usage = (try? JSONDecoder().decode(Raw.self, from: data))?.usage else { return false }
+        return usage.cache_creation_input_tokens != nil && usage.cache_read_input_tokens != nil
+    }
     static func isTokenLimit(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.stop_reason == "max_tokens" }
 
     public var usage: AIUsage? {
@@ -555,7 +561,15 @@ public enum ClaudeReply: Equatable, Sendable {
 
     private struct RawWeb: Decodable {
         struct Citation: Decodable { let url: String?; let title: String? }
-        struct Block: Decodable { let type: String; let citations: [Citation]? }
+        struct Block: Decodable {
+            let type: String; let citations: [Citation]?
+            let name: String?; let id: String?; let tool_use_id: String?; let content: JSONValue?
+
+            var isError: Bool {
+                guard case .object(let o)? = content, case .string(let kind)? = o["type"] else { return false }
+                return kind.hasSuffix("_error")
+            }
+        }
         struct Tools: Decodable { let web_search_requests: Int?; let web_fetch_requests: Int? }
         struct Usage: Decodable { let server_tool_use: Tools? }
         let content: [Block]
@@ -563,11 +577,23 @@ public enum ClaudeReply: Equatable, Sendable {
     }
 
 
-    public static func webUse(_ data: Data) -> WebUse? {
+
+
+    public static func webUse(_ data: Data, isWebOffered: Bool = false) -> WebUse? {
         guard let raw = try? JSONDecoder().decode(RawWeb.self, from: data) else { return nil }
-        let searches = raw.usage.server_tool_use?.web_search_requests ?? 0
-        let fetches = raw.usage.server_tool_use?.web_fetch_requests ?? 0
-        guard searches >= 0, fetches >= 0 else { return nil }
+        let results = raw.content.filter { $0.type == "web_search_tool_result" }
+        let found = results.filter { !$0.isError }.count
+        let counted = raw.usage.server_tool_use?.web_search_requests
+        if counted == nil {
+            let answered = Set(results.compactMap(\.tool_use_id))
+            let isOpen = raw.content.contains { $0.type == "server_tool_use" && $0.name != "web_fetch" && !answered.contains($0.id ?? "") }
+
+            guard found == 0, !isOpen, !(isWebOffered && isDamaged(data)) else { return nil }
+        }
+        let searches = counted ?? 0
+
+        let fetches = raw.usage.server_tool_use?.web_fetch_requests ?? raw.content.filter { $0.type == "web_fetch_tool_result" }.count
+        guard searches >= found, fetches >= 0 else { return nil }
         let toolTypes: Set<String> = ["server_tool_use", "web_search_tool_result", "web_fetch_tool_result"]
         var sources: [WebUse.Source] = []
         var seen = Set<String>()

@@ -1433,7 +1433,7 @@ public enum CoachCall {
                 try? ledger.release(operationID: operationID)
                 return .failure(.rejected(status: status, kind: kind))
             }
-            guard reply.model == model.rawValue, let usage = reply.usage else { return unknown(.unreadable) }
+            guard reply.model == model.rawValue, let usage = reply.usage, ClaudeReply.isCacheCounted(data) else { return unknown(.unreadable) }
 
 
             guard let serverDate, AIBudgetLedger.month(of: serverDate, timeZone: utc) == reservedMonth else {
@@ -1444,7 +1444,7 @@ public enum CoachCall {
             let counts: [Int] = [usage.input, usage.cacheWrite, usage.cacheRead]
             guard counts.allSatisfy({ (0...AIUsage.maximumTokens).contains($0) }) else { return unknown(.unreadable) }
             let inputTokens: Int = counts.reduce(0, +)
-            guard let webUse = ClaudeReply.webUse(data), webUse.searches <= AIUsage.maximumTokens,
+            guard let webUse = ClaudeReply.webUse(data, isWebOffered: web != nil), webUse.searches <= AIUsage.maximumTokens,
                   let tokenNano = usage.nanoDollars(model.price(inputTokens: inputTokens)) else { return unknown(.unreadable) }
             let (nano, overflow) = tokenNano.addingReportingOverflow(
                 Int64(webUse.searches) * ClaudeRequest.WebTools.searchFeeNanoDollars)
