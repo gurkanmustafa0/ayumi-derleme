@@ -107,17 +107,20 @@ extension PilotStudyWorkspace {
 
                 var next = store, title = home.title
                 if home.isArchived {
-                    let target: CardDeck
-                    if let open = store.decks.first(where: { !$0.isArchived && StudyCoachEdit.key($0.title) == StudyCoachEdit.key(card.course) }) { target = open }
-                    else {
+                    let target: CardDeck, place = askedPlace(card)
 
-                        target = CardDeck(id: UUID(), sourceID: askedPlace(card).source ?? (AskedAgainCard.isDeck(home, of: card.course, in: journal.catalog) ? home.sourceID : nil), title: card.course)
+
+                    let own = same.topicID.flatMap { id in journal.catalog.topics.first { $0.id == id }?.sourceID }
+                    let source = own ?? (AskedAgainCard.isDeck(home, of: card.course, in: journal.catalog) ? home.sourceID : nil) ?? place.source
+                    if let open = askedDeck(card.course, source: source, strict: true) { target = open }
+                    else {
+                        target = CardDeck(id: UUID(), sourceID: source, title: askedDeckTitle(card.course, source: source))
                         next = try next.adding(target, in: journal.catalog)
                     }
                     title = target.title
 
                     let topic = same.topicID.flatMap { id in journal.catalog.topics.first { $0.id == id } }.flatMap { $0.sourceID == target.sourceID ? $0.id : nil }
-                        ?? askedPlace(card).topic.flatMap { $0.sourceID == target.sourceID ? $0.id : nil }
+                        ?? place.topic.flatMap { $0.sourceID == target.sourceID ? $0.id : nil }
                     let moved = StudyCard(id: same.id, deckID: target.id, topicID: topic, externalID: AskedAgainCard.externalID(same.id), front: same.front, back: same.back,
                                               revision: same.revision, status: .active)
                     next = try StudyCardStore(decks: next.decks, cards: next.cards.filter { $0.id != same.id } + [moved],
@@ -138,12 +141,11 @@ extension PilotStudyWorkspace {
             }
             return .already(deck: home.title, differs: was != now, next: due.map { $0 == day ? "bugün" : $0.description })
         }
-        let name = StudyCoachEdit.key(card.course)
         let catalog = journal.catalog
         let place = askedPlace(card)
-        var next = store, home = store.decks.first { !$0.isArchived && StudyCoachEdit.key($0.title) == name }
+        var next = store, home = askedDeck(card.course, source: place.source, strict: false)
         if home == nil {
-            let made = CardDeck(id: UUID(), sourceID: place.source, title: card.course)
+            let made = CardDeck(id: UUID(), sourceID: place.source, title: askedDeckTitle(card.course, source: place.source))
             next = try next.adding(made, in: catalog)
             home = made
         }
@@ -157,6 +159,22 @@ extension PilotStudyWorkspace {
         guard !(syncEnabled && size.overSyncBudget) else { throw PilotCardError.tooLargeForSync(size) }
         self = candidate
         return .added(deck: home.title)
+    }
+
+
+
+    private func askedDeck(_ course: String, source: UUID?, strict: Bool) -> CardDeck? {
+        let names = Set([course, askedDeckTitle(course, source: source, always: true)].map(StudyCoachEdit.key))
+        let open = cardStore.decks.filter { !$0.isArchived && names.contains(StudyCoachEdit.key($0.title)) }
+        guard let source else { return open.first }
+        return open.first { $0.sourceID == source } ?? (strict ? nil : open.first { $0.sourceID == nil })
+    }
+
+
+    private func askedDeckTitle(_ course: String, source: UUID?, always: Bool = false) -> String {
+        let taken = cardStore.decks.contains { !$0.isArchived && StudyCoachEdit.key($0.title) == StudyCoachEdit.key(course) }
+        guard always || taken, let book = source.flatMap({ id in journal.catalog.sources.first { $0.id == id } }) else { return course }
+        return String((course + " · " + book.title).prefix(120))
     }
 
 

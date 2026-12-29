@@ -178,6 +178,9 @@ public struct CoachMemory: Codable, Equatable, Sendable {
 
         public var written: [String: String]?
 
+
+        public var from: [String: [String]]?
+
         public var dismissed: [String: [String]]?
         public var undone: Bool?
 
@@ -267,7 +270,7 @@ extension CoachPilotState {
     @discardableResult
     public mutating func applyRecovery(_ plan: RecoveryPlan, today: LocalDay, nowMinute: Int, operationID: OperationID) throws -> Bool {
         guard !appliedOperations.contains(operationID.rawValue), recovery(on: today) == nil else { return false }
-        var next = self, added: [String: [UUID]] = [:], written: [String: String] = [:], jobs = Set<UUID>()
+        var next = self, added: [String: [UUID]] = [:], written: [String: String] = [:], from: [String: [String]] = [:], jobs = Set<UUID>()
         guard plan.made == today else { return false }
         for line in plan.lines where line.day >= today {
             let before = Set(next.record(for: line.day).tasks.map(\.id))
@@ -285,7 +288,12 @@ extension CoachPilotState {
             for t in put.tasks where new.contains(t.id) { written[t.id.uuidString] = Self.recoveryText(t, in: put) }
 
             let there = Set(next.record(for: line.day).tasks.map { Self.titleKey($0.title) })
-            for j in line.jobs where there.contains(Self.titleKey(String(j.title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(DayIntent.titleLimit)))) { jobs.insert(j.id) }
+            for j in line.jobs {
+                let key = Self.titleKey(String(j.title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(DayIntent.titleLimit)))
+                guard there.contains(key) else { continue }
+                jobs.insert(j.id)
+                if let t = put.tasks.first(where: { new.contains($0.id) && Self.titleKey($0.title) == key }) { from[t.id.uuidString, default: []].append(j.id.uuidString) }
+            }
         }
         let old = leftoversDismissed ?? [:]
 
@@ -303,7 +311,7 @@ extension CoachPilotState {
         guard !added.isEmpty else { return false }
         var memory = next.memory ?? CoachMemory()
         memory.recoveries = ((memory.recoveries ?? []) + [.init(id: operationID.rawValue, day: today.description, missed: plan.missed,
-                                                               normalFrom: plan.normalFrom?.description, added: added, written: written,
+                                                               normalFrom: plan.normalFrom?.description, added: added, written: written, from: from,
                                                                dismissed: gone.isEmpty ? nil : gone, undone: nil,
                                                                reviews: Dictionary(uniqueKeysWithValues: plan.lines.filter { !$0.reviews.isEmpty }.map { ($0.day.description, $0.reviews.map(\.title)) }))]).suffix(CoachMemory.recoveryLimit)
         next.memory = memory
@@ -320,9 +328,6 @@ extension CoachPilotState {
     }
 
 
-    static func recoveryTitle(_ text: String) -> String { text.split(separator: "|", maxSplits: 6, omittingEmptySubsequences: false).last.map(String.init) ?? text }
-
-
     static func recoveryBegun(_ id: UUID, in r: DayRecord) -> Bool {
         r.accepted.contains { $0.started == id } || (r.timerLinks ?? [:]).values.contains { LessonChain.key($0) == LessonChain.key(id) }
     }
@@ -335,8 +340,9 @@ extension CoachPilotState {
               let i = memory?.recoveries?.firstIndex(where: { $0.id == id && $0.undone != true }), let r = memory?.recoveries?[i] else { return false }
 
 
+
         var stays = Set<String>()
-        func keep(_ id: UUID) { if let w = r.written?[id.uuidString] { stays.insert(Self.titleKey(Self.recoveryTitle(w))) } }
+        func keep(_ id: UUID) { stays.formUnion(r.from?[id.uuidString] ?? []) }
         for (key, ids) in r.added {
             guard let day = try? Self.day(fromKey: key), day >= today else { ids.forEach(keep); continue }
             let now = record(for: day), tasks = now.tasks
@@ -354,8 +360,7 @@ extension CoachPilotState {
         }
         if let gone = r.dismissed, var map = leftoversDismissed {
             for (key, ids) in gone {
-                let kept = Set(days[key]?.tasks.filter { stays.contains(Self.titleKey(String($0.title.prefix(DayIntent.titleLimit)))) }.map(\.id.uuidString) ?? [])
-                map[key] = map[key]?.filter { !ids.contains($0) || kept.contains($0) }
+                map[key] = map[key]?.filter { !ids.contains($0) || stays.contains($0) }
                 if map[key]?.isEmpty == true { map[key] = nil }
             }
             leftoversDismissed = map.isEmpty ? nil : map

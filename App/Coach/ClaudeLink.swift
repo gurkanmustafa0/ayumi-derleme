@@ -259,7 +259,11 @@ final class ClaudeLink {
     private(set) var gptShare: HelperShare.Fields = []
     private var gptRev = 0
 
-    private var gptHeld: HelperShare.Fields = []
+
+    private var gptHeld: HelperShare.Fields = HelperShare.Fields(rawValue: UserDefaults.standard.integer(forKey: ClaudeLink.gptHeldKey)) {
+        didSet { UserDefaults.standard.set(gptHeld.rawValue, forKey: Self.gptHeldKey) }
+    }
+    private static let gptHeldKey = "bridge.gptHeld"
 
     var gptLines: (HelperShare.Fields) -> HelperShare.Shared? = { _ in nil }
 
@@ -1030,8 +1034,15 @@ final class ClaudeLink {
 
             if !uploadsHeld, current(), let s = summary(share) {
                 let stale = lastSummaryAt.map { Date().timeIntervalSince($0) > Self.summaryEvery } ?? true
-                let shared = gptOn == true ? gptLines(gptShare.subtracting(gptHeld)) : nil
+                var shared = gptOn == true ? gptLines(gptShare.subtracting(gptHeld)) : nil
                 if force || did || stale || s.text != lastSummary || shared != lastShared {
+
+
+                    if shared != nil {
+                        await loadGpt()
+                        guard current() else { return }
+                        shared = gptOn == true ? gptLines(gptShare.subtracting(gptHeld)) : nil
+                    }
                     let snapshot = ClaudeBridge.Snapshot(device: device, planningDay: day, timeZone: .current,
                                                          generatedAt: Date(), text: s.text, openTasks: s.openTasks, shared: shared)
                     do {
