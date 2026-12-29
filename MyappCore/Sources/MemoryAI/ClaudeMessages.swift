@@ -535,6 +535,7 @@ public enum ClaudeReply: Equatable, Sendable {
         guard let usage = (try? JSONDecoder().decode(Raw.self, from: data))?.usage else { return false }
         return usage.cache_creation_input_tokens != nil && usage.cache_read_input_tokens != nil
     }
+    static func isEmpty(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.content.isEmpty == true }
     static func isTokenLimit(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.stop_reason == "max_tokens" }
 
     public var usage: AIUsage? {

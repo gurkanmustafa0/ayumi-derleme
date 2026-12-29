@@ -1448,7 +1448,7 @@ public enum CoachCall {
             guard counts.allSatisfy({ (0...AIUsage.maximumTokens).contains($0) }) else { return unknown(.unreadable) }
             let inputTokens: Int = counts.reduce(0, +)
 
-            guard inputTokens > 0, usage.output > 0 || ClaudeReply.textBlocks(data).allSatisfy(\.isEmpty) else { return unknown(.unreadable) }
+            guard inputTokens > 0, usage.output > 0 || ClaudeReply.isEmpty(data) else { return unknown(.unreadable) }
             guard let webUse = ClaudeReply.webUse(data, isWebOffered: web != nil), webUse.searches <= AIUsage.maximumTokens,
                   let tokenNano = usage.nanoDollars(model.price(inputTokens: inputTokens)) else { return unknown(.unreadable) }
             let (nano, overflow) = tokenNano.addingReportingOverflow(
