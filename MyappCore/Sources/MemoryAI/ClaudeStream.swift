@@ -35,6 +35,8 @@ public struct ClaudeStreamReader: Sendable {
 
     private var isDamaged = false
 
+    private var isCounted = false
+
     public init() {}
 
 
@@ -64,6 +66,7 @@ public struct ClaudeStreamReader: Sendable {
                 if case .object(let before)? = message["usage"] { all = before }
                 for (k, v) in usage where v != .null { all[k] = v }
                 message["usage"] = .object(all)
+                if usage["output_tokens"] != nil { isCounted = true }
             }
         case "message_stop": isComplete = true
         case "error":
@@ -106,6 +109,9 @@ public struct ClaudeStreamReader: Sendable {
     public var body: Data? {
         guard isComplete, !message.isEmpty else { return nil }
         var whole = message
+
+
+        if !isCounted { whole["usage"] = nil }
         if isDamaged { whole["stop_reason"] = .string(ClaudeReply.damagedStop) }
         whole["content"] = .array(blocks.keys.sorted().map { i in
             var block = blocks[i] ?? [:]

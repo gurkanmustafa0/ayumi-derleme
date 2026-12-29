@@ -94,12 +94,47 @@ final class List26UITests: XCTestCase {
     func testADayTakesHisColour() {
         let app = start("ilerleme")
         XCTAssertTrue(app.navigationBars["İlerleme"].waitForExistence(timeout: 20))
-        let good = app.buttons["İyi"].firstMatch
-        for _ in 0..<8 where !(good.exists && good.isHittable) { app.swipeUp() }
-        XCTAssertTrue(app.staticTexts["Neler yaptın"].firstMatch.waitForExistence(timeout: 5))
-        Thread.sleep(forTimeInterval: 1)
-        good.tap()
+
+        func edit() {
+            let open = app.buttons["Günü düzenle"].firstMatch
+            for _ in 0..<8 where !(open.exists && open.isHittable) { app.swipeUp() }
+            XCTAssertFalse(app.buttons["İyi"].exists)
+            Thread.sleep(forTimeInterval: 1)
+            open.tap()
+        }
+        func pick(_ name: String) {
+            let chip = app.buttons[name].firstMatch
+            XCTAssertTrue(chip.waitForExistence(timeout: 5)); chip.tap()
+            let done = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Kapat','Bitti','Tamam'}")).firstMatch
+            XCTAssertTrue(done.waitForExistence(timeout: 5)); done.tap()
+        }
+        edit()
+        pick("İyi")
         XCTAssertTrue(app.staticTexts["Renk: İyi (elle seçildi)"].firstMatch.waitForExistence(timeout: 5))
+        edit()
+        pick("Otomatik")
+        XCTAssertFalse(app.staticTexts["Renk: İyi (elle seçildi)"].firstMatch.waitForExistence(timeout: 2))
+    }
+
+
+    func testTheDaysEventsAreOnToday() {
+        let app = start("bugun-etkinlik")
+        let event = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '20:00' AND label CONTAINS 'Toplantı'"))
+        let untimed = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Saat yok' AND label CONTAINS 'Araç bakımı'"))
+        XCTAssertTrue(event.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(untimed.firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["Bugünün planı"].exists)
+        app.buttons["Bugün menüsü"].firstMatch.tap()
+        app.buttons["Ana ekranı düzenle"].firstMatch.tap()
+        let plan = app.switches["Bugünün planı"].firstMatch
+        XCTAssertTrue(plan.waitForExistence(timeout: 5))
+        plan.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        if (plan.value as? String) == "1" { plan.switches.firstMatch.tap() }
+        XCTAssertEqual(plan.value as? String, "0")
+        app.navigationBars["Ana ekran"].buttons["Tamam"].tap()
+        XCTAssertTrue(app.buttons["Bugün menüsü"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Bugünün planı"].exists)
+        XCTAssertTrue(event.firstMatch.exists && untimed.firstMatch.exists)
     }
 
 

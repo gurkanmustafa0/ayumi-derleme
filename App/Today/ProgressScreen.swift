@@ -193,14 +193,6 @@ struct ProgressDayCard: View {
             Text(colourLine).font(.subheadline).foregroundStyle(Theme.text)
             if let why { Text(why).font(.footnote).foregroundStyle(Theme.muted) }
 
-            if !isFuture {
-                let manual = life.state?.manualColor(on: day)
-                ChoiceChips(options: LifeCalendarCard.colourOptions
-                                + [QuickOption(title: "Otomatik", systemImage: "wand.and.stars")],
-                            selected: manual.map(LifeCalendarCard.name) ?? "Otomatik") { picked in
-                    life.setDayColor(LifePilotState.DayColor.allCases.first { LifeCalendarCard.name($0) == picked }, on: day)
-                }
-            }
             if let away {
                 Label(away + ": boş geçmiş gün sayılmaz.", systemImage: "airplane")
                     .font(.subheadline).foregroundStyle(Theme.muted)
@@ -220,7 +212,7 @@ struct ProgressDayCard: View {
                 Label("Günü düzenle", systemImage: "square.and.pencil")
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
-            .accessibilityHint("Etkinlik ekle, Koç'tan renk önerisi iste")
+            .accessibilityHint("Günün rengini seç, otomatiğe dön, etkinlikleri düzenle")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)

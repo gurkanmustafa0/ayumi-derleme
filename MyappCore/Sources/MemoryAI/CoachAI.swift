@@ -1027,11 +1027,12 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
 
 
-    public static func parse(_ text: String) -> CoachAnswer? {
+
+    public static func parse(_ text: String, alone: Bool = false) -> CoachAnswer? {
         func read(_ t: Substring) -> CoachAnswer? { try? JSONDecoder().decode(CoachAnswer.self, from: Data(t.utf8)) }
 
 
-        guard let raw = read(text[...]) ?? text.firstIndex(of: "{").flatMap({ a in text.lastIndex(of: "}").flatMap { b in a < b ? read(text[a...b]) : nil } })
+        guard let raw = read(text[...]) ?? (alone ? nil : text.firstIndex(of: "{")).flatMap({ a in text.lastIndex(of: "}").flatMap { b in a < b ? read(text[a...b]) : nil } })
         else { return nil }
         let kept = raw.suggestions.filter {
             (5...240).contains($0.minutes) && !$0.title.trimmingCharacters(in: .whitespaces).isEmpty
@@ -1266,7 +1267,7 @@ public enum CoachCall {
 
 
                 if part > 0, error == .notSent || error.isBudget {
-                    return cutOff(texts, sources, cost, usedWeb).map { .success($0) } ?? .failure(.unreadable)
+                    return cutOff(texts, sources, cost, usedWeb).map { .success($0) } ?? .failure(.nothingToShow(cost: cost, cut: true, outputTokens: 0))
                 }
                 return .failure(error)
             case .success(.done(let result, let web)):
@@ -1278,7 +1279,7 @@ public enum CoachCall {
                 texts.append(text)
                 sources += web.sources
                 func stop() -> Result<CoachCallResult, CoachCallError> {
-                    cutOff(texts, sources, cost, usedWeb).map { .success($0) } ?? .failure(.unreadable)
+                    cutOff(texts, sources, cost, usedWeb).map { .success($0) } ?? .failure(.nothingToShow(cost: cost, cut: true, outputTokens: 0))
                 }
                 guard part < pauseContinueLimit, request.outputConfig.format == nil else { return stop() }
                 let next = current.continuing(paused: content, text: text, container: container)
@@ -1427,17 +1428,20 @@ public enum CoachCall {
                 let damaged = ClaudeReply.isDamaged(data)
 
 
-                let whole = plainText || damaged ? nil : ([text] + ClaudeReply.textBlocks(data).reversed()).lazy.compactMap { CoachAnswer.parse($0) }.first
-                guard let answer = plainText ? CoachAnswer.plain(text) : whole else {
 
-                    guard !plainText, let words = CoachAnswer.wordsOnly(text) else {
+
+                let last = ClaudeReply.textBlocks(data).last ?? ""
+                let asked = damaged ? nil : CoachAnswer.parse(last, alone: truncated) != nil ? last : CoachAnswer.parse(text, alone: true) != nil ? text : nil
+                guard let answer = plainText ? CoachAnswer.plain(text) : asked.flatMap({ CoachAnswer.parse($0) }) else {
+
+                    guard !plainText, let words = CoachAnswer.wordsOnly(last) ?? CoachAnswer.wordsOnly(text) else {
                         return .failure(.nothingToShow(cost: cost, cut: truncated, outputTokens: usage.output))
                     }
                     return .success(.done(.init(answer: words, cost: cost, truncated: true, usedWeb: webUse.usedTools,
                                                 inputTokens: inputTokens, outputTokens: usage.output, raw: words.reply, isPlain: true), webUse))
                 }
                 return .success(.done(.init(answer: answer, cost: cost, truncated: truncated, usedWeb: webUse.usedTools,
-                                            inputTokens: inputTokens, outputTokens: usage.output, raw: plainText ? nil : answer == CoachAnswer.parse(text) ? text : ClaudeReply.textBlocks(data).last { CoachAnswer.parse($0) != nil } ?? text,
+                                            inputTokens: inputTokens, outputTokens: usage.output, raw: plainText ? nil : asked,
                                             isPlain: plainText), webUse))
             case .apiError, .multipleIterations:
                 return .failure(.unreadable)

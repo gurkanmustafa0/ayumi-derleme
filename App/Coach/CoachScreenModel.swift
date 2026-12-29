@@ -1487,6 +1487,8 @@ final class CoachScreenModel {
         case .uncertain(let status):
             return "Sunucu meşgul ya da hata verdi (\(status)). Ücret belirsiz; tutar ayrılmış duruyor, ayarlardan kontrol et."
         case .unreadable: return "Cevap geldi ama ücreti doğrulanamadı; tutar ayrılmış duruyor. Yapay zekâ ayarlarından kontrol et."
+        case .nothingToShow(let cost, _, 0):
+            return "Koç aradı ama cevabını yazamadan durdu. Ücreti \(cost), bütçeye yazıldı."
         case .nothingToShow(let cost, let cut, let tokens):
             return cut ? "Koç'un cevap sınırı daha yazmaya başlamadan doldu (\(tokens) belirteç). Ücreti \(cost), bütçeye yazıldı. Daha kısa bir istekle ya da başka modelle dene."
                 : "Koç boş cevap verdi (\(tokens) belirteç). Ücreti \(cost), bütçeye yazıldı."

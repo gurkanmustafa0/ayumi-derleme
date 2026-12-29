@@ -1879,6 +1879,7 @@ struct MyappPilotApp: App {
         case .today:
             TodayView(model: today, study: study, rings: rings, dayShare: dayShare(rings),
                       notice: tomorrowNotice,
+                      dayEvents: today.day.map { life.events(on: $0) } ?? [],
                       enableNotifications: { resyncAllNotifications(askPermission: true) },
                       openStudy: { selectedTab = .study },
                       openArea: { slot in

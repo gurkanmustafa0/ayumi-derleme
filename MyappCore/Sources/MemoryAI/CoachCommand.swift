@@ -169,7 +169,7 @@ public struct CoachCommand: Codable, Equatable, Sendable {
         start = try flat("start", String.self) ?? extra["start"].flatMap(Self.textValue)
         end = try flat("end", String.self) ?? extra["end"].flatMap(Self.textValue)
         date = try flat("date", String.self) ?? extra["date"].flatMap(Self.textValue)
-        area = try flat("area", String.self) ?? extra["area"].flatMap(Self.textValue)
+        area = (try flat("area", String.self) ?? extra["area"].flatMap(Self.textValue)).map(CoachPrompt.word)
         text = try flat("text", String.self) ?? extra["text"].flatMap(Self.textValue)
         let d = try flat("day", JSONValue.self) ?? extra["day"]
         day = d == .null ? nil : d

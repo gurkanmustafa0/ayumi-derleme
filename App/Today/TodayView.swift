@@ -5,6 +5,9 @@ import SharedKernel
 #if canImport(CoachDomain)
 import CoachDomain
 #endif
+#if canImport(LifeDomain)
+import LifeDomain
+#endif
 
 
 
@@ -20,6 +23,8 @@ struct TodayView: View {
     var dayShare: Double?
 
     var notice: String? = nil
+
+    var dayEvents: [LifePilotState.EventRecord] = []
 
 
     var enableNotifications: (() -> Void)? = nil
@@ -185,6 +190,8 @@ struct TodayView: View {
                 header
                 OtherDeviceTimerBanner()
                 notices(board)
+
+                if !parts.contains(.plan) { eventLines(dayEvents) }
                 ForEach(parts, id: \.self) { part in partView(part, board: board) }
             }
             .padding(.horizontal, 16)
@@ -284,6 +291,7 @@ struct TodayView: View {
     @ViewBuilder private func planSection(_ board: TodayBoard?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Bugünün planı").font(.title3.weight(.bold)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+            eventLines(dayEvents.filter { !model.calendarBusy.holds(title: $0.title, minute: $0.minute) })
             if let board {
                 if board.needsAttention {
                     Button { showPreview = true } label: { Label("Bir çakışma kararını bekliyor", systemImage: "exclamationmark.circle") }
@@ -311,6 +319,31 @@ struct TodayView: View {
             Button("Sil", role: .destructive) { delete(target) }
         } message: { target in
             Text(target.everyDay ? "Yalnız bugünden kalkar; öbür günlerde kalır." : "Tamamlanmış kayıtların değişmez.")
+        }
+    }
+
+
+
+
+    @ViewBuilder private func eventLines(_ events: [LifePilotState.EventRecord]) -> some View {
+        if !events.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Etkinlikler").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                ForEach(events, id: \.id) { event in
+                    HStack(spacing: 10) {
+                        Text(event.minute.map(TodayText.clock) ?? "Saat yok")
+                            .font(.subheadline.monospacedDigit()).foregroundStyle(Theme.muted)
+                        Image(systemName: "calendar.badge.clock").foregroundStyle(Theme.accent)
+                            .accessibilityHidden(true)
+                        Text(event.title).font(.subheadline).foregroundStyle(Theme.text)
+                        Spacer(minLength: 0)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         }
     }
 

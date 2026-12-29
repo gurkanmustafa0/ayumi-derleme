@@ -59,6 +59,14 @@ public struct CalendarBusy: Equatable, Sendable {
 
 
 
+    public func holds(title: String, minute: Int?) -> Bool {
+        let name = Self.clean(title)
+        guard let minute else { return allDay.contains(name) }
+        return entries.contains { $0.title == name && $0.start == minute }
+    }
+
+
+
 
     public init(entries: [Entry], allDay: [String]) {
         let names = allDay.map(Self.clean).prefix(Self.eventLimit)

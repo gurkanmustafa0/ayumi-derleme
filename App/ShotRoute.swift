@@ -137,6 +137,10 @@ enum ShotRoute {
         life.lastQuick = nil
         today.addTask(title: "Antrenman", minutes: 75, tier: .minimum, module: .life)
         today.addTask(title: "TUS çalışması", minutes: 180, tier: .minimum, module: .study)
+        if name.hasPrefix("bugun-etkinlik"), let today = life.day {
+            life.saveEvent(.init(day: today, minute: 20 * 60, title: "Toplantı"))
+            life.saveEvent(.init(day: today, minute: nil, title: "Araç bakımı"))
+        }
         if name == "bugun-sigmayan" {
             today.addTask(title: "Uzun iş", minutes: 700, tier: .normal, module: .life)
             today.addTask(title: "Uzun iş 2", minutes: 700, tier: .normal, module: .life)
