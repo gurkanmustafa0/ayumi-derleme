@@ -101,7 +101,9 @@ public struct ClaudeStreamReader: Sendable {
 
             if case .object(let usage)? = event["usage"] {
                 var all: [String: JSONValue] = [:]
-                if case .object(let before)? = message["usage"] { all = before }
+
+
+                if !hasUsedTools(usage), case .object(let before)? = message["usage"] { all = before }
                 for (k, v) in usage where v != .null { all[k] = v }
 
                 all["server_tool_use"] = usage["server_tool_use"]
@@ -123,6 +125,15 @@ public struct ClaudeStreamReader: Sendable {
             if event["index"] != nil { isDamaged = true }
         }
         return nil
+    }
+
+    private func hasUsedTools(_ usage: [String: JSONValue]) -> Bool {
+        if case .object(let tools)? = usage["server_tool_use"],
+           tools.values.contains(where: { if case .number(let n) = $0 { return n > 0 }; return false }) { return true }
+        return blocks.values.contains {
+            guard case .string(let kind)? = $0["type"] else { return false }
+            return kind == "server_tool_use" || kind.hasSuffix("_tool_result")
+        }
     }
 
     private static func index(_ event: [String: JSONValue]) -> Int? {
