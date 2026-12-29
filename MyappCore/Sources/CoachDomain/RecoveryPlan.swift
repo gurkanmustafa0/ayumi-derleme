@@ -213,7 +213,11 @@ public struct CoachMemory: Codable, Equatable, Sendable {
 
             let was = base?.thoughts?.first { $0.id == a.id }?.text
             var both = a
-            both.turn = a.turn ?? b.turn
+
+            both.turn = a.turn == .done ? b.turn ?? a.turn : a.turn ?? b.turn
+            both.gone = a.gone ?? b.gone
+            both.both = a.both ?? b.both
+            if both.gone == true { both.text = Thought.goneText; return both }
             if a.text == was { both.text = b.text } else if b.text != was, b.text != a.text { both.text = Thought.clean(a.text + " / " + b.text) ?? a.text }
             return both
         }?.sorted { ($0.day, order[$0.id] ?? 0) < ($1.day, order[$1.id] ?? 0) }

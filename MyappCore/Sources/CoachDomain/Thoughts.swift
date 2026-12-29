@@ -20,6 +20,12 @@ public struct Thought: Codable, Equatable, Sendable, Identifiable {
     public var day: String
     public var text: String
     public var turn: Turn?
+
+
+    public var gone: Bool?
+
+    public var both: Bool?
+    static let goneText = "Silinen not"
     public init(id: UUID, day: LocalDay, text: String, turn: Turn? = nil) { self.id = id; self.day = day.description; self.text = text; self.turn = turn }
 
     public static let limit = 500
@@ -41,8 +47,8 @@ public struct Thought: Codable, Equatable, Sendable, Identifiable {
 }
 
 extension CoachPilotState {
-    public var openThoughts: [Thought] { (memory?.thoughts ?? []).filter { $0.turn == nil }.reversed() }
-    public var closedThoughts: [Thought] { Array((memory?.thoughts ?? []).filter { $0.turn != nil }.reversed().prefix(20)) }
+    public var openThoughts: [Thought] { (memory?.thoughts ?? []).filter { $0.turn == nil && $0.gone != true }.reversed() }
+    public var closedThoughts: [Thought] { Array((memory?.thoughts ?? []).filter { $0.turn != nil && $0.gone != true }.reversed().prefix(20)) }
 
     @discardableResult
     public mutating func addThought(_ text: String, id: UUID, on day: LocalDay, operationID: OperationID) -> Bool {
@@ -55,9 +61,14 @@ extension CoachPilotState {
     @discardableResult
     public mutating func editThought(_ id: UUID, text: String? = nil, turn: Thought.Turn?? = nil, operationID: OperationID) -> Bool {
         var all = memory?.thoughts ?? []
-        guard !appliedOperations.contains(operationID.rawValue), let i = all.firstIndex(where: { $0.id == id }) else { return false }
+        guard !appliedOperations.contains(operationID.rawValue), let i = all.firstIndex(where: { $0.id == id }), all[i].gone != true else { return false }
         if let text { guard let t = Thought.clean(text) else { return false }; all[i].text = t }
-        if let turn { all[i].turn = turn }
+        if let turn {
+
+
+            guard all[i].turn == nil || (all[i].turn == .done && turn == nil) else { return false }
+            all[i].turn = turn
+        }
         guard all[i] != memory?.thoughts?[i] else { return false }
         setThoughts(all)
         remember(operationID)
@@ -81,7 +92,78 @@ extension CoachPilotState {
     public mutating func removeThought(_ id: UUID, operationID: OperationID) -> Bool {
         let all = memory?.thoughts ?? []
         guard !appliedOperations.contains(operationID.rawValue), all.contains(where: { $0.id == id }) else { return false }
-        setThoughts(all.filter { $0.id != id })
+        setThoughts(all.compactMap { t in
+            guard t.id == id else { return t }
+            guard let turn = t.turn, turn != .done, t.gone != true else { return nil }
+            var left = t
+            left.text = Thought.goneText; left.gone = true
+            return left
+        })
+        remember(operationID)
+        return true
+    }
+
+
+
+    static func isWork(_ task: UUID, of id: UUID) -> Bool { LessonChain.key(task) == LessonChain.key(id) || AheadPlan.sameLine(task, DayIntent.aheadTaskID(id)) }
+
+
+    public func openThoughtWork(_ id: UUID, today: LocalDay) -> [LocalDay] {
+        days.compactMap { key, r -> LocalDay? in
+            guard let d = try? Self.day(fromKey: key), d >= today else { return nil }
+            let done = Set(r.completed.map(\.taskID)), marked = Set((r.fixedMarks ?? [:]).keys)
+            return r.tasks.contains { Self.isWork($0.id, of: id) && !done.contains($0.id) } || r.fixed.contains { Self.isWork($0.id, of: id) && !marked.contains($0.id.uuidString) } ? d : nil
+        }.sorted()
+    }
+
+
+
+
+
+
+    public func thoughtRefusal(_ id: UUID, _ kind: Thought.Turn, today: LocalDay, reminders: Set<UUID>, cards: Set<UUID>) -> String? {
+        guard let t = memory?.thoughts?.first(where: { $0.id == id }), t.gone != true else { return "Bu not bu arada silinmiş. Hiçbir şey yazılmadı." }
+        if let turn = t.turn { return "Bu not bu arada " + (turn == .done ? "kapatılmış" : turn.title) + ". İkinci bir kayıt yazılmadı." }
+        let there: [(Thought.Turn, Bool)] = [(.task, !openThoughtWork(id, today: today).isEmpty), (.reminder, reminders.contains(id)), (.card, cards.contains(id))]
+        if let other = there.first(where: { $0.1 && $0.0 != kind })?.0 { return "Bu not zaten " + other.title + ". İkinci bir kayıt yazılmadı." }
+        return nil
+    }
+
+
+
+    public struct ThoughtDouble: Equatable, Sendable, Identifiable {
+        public let thought: Thought
+        public let kinds: [Thought.Turn]
+        public var id: UUID { thought.id }
+    }
+
+    public func thoughtDoubles(today: LocalDay, reminders: Set<UUID>, cards: Set<UUID>) -> [ThoughtDouble] {
+        (memory?.thoughts ?? []).compactMap { t in
+            guard t.both != true else { return nil }
+            var kinds: [Thought.Turn] = []
+            if !openThoughtWork(t.id, today: today).isEmpty { kinds.append(.task) }
+            if reminders.contains(t.id) { kinds.append(.reminder) }
+            if cards.contains(t.id) { kinds.append(.card) }
+            return kinds.count > 1 ? .init(thought: t, kinds: kinds) : nil
+        }
+    }
+
+
+
+    @discardableResult
+    public mutating func settleThought(_ id: UUID, keep: Thought.Turn?, today: LocalDay, operationID: OperationID) -> Bool {
+        var all = memory?.thoughts ?? []
+        guard !appliedOperations.contains(operationID.rawValue), let i = all.firstIndex(where: { $0.id == id }) else { return false }
+        if let keep {
+            all[i].turn = keep
+            for d in keep == .task ? [] : openThoughtWork(id, today: today) {
+                let done = Set(record(for: d).completed.map(\.taskID))
+                _ = change(d, OperationID(UUID())) { r in
+                    for t in r.tasks.map(\.id) + r.fixed.map(\.id) where Self.isWork(t, of: id) && !done.contains(t) { Self.clear(t, in: &r) }
+                }
+            }
+        } else { all[i].both = true }
+        setThoughts(all)
         remember(operationID)
         return true
     }

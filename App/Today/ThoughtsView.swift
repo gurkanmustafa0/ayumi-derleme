@@ -60,6 +60,7 @@ struct ThoughtsView: View {
                         Button("Yeniden dene") { retryUnsaved() }
                     }.listRowBackground(Theme.card)
                 }
+                ForEach(doubles) { d in double(d) }
                 if !open.isEmpty { Section("Bekleyenler") { ForEach(open) { row($0) } }.listRowBackground(Theme.card) }
                 if !closed.isEmpty {
                     Section("Bitenler") {
@@ -85,6 +86,45 @@ struct ThoughtsView: View {
             }
             .sheet(item: $turning) { t in ThoughtTurnSheet(today: today, life: life, study: study, thought: t.thought, kind: t.kind) { saved = $0 } }
         }
+    }
+
+
+    static func reminders(_ life: LifePilotScreenModel) -> Set<UUID> { Set((life.state?.openReminders ?? []).map(\.id)) }
+    static func cards(_ study: StudyPilotScreenModel) -> Set<UUID> { Set((study.workspace?.cardStore.cards ?? []).filter { $0.status == .active }.map(\.id)) }
+
+    private var doubles: [CoachPilotState.ThoughtDouble] {
+        guard let day = today.day, let state = today.state else { return [] }
+        return state.thoughtDoubles(today: day, reminders: Self.reminders(life), cards: Self.cards(study))
+    }
+
+    private static func name(_ k: Thought.Turn) -> String { k == .task ? "Görev" : k == .reminder ? "Hatırlatıcı" : "Kart" }
+
+    private func double(_ d: CoachPilotState.ThoughtDouble) -> some View {
+        Section {
+            Text(d.thought.gone == true ? "Silinen not: " + what(d.id) : d.thought.text)
+            ForEach(d.kinds, id: \.self) { k in Button(Self.name(k) + " kalsın, öteki silinsin") { settle(d, keep: k) } }
+            Button("Hepsi kalsın") { settle(d, keep: nil) }
+        } header: { Text("İki cihazda iki ayrı şeye çevrilmiş") } footer: {
+            Text("Bu nottan hem " + d.kinds.map { Self.name($0).lowercased(with: Locale(identifier: "tr_TR")) }.joined(separator: " hem ") + " var. Sen seçmeden hiçbiri silinmez.")
+        }.listRowBackground(Theme.card)
+    }
+
+
+    private func what(_ id: UUID) -> String {
+        life.state?.openReminders.first { $0.id == id }?.title ?? study.workspace?.cardStore.cards.first { $0.id == id }?.front ?? ""
+    }
+
+
+
+    private func settle(_ d: CoachPilotState.ThoughtDouble, keep: Thought.Turn?) {
+        if let keep {
+            if keep != .reminder, d.kinds.contains(.reminder) {
+                life.removeReminder(d.id)
+                guard !Self.reminders(life).contains(d.id) else { saved = life.message ?? "Hatırlatıcı silinemedi."; return }
+            }
+            if keep != .card, d.kinds.contains(.card), let failed = study.applyEdit({ try $0.deleteCard(d.id) }) { saved = failed; return }
+        }
+        saved = today.settleThought(d.id, keep: keep) ? "Tamam." : (today.message ?? "Kaydedilemedi; yeniden dene.")
     }
 
     private func save() {
@@ -194,6 +234,13 @@ struct ThoughtTurnSheet: View {
     }
 
     private func save() {
+
+
+        guard let day = today.day, let state = today.state else { problem = "Kayıtlar şu an okunamıyor."; return }
+        if let refusal = state.thoughtRefusal(thought.id, kind, today: day, reminders: ThoughtsView.reminders(life), cards: ThoughtsView.cards(study)) {
+            problem = refusal
+            return
+        }
         switch kind {
         case .card:
             func clean(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }

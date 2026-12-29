@@ -1478,6 +1478,11 @@ struct MyappPilotApp: App {
         }
     }
 
+    private var thoughtDoubles: Int {
+        guard let day = today.day, let state = today.state, state.memory?.thoughts != nil else { return 0 }
+        return state.thoughtDoubles(today: day, reminders: ThoughtsView.reminders(life), cards: ThoughtsView.cards(study)).count
+    }
+
     private var thoughtsSheet: some View {
         ThoughtsView(today: today, life: life, study: study, askCoach: { prepareCoachDraft($0) }).tint(Theme.accent)
     }
@@ -1885,7 +1890,7 @@ struct MyappPilotApp: App {
                           default: selectedTab = .study
                           }
                       },
-                      openCalendar: { selectedTab = .totals }, openThoughts: { showThoughts = true },
+                      openCalendar: { selectedTab = .totals }, openThoughts: { showThoughts = true }, thoughtDoubles: thoughtDoubles,
                       refresh: { await refreshAll() },
                       studyStart: { title in studyStartChoice(title) },
                       startStudy: { action in startStudy(action) })

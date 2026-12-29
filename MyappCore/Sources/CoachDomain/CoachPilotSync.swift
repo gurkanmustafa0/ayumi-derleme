@@ -120,9 +120,8 @@ extension CoachPilotState {
 
     private static func madeTwice(_ id: UUID, _ l: CoachPilotState, _ r: CoachPilotState) -> Bool {
         func turn(_ s: CoachPilotState) -> Thought.Turn? { s.memory?.thoughts?.first { $0.id == id }?.turn.flatMap { $0 == .done ? nil : $0 } }
-        let ahead = DayIntent.aheadTaskID(id)
         func work(_ s: CoachPilotState) -> [String: [TaskRecord]] {
-            func mine(_ t: UUID) -> Bool { LessonChain.key(t) == LessonChain.key(id) || AheadPlan.sameLine(t, ahead) }
+            func mine(_ t: UUID) -> Bool { isWork(t, of: id) }
             return s.days.compactMapValues { d in
                 let own = d.tasks.filter { mine($0.id) }
                 return own.isEmpty && !d.fixed.contains { mine($0.id) } ? nil : own
@@ -140,7 +139,7 @@ extension CoachPilotState {
     public static func notesMadeTwice(base: Data, local: Data, remote: Data) -> [String] {
         guard let b = try? CoachPilotSession.decode(base), let l = try? CoachPilotSession.decode(local), let r = try? CoachPilotSession.decode(remote) else { return [] }
         var left = twice(b, l, r)
-        return [l, r, b].flatMap { $0.memory?.thoughts ?? [] }.filter { left.remove($0.id) != nil }.map { $0.title(60) }
+        return [l, r, b].flatMap { $0.memory?.thoughts ?? [] }.filter { $0.gone != true && left.remove($0.id) != nil }.map { $0.title(60) }
     }
 
 

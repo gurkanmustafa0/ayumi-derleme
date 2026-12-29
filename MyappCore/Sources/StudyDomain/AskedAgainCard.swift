@@ -54,6 +54,12 @@ public struct AskedAgainCard: Equatable, Sendable {
     }
 
 
+    static func isLesson(_ deck: CardDeck, in catalog: StudyCatalog) -> Bool {
+        let name = StudyCoachEdit.key(deck.title)
+        return deck.sourceID != nil || catalog.sources.contains { StudyCoachEdit.key($0.title) == name || StudyCoachEdit.key($0.course) == name }
+    }
+
+
     static func apart(_ a: String, _ b: String) -> Bool {
         func words(_ s: String) -> Set<Substring> { Set(s.split { !$0.isLetter && !$0.isNumber }) }
         let x = words(a), y = words(b)
@@ -96,8 +102,13 @@ extension PilotStudyWorkspace {
                 guard AskedAgainCard.key(c.front) == key else { return false }
                 let its = AskedAgainCard.topicKey(c, in: journal.catalog)
                 if let topic, let its, AskedAgainCard.apart(topic, its) { return false }
-                if AskedAgainCard.answerKey(c.back) == AskedAgainCard.key(card.answer) { return true }
-                return topic == its && deck(c).map { AskedAgainCard.isDeck($0, of: card.course, in: journal.catalog) } == true
+
+
+
+                let same = AskedAgainCard.answerKey(c.back) == AskedAgainCard.key(card.answer)
+                guard let home = deck(c) else { return false }
+                if AskedAgainCard.isDeck(home, of: card.course, in: journal.catalog) { return same || topic == its }
+                return same && !AskedAgainCard.isMine(c) && !AskedAgainCard.isLesson(home, in: journal.catalog)
             }
             return all.first { $0.status == .active && deck($0)?.isArchived == false } ?? all.first
         }()

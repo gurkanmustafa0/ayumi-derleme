@@ -36,9 +36,13 @@ public enum ClaudeBridge {
 
         public let shared: HelperShare.Shared?
 
+
+        public let sharedRev: Int?
+
         public init(device: String, planningDay: LocalDay, timeZone: TimeZone, generatedAt: Date, text: String, openTasks: [String],
-                    shared: HelperShare.Shared? = nil) {
+                    shared: HelperShare.Shared? = nil, sharedRev: Int? = nil) {
             self.shared = shared
+            self.sharedRev = shared == nil ? nil : sharedRev
             self.device = device
             self.planningDay = planningDay.description
             self.timeZone = timeZone.identifier

@@ -1047,7 +1047,7 @@ final class ClaudeLink {
                         shared = gptOn == true ? gptLines(gptShare.subtracting(gptHeld)) : nil
                     }
                     let snapshot = ClaudeBridge.Snapshot(device: device, planningDay: day, timeZone: .current,
-                                                         generatedAt: Date(), text: s.text, openTasks: s.openTasks, shared: shared)
+                                                         generatedAt: Date(), text: s.text, openTasks: s.openTasks, shared: shared, sharedRev: gptRev)
                     do {
                         try await sendAck("PUT", "/app/snapshot", snapshot)
                     } catch {

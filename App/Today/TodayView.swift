@@ -28,6 +28,8 @@ struct TodayView: View {
     var openCalendar: (() -> Void)? = nil
 
     var openThoughts: (() -> Void)? = nil
+
+    var thoughtDoubles = 0
     var refresh: () async -> Void = {}
 
     var studyStart: ((String) -> TodayStudyStart)? = nil
@@ -230,6 +232,10 @@ struct TodayView: View {
     @ViewBuilder private func notices(_ board: TodayBoard?) -> some View {
         if let away = model.awayToday {
             Label("Tatildesin" + (away.note.map { " · \($0)" } ?? ""), systemImage: "airplane").font(.subheadline).foregroundStyle(Theme.muted)
+        }
+        if let openThoughts, thoughtDoubles > 0 {
+            Button(action: openThoughts) { Label("Aklıma geldi: \(thoughtDoubles) not iki ayrı şeye çevrilmiş, bak", systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Theme.warning) }
+                .buttonStyle(.plain)
         }
         if let openThoughts, let n = model.state?.openThoughts.count, n > 0 {
             Button(action: openThoughts) { Label("Aklıma geldi: \(n) not bekliyor", systemImage: "lightbulb").font(.subheadline).foregroundStyle(Theme.muted) }

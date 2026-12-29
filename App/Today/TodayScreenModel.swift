@@ -1991,6 +1991,12 @@ final class TodayScreenModel {
         return done
     }
 
+
+    func settleThought(_ id: UUID, keep: Thought.Turn?) -> Bool {
+        let saved = perform { s, day in s.settleThought(id, keep: keep, today: day, operationID: Self.newOperation()) }
+        return saved && state?.memory?.thoughts?.contains { $0.id == id && (keep == nil ? $0.both == true : $0.turn == keep) } == true
+    }
+
     func editThought(_ id: UUID, _ text: String) { perform { s, _ in s.editThought(id, text: text, operationID: Self.newOperation()) } }
 
     func removeThought(_ id: UUID) { perform { s, _ in s.removeThought(id, operationID: Self.newOperation()) } }
