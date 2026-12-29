@@ -54,6 +54,13 @@ public struct AskedAgainCard: Equatable, Sendable {
     }
 
 
+    static func apart(_ a: String, _ b: String) -> Bool {
+        func words(_ s: String) -> Set<Substring> { Set(s.split { !$0.isLetter && !$0.isNumber }) }
+        let x = words(a), y = words(b)
+        return !x.isSubset(of: y) && !y.isSubset(of: x)
+    }
+
+
     static func topicKey(_ card: StudyCard, in catalog: StudyCatalog) -> String? {
         if let at = card.back.range(of: "\n\nKonu: ", options: .backwards) { return key(String(card.back[at.upperBound...].prefix { !$0.isNewline })) }
         return card.topicID.flatMap { id in catalog.topics.first { $0.id == id } }.map { key($0.title) }
@@ -88,7 +95,7 @@ extension PilotStudyWorkspace {
             let all = store.cards.filter { c in
                 guard AskedAgainCard.key(c.front) == key else { return false }
                 let its = AskedAgainCard.topicKey(c, in: journal.catalog)
-                if let topic, let its, topic != its { return false }
+                if let topic, let its, AskedAgainCard.apart(topic, its) { return false }
                 if AskedAgainCard.answerKey(c.back) == AskedAgainCard.key(card.answer) { return true }
                 return topic == its && deck(c).map { AskedAgainCard.isDeck($0, of: card.course, in: journal.catalog) } == true
             }

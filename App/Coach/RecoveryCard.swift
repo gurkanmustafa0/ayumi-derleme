@@ -68,7 +68,7 @@ struct RecoveryCard: View {
                 }
                 Section {
                     Button(fell ? "Planı kaldır ve yenisini yap" : "Planı geri al", role: fell ? nil : .destructive) { asksUndo = true }
-                } footer: { Text("Yapmadığın toparlanma işleri günlerden kalkar; yaptıkların ve bütün tekrarların kalır.") }
+                } footer: { Text("Dokunmadığın toparlanma işleri günlerden kalkar. Yaptıkların, başladıkların, saatini ya da sırasını değiştirdiklerin ve bütün tekrarların kalır.") }
                     .listRowBackground(Theme.card)
             }
             .themedList()

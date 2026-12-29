@@ -67,6 +67,7 @@ extension CoachPilotState {
 
 
 
+
     @discardableResult
     public mutating func turnThoughtIntoTask(_ id: UUID, operationID: OperationID, _ make: (inout CoachPilotState) throws -> Bool) rethrows -> Bool {
         guard !appliedOperations.contains(operationID.rawValue), openThoughts.contains(where: { $0.id == id }) else { return false }

@@ -291,12 +291,13 @@ final class ClaudeLink {
         do {
             if on {
                 let s: HelperShare.State = try await send("PUT", "/app/gpt", HelperShare.Change(on: true, rev: gptRev))
-                if gen == generation { take(s); gptMessage = nil }
+                if gen == generation { take(s); gptHeld = []; gptMessage = nil }
             } else {
                 gptShare = []
+                gptHeld = [.plan, .study, .daily]
                 guard let server, let key = LinkVault.key() else { return }
                 try await sendAck("DELETE", "/app/gpt", Optional<Ack>.none, to: (server, key))
-                if gen == generation { gptOn = false; await loadGpt(); gptMessage = "GPT bağlantısı kesildi." }
+                if gen == generation { gptOn = false; gptHeld = []; await loadGpt(); gptMessage = "GPT bağlantısı kesildi." }
             }
             lastSummary = nil
         } catch {
