@@ -1315,7 +1315,10 @@ public enum CoachCall {
             case .failure(let error):
 
 
-                if part > 0, error == .notSent || error.isBudget {
+
+                var isUnbilled = error == .notSent || error.isBudget
+                if case .rejected = error { isUnbilled = true }
+                if part > 0, isUnbilled {
                     return cutOff(texts, sources, cost, usedWeb).map { .success($0) } ?? .failure(.nothingToShow(cost: cost, cut: true, outputTokens: 0))
                 }
                 return .failure(error)
@@ -1444,6 +1447,8 @@ public enum CoachCall {
             let counts: [Int] = [usage.input, usage.cacheWrite, usage.cacheRead]
             guard counts.allSatisfy({ (0...AIUsage.maximumTokens).contains($0) }) else { return unknown(.unreadable) }
             let inputTokens: Int = counts.reduce(0, +)
+
+            guard inputTokens > 0, usage.output > 0 || ClaudeReply.textBlocks(data).allSatisfy(\.isEmpty) else { return unknown(.unreadable) }
             guard let webUse = ClaudeReply.webUse(data, isWebOffered: web != nil), webUse.searches <= AIUsage.maximumTokens,
                   let tokenNano = usage.nanoDollars(model.price(inputTokens: inputTokens)) else { return unknown(.unreadable) }
             let (nano, overflow) = tokenNano.addingReportingOverflow(

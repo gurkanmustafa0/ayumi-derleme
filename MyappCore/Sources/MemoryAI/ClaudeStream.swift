@@ -41,6 +41,12 @@ public struct ClaudeStreamReader: Sendable {
 
     private var isCounted = false
 
+
+
+    private var most: [String: Double] = [:]
+    private var givenAtEnd: Set<String> = []
+    private var isCountLost = false
+
     public init() {}
 
 
@@ -64,11 +70,17 @@ public struct ClaudeStreamReader: Sendable {
         }
         switch type {
         case "message_start":
-            guard case .object(var m)? = event["message"], message.isEmpty, blocks.isEmpty, !isEnding else { isDamaged = true; return nil }
+            guard case .object(var m)? = event["message"], message.isEmpty, blocks.isEmpty, !isEnding else {
+                isDamaged = true
+
+                if case .object(let again)? = event["message"], again["usage"] != message["usage"] { isCountLost = true }
+                return nil
+            }
             if case .array(let early)? = m["content"], !early.isEmpty { isDamaged = true }
 
             m["stop_reason"] = nil
             message = m
+            if case .object(let usage)? = m["usage"] { note(usage, atEnd: false) }
         case "content_block_start":
 
             guard let i = Self.index(event), i == blocks.count, closed.count == i, !message.isEmpty, !isEnding, case .object(let block)? = event["content_block"],
@@ -96,10 +108,18 @@ public struct ClaudeStreamReader: Sendable {
             if closed.count != blocks.count { isDamaged = true }
 
             isCounted = false
-            if case .object(let delta)? = event["delta"] { for (k, v) in delta { message[k] = v } }
-            else { isDamaged = true }
+
+
+            if case .object(let delta)? = event["delta"] {
+                for key in ["stop_reason", "stop_sequence", "container"] {
+                    guard let value = delta[key], value != .null else { continue }
+                    if key == "stop_reason", let before = message[key], before != .null, before != value { isDamaged = true }
+                    message[key] = value
+                }
+            } else { isDamaged = true }
 
             if case .object(let usage)? = event["usage"] {
+                note(usage, atEnd: true)
                 var all: [String: JSONValue] = [:]
 
 
@@ -125,6 +145,36 @@ public struct ClaudeStreamReader: Sendable {
             if event["index"] != nil { isDamaged = true }
         }
         return nil
+    }
+
+
+    private mutating func note(_ usage: [String: JSONValue], atEnd: Bool) {
+        switch usage["iterations"] {
+        case nil, .null?: break
+        case .array(let list)? where list.count <= 1: break
+        default: isCountLost = true
+        }
+        var tools: [String: JSONValue] = [:]
+        switch usage["server_tool_use"] {
+        case .object(let o)?: tools = o
+        case nil, .null?: break
+        default: isCountLost = true
+        }
+        func check(_ key: String, _ value: JSONValue?, isSearch: Bool) {
+            switch value {
+            case .number(let n)?:
+                if !(n >= (most[key] ?? 0) && n <= Double(AIUsage.maximumTokens) && n.rounded(.towardZero) == n) { isCountLost = true }
+                else { most[key] = n }
+                if atEnd { givenAtEnd.insert(key) }
+            case nil, .null?:
+
+
+                if atEnd, givenAtEnd.contains(key) || (isSearch && (most[key] ?? 0) > 0) { isCountLost = true }
+            default: isCountLost = true
+            }
+        }
+        for key in ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"] { check(key, usage[key], isSearch: false) }
+        for key in ["web_search_requests", "web_fetch_requests"] { check(key, tools[key], isSearch: true) }
     }
 
     private func hasUsedTools(_ usage: [String: JSONValue]) -> Bool {
@@ -180,7 +230,7 @@ public struct ClaudeStreamReader: Sendable {
         var whole = message
 
 
-        if !isCounted { whole["usage"] = nil }
+        if !isCounted || isCountLost { whole["usage"] = nil }
         let hasStopReason: Bool
         if case .string(let reason)? = whole["stop_reason"] { hasStopReason = !reason.isEmpty }
         else { hasStopReason = false }

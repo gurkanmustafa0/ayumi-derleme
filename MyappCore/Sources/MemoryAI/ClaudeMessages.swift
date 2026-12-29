@@ -459,6 +459,15 @@ public enum ClaudeReply: Equatable, Sendable {
 
         var isDamaged: Bool {
             (stop_reason ?? "").isEmpty || stop_reason == ClaudeReply.damagedStop || content.contains { ($0.type == "text") != ($0.text != nil) }
+                || isInterrupted
+        }
+
+
+        private var isInterrupted: Bool {
+            guard let first = content.firstIndex(where: { $0.type == "text" }), let last = content.lastIndex(where: { $0.type == "text" }) else { return false }
+            return content[first...last].contains {
+                !["text", "thinking", "redacted_thinking"].contains($0.type) && !$0.type.hasSuffix("tool_use") && !$0.type.hasSuffix("_tool_result")
+            }
         }
     }
 
@@ -469,7 +478,7 @@ public enum ClaudeReply: Equatable, Sendable {
     }
 
     private struct RawIterations: Decodable {
-        struct U: Decodable { let iterations: [JSONValue]? }
+        struct U: Decodable { let iterations: JSONValue? }
         let usage: U
     }
 
@@ -489,9 +498,10 @@ public enum ClaudeReply: Equatable, Sendable {
             return .apiError(status: status, kind: "unknown", message: "")
         }
         guard let raw = try? decoder.decode(Raw.self, from: data) else { throw ParseError.unreadable }
-        if let iterations = (try? decoder.decode(RawIterations.self, from: data))?.usage.iterations,
-           iterations.count > 1 {
-            return .multipleIterations(model: raw.model)
+        switch (try? decoder.decode(RawIterations.self, from: data))?.usage.iterations {
+        case nil, .null?: break
+        case .array(let list)? where list.count <= 1: break
+        default: return .multipleIterations(model: raw.model)
         }
         let usage = AIUsage(input: raw.usage.input_tokens,
                             cacheWrite: raw.usage.cache_creation_input_tokens ?? 0,
@@ -593,7 +603,9 @@ public enum ClaudeReply: Equatable, Sendable {
         let searches = counted ?? 0
 
         let fetches = raw.usage.server_tool_use?.web_fetch_requests ?? raw.content.filter { $0.type == "web_fetch_tool_result" }.count
-        guard searches >= found, fetches >= 0 else { return nil }
+
+
+        guard searches >= found, (0...AIUsage.maximumTokens).contains(searches), (0...AIUsage.maximumTokens).contains(fetches) else { return nil }
         let toolTypes: Set<String> = ["server_tool_use", "web_search_tool_result", "web_fetch_tool_result"]
         var sources: [WebUse.Source] = []
         var seen = Set<String>()
@@ -606,7 +618,7 @@ public enum ClaudeReply: Equatable, Sendable {
             }
         }
         return WebUse(searches: searches, fetches: fetches,
-                      usedTools: searches + fetches > 0 || raw.content.contains { toolTypes.contains($0.type) },
+                      usedTools: searches > 0 || fetches > 0 || raw.content.contains { toolTypes.contains($0.type) },
                       sources: sources)
     }
 }
