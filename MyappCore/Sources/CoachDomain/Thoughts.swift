@@ -75,6 +75,23 @@ public struct ThoughtFormReceipt<Input: Equatable>: Equatable {
 
 
 
+
+
+
+public struct ThoughtFormBase<Trace: Equatable>: Equatable {
+    private var trace: Trace?
+
+    public init(_ trace: Trace?) { self.trace = trace }
+
+    public mutating func isCurrent(_ now: Trace) -> Bool {
+        defer { trace = now }
+        return trace == now
+    }
+}
+
+
+
+
 public struct ThoughtOutputs: Equatable, Sendable {
     public let reminders: Set<UUID>?
     public let cards: Set<UUID>?

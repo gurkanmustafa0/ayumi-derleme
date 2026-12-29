@@ -1065,7 +1065,10 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
         func read(_ t: Substring) -> CoachAnswer? { try? JSONDecoder().decode(CoachAnswer.self, from: Data(t.utf8)) }
 
 
-        guard let raw = read(text[...]) ?? (alone ? nil : text.firstIndex(of: "{")).flatMap({ a in text.lastIndex(of: "}").flatMap { b in a < b ? read(text[a...b]) : nil } })
+
+
+        guard let raw = read(text[...]) ?? (alone ? nil : text.firstIndex(of: "{")).flatMap({ a in
+            text.lastIndex(of: "}").flatMap { b in a < b && !text[b...].contains("{") ? read(text[a...b]) : nil } })
         else { return nil }
         let kept = raw.suggestions.filter {
             (5...240).contains($0.minutes) && !$0.title.trimmingCharacters(in: .whitespaces).isEmpty

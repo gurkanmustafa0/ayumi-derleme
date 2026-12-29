@@ -215,7 +215,13 @@ struct ThoughtTurnSheet: View {
 
     @State private var reminderReceipt: ThoughtFormReceipt<LifePilotState.ReminderRecord>?
     @State private var cardReceipt: ThoughtFormReceipt<AskedAgainCard>?
+
+    @State private var reminderBase = ThoughtFormBase<LifePilotState.NoteTrace>(nil)
+    @State private var cardBase = ThoughtFormBase<PilotStudyWorkspace.NoteTrace>(nil)
     @State private var initialized = false
+    private static func changed(_ what: String) -> String {
+        "Bu form açıkken \(what) kayıtları değişti. Bu nottan bu arada bir şey yapılıp bitirilmiş ya da silinmiş olabilir. Hiçbir şey yazılmadı. Yine de yeni bir tane istiyorsan yeniden Kaydet'e bas."
+    }
     private static let staleForm = "Bu formun önceki kaydı değişmiş veya sonucu belirsiz. Hiçbir şey yeniden yazılmadı. Önce Yaşam/TUS kaydını kontrol et. Formu kapatıp yeniden açarak kaydetmek yeni bir dönüşüm sayılır. Yazdıklarını kopyalayabilirsin."
     @Environment(\.dismiss) private var dismiss
 
@@ -250,6 +256,8 @@ struct ThoughtTurnSheet: View {
             .onAppear {
                 guard !initialized else { return }
                 initialized = true
+                reminderBase = .init(life.state?.noteTrace(thought.id))
+                cardBase = .init(study.workspace?.noteTrace)
                 title = thought.title(kind == .reminder ? LifePilotState.maximumTextLength : 80)
                 question = thought.text
                 date = Self.evening()
@@ -290,6 +298,8 @@ struct ThoughtTurnSheet: View {
             case .refuse: problem = Self.staleForm; return
             case .first: break
             }
+            guard let workspace = study.workspace else { problem = ThoughtsView.planUnread; return }
+            if workspace.liveCards(ofNote: thought.id).isEmpty, !cardBase.isCurrent(workspace.noteTrace) { problem = Self.changed("TUS kart"); return }
 
 
             let failed = study.applyEdit { outcome = try $0.askAgain(card, ofNote: thought.id, on: today.day, syncEnabled: TUSCards.syncEnabled) }
@@ -332,6 +342,7 @@ struct ThoughtTurnSheet: View {
                 var validation = lifeState
                 do { _ = try validation.saveReminder(record, again: true, operationID: OperationID(UUID())) }
                 catch { problem = "Hatırlatıcı bilgileri geçersiz. Adı ve tarihi kontrol et."; return }
+                guard reminderBase.isCurrent(lifeState.noteTrace(thought.id)) else { problem = Self.changed("Yaşam"); return }
                 reminderReceipt = .init(note: thought.id, input: record, confirmed: false)
                 guard life.saveReminder(record, again: true) else { problem = life.message; return }
                 reminderReceipt = .init(note: thought.id, input: record, confirmed: true)
