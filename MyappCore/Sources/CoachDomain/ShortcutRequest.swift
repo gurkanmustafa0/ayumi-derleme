@@ -17,7 +17,15 @@ public enum ShortcutRequest: Equatable, Sendable {
 
     case openStudy
 
+    case thought(String)
+
     public static let prefix = "myapp.shortcut."
+    static let thoughtMark = "thought."
+
+    public static let openThoughts = "myapp.quick.thought"
+
+    public static func thought(said: String) -> ShortcutRequest? { Thought.clean(said).map { .thought($0) } }
+
     public static let defaultWaterMilliliters = 250
     public static let waterRange = 50...2000
 
@@ -51,6 +59,7 @@ public enum ShortcutRequest: Equatable, Sendable {
         case .logWeight(let t): return Self.prefix + "weight.\(t)"
         case .openToday: return Self.prefix + "today"
         case .openStudy: return Self.prefix + "study"
+        case .thought(let text): return Self.prefix + Self.thoughtMark + Data(text.utf8).base64EncodedString()
         }
     }
 
@@ -58,6 +67,11 @@ public enum ShortcutRequest: Equatable, Sendable {
     public init?(action: String) {
         guard action.hasPrefix(Self.prefix) else { return nil }
         let rest = action.dropFirst(Self.prefix.count)
+        if rest.hasPrefix(Self.thoughtMark) {
+            guard let data = Data(base64Encoded: String(rest.dropFirst(Self.thoughtMark.count))), let said = String(data: data, encoding: .utf8), let text = Thought.clean(said) else { return nil }
+            self = .thought(text)
+            return
+        }
         let parts = rest.split(separator: ".", omittingEmptySubsequences: false)
         func number(_ s: Substring) -> Int? {
             guard !s.isEmpty, s.count <= 5, s.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
@@ -141,6 +155,8 @@ public struct PendingActionQueue: Equatable, Sendable {
     public static let maxAge: TimeInterval = 15 * 60
     public static let maxActionLength = 120
 
+    static let maxThoughtLength = 3_000
+
     public private(set) var entries: [Entry]
 
     public init() {
@@ -179,7 +195,7 @@ public struct PendingActionQueue: Equatable, Sendable {
         var actions: [Taken] = []
         var expired = 0
         for entry in taken {
-            if abs(now.timeIntervalSince(entry.queuedAt)) > Self.maxAge {
+            if !Self.isThought(entry.action), abs(now.timeIntervalSince(entry.queuedAt)) > Self.maxAge {
                 expired += 1
             } else {
                 let inferred = entry.planningDay == nil
@@ -218,8 +234,11 @@ public struct PendingActionQueue: Equatable, Sendable {
         "Siri'den gelen \(milliliters) ml su, istendiği gün olan \(day.day) \(GoalText.months[day.month - 1]) gününe eklendi."
     }
 
+
+    private static func isThought(_ action: String) -> Bool { action.hasPrefix(ShortcutRequest.prefix + ShortcutRequest.thoughtMark) }
+
     private static func isPlain(_ action: String) -> Bool {
-        !action.isEmpty && action.count <= maxActionLength
+        !action.isEmpty && action.count <= (isThought(action) ? maxThoughtLength : maxActionLength)
             && !action.contains(where: { $0.isNewline || $0 == "|" })
     }
 

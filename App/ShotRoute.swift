@@ -98,7 +98,7 @@ enum ShotRoute {
             let topics = [StudyTopicDraft(id: topic, sourceID: bookA, parentID: nil, title: "Dolaşım", firstPage: 1, lastPage: 60),
                           StudyTopicDraft(id: UUID(), sourceID: bookA, parentID: topic, title: "Kalp döngüsü", firstPage: 10, lastPage: 24)]
             try ws.updateCatalog(try StudyCatalog(sources: sources, topics: topics))
-            for back in 0..<10 where back != 4 {
+            for back in 0..<10 where back != 4 && (name != "koc-toparlanma" || back > 4) {
                 let d = try day.adding(days: -back)
                 let r = try StudyWorkRecord(id: RecordID(UUID()), day: d, sourceID: RecordID(back == 0 ? UnassignedStudy.sourceID : bookA), topicID: nil,
                                             pages: back == 0 ? nil : PageSpan(first: 1 + back * 5, last: 5 + back * 5),
@@ -129,6 +129,11 @@ enum ShotRoute {
         }
         _ = life.addMeasurement(.neck, value: 38, condition: .morning, confirmed: true)
         _ = life.saveMeal(id: nil, title: "Örnek öğle", protein: 40, kcal: 650, carbs: 70, fat: 18, estimate: true)
+        _ = life.saveRecipe(.init(name: "Örnek köfte", kilocalories: 450, proteinGrams: 35, carbsGrams: 20, fatGrams: 25, portionGrams: 150))
+        let piece = UUID()
+        _ = life.savePiece(.init(id: piece, title: "Örnek parça", part: "Nakarat", goalBPM: 120, hard: "Sol el ghost notlar", leftAt: "2. nakarat"))
+        _ = life.markPiece(piece, bpm: 95)
+        _ = today.addThought("Örnek kavramı akşam araştır")
         life.lastQuick = nil
         today.addTask(title: "Antrenman", minutes: 75, tier: .minimum, module: .life)
         today.addTask(title: "TUS çalışması", minutes: 180, tier: .minimum, module: .study)

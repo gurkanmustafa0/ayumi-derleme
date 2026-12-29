@@ -41,6 +41,7 @@ struct ClaudeLinkView: View {
             if link.isPaired {
                 ClaudeConsentSection(link: link)
             }
+            if link.isPaired { GptLinkSection(link: link) }
             if link.isPaired {
                 DeviceSyncSection()
                 Section {
@@ -113,7 +114,7 @@ struct ClaudeLinkView: View {
                     } else {
                         ForEach(entries.reversed()) { e in ClaudeEntryRow(entry: e, link: link) }
                     }
-                } header: { Text("Bugün Claude'dan gelenler") }
+                } header: { Text("Bugün sohbetlerden gelenler") }
 
                 let ahead = link.doneAhead.filter { $0.awaiting == nil }
                 if !ahead.isEmpty {
@@ -221,7 +222,7 @@ struct ClaudeEntryRow: View {
                 }
                 if let reason = entry.reason { Text(reason).font(.caption).foregroundStyle(Theme.warning) }
 
-                if let note = entry.note { Text(note).font(.caption).foregroundStyle(Theme.warning) }
+                if let note = entry.note { Text(note).font(.caption).foregroundStyle(Theme.muted) }
                 if let link, link.canUndo(entry) {
                     Button("Geri al") { link.undo(entry) }
                         .buttonStyle(.bordered).controlSize(.small)

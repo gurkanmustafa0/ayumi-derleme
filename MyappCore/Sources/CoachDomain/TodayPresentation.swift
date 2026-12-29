@@ -7,6 +7,12 @@ import SharedKernel
 
 public enum TodayText {
 
+    public static func recordDay(_ key: String) -> String {
+        guard let d = try? CoachPilotState.day(fromKey: key) else { return key }
+        return dayName(d).split(separator: " ").prefix(2).joined(separator: " ")
+    }
+
+
     public static func dayName(_ day: LocalDay) -> String {
         let months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
         let days = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]

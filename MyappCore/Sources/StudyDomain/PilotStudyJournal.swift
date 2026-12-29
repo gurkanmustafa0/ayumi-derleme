@@ -396,10 +396,30 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
 
 
     public func savedRuns(on day: LocalDay, in zone: TimeZone) throws -> [SavedRun] {
+        try savedRuns(on: day, in: zone, projection: projection(), session: sessionOfRecord)
+    }
+
+
+    public func savedRuns(on days: [LocalDay], in zone: TimeZone) throws -> [LocalDay: [SavedRun]] {
         let projection = try projection()
+        var session: [UUID: UUID] = [:]
+        for event in events {
+            switch event.mutation {
+            case let .save(saved, fromTimer) where fromTimer: session[saved.id] = session[saved.id] ?? saved.id
+            case let .saveParts(id, records): for r in records { session[r.id] = session[r.id] ?? id }
+            default: continue
+            }
+        }
+        let with = Set(projection.records.map(\.day))
+        var out: [LocalDay: [SavedRun]] = [:]
+        for day in Set(days) where with.contains(day) { out[day] = try savedRuns(on: day, in: zone, projection: projection) { session[$0] } }
+        return out
+    }
+
+    private func savedRuns(on day: LocalDay, in zone: TimeZone, projection: PilotStudyProjection, session: (UUID) -> UUID?) throws -> [SavedRun] {
         var records: [UUID: [StudyWorkRecord]] = [:]
         for r in projection.records where r.day == day {
-            records[sessionOfRecord(r.id.rawValue) ?? r.id.rawValue, default: []].append(r)
+            records[session(r.id.rawValue) ?? r.id.rawValue, default: []].append(r)
         }
         let midnight = try day.start(in: zone), first = LocalDay.planningRolloverMinutes, last = first + 24 * 60
         let dawn = midnight.addingTimeInterval(Double(first * 60))

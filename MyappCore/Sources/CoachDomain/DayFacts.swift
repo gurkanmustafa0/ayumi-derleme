@@ -87,6 +87,11 @@ public enum DayRefusal: String, CaseIterable, Sendable { case workout = "spor", 
 
 extension CoachPilotState.DayRecord {
     func validateDayFacts() throws {
+        for (task, records) in tickedBy ?? [:] {
+            guard UUID(uuidString: task) != nil, records.count <= 500,
+                  records.allSatisfy({ UUID(uuidString: $0.key) != nil && (0...MinuteRange.maxEnd).contains($0.value) })
+            else { throw CoachPilotError.invalidRecord("tickedBy") }
+        }
         if let woke, !(0..<MinuteRange.maxEnd).contains(woke) { throw CoachPilotError.invalidRecord("woke") }
         try outing?.validate()
         for m in [studyAsked, studyBefore, studyNight] { if let m, !(0...1440).contains(m) { throw CoachPilotError.invalidRecord("studyAsked") } }

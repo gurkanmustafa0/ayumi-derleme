@@ -48,6 +48,7 @@ final class StudyReadings {
 
     private var active: StudyTimer??
     private var runs: [LocalDay: [StudyRun]?] = [:]
+    private var stretched: ([LocalDay], [LocalDay: [Range<Int>]])?
 
 
     private func use(_ workspace: PilotStudyWorkspace?) {
@@ -69,6 +70,7 @@ final class StudyReadings {
         shares = [:]
         active = nil
         runs = [:]
+        stretched = nil
     }
 
 
@@ -87,6 +89,16 @@ final class StudyReadings {
                             bookTopics: r.bookTopics)
         }
         runs[day] = .some(read)
+        return read
+    }
+
+
+
+    func stretches(_ workspace: PilotStudyWorkspace?, on days: [LocalDay]) -> [LocalDay: [Range<Int>]]? {
+        use(workspace)
+        if let stretched, stretched.0 == days { return stretched.1 }
+        let read = (try? workspace?.journal.savedRuns(on: days, in: .current))?.mapValues { $0.flatMap(\.ranges) }
+        if let read { stretched = (days, read) }
         return read
     }
 
@@ -246,6 +258,9 @@ struct RecordedWork: Equatable {
     let taskIDs: [UUID]
 
 
+    var books: [[String]] = []
+
+
 
 
 
@@ -253,7 +268,7 @@ struct RecordedWork: Equatable {
 
     static func read(day: LocalDay, life: LifePilotState?, tus: StudyTimeReading,
                      tusPieces: [CoachPilotState.ActivityRecorded.Piece]? = nil, tusHeld: Bool = false,
-                     taskIDs: [UUID]) -> RecordedWork {
+                     taskIDs: [UUID], books: [[String]] = []) -> RecordedWork {
         var items: [CoachPilotState.ActivityRecorded] = []
         if let life {
             let sport: CoachPilotState.ActivityRecorded = life.workout(on: day) != nil
@@ -273,6 +288,6 @@ struct RecordedWork: Equatable {
         if tus != .unavailable, !tusHeld {
             items.append(tusPieces.map { .init(kind: .study, pieces: $0) } ?? .init(kind: .study, minutes: tus.minutes ?? 0))
         }
-        return RecordedWork(day: day, items: items, taskIDs: taskIDs)
+        return RecordedWork(day: day, items: items, taskIDs: taskIDs, books: books)
     }
 }

@@ -430,6 +430,31 @@ final class LifePilotScreenModel {
         return remember("\(title) eklendi", d) { $0.removeMeal(id) }
     }
 
+
+    @discardableResult
+    func addRecipeMeal(_ recipe: LifePilotState.RecipeRecord, grams: Double) -> Bool {
+        let id = UUID()
+        guard let d = day,
+              perform({ s, day in try s.addMeal(fromRecipe: recipe.id, grams: grams, on: day, mealID: id, operationID: Self.newOperation()) })
+        else { return false }
+        return remember("\(recipe.name) \(Int(grams.rounded())) g eklendi", d) { $0.removeMeal(id) }
+    }
+
+
+
+    @discardableResult
+    func savePiece(_ piece: LifePilotState.DrumPiece) -> Bool {
+        perform { s, _ in try s.savePiece(piece, operationID: Self.newOperation()) }
+    }
+
+    @discardableResult
+    func markPiece(_ id: UUID, bpm: Int) -> Bool {
+        perform { s, day in try s.markPiece(id, bpm: bpm, on: day, operationID: Self.newOperation()) }
+    }
+
+    func removePieceMark(_ mark: UUID, of id: UUID) { perform { s, _ in try s.removePieceMark(mark, of: id, operationID: Self.newOperation()) } }
+    func removePiece(_ id: UUID) { perform { s, _ in try s.removePiece(id, operationID: Self.newOperation()) } }
+
     func removeMeal(_ id: UUID) {
         perform { s, _ in try s.removeMeal(id, operationID: Self.newOperation()) }
     }
@@ -1018,6 +1043,13 @@ final class LifePilotScreenModel {
                     + "\(Int(MealLog.maximumFatGrams)) g yağ arasında olmalı."
             case "recipeDuplicate": return "Bu adla bir tarif zaten var."
             case "tooManyRecipes": return "En fazla \(LifePilotState.maximumRecipes) tarif saklanabilir."
+            case "recipeGrams": return "Gram bu tarif için uygun değil; 1 porsiyonun gramını ve yazdığın sayıyı kontrol et."
+            case "piece": return "Bölüm adı en fazla \(LifePilotState.maximumTextLength), notlar en fazla \(LifePilotState.maximumPieceNote) karakter olabilir."
+            case "pieceName": return "Parçaya bir ad ver (en fazla \(LifePilotState.maximumTextLength) karakter)."
+            case "pieceDuplicate": return "Bu parça ve bölüm zaten listede."
+            case "tooManyPieces": return "En fazla \(LifePilotState.maximumPieces) parça saklanabilir; bitenlerden sil."
+            case "bpm": return "Tempo 30–300 BPM arasında olmalı."
+            case "tooManyMarks": return "Bu parçada çok kayıt var; eskilerden sil."
             case "portions": return "Porsiyon geçersiz."
             case "noMeals": return "Önce bugünün öğünlerini ekle."
             case "measurement": return "Ölçüm sıfırdan büyük bir sayı olmalı."

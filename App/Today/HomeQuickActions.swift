@@ -82,7 +82,9 @@ final class HomeQuickActions {
             UIApplicationShortcutItem(type: water500, localizedTitle: "+500 ml su",
                                       localizedSubtitle: "Bugüne ekle",
                                       icon: UIApplicationShortcutIcon(systemImageName: "drop.fill"),
-                                      userInfo: nil)
+                                      userInfo: nil),
+            UIApplicationShortcutItem(type: ShortcutRequest.openThoughts, localizedTitle: "Aklıma geldi",
+                                      localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: "lightbulb.fill"), userInfo: nil)
         ]
         #endif
     }

@@ -58,6 +58,25 @@ struct LogWeightIntent: AppIntent {
 }
 
 
+@available(iOS 17.0, *)
+struct AddThoughtIntent: AppIntent {
+    static let title: LocalizedStringResource = "Aklıma geldi"
+    static let openAppWhenRun = true
+
+    @Parameter(title: "Not", requestValueDialog: IntentDialog("Ne geldi aklına?"))
+    var note: String
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let request = ShortcutRequest.thought(said: note) else { throw $note.needsValueError(IntentDialog("Ne geldi aklına?")) }
+        guard HomeQuickActions.shared.enqueue(request.action) else {
+            return .result(dialog: IntentDialog("Bekleyen çok istek var; kaydetmedim. Önce Ayumi'yi aç."))
+        }
+        return .result(dialog: IntentDialog("Ayumi açılıyor; notun orada bekler."))
+    }
+}
+
+
 
 @available(iOS 17.0, *)
 struct OpenStudyTimerIntent: AppIntent {
@@ -90,6 +109,9 @@ struct MyappShortcuts: AppShortcutsProvider {
                     phrases: ["\(.applicationName)'de su ekle", "\(.applicationName) ile su ekle",
                               "\(.applicationName) su içtim"],
                     shortTitle: "Su ekle", systemImageName: "drop.fill")
+        AppShortcut(intent: AddThoughtIntent(),
+                    phrases: ["\(.applicationName)'de aklıma geldi", "\(.applicationName) aklıma geldi", "\(.applicationName)'ye not al"],
+                    shortTitle: "Aklıma geldi", systemImageName: "lightbulb.fill")
         AppShortcut(intent: OpenStudyTimerIntent(),
                     phrases: ["\(.applicationName)'de TUS sayacını aç", "\(.applicationName)'de TUS ekranını aç",
                               "\(.applicationName) TUS sayacı"],

@@ -26,6 +26,8 @@ struct TodayView: View {
     var openStudy: (() -> Void)? = nil
     var openArea: ((ThemePalette.Slot) -> Void)? = nil
     var openCalendar: (() -> Void)? = nil
+
+    var openThoughts: (() -> Void)? = nil
     var refresh: () async -> Void = {}
 
     var studyStart: ((String) -> TodayStudyStart)? = nil
@@ -206,6 +208,7 @@ struct TodayView: View {
             Text("Bugün").font(.largeTitle.bold()).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             if model.canUndo { headerIcon("arrow.uturn.backward", "Planı geri al") { model.undo() } }
+            if let openThoughts { headerIcon("lightbulb", "Aklıma geldi", action: openThoughts) }
             if let openCalendar { headerIcon("calendar", "Takvim", action: openCalendar) }
             Menu {
                 Button("Ana ekranı düzenle", systemImage: "square.grid.2x2") { showLayout = true }
@@ -227,6 +230,10 @@ struct TodayView: View {
     @ViewBuilder private func notices(_ board: TodayBoard?) -> some View {
         if let away = model.awayToday {
             Label("Tatildesin" + (away.note.map { " · \($0)" } ?? ""), systemImage: "airplane").font(.subheadline).foregroundStyle(Theme.muted)
+        }
+        if let openThoughts, let n = model.state?.openThoughts.count, n > 0 {
+            Button(action: openThoughts) { Label("Aklıma geldi: \(n) not bekliyor", systemImage: "lightbulb").font(.subheadline).foregroundStyle(Theme.muted) }
+                .buttonStyle(.plain)
         }
         if let message = model.message { Card(tint: Theme.warning) { Text(message) } }
 

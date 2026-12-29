@@ -96,6 +96,7 @@ struct AmountStepper: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(title).font(.subheadline.weight(.semibold))
+                Text(unit).font(.subheadline).foregroundStyle(Theme.muted)
                 Spacer()
                 if allowsUnknown, value != nil {
                     Button("Bilinmiyor") { value = nil }.font(.subheadline).buttonStyle(.borderless)
@@ -103,17 +104,14 @@ struct AmountStepper: View {
             }
             HStack(spacing: 8) {
                 ForEach(steps.reversed(), id: \.self) { step in stepButton(-step) }
-                HStack(spacing: 4) {
-                    TextField("Yaz", text: $text)
-                        .keyboardType(fractionDigits > 0 ? .decimalPad : .numberPad)
-                        .multilineTextAlignment(.center)
-                        .focused($typing)
-                        .font(.title3.weight(.semibold)).monospacedDigit()
-                        .textFieldStyle(.roundedBorder)
-                        .accessibilityLabel(title)
-                    Text(unit).font(.subheadline).foregroundStyle(Theme.muted)
-                }
-                .frame(maxWidth: .infinity)
+                TextField("Yaz", text: $text)
+                    .keyboardType(fractionDigits > 0 ? .decimalPad : .numberPad)
+                    .multilineTextAlignment(.center)
+                    .focused($typing)
+                    .font(.title3.weight(.semibold)).monospacedDigit()
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel(title + ", " + unit)
+                    .frame(minWidth: 72, maxWidth: .infinity)
                 ForEach(steps, id: \.self) { step in stepButton(step) }
             }
             if let note = invalidNote {
@@ -201,9 +199,12 @@ struct AmountStepper: View {
             Text((delta > 0 ? "+" : "−") + Self.format(abs(delta), fractionDigits))
                 .font(.callout.weight(.semibold)).monospacedDigit()
                 .lineLimit(1).fixedSize()
+                .padding(.horizontal, 5)
                 .frame(minWidth: 44, minHeight: 44)
+
+                .background(Color.secondary.opacity(0.16), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.borderless).foregroundStyle(Theme.text)
         .accessibilityLabel("\(title) \(delta > 0 ? "artır" : "azalt") \(Self.format(abs(delta), fractionDigits))")
     }
 

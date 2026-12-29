@@ -468,6 +468,11 @@ extension CoachCommand {
                         [book, .init("topic", ""), .init("question", ""), .init("answer", ""),
                          .init("reason", wrongReasons.joined(separator: "|")), .init("asCard", "Yanlışlarım kartı")],
                         bridge: true, modules: study)
+        case .askAgain:
+            return Spec(kind, .study, "\"Bunu bana tekrar sor\": konuşulan konudan soru kartı",
+                        [.init("course", "ders", required: true), .init("topic", ""), .init("question", "", required: true),
+                         .init("answer", "", required: true), .init("source", "yalnız biliniyorsa")],
+                        bridge: true, modules: study)
         case .setStudyGoal:
             return Spec(kind, .study, "Günlük TUS hedefi (0: yok)", [.init("minutes", "60-720, 30'un katı", required: true)],
                         defaults: [studyGoalKey])

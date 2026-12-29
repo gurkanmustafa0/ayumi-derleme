@@ -34,7 +34,11 @@ public enum ClaudeBridge {
         public let text: String
         public let openTasks: [String]
 
-        public init(device: String, planningDay: LocalDay, timeZone: TimeZone, generatedAt: Date, text: String, openTasks: [String]) {
+        public let shared: HelperShare.Shared?
+
+        public init(device: String, planningDay: LocalDay, timeZone: TimeZone, generatedAt: Date, text: String, openTasks: [String],
+                    shared: HelperShare.Shared? = nil) {
+            self.shared = shared
             self.device = device
             self.planningDay = planningDay.description
             self.timeZone = timeZone.identifier
@@ -88,7 +92,9 @@ public enum ClaudeBridge {
 
 
 
-    public static let capabilities = ["duzelt", "taskStart", "aheadTask", "planAhead"]
+
+
+    public static let capabilities = ["duzelt", "taskStart", "aheadTask", "planAhead", "askAgain"]
 
 
     public struct Item: Decodable, Equatable, Sendable {
@@ -97,16 +103,21 @@ public enum ClaudeBridge {
         public let line: String
         public let command: CoachCommand?
 
-        private enum Keys: String, CodingKey { case id, planningDay, line, command }
+        public let source: String?
+
+        var by: String { source == "gpt" ? "GPT: " : "" }
+
+        private enum Keys: String, CodingKey { case id, planningDay, line, command, source }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
             id = try c.decode(String.self, forKey: .id)
             planningDay = try c.decode(String.self, forKey: .planningDay)
             line = (try? c.decode(String.self, forKey: .line)) ?? ""
             command = try? c.decode(CoachCommand.self, forKey: .command)
+            source = try? c.decode(String.self, forKey: .source)
         }
-        public init(id: String, planningDay: String, line: String, command: CoachCommand?) {
-            self.id = id; self.planningDay = planningDay; self.line = line; self.command = command
+        public init(id: String, planningDay: String, line: String, command: CoachCommand?, source: String? = nil) {
+            self.source = source; self.id = id; self.planningDay = planningDay; self.line = line; self.command = command
         }
     }
 
@@ -298,7 +309,7 @@ public enum ClaudeBridge {
 
 
 
-    public static let smallStudyRecords: Set<CoachCommand.Kind> = [.logStudy, .addWrongQuestion, .completeReview,
+    public static let smallStudyRecords: Set<CoachCommand.Kind> = [.logStudy, .addWrongQuestion, .askAgain, .completeReview,
                                                                    .setFilled]
 
 
@@ -384,6 +395,7 @@ public enum ClaudeBridge {
 
     public static func targetDay(_ planningDay: String, kind: CoachCommand.Kind?, today: LocalDay) -> LocalDay? {
         if planningDay == today.description { return today }
+        if kind == .askAgain, let day = CoachCommand.day(planningDay), day < today { return today }
         guard kind == .dayPlan, let day = CoachCommand.day(planningDay),
               case let ahead = day.days(since: today), (1...maxDaysAhead).contains(ahead) else { return nil }
         return day
@@ -517,7 +529,13 @@ public enum ClaudeBridge {
             let reading = first ?? today()
             first = nil
             guard let day = reading else { return }
-            let line = item.command?.checked(today: day)?.line() ?? (item.line.isEmpty ? "Bilinmeyen işlem" : item.line)
+            let line = item.by + (item.command?.checked(today: day)?.line() ?? (item.line.isEmpty ? "Bilinmeyen işlem" : item.line))
+
+            if item.source == "gpt", let kind = item.command?.kind, !HelperShare.mayDo.contains(kind) {
+                ledger.add(.init(id: item.id, line: line, planningDay: item.planningDay, reason: HelperShare.notAllowed, at: now(), reported: false))
+                _ = persist(ledger)
+                continue
+            }
             func record(_ result: String?, original: String? = nil) {
 
                 let (reason, note) = CoachLineResult.split(result)
@@ -835,6 +853,7 @@ extension ClaudeBridge {
         "GET /app/epoch", "PUT /app/snapshot", "POST /app/claim", "POST /app/results",
         "GET /app/deliveries", "POST /app/deliveries/ack",
         "DELETE /app/snapshot", "DELETE /app/data",
+        "GET /app/gpt", "PUT /app/gpt", "DELETE /app/gpt",
     ]
 
 
@@ -842,7 +861,7 @@ extension ClaudeBridge {
 
 
 
-    public static let consentExempt: Set<String> = ["DELETE /app/data", "DELETE /app/snapshot"]
+    public static let consentExempt: Set<String> = ["DELETE /app/data", "DELETE /app/snapshot", "DELETE /app/gpt"]
 
 
 
@@ -873,7 +892,7 @@ extension ClaudeBridge {
     public static func decline(_ items: [Item], ledger: inout Ledger, at now: Date, reason: String = consentOffReason) -> Bool {
         var changed = false
         for item in items where ledger.entry(item.id) == nil {
-            let line = item.line.isEmpty ? (item.command?.line() ?? "Bilinmeyen işlem") : item.line
+            let line = item.by + (item.line.isEmpty ? (item.command?.line() ?? "Bilinmeyen işlem") : item.line)
             ledger.add(.init(id: item.id, line: line, planningDay: item.planningDay, reason: reason,
                              at: now, reported: false))
             changed = true

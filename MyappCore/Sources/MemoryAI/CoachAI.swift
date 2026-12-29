@@ -179,7 +179,7 @@ public struct CoachContext: Equatable, Sendable {
         }
         let dropped = recipeLines.count - kept.count
         if dropped > 0 { kept.append("- (\(dropped) tarif sığmadığı için gönderilmedi)") }
-        return ["Tariflerim (porsiyon başına; P protein, K karbonhidrat, Y yağ):\n" + kept.joined(separator: "\n")]
+        return ["Tariflerim (porsiyon başına; P protein, K karbonhidrat, Y yağ; gram söylerse portions = gram ÷ porsiyonun gramı, gramı yazmıyorsa sor):\n" + kept.joined(separator: "\n")]
     }
 
 

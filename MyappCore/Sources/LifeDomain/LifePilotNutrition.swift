@@ -68,6 +68,25 @@ extension LifePilotState {
 
     public static let portionChoices: [Double] = [0.5, 1, 1.5, 2]
     public static let portionRange = 0.25...10.0
+    public static let portionGramsRange = 1.0...2000.0
+
+
+
+    public static func perPortion(_ whole: RecipeRecord, portions: Double) -> RecipeRecord? {
+        guard portions.isFinite, portions >= 1, portions <= 100 else { return nil }
+        var r = whole
+        func part(_ v: Double?) -> Double? { v.map { ($0 / portions * 10).rounded() / 10 } }
+        r.kilocalories = part(r.kilocalories); r.proteinGrams = part(r.proteinGrams); r.carbsGrams = part(r.carbsGrams); r.fatGrams = part(r.fatGrams)
+        r.portionGrams = part(r.portionGrams)
+        return r
+    }
+
+
+
+    public static func portions(of recipe: RecipeRecord, grams: Double) -> Double? {
+        guard let one = recipe.portionGrams, one > 0, grams.isFinite, portionRange.contains(grams / one) else { return nil }
+        return grams / one
+    }
 
 
     public struct RecipeRecord: Codable, Equatable, Sendable, Identifiable {
@@ -79,8 +98,11 @@ extension LifePilotState {
         public var fatGrams: Double?
         public var note: String?
 
+        public var portionGrams: Double?
+
         public init(id: UUID = UUID(), name: String, kilocalories: Double?, proteinGrams: Double?,
-                    carbsGrams: Double?, fatGrams: Double?, note: String? = nil) {
+                    carbsGrams: Double?, fatGrams: Double?, note: String? = nil, portionGrams: Double? = nil) {
+            self.portionGrams = portionGrams
             self.id = id
             self.name = name
             self.kilocalories = kilocalories
@@ -102,6 +124,7 @@ extension LifePilotState {
             let t = note.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !t.isEmpty, t == note, t.count <= maximumRecipeNoteLength else { throw LifePilotError.invalidInput("recipeNote") }
         }
+        guard r.portionGrams.map({ $0.isFinite && portionGramsRange.contains($0) }) ?? true else { throw LifePilotError.invalidInput("recipeGrams") }
 
         do {
             _ = try MealLog(id: RecordID(r.id), day: try LocalDay(year: 2000, month: 1, day: 1),
@@ -148,6 +171,20 @@ extension LifePilotState {
     }
 
 
+    public func frequentRecipes(on day: LocalDay) -> [RecipeRecord] {
+        let from = (try? day.adding(days: -42))?.description ?? ""
+        let titles = meals.filter { $0.day >= from && $0.day <= day.description }.map { Self.recipeKey($0.title) }
+        let count = Dictionary(uniqueKeysWithValues: recipes.map { r in
+            let key = Self.recipeKey(r.name)
+            return (r.id, titles.filter { $0 == key || $0.hasPrefix(key + " ×") || ($0.hasPrefix(key + " ") && $0.hasSuffix(" g")) }.count)
+        })
+        return sortedRecipes.enumerated().sorted { a, b in
+            let x = count[a.element.id] ?? 0, y = count[b.element.id] ?? 0
+            return x != y ? x > y : a.offset < b.offset
+        }.map(\.element)
+    }
+
+
     public func recipe(named name: String) -> RecipeRecord? {
         let key = Self.recipeKey(name)
         return recipes.first { Self.recipeKey($0.name) == key }
@@ -163,10 +200,10 @@ extension LifePilotState {
 
 
     public static func recipeMeal(_ recipe: RecipeRecord, portions: Double, day: LocalDay,
-                                  id: UUID = UUID()) throws -> MealRecord {
+                                  grams: Double? = nil, id: UUID = UUID()) throws -> MealRecord {
         guard portions.isFinite, portionRange.contains(portions) else { throw LifePilotError.invalidInput("portions") }
         func scaled(_ v: Double?) -> Double? { v.map { ($0 * portions * 10).rounded() / 10 } }
-        let suffix = portions == 1 ? "" : " ×" + portionText(portions)
+        let suffix = grams.map { " " + number($0) + " g" } ?? (portions == 1 ? "" : " ×" + portionText(portions))
         let title = String(recipe.name.prefix(maximumTextLength - suffix.count)) + suffix
         let meal = MealRecord(id: id, day: day, title: title, proteinGrams: scaled(recipe.proteinGrams),
                               kilocalories: scaled(recipe.kilocalories), carbsGrams: scaled(recipe.carbsGrams),
@@ -186,6 +223,16 @@ extension LifePilotState {
     }
 
 
+    public mutating func addMeal(fromRecipe recipeID: UUID, grams: Double, on day: LocalDay, mealID: UUID = UUID(), operationID: OperationID) throws -> Bool {
+        guard let recipe = recipes.first(where: { $0.id == recipeID }) else {
+            if appliedOperations.contains(operationID.rawValue) { return false }
+            throw LifePilotError.unknownRecord
+        }
+        guard let n = Self.portions(of: recipe, grams: grams) else { throw LifePilotError.invalidInput("recipeGrams") }
+        return try saveMeal(try Self.recipeMeal(recipe, portions: n, day: day, grams: grams, id: mealID), operationID: operationID)
+    }
+
+
 
     public var recipeLines: [String] {
         sortedRecipes.map { r in
@@ -195,7 +242,7 @@ extension LifePilotState {
             if let v = r.carbsGrams { parts.append("K " + Self.number(v) + " g") }
             if let v = r.fatGrams { parts.append("Y " + Self.number(v) + " g") }
             if parts.isEmpty { parts.append("değer girilmemiş") }
-            var line = r.name + ": 1 porsiyon " + parts.joined(separator: " · ")
+            var line = r.name + ": 1 porsiyon " + (r.portionGrams.map { "(" + Self.number($0) + " g) " } ?? "") + parts.joined(separator: " · ")
             if let note = r.note { line += " · not: " + note }
             return line
         }

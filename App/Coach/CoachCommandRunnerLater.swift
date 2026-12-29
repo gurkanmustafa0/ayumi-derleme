@@ -94,7 +94,7 @@ extension CoachCommandRunner {
                                                      proteinGrams: c.number("protein") ?? existing?.proteinGrams,
                                                      carbsGrams: c.number("carbs") ?? existing?.carbsGrams,
                                                      fatGrams: c.number("fat") ?? existing?.fatGrams,
-                                                     note: c.string("note") ?? existing?.note)
+                                                     note: c.string("note") ?? existing?.note, portionGrams: existing?.portionGrams)
             life.message = nil
             return life.saveRecipe(recipe) ? nil : (life.message ?? "Kaydedilemedi.")
         case .removeMeasurement:

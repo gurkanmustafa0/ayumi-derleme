@@ -113,6 +113,8 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
     public var theme: ThemeBook?
 
+    public var memory: CoachMemory?
+
     public init(settings: Settings = .pilotDefault) {
         self.settings = settings
         days = [:]
@@ -1096,6 +1098,7 @@ extension CoachPilotState {
             }
         }
         if let goals { try goals.validate() }
+        if let memory, !memory.validate() { throw CoachPilotError.invalidRecord("memory") }
         if let theme, !theme.validate() { throw CoachPilotError.invalidRecord("theme") }
         try validateAway()
     }
@@ -1793,6 +1796,13 @@ extension CoachPilotState {
         guard !appliedOperations.contains(operationID.rawValue) else { return false }
         var r = record(for: day)
         body(&r)
+
+
+        if let by = r.tickedBy {
+            let auto = Set(r.completed.filter { $0.auto == ActivityKind.study.rawValue }.map(\.taskID.uuidString))
+            let kept = by.filter { auto.contains($0.key) }
+            r.tickedBy = kept.isEmpty ? nil : kept
+        }
         days[day.description] = r
         remember(operationID)
         return true

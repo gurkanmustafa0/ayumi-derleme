@@ -1,0 +1,224 @@
+import SwiftUI
+#if canImport(SharedKernel)
+import SharedKernel
+#endif
+#if canImport(CoachDomain)
+import CoachDomain
+#endif
+#if canImport(StudyDomain)
+import StudyDomain
+#endif
+#if canImport(LifeDomain)
+import LifeDomain
+#endif
+
+
+
+struct ThoughtsView: View {
+    @Bindable var today: TodayScreenModel
+    @Bindable var life: LifePilotScreenModel
+    @Bindable var study: StudyPilotScreenModel
+
+    let askCoach: (String) -> Void
+    @State private var text = ""
+
+    static let unsavedKey = "thoughts.unsaved"
+    static func keepUnsaved(_ text: String) {
+        let d = UserDefaults.standard
+        d.set((d.stringArray(forKey: unsavedKey) ?? []) + [text], forKey: unsavedKey)
+    }
+    @State private var unsaved: [String] = []
+    @State private var saved: String?
+    @State private var turning: Turning?
+    @State private var editing: Thought?
+    @State private var editText = ""
+    @FocusState private var focused: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    struct Turning: Identifiable { let thought: Thought; let kind: Thought.Turn; var id: String { thought.id.uuidString + kind.rawValue } }
+
+    var body: some View {
+        let open = today.state?.openThoughts ?? [], closed = today.state?.closedThoughts ?? []
+        NavigationStack {
+            List {
+                Section {
+                    TextField("Aklına gelen…", text: $text, axis: .vertical).lineLimit(2...6).focused($focused)
+                    Button(action: save) { Text("Kaydet").frame(maxWidth: .infinity) }.buttonStyle(ThemePrimaryButtonStyle())
+                        .disabled(Thought.clean(text) == nil)
+                    if let saved { Text(saved).font(.footnote).foregroundStyle(Theme.muted) }
+                } footer: { Text("Konuşmak için klavyedeki mikrofona dokun ya da Siri'ye \"Ayumi'de aklıma geldi\" de.") }
+                    .listRowBackground(Theme.card)
+                if !unsaved.isEmpty {
+                    Section("Henüz kaydedilemeyenler") {
+                        ForEach(Array(unsaved.enumerated()), id: \.offset) { Text($0.element) }
+                        Button("Yeniden dene") { retryUnsaved() }
+                    }.listRowBackground(Theme.card)
+                }
+                if !open.isEmpty { Section("Bekleyenler") { ForEach(open) { row($0) } }.listRowBackground(Theme.card) }
+                if !closed.isEmpty {
+                    Section("Bitenler") {
+                        ForEach(closed) { t in
+                            LabeledContent(t.text, value: t.turn?.title ?? "").foregroundStyle(Theme.muted)
+                                .swipeActions {
+                                    Button("Sil", role: .destructive) { today.removeThought(t.id) }
+                                    if t.turn == .done { Button("Geri al") { today.turnThought(t.id, nil) } }
+                                }
+                        }
+                    }.listRowBackground(Theme.card)
+                }
+            }
+            .themedList()
+            .navigationTitle("Aklıma geldi").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Kapat") { dismiss() } } }
+            .onAppear { if open.isEmpty { focused = true } }
+            .onAppear { retryUnsaved() }
+            .alert("Notu düzelt", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } }), presenting: editing) { t in
+                TextField("Not", text: $editText)
+                Button("Kaydet") { today.editThought(t.id, editText) }
+                Button("Vazgeç", role: .cancel) {}
+            }
+            .sheet(item: $turning) { t in ThoughtTurnSheet(today: today, life: life, study: study, thought: t.thought, kind: t.kind) { saved = $0 } }
+        }
+    }
+
+    private func save() {
+        guard today.addThought(text) else { saved = today.message ?? "Kaydedilemedi; yazdığın duruyor."; return }
+        text = ""
+        saved = "Kaydedildi."
+        retryUnsaved()
+    }
+
+
+    private func retryUnsaved() {
+        let d = UserDefaults.standard
+        let left = (d.stringArray(forKey: Self.unsavedKey) ?? []).filter { !today.addThought($0) }
+        if left.isEmpty { d.removeObject(forKey: Self.unsavedKey) } else { d.set(left, forKey: Self.unsavedKey) }
+        unsaved = left
+    }
+
+    private func row(_ t: Thought) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { editText = t.text; editing = t } label: { Text(t.text).foregroundStyle(Theme.text).multilineTextAlignment(.leading) }
+                .buttonStyle(.plain).accessibilityHint("Düzeltmek için dokun")
+            HStack(spacing: 16) {
+                Menu {
+                    Button("Görev yap", systemImage: "checklist") { turning = .init(thought: t, kind: .task) }
+                    Button("Hatırlat", systemImage: "bell") { turning = .init(thought: t, kind: .reminder) }
+                    Button("Tekrar sorusu yap", systemImage: "rectangle.on.rectangle.angled") { turning = .init(thought: t, kind: .card) }
+                    Button("Koç'a sor", systemImage: "bubble.left") { dismiss(); askCoach("Aklıma geldi: \(t.text)\nBunu bana kısaca açıkla.") }
+                } label: { Text("Dönüştür").frame(minHeight: 44).contentShape(Rectangle()) }
+                Button { today.turnThought(t.id, .done) } label: { Text("Tamam").frame(minHeight: 44).contentShape(Rectangle()) }
+                Spacer(minLength: 0)
+                Text(TodayText.recordDay(t.day)).font(.caption).foregroundStyle(Theme.muted)
+            }
+            .font(.subheadline).buttonStyle(.borderless).foregroundStyle(Theme.accent)
+        }
+        .padding(.vertical, 2)
+        .swipeActions { Button("Sil", role: .destructive) { today.removeThought(t.id) } }
+    }
+}
+
+
+
+struct ThoughtTurnSheet: View {
+    @Bindable var today: TodayScreenModel
+    @Bindable var life: LifePilotScreenModel
+    @Bindable var study: StudyPilotScreenModel
+    let thought: Thought
+    let kind: Thought.Turn
+    let done: (String) -> Void
+    @State private var title = ""
+    @State private var minutes = 30
+    @State private var tomorrow = false
+    @State private var date = Date()
+    @State private var course = ""
+    @State private var question = ""
+    @State private var answer = ""
+    @State private var problem: String?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    switch kind {
+                    case .card:
+                        LifeTextField(title: "Ders", prompt: "Örn. Dahiliye", text: $course)
+                        if !courses.isEmpty { ChoiceChips(options: courses.map { QuickOption(title: $0) }, selected: course) { course = $0 } }
+                        TextField("Soru", text: $question, axis: .vertical).lineLimit(1...5)
+                        TextField("Cevap", text: $answer, axis: .vertical).lineLimit(2...8)
+                    case .reminder:
+                        LifeTextField(title: "Ne?", prompt: "", text: $title)
+                        DatePicker("Ne zaman", selection: $date, in: Date()...)
+                    default:
+                        LifeTextField(title: "İş", prompt: "", text: $title)
+                        DurationField(title: "Süre", minutes: $minutes)
+                        Picker("Gün", selection: $tomorrow) { Text("Bugün").tag(false); Text("Yarın").tag(true) }.pickerStyle(.segmented)
+                    }
+                    if let problem { Text(problem).foregroundStyle(Theme.warning) }
+                } footer: { if kind == .card { Text("Kart, tekrar sırasına girer; Tekrarlar'da sorulur.") } }
+                    .listRowBackground(Theme.card)
+            }
+            .themedList()
+            .navigationTitle(kind == .card ? "Tekrar sorusu" : kind == .reminder ? "Hatırlat" : "Görev yap").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Kaydet", action: save).fontWeight(.semibold) }
+            }
+            .onAppear {
+                title = thought.title(kind == .reminder ? LifePilotState.maximumTextLength : 80)
+                question = thought.text
+                date = Self.evening()
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+
+    private static func evening() -> Date {
+        let now = Date(), eight = Calendar.current.date(bySettingHour: 20, minute: 0, second: 0, of: now) ?? now
+        return eight > now.addingTimeInterval(600) ? eight : now.addingTimeInterval(3600)
+    }
+
+    private var courses: [String] {
+        guard let ws = study.workspace else { return [] }
+        let all = ws.cardStore.decks.filter { !$0.isArchived }.map(\.title) + ws.journal.catalog.sources.map(\.course)
+        var seen = Set<String>()
+        return Array(all.filter { !$0.isEmpty && seen.insert($0.lowercased(with: Locale(identifier: "tr_TR"))).inserted }.prefix(8))
+    }
+
+    private func save() {
+        switch kind {
+        case .card:
+            func clean(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
+            guard !clean(course).isEmpty, !clean(question).isEmpty, !clean(answer).isEmpty else { problem = "Ders, soru ve cevap gerekiyor."; return }
+            var outcome: AskedAgainCard.Outcome?
+            let card = AskedAgainCard(course: clean(course), topic: nil, question: clean(question), answer: clean(answer), source: nil)
+
+            let failed = study.applyEdit { outcome = try $0.askAgain(card, id: thought.id, on: today.day, syncEnabled: TUSCards.syncEnabled) }
+            if let failed { problem = failed; return }
+            finish(outcome?.text ?? "Tekrar sırasına girdi.")
+        case .reminder:
+            guard let day = try? LocalDay(containing: date, in: .current) else { problem = "Tarih okunamadı."; return }
+            let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+            let time = String(format: "%02d:%02d", c.hour ?? 9, c.minute ?? 0)
+            guard life.saveReminder(.init(id: thought.id, area: .other, title: title, dueDay: day, dueTime: time)) else { problem = life.message; return }
+            finish("Hatırlatıcı kuruldu.")
+        default:
+            let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty, let day = today.day else { problem = "İşe bir ad ver."; return }
+            if tomorrow {
+                guard let next = try? day.adding(days: 1), today.addAhead(.init(kind: .other, title: name, minutes: minutes), on: next) else { problem = today.message ?? "Yarına eklenemedi; aynı iş orada olabilir."; return }
+            } else {
+                guard today.addTask(title: name, minutes: minutes, tier: .normal) else { problem = today.message ?? "Eklenemedi."; return }
+            }
+            finish(tomorrow ? "Yarına eklendi." : "Bugünün işlerine eklendi.")
+        }
+    }
+
+    private func finish(_ words: String) {
+        today.turnThought(thought.id, kind)
+        done(words)
+        dismiss()
+    }
+}

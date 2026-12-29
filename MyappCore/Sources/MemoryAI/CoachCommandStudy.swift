@@ -13,7 +13,7 @@ import SharedKernel
 extension CoachCommand {
     public static let studyKinds: Set<Kind> = [
         .addBook, .addTopic, .setBookPages, .setBookStatus, .setBookOrder, .studyTimer, .logStudy, .editStudyRecord,
-        .completeReview, .scheduleReview, .addWrongQuestion, .setStudyGoal, .setExamSettings, .archiveDeck, .deleteDeck,
+        .completeReview, .scheduleReview, .addWrongQuestion, .askAgain, .setStudyGoal, .setExamSettings, .archiveDeck, .deleteDeck,
         .editCard, .archiveCard, .deleteCard, .addStarterDeck, .setBookKind, .addVideo, .setChapterVideos, .setWatched,
         .setRemaining, .setBookVideo, .setFilled, .setFillOrder, .setFillTarget, .setQuestionCounts, .queueBook,
         .reloadStudy,
@@ -52,6 +52,15 @@ extension CoachCommand {
     }
 
     public static let studyGoalChoices = [0] + Array(stride(from: 60, through: 720, by: 30))
+
+
+    public static let askedQuestionLimit = 500, askedAnswerLimit = 1000, askedSourceLimit = 200
+    static func cleanLines(_ raw: String?, limit: Int) -> String? {
+        guard let t = raw?.replacingOccurrences(of: "\r\n", with: "\n").trimmingCharacters(in: .whitespacesAndNewlines),
+              !t.isEmpty, t.count <= limit,
+              !t.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) && $0 != "\n" }) else { return nil }
+        return t
+    }
 
 
     var studyTier: Tier? {
@@ -262,6 +271,12 @@ extension CoachCommand {
             }
             if a["asCard"] == .bool(true), a["question"] == nil { return nil }
             return make()
+        case .askAgain:
+            guard let c = name("course", limit: 60), optional("topic"), let q = name("question", limit: Self.askedQuestionLimit),
+                  let ans = Self.cleanLines(string("answer"), limit: Self.askedAnswerLimit),
+                  optional("source", limit: Self.askedSourceLimit) else { return nil }
+            a["course"] = .string(c); a["question"] = .string(q); a["answer"] = .string(ans)
+            return make()
         case .setStudyGoal:
             guard let m = minutes, Self.studyGoalChoices.contains(m) else { return nil }
             return make(minutes: m)
@@ -435,6 +450,10 @@ extension CoachCommand {
             if let ans = string("answer") { parts.append("cevap: \(ans)") }
             return "Yanlış defterine ekle: " + parts.joined(separator: " · ")
                 + (bool("asCard") == true ? " (+ Yanlışlarım kartı)" : "")
+        case .askAgain:
+            return "Tekrar sorulacak: " + [string("course"), string("topic")].compactMap { $0 }.joined(separator: " · ")
+                + " · soru: \(string("question") ?? "") · cevap: " + (string("answer") ?? "").replacingOccurrences(of: "\n", with: " / ")
+                + (string("source").map { " · kaynak: \($0)" } ?? "")
         case .setStudyGoal:
             let m = minutes ?? 0
             return m == 0 ? "Günlük TUS hedefini kaldır" : "Günlük TUS hedefi: " + Self.duration(m)

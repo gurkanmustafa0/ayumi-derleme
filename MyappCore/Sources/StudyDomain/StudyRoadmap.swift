@@ -140,7 +140,7 @@ public struct StudyRoadmap: Equatable, Sendable {
     }
 
 
-    private static func pace(_ records: [StudyWorkRecord], phases: Set<StudyPhase>, question: Bool = false) -> Double? {
+    static func pace(_ records: [StudyWorkRecord], phases: Set<StudyPhase>, question: Bool = false) -> Double? {
         let eligible = records.filter { r in
             pure(r, phases: phases) && (question ? r.questions != nil : r.pages != nil && r.questions == nil)
         }
@@ -157,7 +157,7 @@ public struct StudyRoadmap: Equatable, Sendable {
 
 
 
-    private static func firstPassPace(_ records: [StudyWorkRecord], count: Int?, today: LocalDay) -> Double? {
+    static func firstPassPace(_ records: [StudyWorkRecord], count: Int?, today: LocalDay) -> Double? {
         guard let count, count > 0 else { return nil }
         let all = records.filter(StudyBookShelf.countsForFirstPass)
         let recent = all.filter { $0.day <= today && today.days(since: $0.day) < 14 }

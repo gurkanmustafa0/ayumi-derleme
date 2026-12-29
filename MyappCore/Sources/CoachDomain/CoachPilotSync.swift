@@ -28,6 +28,7 @@ extension CoachPilotState {
         if let rules = settings.timeRules, rules != .ownerDefault { return true }
         if let theme, theme != ThemeBook() { return true }
         if let goals, goals != GoalBook() { return true }
+        if let memory, !memory.isEmpty { return true }
         if !(routineSkipped ?? [:]).isEmpty || !(leftoversDismissed ?? [:]).isEmpty { return true }
         let drums = Self.defaultDrumsItem
         let items = routine?.items ?? []
@@ -86,6 +87,7 @@ extension CoachPilotState {
         out.goals = goals
         out.ownerDefaults = defaults
         out.away = away
+        out.memory = CoachMemory.merged(base: b.memory, l.memory, r.memory)
         out.theme = ThemeBook.merged(base: b.theme, l.theme, r.theme)
         var days: [String: DayRecord] = [:]
         for key in Set(b.days.keys).union(l.days.keys).union(r.days.keys) {

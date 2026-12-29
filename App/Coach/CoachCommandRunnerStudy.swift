@@ -112,6 +112,16 @@ extension CoachCommandRunner {
                 try $0.coachAddWrong(book: book, topic: c.string("topic"), question: c.string("question") ?? "",
                                      answer: c.string("answer") ?? "", reason: reason, asCard: c.bool("asCard") == true, on: day)
             }
+        case .askAgain:
+            guard let course = c.string("course"), let question = c.string("question"), let answer = c.string("answer") else { return "Eksik bilgi." }
+
+            let id = c.requestID ?? CoachOperation.nextID() ?? UUID(), sync = TUSCards.syncEnabled
+            var outcome: AskedAgainCard.Outcome?
+            let problem = studyApply {
+                outcome = try $0.askAgain(AskedAgainCard(course: course, topic: c.string("topic"), question: question, answer: answer,
+                                                         source: c.string("source")), id: id, on: day, syncEnabled: sync)
+            }
+            return problem ?? outcome.map { CoachLineResult.done($0.text) }
         case .setStudyGoal:
             guard let m = c.minutes, m == 0 || TUSGoal.choices.contains(m) else { return "Hedef seçeneklerden biri olmalı." }
             UserDefaults.standard.set(m, forKey: TUSGoal.key)

@@ -147,7 +147,7 @@ extension PilotStudyWorkspace {
         return candidate
     }
 
-    private func importSize(deck: UUID, syncEnabled: Bool) throws -> CardImportSize {
+    func importSize(deck: UUID, syncEnabled: Bool) throws -> CardImportSize {
         let store = cardStore
         let deckBytes = try StudyCardStore.storedSize(of: store.cards.filter { $0.deckID == deck })
         let payload = try PilotStudyOwnerSession.encode(self)

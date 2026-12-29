@@ -158,6 +158,10 @@ public struct CardSchedule: Sendable {
         let archivedDecks = Set(store.decks.filter(\.isArchived).map(\.id))
         let deckOrder = Dictionary(uniqueKeysWithValues: store.decks.enumerated().map { ($0.element.id, $0.offset) })
         let ordered = store.cards.enumerated().sorted {
+
+
+            let x = AskedAgainCard.isMine($0.element), y = AskedAgainCard.isMine($1.element)
+            if x != y { return x }
             let a = deckOrder[$0.element.deckID] ?? 0, b = deckOrder[$1.element.deckID] ?? 0
             return a != b ? a < b : $0.offset < $1.offset
         }.map(\.element)

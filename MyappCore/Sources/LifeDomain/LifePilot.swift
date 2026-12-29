@@ -33,7 +33,9 @@ public struct LifePilotState: Codable, Equatable, Sendable {
 
 
 
-    public static let schemaVersion = 10
+
+
+    public static let schemaVersion = 11
     static let operationMemory = 2000
 
     public static let targetRange = 1...14
@@ -71,6 +73,8 @@ public struct LifePilotState: Codable, Equatable, Sendable {
 
     public var recipes: [RecipeRecord]
 
+    public var pieces: [DrumPiece]
+
     public var sleep: [SleepRecord]
     public var appliedOperations: [UUID]
 
@@ -91,13 +95,14 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         carbsTarget = nil
         fatTarget = nil
         recipes = []
+        pieces = []
         sleep = []
         appliedOperations = []
     }
 
     enum CodingKeys: String, CodingKey {
         case weeklyWorkoutTarget, workouts, meals, dayMarks, measurements, practices, reminders, dayRatings, events,
-             proteinTarget, kcalTarget, carbsTarget, fatTarget, recipes, sleep, appliedOperations
+             proteinTarget, kcalTarget, carbsTarget, fatTarget, recipes, pieces, sleep, appliedOperations
 
 
         case water = "waterMl", waterTarget = "waterTargetMl"
@@ -123,6 +128,7 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         carbsTarget = try c.decodeIfPresent(Int.self, forKey: .carbsTarget)
         fatTarget = try c.decodeIfPresent(Int.self, forKey: .fatTarget)
         recipes = try c.decodeIfPresent([RecipeRecord].self, forKey: .recipes) ?? []
+        pieces = try c.decodeIfPresent([DrumPiece].self, forKey: .pieces) ?? []
         sleep = try c.decodeIfPresent([SleepRecord].self, forKey: .sleep) ?? []
         appliedOperations = try c.decode([UUID].self, forKey: .appliedOperations)
     }
@@ -146,6 +152,7 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         try c.encodeIfPresent(carbsTarget, forKey: .carbsTarget)
         try c.encodeIfPresent(fatTarget, forKey: .fatTarget)
         try c.encode(recipes, forKey: .recipes)
+        try c.encode(pieces, forKey: .pieces)
         try c.encode(sleep, forKey: .sleep)
         try c.encode(appliedOperations, forKey: .appliedOperations)
     }
@@ -434,6 +441,7 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         try record({ try validateSleep() }, "sleep")
         try record({ try validateNutritionTargets() }, "nutritionTargets")
         try record({ guard recipes.count <= Self.maximumRecipes else { throw LifePilotError.invalidRecord("") } }, "recipes")
+        try record({ try validatePieces() }, "piece")
         var workoutDays = Set<String>(), ids = Set<UUID>()
         for w in workouts {
             try record({

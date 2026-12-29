@@ -49,6 +49,17 @@ struct CoachView: View {
     var link: ClaudeLink? = nil
 
     var weeklyReport: () -> WeeklyReport? = { nil }
+
+    var weeklySections: (Bool) -> [WeeklyReview.Section] = { _ in [] }
+
+    var recovery: (Bool) -> RecoveryCard? = { _ in nil }
+    @State private var asksRecovery = false
+
+    var learned: () -> AnyView = { AnyView(EmptyView()) }
+    var newLessons: () -> Int = { 0 }
+    @State private var showLearned = false
+    @State private var waitingLessons = 0
+    @AppStorage("coach.lessons.seen") private var lessonsSeen = ""
     @State private var showWeekly = false
 
     var brief: () -> (day: String, brief: CoachBriefing.Brief)? = { nil }
@@ -79,6 +90,14 @@ struct CoachView: View {
 
 
                         statusWarnings
+                        if let recovery = recovery(asksRecovery) { recovery.asking { asksRecovery = $0 } }
+                        if waitingLessons > 0, lessonsSeen != lessonsKey {
+                            Button { lessonsSeen = lessonsKey; showLearned = true } label: {
+                                Label("Kayıtlarından \(waitingLessons) şey öğrendim. Doğru mu, bak.", systemImage: "lightbulb").font(.subheadline)
+                                    .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            }.buttonStyle(.plain).foregroundStyle(Theme.text)
+                        }
                         if let brief = brief() { CoachBriefCard(brief: brief.brief, day: brief.day) }
                         if model.bubbles.isEmpty { quickActions }
                         if let problem = model.chatsProblem {
@@ -232,7 +251,16 @@ struct CoachView: View {
                         }
                         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.tileRadius))
-                        Text("Gelecek hafta için değerlendirme").font(.headline)
+                        let sections = weeklySections(false)
+                        ForEach(sections) { s in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(s.title).font(.subheadline.weight(.semibold))
+                                ForEach(Array(s.lines.enumerated()), id: \.offset) { Text($0.element).font(.subheadline) }
+                            }
+                            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.tileRadius))
+                        }
+                        if !report.notes.isEmpty { Text("Notlar").font(.headline) }
                         ForEach(Array(report.notes.enumerated()), id: \.offset) { _, note in
                             Text(note).font(.subheadline)
                                 .padding(12).frame(maxWidth: .infinity, alignment: .leading)
@@ -241,7 +269,7 @@ struct CoachView: View {
                         Text("Öneri onaylanmadan plan, hedef veya kayıt değişmez.")
                             .font(.caption).foregroundStyle(Theme.muted)
                         Button {
-                            let text = CoachPreparedPrompt.weeklyReview(reportLines: report.lines + report.notes)
+                            let text = CoachPreparedPrompt.weeklyReview(reportLines: report.lines + sections.flatMap { [$0.title] + $0.lines } + report.notes)
                             draft = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? text : draft + "\n" + text
                             showWeekly = false
                         } label: {
@@ -586,6 +614,8 @@ struct CoachView: View {
             Button { pickPhoto = true } label: { Label("Fotoğraf ekle", systemImage: "photo") }.disabled(model.isSending)
             #endif
             Button { showKeyboard = true } label: { Label("Ekran klavyesi", systemImage: "keyboard") }
+            Button { asksRecovery = true } label: { Label("Toparlanma planı yap", systemImage: "arrow.uturn.forward") }
+            Button { showLearned = true } label: { Label("Öğrendiklerim", systemImage: "lightbulb") }
             Toggle(isOn: $model.lessonMode) { Label("Ders modu", systemImage: "book") }.disabled(model.pending != nil)
             Menu { modelChoices } label: { Label("Model: " + model.chatModel.shortName, systemImage: "cpu") }.disabled(model.pending != nil)
         } label: {
@@ -597,7 +627,18 @@ struct CoachView: View {
         .photosPicker(isPresented: $pickPhoto, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in takePhoto(item) }
         #endif
+        .sheet(isPresented: $showLearned) {
+            NavigationStack { learned().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Kapat") { showLearned = false } } } }
+        }
+        .task { waitingLessons = newLessons() }
+        .onChange(of: showLearned) { _, open in if !open { waitingLessons = newLessons() } }
         .sheet(isPresented: $showKeyboard) { ScreenKeyboardSheet(title: "Koça yaz", initial: draft, multiline: true) { draft = $0 } }
+    }
+
+
+    private var lessonsKey: String {
+        let c = Calendar(identifier: .iso8601).dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date())
+        return "\(c.yearForWeekOfYear ?? 0)-\(c.weekOfYear ?? 0)"
     }
 
 

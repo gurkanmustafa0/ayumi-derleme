@@ -131,6 +131,7 @@ struct LifeDrumsPage: View {
                 }
                 .padding(.vertical, 6)
             } footer: { if let week = model.practiceWeek(.drums) { Text("Bu hafta \(week.activeDays) gün, \(TodayText.duration(week.minutes)).") } }
+            DrumPiecesSection(model: model)
             Section {
                 Button("Süreyi düzelt") { editing = true }
                 Button("Geçmiş") { history = true }

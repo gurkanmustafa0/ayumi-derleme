@@ -360,9 +360,12 @@ extension DayIntent {
             if let kept = state.morningStudyPrefill(on: day) {
                 goal = kept + nightMinutes
             } else if place != nil || back == true {
-                let g = place == "ev" || back == true ? Self.freeDayStudy : Self.hardDayStudy
+                let free = place == "ev" || back == true
+                let learned = state.learnedStudy(free: free, library: place == "kutuphane")
+                let g = learned ?? state.fittedGuess(free ? Self.freeDayStudy : Self.hardDayStudy)
                 goal = g + nightMinutes
-                assumptions.append("Ders süresi söylemedin; \(TodayText.duration(g)) varsaydım. Kabul etmeden hedef olmaz, istersen değiştir.")
+                if learned != nil { assumptions.append("Ders süresi söylemedin; böyle günlerde gerçekten çalıştığın süreyi, \(TodayText.duration(g)), aldım. Kabul etmeden hedef olmaz, istersen değiştir.") }
+                else { assumptions.append("Ders süresi söylemedin; \(TodayText.duration(g)) varsaydım. Kabul etmeden hedef olmaz, istersen değiştir.") }
             }
         }
         if sick {
@@ -710,7 +713,11 @@ extension CoachPilotState {
         let done = Set(record(for: day).completed.map(\.taskID))
         let lessons = carriedStudy(on: day)
         var share = NightShare()
-        var left = runs.map(\.minutes)
+
+
+        let kept = heldMinutes(on: day, plannedOnly: true)
+        let free = runs.map { run in max(run.minutes - (run.session.flatMap { kept[$0.uuidString] } ?? 0), 0) }
+        var left = free
         for t in lessons { share.covered[t.id] = 0 }
         giveLinked(lessons, runs, on: day) { t, i in
             let part = min(left[i], t.minutes - share.covered[t.id]!)
@@ -767,13 +774,25 @@ extension CoachPilotState {
         }
 
         for (i, run) in runs.enumerated() {
-            let taken = run.minutes - left[i]
+            let taken = free[i] - left[i]
             let loose = min(max(run.nightMinutes - taken, 0), left[i])
             share.used.append(taken + loose)
             share.beside += loose
         }
         share.beside += lessons.filter { !done.contains($0.id) }.reduce(0) { $0 + share.covered[$1.id]! }
         return share
+    }
+
+
+
+    private func heldMinutes(on day: LocalDay, plannedOnly: Bool = false) -> [String: Int] {
+        let r = record(for: day)
+        let planned = Set(r.accepted.last?.input.completed.map(\.taskID) ?? [])
+        var out: [String: Int] = [:]
+        for tick in r.completed where tick.auto == ActivityKind.study.rawValue && (!plannedOnly || planned.contains(tick.taskID)) {
+            for (id, m) in r.tickedBy?[tick.taskID.uuidString] ?? [:] { out[id] = min((out[id] ?? 0) + m, MinuteRange.maxEnd) }
+        }
+        return out
     }
 
 
@@ -795,9 +814,8 @@ extension CoachPilotState {
         let runs = facts.runs ?? []
         var left = zip(runs, used).map { $0.minutes - $1 }, open = 0, got: [UUID: Int] = [:]
 
-        for (task, records) in r.tickedBy ?? [:] where UUID(uuidString: task).map(done.contains) == true {
-            for i in runs.indices { if let id = runs[i].session, let held = records[id.uuidString] { left[i] = max(left[i] - held, 0) } }
-        }
+        let held = heldMinutes(on: day)
+        for i in runs.indices { if let id = runs[i].session, let m = held[id.uuidString] { left[i] = max(left[i] - m, 0) } }
         giveLinked(r.tasks.filter { $0.module == Codes.module(.study) && !night.contains($0.id) }, runs, on: day) { t, i in
             let part = min(left[i], t.minutes - (got[t.id] ?? 0))
             got[t.id, default: 0] += part

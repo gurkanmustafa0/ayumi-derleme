@@ -34,6 +34,9 @@ struct ProgressScreen: View {
 
     let evaluation: (Bool) -> WeeklyEvaluation.Result?
 
+    var review: (Bool) -> [WeeklyReview.Section] = { _ in [] }
+    var simulation: () -> AnyView = { AnyView(EmptyView()) }
+
     let prepareCoachPrompt: (String) -> Void
     let goalsCard: AnyView
     let allTime: AllTimeTotals?
@@ -107,12 +110,14 @@ struct ProgressScreen: View {
         VStack(spacing: 0) {
             page("Haftalık değerlendirme", "text.badge.checkmark") {
                 scroll {
-                    WeeklyEvaluationCard(result: evaluation(lastWeek), lastWeek: $lastWeek, prepare: prepareCoachPrompt)
+                    WeeklyEvaluationCard(result: evaluation(lastWeek), sections: review(lastWeek), lastWeek: $lastWeek, prepare: prepareCoachPrompt)
                     if let report { WeeklyReportCard(report: report) }
                 }
             }
             Divider().padding(.leading, 66)
             page("Kitaplar ve turlar", "books.vertical") { studyPage }
+            Divider().padding(.leading, 66)
+            page("TUS simülasyonu", "chart.line.uptrend.xyaxis") { simulation() }
             Divider().padding(.leading, 66)
             page("Hedefler ve toplamlar", "trophy") { ProgressTotalsPage(goalsCard: goalsCard, allTime: allTime) }
             if let readings {
@@ -124,7 +129,7 @@ struct ProgressScreen: View {
     }
 
     private func page<V: View>(_ title: String, _ symbol: String, @ViewBuilder _ content: @escaping () -> V) -> some View {
-        NavigationLink { content().navigationTitle(title) } label: {
+        NavigationLink { PageOnOpen(content: content).navigationTitle(title) } label: {
             HStack {
                 MenuRow(title: title, symbol: symbol)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true)
@@ -284,6 +289,7 @@ struct ProgressDayCard: View {
 
 struct WeeklyEvaluationCard: View {
     let result: WeeklyEvaluation.Result?
+    var sections: [WeeklyReview.Section] = []
     @Binding var lastWeek: Bool
     let prepare: (String) -> Void
 
@@ -296,14 +302,16 @@ struct WeeklyEvaluationCard: View {
             }
             .pickerStyle(.segmented)
             if let result {
-                section(WeeklyEvaluation.Result.achievedTitle, result.achieved)
-                section(WeeklyEvaluation.Result.slippedTitle, result.slipped)
-                section(WeeklyEvaluation.Result.priorityTitle, [result.priority])
+                if sections.isEmpty {
+                    section(WeeklyEvaluation.Result.achievedTitle, result.achieved)
+                    section(WeeklyEvaluation.Result.slippedTitle, result.slipped)
+                    section(WeeklyEvaluation.Result.priorityTitle, [result.priority])
+                } else { ForEach(sections) { section($0.title, $0.lines) } }
                 ForEach(result.notes, id: \.self) { note in
                     Label(note, systemImage: "info.circle").font(.caption).foregroundStyle(Theme.muted)
                 }
                 Button {
-                    prepare(CoachPreparedPrompt.weeklyReview(reportLines: result.lines))
+                    prepare(CoachPreparedPrompt.weeklyReview(reportLines: sections.isEmpty ? result.lines : sections.flatMap { [$0.title] + $0.lines.map { "• " + $0 } } + result.notes.map { "– " + $0 }))
                 } label: {
                     Label("Koçla konuşmak için taslak hazırla", systemImage: "bubble.left.and.bubble.right")
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -329,6 +337,13 @@ struct WeeklyEvaluationCard: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
+
+
+
+private struct PageOnOpen<Page: View>: View {
+    @ViewBuilder let content: () -> Page
+    var body: some View { content() }
 }
 
 

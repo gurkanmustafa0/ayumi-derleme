@@ -235,6 +235,14 @@ extension CoachPilotState {
 
 
 
+        for t in auto where study && stood(t).isEmpty {
+            for own in [true, false] {
+                for i in pool.indices where !linked(i) && may(t, i) == own && (pool[i].at.map { $0 >= line(t) } ?? true) { give(t, i) }
+            }
+        }
+
+
+
         if !links.isEmpty { giveLinked(tasks, runs, on: day) { give($0, $1) } }
         for t in auto { keep(t) { may(t, $0) } }
         for t in tasks where ticks[t.id].map({ $0.auto == nil }) ?? false { _ = missing(t) }
@@ -243,7 +251,9 @@ extension CoachPilotState {
         for t in auto {
             let short = missing(t), had = stood(t), has = by[t.id] ?? [:]
             guard short > 0 else {
-                if study, !has.isEmpty, had != Dictionary(uniqueKeysWithValues: has.map { ($0.key.uuidString, $0.value) }) { evidence[t.id] = has }
+
+                let sure = !had.isEmpty || has.keys.allSatisfy { id in pool.indices.contains { pool[$0].session == id && may(t, $0) } }
+                if study, sure, !has.isEmpty, had != Dictionary(uniqueKeysWithValues: has.map { ($0.key.uuidString, $0.value) }) { evidence[t.id] = has }
                 continue
             }
             guard ticks[t.id]?.auto == recorded.kind.rawValue, !planned.contains(t.id) else { continue }
@@ -325,12 +335,9 @@ extension CoachPilotState {
             let there = Set(r.completed.map(\.taskID))
             r.completed.append(contentsOf: change.complete.filter { !there.contains($0.taskID) })
             guard recorded.kind == .study else { return }
-
-            var by = r.tickedBy ?? [:]
-            for (task, records) in change.by { by[task.uuidString] = Dictionary(uniqueKeysWithValues: records.map { ($0.key.uuidString, $0.value) }) }
-            let auto = Set(r.completed.filter { $0.auto == recorded.kind.rawValue }.map(\.taskID.uuidString))
-            by = by.filter { auto.contains($0.key) }
-            r.tickedBy = by.isEmpty ? nil : by
+            for (task, records) in change.by {
+                r.tickedBy = (r.tickedBy ?? [:]).merging([task.uuidString: Dictionary(uniqueKeysWithValues: records.map { ($0.key.uuidString, $0.value) })]) { _, new in new }
+            }
         }
     }
 

@@ -1454,6 +1454,14 @@ final class TodayScreenModel {
 
 
 
+    var sharedPlanLines: [String] {
+        guard let board = board() else { return taskListLines() + fixedLines }
+        return board.items.map { "\(TodayText.clock($0.range.start)) \(title($0.taskID)) (\(TodayText.duration($0.range.end - $0.range.start)))" }
+            + board.done.map { "Bitti: \(title($0.taskID))" } + taskListLines() + fixedLines
+    }
+
+
+
     func taskListLines(codes: Bool = false) -> [String] {
         guard let day, let state else { return [] }
         return WorkCode.lines(state.record(for: day).tasks, done: completedTaskIDs,
@@ -1921,6 +1929,50 @@ final class TodayScreenModel {
 
     func topPostponeReason(on days: [LocalDay]) -> (reason: PostponeReason, count: Int)? {
         state?.topPostponeReason(on: days)
+    }
+
+
+
+    func applyRecovery(_ plan: RecoveryPlan) -> Bool {
+        let now = nowMinute
+        let saved = perform { s, day in
+            guard plan.made == day else { return false }
+            return try s.applyRecovery(plan, today: day, nowMinute: now, operationID: Self.newOperation())
+        }
+        guard saved, let day, state?.recovery(on: day) != nil else { return false }
+        syncPlanNotifications(askPermission: false)
+        return true
+    }
+
+    func undoRecovery(_ id: UUID, fell: Bool) {
+        perform { s, day in s.undoRecovery(id, fell: fell, today: day, operationID: Self.newOperation()) }
+        syncPlanNotifications(askPermission: false)
+    }
+
+
+
+    @discardableResult
+    func addThought(_ text: String, on asked: LocalDay? = nil) -> Bool {
+        let id = UUID()
+        return perform { s, day in s.addThought(text, id: id, on: asked ?? day, operationID: Self.newOperation()) } && state?.openThoughts.contains { $0.id == id } == true
+    }
+
+    func turnThought(_ id: UUID, _ turn: Thought.Turn?) {
+        perform { s, _ in s.editThought(id, turn: .some(turn), operationID: Self.newOperation()) }
+    }
+
+    func editThought(_ id: UUID, _ text: String) { perform { s, _ in s.editThought(id, text: text, operationID: Self.newOperation()) } }
+
+    func removeThought(_ id: UUID) { perform { s, _ in s.removeThought(id, operationID: Self.newOperation()) } }
+
+
+
+    func answerLesson(_ lesson: CoachLearning.Lesson, accepted: Bool, text: String? = nil, value: Int? = nil, keep: Bool = false) {
+        perform { s, day in s.answerLesson(lesson, accepted: accepted, text: text, value: value, keep: keep, on: day, operationID: Self.newOperation()) }
+    }
+
+    func deleteLesson(_ id: String) {
+        perform { s, _ in s.deleteLesson(id, operationID: Self.newOperation()) }
     }
 
 

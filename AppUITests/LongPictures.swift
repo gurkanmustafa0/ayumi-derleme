@@ -31,7 +31,8 @@ final class LongPictures: XCTestCase {
         try FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
         for (screen, pages) in [("bugun", 3), ("bugun-sigmayan", 4), ("bugun-ogun", 3), ("bugun-ileri", 3), ("tus", 3), ("tus-kitap", 2), ("tus-yanlis", 1),
                                 ("tus-hedef", 2), ("tus-kart-deste", 2), ("yasam", 2), ("yasam-beslenme", 2), ("yasam-antrenman", 2),
-                                ("yasam-bateri", 2), ("yasam-uyku", 2), ("aliskanlik", 2), ("ilerleme", 5), ("koc", 2), ("ayarlar", 3)] {
+                                ("yasam-bateri", 2), ("yasam-uyku", 2), ("aliskanlik", 2), ("ilerleme", 5), ("koc", 2), ("ayarlar", 3), ("koc-toparlanma", 2), ("aklima", 1),
+                                ("sayfa-simulasyon", 3), ("sayfa-ogrendiklerim", 1), ("sayfa-tarifler", 1), ("sayfa-tarif", 2), ("sayfa-parca", 2)] {
             open(screen)
             save("\(screen)-1")
             for page in stride(from: 2, through: pages, by: 1) { app.swipeUp(); save("\(screen)-\(page)") }

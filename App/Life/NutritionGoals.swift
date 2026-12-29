@@ -169,7 +169,7 @@ struct RecipesSheet: View {
                             .foregroundStyle(Theme.muted)
                     }
                     ForEach(model.recipes) { recipe in
-                        RecipeRow(recipe: recipe) { portions in _ = model.addRecipeMeal(recipe, portions: portions) }
+                        RecipeRow(recipe: recipe, addGrams: { _ = model.addRecipeMeal(recipe, grams: $0) }) { portions in _ = model.addRecipeMeal(recipe, portions: portions) }
                             .swipeActions(edge: .trailing) {
                                 Button(role: .destructive) { removing = recipe } label: { Label("Sil", systemImage: "trash") }
                                 Button { editing = RecipeDraft(recipe) } label: { Label("Düzenle", systemImage: "pencil") }
@@ -180,7 +180,7 @@ struct RecipesSheet: View {
                             }
                     }
                 } footer: {
-                    Text("Değerler 1 porsiyon içindir; ×0,5 / ×1 / ×1,5 / ×2 bugüne öğün ekler. Koç da tariflerini bilir: \"2 porsiyon bizim köfte yedim\" tariften hesaplanır. \(model.recipes.count)/\(LifePilotState.maximumRecipes) tarif.")
+                    Text("Değerler 1 porsiyon içindir; ×0,5 / ×1 / ×1,5 / ×2 bugüne öğün ekler; ağırlığını yazdığın tarif \"g\" ile gramla eklenir. Koç da tariflerini bilir: \"2 porsiyon bizim köfte yedim\" tariften hesaplanır. \(model.recipes.count)/\(LifePilotState.maximumRecipes) tarif.")
                 }
             }.listRowBackground(Theme.card) }
             .themedList()
@@ -207,7 +207,10 @@ struct RecipesSheet: View {
 
 struct RecipeRow: View {
     let recipe: LifePilotState.RecipeRecord
+    var addGrams: ((Double) -> Void)? = nil
     let add: (Double) -> Void
+    @State private var weighing = false
+    @State private var grams: Double?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -222,6 +225,14 @@ struct RecipeRow: View {
                     .buttonStyle(.bordered)
                     .accessibilityLabel("\(LifePilotState.portionText(portions)) porsiyon ekle")
                 }
+                if addGrams != nil, let one = recipe.portionGrams {
+                    Button { grams = grams ?? one; weighing.toggle() } label: { Text("g").frame(maxWidth: .infinity) }.buttonStyle(.bordered)
+                        .accessibilityLabel("Gramla ekle")
+                }
+            }
+            if weighing, let addGrams, let one = recipe.portionGrams {
+                AmountStepper(title: "Yediğin", unit: "g", value: $grams, steps: [10, 50], range: 1...one * 10, start: one, allowsUnknown: false)
+                Button("Ekle") { if let grams { addGrams(grams); weighing = false } }.buttonStyle(ThemePrimaryButtonStyle())
             }
         }
         .padding(.vertical, 4)
@@ -234,7 +245,9 @@ struct RecipeRow: View {
         if let v = r.proteinGrams { parts.append("P " + LifeNumber.format(v) + " g") }
         if let v = r.carbsGrams { parts.append("K " + LifeNumber.format(v) + " g") }
         if let v = r.fatGrams { parts.append("Y " + LifeNumber.format(v) + " g") }
-        return "1 porsiyon: " + (parts.isEmpty ? "değer girilmemiş" : parts.joined(separator: " · "))
+        var head = "1 porsiyon"
+        if let g = r.portionGrams { head += " (" + LifeNumber.format(g, digits: 0) + " g)" }
+        return head + ": " + (parts.isEmpty ? "değer girilmemiş" : parts.joined(separator: " · "))
     }
 }
 
@@ -247,6 +260,7 @@ struct RecipeDraft: Identifiable {
     var carbs: Double?
     var fat: Double?
     var note = ""
+    var grams: Double?
 
     init() {}
 
@@ -258,6 +272,7 @@ struct RecipeDraft: Identifiable {
         carbs = r.carbsGrams
         fat = r.fatGrams
         note = r.note ?? ""
+        grams = r.portionGrams
     }
 }
 
@@ -265,6 +280,10 @@ struct RecipeEditSheet: View {
     @Bindable var model: LifePilotScreenModel
     @State var draft: RecipeDraft
     @State private var problem: String?
+
+    @State private var wholePot = false
+    @State private var potPortions = 4
+    @State private var potShown: LifePilotState.RecipeRecord?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -277,18 +296,28 @@ struct RecipeEditSheet: View {
                         .foregroundStyle(draft.name.count > LifePilotState.maximumTextLength ? Theme.warning : Color.secondary)
                 }
                 Section {
+                    Picker("Değerler neyin?", selection: $wholePot) { Text("1 porsiyonun").tag(false); Text("Tamamının").tag(true) }.pickerStyle(.segmented)
+                        .onChange(of: wholePot) { _, whole in potChosen(whole) }
+                    if wholePot, let one = LifePilotState.perPortion(record, portions: Double(potPortions)) {
+                        Text("Kaydedilecek: " + RecipeRow.detail(one)).font(.footnote).foregroundStyle(Theme.muted)
+                    }
+                    if wholePot { Stepper("\(potPortions) porsiyon çıkıyor", value: $potPortions, in: 1...40)
+
+                        .onChange(of: potPortions) { was, now in if draft.recipeID != nil, potUntouchedNow() { scaleDraft(Double(now) / Double(was)) } } }
                     AmountStepper(title: "Kalori", unit: "kcal", value: $draft.kcal, steps: [10, 50],
-                                  range: 0...MealLog.maximumKilocalories, start: 400)
+                                  range: 0...potScale(MealLog.maximumKilocalories), start: 400)
                     AmountStepper(title: "Protein", unit: "g", value: $draft.protein, steps: [1, 5],
-                                  range: 0...MealLog.maximumProteinGrams, start: 25)
+                                  range: 0...potScale(MealLog.maximumProteinGrams), start: 25)
                     AmountStepper(title: "Karbonhidrat", unit: "g", value: $draft.carbs, steps: [1, 5],
-                                  range: 0...MealLog.maximumCarbsGrams, start: 30)
+                                  range: 0...potScale(MealLog.maximumCarbsGrams), start: 30)
                     AmountStepper(title: "Yağ", unit: "g", value: $draft.fat, steps: [1, 5],
-                                  range: 0...MealLog.maximumFatGrams, start: 15)
+                                  range: 0...potScale(MealLog.maximumFatGrams), start: 15)
+                    AmountStepper(title: "Ağırlık (pişmiş)", unit: "g", value: $draft.grams, steps: [10, 50],
+                                  range: 1...potScale(LifePilotState.portionGramsRange.upperBound), start: 150)
                 } header: {
-                    Text("1 porsiyon")
+                    Text("Değerler")
                 } footer: {
-                    Text("Bilmediğin değeri \"Bilinmiyor\" bırak; sıfır sayılmaz.")
+                    Text("Ağırlığı yazarsan yemeği gramla da ekleyebilirsin. Bilmediğin değeri \"Bilinmiyor\" bırak; sıfır sayılmaz.")
                 }
                 Section {
                     LifeTextField(title: "Not (isteğe bağlı)", prompt: "Örn. 4 porsiyon çıkar", text: $draft.note)
@@ -309,11 +338,40 @@ struct RecipeEditSheet: View {
         }
     }
 
-    private func save() {
+
+
+    private func potChosen(_ whole: Bool) {
+        guard draft.recipeID != nil else { return }
+        scaleDraft(whole ? Double(potPortions) : 1 / Double(potPortions))
+        potShown = whole ? record : nil
+    }
+
+
+    private func potUntouchedNow() -> Bool {
+        guard let p = potShown else { return false }
+        return p.kilocalories == draft.kcal && p.proteinGrams == draft.protein && p.carbsGrams == draft.carbs && p.fatGrams == draft.fat && p.portionGrams == draft.grams
+    }
+
+    private func scaleDraft(_ by: Double) {
+        defer { if wholePot { potShown = record } }
+        func turn(_ v: Double?) -> Double? { v.map { ($0 * by * 10).rounded() / 10 } }
+        draft.kcal = turn(draft.kcal); draft.protein = turn(draft.protein); draft.carbs = turn(draft.carbs); draft.fat = turn(draft.fat); draft.grams = turn(draft.grams)
+    }
+
+    private var record: LifePilotState.RecipeRecord {
         let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        let recipe = LifePilotState.RecipeRecord(id: draft.recipeID ?? UUID(), name: draft.name, kilocalories: draft.kcal,
-                                                 proteinGrams: draft.protein, carbsGrams: draft.carbs,
-                                                 fatGrams: draft.fat, note: note.isEmpty ? nil : note)
+        return LifePilotState.RecipeRecord(id: draft.recipeID ?? draft.id, name: draft.name, kilocalories: draft.kcal, proteinGrams: draft.protein,
+                                           carbsGrams: draft.carbs, fatGrams: draft.fat, note: note.isEmpty ? nil : note, portionGrams: draft.grams)
+    }
+
+    private func potScale(_ one: Double) -> Double { wholePot ? one * Double(potPortions) : one }
+
+    private func save() {
+        var recipe = record
+        if wholePot {
+            guard let one = LifePilotState.perPortion(recipe, portions: Double(potPortions)) else { problem = "Porsiyon sayısını kontrol et."; return }
+            recipe = one
+        }
         if model.saveRecipe(recipe) { dismiss() } else { problem = model.message }
     }
 }

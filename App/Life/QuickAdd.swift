@@ -394,7 +394,17 @@ struct QuickAddSheet: View {
         }
     }
 
-    private var mealSection: some View {
+    @ViewBuilder private var mealSection: some View {
+        if !model.recipes.isEmpty {
+            Section("Tariflerim · dokun, 1 porsiyon eklensin") {
+                FlowLayout(spacing: 8) {
+                    ForEach((model.day.flatMap { model.state?.frequentRecipes(on: $0) } ?? model.recipes).prefix(12)) { recipe in
+                        Button { model.addRecipeMeal(recipe, portions: 1) } label: { Text(recipe.name).lineLimit(1) }.buttonStyle(.bordered)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+        }
         Section {
             let recent = model.recentMeals()
             if !recent.isEmpty {
