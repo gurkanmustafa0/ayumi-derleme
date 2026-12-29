@@ -1,0 +1,23 @@
+name: Synthetic E1 regression
+on:
+  push:
+    branches: [codex/e1-red-probe]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  e1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run isolated synthetic tests on public source
+        run: |
+          set -euo pipefail
+          swift --version
+          p="$RUNNER_TEMP/E1Probe"
+          mkdir -p "$p/Sources" "$p/Tests/E1ProbeTests"
+          cp -R MyappCore/Sources/{SharedKernel,MemoryAI} "$p/Sources/"
+          cp tools/e1-probe/Package.swift "$p/Package.swift"
+          cp tools/e1-probe/E1ProbeTests.swift "$p/Tests/E1ProbeTests/"
+          swift test --package-path "$p" --filter E1ProbeTests
