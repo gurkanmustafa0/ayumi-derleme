@@ -54,6 +54,12 @@ public struct AskedAgainCard: Equatable, Sendable {
     }
 
 
+    static func topicKey(_ card: StudyCard, in catalog: StudyCatalog) -> String? {
+        if let at = card.back.range(of: "\n\nKonu: ", options: .backwards) { return key(String(card.back[at.upperBound...].prefix { !$0.isNewline })) }
+        return card.topicID.flatMap { id in catalog.topics.first { $0.id == id } }.map { key($0.title) }
+    }
+
+
     static func isDeck(_ deck: CardDeck, of course: String, in catalog: StudyCatalog) -> Bool {
         let name = StudyCoachEdit.key(course), book = deck.sourceID.flatMap { id in catalog.sources.first { $0.id == id } }
         return StudyCoachEdit.key(deck.title) == name || book.map { StudyCoachEdit.key($0.title) == name || StudyCoachEdit.key($0.course) == name } == true
@@ -77,9 +83,14 @@ extension PilotStudyWorkspace {
         let same = store.cards.first { $0.id == id } ?? {
 
 
+
+            let topic = card.topic.map(AskedAgainCard.key)
             let all = store.cards.filter { c in
                 guard AskedAgainCard.key(c.front) == key else { return false }
-                return AskedAgainCard.answerKey(c.back) == AskedAgainCard.key(card.answer) || deck(c).map { AskedAgainCard.isDeck($0, of: card.course, in: journal.catalog) } == true
+                let its = AskedAgainCard.topicKey(c, in: journal.catalog)
+                if let topic, let its, topic != its { return false }
+                if AskedAgainCard.answerKey(c.back) == AskedAgainCard.key(card.answer) { return true }
+                return topic == its && deck(c).map { AskedAgainCard.isDeck($0, of: card.course, in: journal.catalog) } == true
             }
             return all.first { $0.status == .active && deck($0)?.isArchived == false } ?? all.first
         }()
@@ -92,11 +103,15 @@ extension PilotStudyWorkspace {
                     let target: CardDeck
                     if let open = store.decks.first(where: { !$0.isArchived && StudyCoachEdit.key($0.title) == StudyCoachEdit.key(card.course) }) { target = open }
                     else {
-                        target = CardDeck(id: UUID(), title: card.course)
+
+                        target = CardDeck(id: UUID(), sourceID: askedPlace(card).source ?? (AskedAgainCard.isDeck(home, of: card.course, in: journal.catalog) ? home.sourceID : nil), title: card.course)
                         next = try next.adding(target, in: journal.catalog)
                     }
                     title = target.title
-                    let moved = try StudyCard(id: same.id, deckID: target.id, externalID: AskedAgainCard.externalID(same.id), front: same.front, back: same.back,
+
+                    let topic = same.topicID.flatMap { id in journal.catalog.topics.first { $0.id == id } }.flatMap { $0.sourceID == target.sourceID ? $0.id : nil }
+                        ?? askedPlace(card).topic.flatMap { $0.sourceID == target.sourceID ? $0.id : nil }
+                    let moved = StudyCard(id: same.id, deckID: target.id, topicID: topic, externalID: AskedAgainCard.externalID(same.id), front: same.front, back: same.back,
                                               revision: same.revision, status: .active)
                     next = try StudyCardStore(decks: next.decks, cards: next.cards.filter { $0.id != same.id } + [moved],
                                               deletedDecks: next.deletedDecks, deletedCards: next.deletedCards)
@@ -118,17 +133,15 @@ extension PilotStudyWorkspace {
         }
         let name = StudyCoachEdit.key(card.course)
         let catalog = journal.catalog
-        let books = Set(catalog.sources.filter { StudyCoachEdit.key($0.title) == name || StudyCoachEdit.key($0.course) == name }.map(\.id))
-
-        let topics = card.topic.map { t in catalog.topics.filter { books.contains($0.sourceID) && StudyCoachEdit.key($0.title) == StudyCoachEdit.key(t) } } ?? []
+        let place = askedPlace(card)
         var next = store, home = store.decks.first { !$0.isArchived && StudyCoachEdit.key($0.title) == name }
         if home == nil {
-            let made = CardDeck(id: UUID(), sourceID: topics.count == 1 ? topics[0].sourceID : books.count == 1 ? books.first : nil, title: card.course)
+            let made = CardDeck(id: UUID(), sourceID: place.source, title: card.course)
             next = try next.adding(made, in: catalog)
             home = made
         }
         guard let home else { throw StudyCoachRefusal("Deste açılamadı.") }
-        let topic = topics.count == 1 && home.sourceID == topics[0].sourceID ? topics[0].id : nil
+        let topic = place.topic.flatMap { $0.sourceID == home.sourceID ? $0.id : nil }
         next = try next.adding(StudyCard(id: id, deckID: home.id, topicID: topic, externalID: AskedAgainCard.externalID(id), front: card.question, back: card.back), in: catalog)
         var candidate = self
         try candidate.replaceCards(next, reviews: cardReviewEvents)
@@ -137,5 +150,13 @@ extension PilotStudyWorkspace {
         guard !(syncEnabled && size.overSyncBudget) else { throw PilotCardError.tooLargeForSync(size) }
         self = candidate
         return .added(deck: home.title)
+    }
+
+
+    private func askedPlace(_ card: AskedAgainCard) -> (source: UUID?, topic: StudyTopicDraft?) {
+        let name = StudyCoachEdit.key(card.course), catalog = journal.catalog
+        let books = Set(catalog.sources.filter { StudyCoachEdit.key($0.title) == name || StudyCoachEdit.key($0.course) == name }.map(\.id))
+        let topics = card.topic.map { t in catalog.topics.filter { books.contains($0.sourceID) && StudyCoachEdit.key($0.title) == StudyCoachEdit.key(t) } } ?? []
+        return topics.count == 1 ? (topics[0].sourceID, topics[0]) : (books.count == 1 ? books.first : nil, nil)
     }
 }

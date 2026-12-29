@@ -64,6 +64,18 @@ extension CoachPilotState {
         return true
     }
 
+
+
+
+    @discardableResult
+    public mutating func turnThoughtIntoTask(_ id: UUID, operationID: OperationID, _ make: (inout CoachPilotState) throws -> Bool) rethrows -> Bool {
+        guard !appliedOperations.contains(operationID.rawValue), openThoughts.contains(where: { $0.id == id }) else { return false }
+        var copy = self
+        guard try make(&copy), copy.editThought(id, turn: .some(.task), operationID: operationID) else { return false }
+        self = copy
+        return true
+    }
+
     @discardableResult
     public mutating func removeThought(_ id: UUID, operationID: OperationID) -> Bool {
         let all = memory?.thoughts ?? []

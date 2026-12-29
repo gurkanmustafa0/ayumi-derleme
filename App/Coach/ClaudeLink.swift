@@ -254,24 +254,28 @@ final class ClaudeLink {
     private(set) var gptMessage: String?
     private(set) var gptBusy = false
 
-    var gptShare: HelperShare.Fields = HelperShare.Fields(rawValue: UserDefaults.standard.integer(forKey: ClaudeLink.gptShareKey)) {
-        didSet { UserDefaults.standard.set(gptShare.rawValue, forKey: Self.gptShareKey); lastSummary = nil }
-    }
-    static let gptShareKey = "bridge.gptShare"
+
+
+    private(set) var gptShare: HelperShare.Fields = []
+    private var gptRev = 0
+
+    private var gptHeld: HelperShare.Fields = []
 
     var gptLines: (HelperShare.Fields) -> HelperShare.Shared? = { _ in nil }
 
-    private struct GptState: Codable { let on: Bool }
+    private func take(_ s: HelperShare.State) {
+        gptOn = s.on; gptShare = s.fields; gptRev = s.rev; lastSummary = nil
+    }
 
     func loadGpt() async {
-        guard isPaired, consent.maySend else { gptOn = nil; return }
+        guard isPaired, consent.maySend else { gptOn = nil; gptShare = []; return }
         let gen = generation
         do {
-            let s: GptState = try await send("GET", "/app/gpt", Optional<Ack>.none)
-            if gen == generation { gptOn = s.on; gptMessage = nil }
+            let s: HelperShare.State = try await send("GET", "/app/gpt", Optional<Ack>.none)
+            if gen == generation { take(s); gptMessage = nil }
         } catch {
             guard gen == generation else { return }
-            gptOn = nil
+            gptOn = nil; gptShare = []
             gptMessage = (error as? LinkError)?.status == 404 ? "Sunucu güncellenince açılır." : "Durum öğrenilemedi: " + ((error as? LinkError)?.text ?? "bağlantı yok") 
         }
     }
@@ -286,18 +290,40 @@ final class ClaudeLink {
         let gen = generation
         do {
             if on {
-                let s: GptState = try await send("PUT", "/app/gpt", GptState(on: true))
-                if gen == generation { gptOn = s.on; gptMessage = nil }
+                let s: HelperShare.State = try await send("PUT", "/app/gpt", HelperShare.Change(on: true, rev: gptRev))
+                if gen == generation { take(s); gptMessage = nil }
             } else {
                 gptShare = []
                 guard let server, let key = LinkVault.key() else { return }
                 try await sendAck("DELETE", "/app/gpt", Optional<Ack>.none, to: (server, key))
-                if gen == generation { gptOn = false; gptMessage = "GPT bağlantısı kesildi." }
+                if gen == generation { gptOn = false; await loadGpt(); gptMessage = "GPT bağlantısı kesildi." }
             }
             lastSummary = nil
         } catch {
             guard gen == generation else { return }
+            if on, (error as? LinkError)?.status == 409 { await loadGpt(); gptMessage = Self.gptMoved; return }
             gptMessage = (on ? "Açılamadı: " : "Kesilemedi; bağlantı hâlâ açık olabilir, tekrar dene. ") + ((error as? LinkError)?.text ?? "")
+        }
+    }
+    static let gptMoved = "Bu ayar başka bir cihazda değişmiş; şimdiki hâli burada. İstersen yeniden aç."
+
+
+
+    func setGptField(_ field: HelperShare.Fields, _ on: Bool) async {
+        guard isPaired, !gptBusy else { return }
+        gptBusy = true
+        defer { gptBusy = false }
+        let gen = generation, before = gptShare
+        if on { gptHeld.remove(field) } else { gptShare.remove(field); gptHeld.insert(field) }
+        do {
+            let s: HelperShare.State = try await send("PUT", "/app/gpt", HelperShare.Change(field, on, rev: gptRev))
+            if gen == generation { take(s); gptHeld.remove(field); gptMessage = nil }
+        } catch {
+            guard gen == generation else { return }
+            if on, (error as? LinkError)?.status == 409 { await loadGpt(); gptMessage = Self.gptMoved; return }
+
+            if !on { gptShare = before }
+            gptMessage = (on ? "Açılamadı: " : "Kapatılamadı; ChatGPT bu alanı hâlâ görebilir, tekrar dene. ") + ((error as? LinkError)?.text ?? "")
         }
     }
     private var lastSummaryAt: Date?
@@ -1003,7 +1029,7 @@ final class ClaudeLink {
 
             if !uploadsHeld, current(), let s = summary(share) {
                 let stale = lastSummaryAt.map { Date().timeIntervalSince($0) > Self.summaryEvery } ?? true
-                let shared = gptOn == true ? gptLines(gptShare) : nil
+                let shared = gptOn == true ? gptLines(gptShare.subtracting(gptHeld)) : nil
                 if force || did || stale || s.text != lastSummary || shared != lastShared {
                     let snapshot = ClaudeBridge.Snapshot(device: device, planningDay: day, timeZone: .current,
                                                          generatedAt: Date(), text: s.text, openTasks: s.openTasks, shared: shared)

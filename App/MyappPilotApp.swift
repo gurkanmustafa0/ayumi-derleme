@@ -1286,7 +1286,7 @@ struct MyappPilotApp: App {
         case .thought(let text):
 
             guard today.addThought(text, on: taken.planningDay) else {
-                ThoughtsView.keepUnsaved(text)
+                ThoughtsView.keepUnsaved(text, on: taken.planningDay)
                 showThoughts = true
                 return (.today, .done)
             }

@@ -7,6 +7,7 @@ final class List26UITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["AYUMI_SHOT"] = screen
         app.launchEnvironment["AYUMI_FRESH"] = "1"
+        app.launchEnvironment["TZ"] = DayClock.zone
         app.launch()
         return app
     }

@@ -281,7 +281,8 @@ extension CoachPilotState {
             }
             let new = next.record(for: line.day).tasks.map(\.id).filter { !before.contains($0) }
             if !new.isEmpty { added[line.day.description] = new }
-            for t in next.record(for: line.day).tasks where new.contains(t.id) { written[t.id.uuidString] = Self.recoveryText(t) }
+            let put = next.record(for: line.day)
+            for t in put.tasks where new.contains(t.id) { written[t.id.uuidString] = Self.recoveryText(t, in: put) }
 
             let there = Set(next.record(for: line.day).tasks.map { Self.titleKey($0.title) })
             for j in line.jobs where there.contains(Self.titleKey(String(j.title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(DayIntent.titleLimit)))) { jobs.insert(j.id) }
@@ -311,7 +312,20 @@ extension CoachPilotState {
         return true
     }
 
-    static func recoveryText(_ t: TaskRecord) -> String { "\(t.minutes)|\(t.title)" }
+
+
+    static func recoveryText(_ t: TaskRecord, in r: DayRecord) -> String {
+        let held = r.locks.filter { $0.taskID == t.id }.map { "\($0.start)-\($0.end)" }.joined(separator: ",")
+        return "\(t.minutes)|\(t.priority)|\(t.module)|\(t.tier)|\(t.untimed == true ? "s" : "")|\(held)|\(t.title)"
+    }
+
+
+    static func recoveryTitle(_ text: String) -> String { text.split(separator: "|", maxSplits: 6, omittingEmptySubsequences: false).last.map(String.init) ?? text }
+
+
+    static func recoveryBegun(_ id: UUID, in r: DayRecord) -> Bool {
+        r.accepted.contains { $0.started == id } || (r.timerLinks ?? [:]).values.contains { LessonChain.key($0) == LessonChain.key(id) }
+    }
 
 
 
@@ -322,16 +336,19 @@ extension CoachPilotState {
 
 
         var stays = Set<String>()
-        func keep(_ id: UUID) { if let w = r.written?[id.uuidString], let bar = w.firstIndex(of: "|") { stays.insert(Self.titleKey(String(w[w.index(after: bar)...]))) } }
+        func keep(_ id: UUID) { if let w = r.written?[id.uuidString] { stays.insert(Self.titleKey(Self.recoveryTitle(w))) } }
         for (key, ids) in r.added {
             guard let day = try? Self.day(fromKey: key), day >= today else { ids.forEach(keep); continue }
-            let tasks = record(for: day).tasks
+            let now = record(for: day), tasks = now.tasks
             let done = Set(record(for: day).completed.map(\.taskID)), planned = Set(record(for: day).accepted.last?.input.tasks.map(\.id) ?? [])
             let open = ids.filter { id in
                 guard !done.contains(id), !planned.contains(id) || day == today, let t = tasks.first(where: { $0.id == id }) else { return false }
-                return r.written.map { $0[id.uuidString] == Self.recoveryText(t) } ?? true
+
+                return !Self.recoveryBegun(id, in: now) && r.written?[id.uuidString] == Self.recoveryText(t, in: now)
             }
-            for id in ids where !open.contains(id) && (done.contains(id) || tasks.contains { $0.id == id }) { keep(id) }
+
+            let there = tasks.map(\.id) + now.fixed.map(\.id)
+            for id in ids where !open.contains(id) && (done.contains(id) || there.contains { $0 == id || AheadPlan.sameLine($0, id) }) { keep(id) }
             guard !open.isEmpty else { continue }
             _ = change(day, OperationID(UUID())) { rec in for id in open { Self.clear(id, in: &rec) } }
         }

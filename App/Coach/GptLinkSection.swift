@@ -24,9 +24,12 @@ struct GptLinkSection: View {
                     DisclosureGroup("ChatGPT'yi nasıl bağlarım?") {
                         ForEach(Array(Self.steps.enumerated()), id: \.offset) { Text("\($0.offset + 1). \($0.element)").font(.footnote) }
                     }
-                    Toggle("Günün planını görsün", isOn: field(.plan))
-                    Toggle("TUS ilerlememi görsün", isOn: field(.study))
-                    Toggle("Su, öğün, spor ve bateriyi görsün", isOn: field(.daily))
+                    Group {
+                        Toggle("Günün planını görsün", isOn: field(.plan))
+                        Toggle("TUS ilerlememi görsün", isOn: field(.study))
+                        Toggle("Su, öğün, spor ve bateriyi görsün", isOn: field(.daily))
+                    }
+                    .disabled(link.gptBusy)
                     if let host = link.server?.host { LabeledContent("ChatGPT'ye yazılacak adres") { Text("https://\(host)/mcp").textSelection(.enabled) } }
                 }
             } else {
@@ -55,6 +58,6 @@ struct GptLinkSection: View {
     ]
 
     private func field(_ f: HelperShare.Fields) -> Binding<Bool> {
-        Binding(get: { link.gptShare.contains(f) }, set: { on in if on { link.gptShare.insert(f) } else { link.gptShare.remove(f) } })
+        Binding(get: { link.gptShare.contains(f) }, set: { on in Task { await link.setGptField(f, on) } })
     }
 }

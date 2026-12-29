@@ -325,9 +325,12 @@ extension CoachPilotState {
         }
         let words = text.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(CoachMemory.textLimit)) }.flatMap { $0.isEmpty ? nil : $0 }
         let changed = words.map { $0 != lesson.text } == true || (value != nil && value != lesson.value)
+
+        let was = memory?.lessons?.first { $0.id == lesson.id }
+        let his = accepted && was?.mine == true && was?.text == (words ?? lesson.text) && was?.value == (value ?? lesson.value)
         var m = memory ?? CoachMemory()
         var all = (m.lessons ?? []).filter { $0.id != lesson.id }
-        all.append(.init(id: lesson.id, text: words ?? lesson.text, value: value ?? lesson.value, accepted: accepted, day: day.description, mine: changed || keep ? true : nil))
+        all.append(.init(id: lesson.id, text: words ?? lesson.text, value: value ?? lesson.value, accepted: accepted, day: day.description, mine: changed || keep || his ? true : nil))
         m.lessons = Array(all.suffix(CoachMemory.lessonLimit))
         memory = m
         remember(operationID)

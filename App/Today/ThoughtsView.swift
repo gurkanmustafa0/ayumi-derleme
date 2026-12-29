@@ -23,9 +23,15 @@ struct ThoughtsView: View {
     @State private var text = ""
 
     static let unsavedKey = "thoughts.unsaved"
-    static func keepUnsaved(_ text: String) {
+
+    static func keepUnsaved(_ text: String, on day: LocalDay?) {
         let d = UserDefaults.standard
-        d.set((d.stringArray(forKey: unsavedKey) ?? []) + [text], forKey: unsavedKey)
+        d.set((d.stringArray(forKey: unsavedKey) ?? []) + [(day?.description ?? "") + "|" + text], forKey: unsavedKey)
+    }
+    private static func parts(_ line: String) -> (day: LocalDay?, text: String) {
+        let p = line.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        guard p.count == 2 else { return (nil, line) }
+        return (try? CoachPilotState.day(fromKey: p[0]), p[1])
     }
     @State private var unsaved: [String] = []
     @State private var saved: String?
@@ -50,7 +56,7 @@ struct ThoughtsView: View {
                     .listRowBackground(Theme.card)
                 if !unsaved.isEmpty {
                     Section("Henüz kaydedilemeyenler") {
-                        ForEach(Array(unsaved.enumerated()), id: \.offset) { Text($0.element) }
+                        ForEach(Array(unsaved.enumerated()), id: \.offset) { Text(Self.parts($0.element).text) }
                         Button("Yeniden dene") { retryUnsaved() }
                     }.listRowBackground(Theme.card)
                 }
@@ -91,7 +97,7 @@ struct ThoughtsView: View {
 
     private func retryUnsaved() {
         let d = UserDefaults.standard
-        let left = (d.stringArray(forKey: Self.unsavedKey) ?? []).filter { !today.addThought($0) }
+        let left = (d.stringArray(forKey: Self.unsavedKey) ?? []).filter { let p = Self.parts($0); return !today.addThought(p.text, on: p.day) }
         if left.isEmpty { d.removeObject(forKey: Self.unsavedKey) } else { d.set(left, forKey: Self.unsavedKey) }
         unsaved = left
     }
@@ -206,18 +212,23 @@ struct ThoughtTurnSheet: View {
             finish("Hatırlatıcı kuruldu.")
         default:
             let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !name.isEmpty, let day = today.day else { problem = "İşe bir ad ver."; return }
-            if tomorrow {
-                guard let next = try? day.adding(days: 1), today.addAhead(.init(kind: .other, title: name, minutes: minutes), on: next) else { problem = today.message ?? "Yarına eklenemedi; aynı iş orada olabilir."; return }
-            } else {
-                guard today.addTask(title: name, minutes: minutes, tier: .normal) else { problem = today.message ?? "Eklenemedi."; return }
+            guard !name.isEmpty else { problem = "İşe bir ad ver."; return }
+            guard today.turnThoughtIntoTask(thought.id, title: name, minutes: minutes, tomorrow: tomorrow) else {
+                problem = today.message ?? (tomorrow ? "Yarına eklenemedi; aynı iş orada olabilir." : "Eklenemedi; hiçbir şey değişmedi.")
+                return
             }
-            finish(tomorrow ? "Yarına eklendi." : "Bugünün işlerine eklendi.")
+            done(tomorrow ? "Yarına eklendi." : "Bugünün işlerine eklendi.")
+            dismiss()
         }
     }
 
+
+
     private func finish(_ words: String) {
-        today.turnThought(thought.id, kind)
+        guard today.turnThought(thought.id, kind) else {
+            problem = words + " Ama not kapatılamadı. Yeniden Kaydet'e bas; ikinci kez eklenmez."
+            return
+        }
         done(words)
         dismiss()
     }

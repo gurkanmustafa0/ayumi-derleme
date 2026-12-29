@@ -15,6 +15,29 @@ public enum HelperShare {
     }
 
 
+
+    public struct State: Codable, Equatable, Sendable {
+        public var on: Bool
+        public var share: [String]
+        public var rev: Int
+        public init(on: Bool, share: [String], rev: Int) { self.on = on; self.share = share; self.rev = rev }
+        public var fields: Fields { on ? Fields(names.filter { share.contains($0.0) }.map(\.1)) : [] }
+    }
+    static let names: [(String, Fields)] = [("plan", .plan), ("tus", .study), ("gunluk", .daily)]
+    public static func name(_ f: Fields) -> String? { names.first { $0.1 == f }?.0 }
+
+
+
+    public struct Change: Codable, Equatable, Sendable {
+        public var on: Bool?
+        public var alan: String?
+        public var acik: Bool?
+        public var rev: Int?
+        public init(on: Bool, rev: Int?) { self.on = on; self.rev = rev }
+        public init(_ field: Fields, _ allow: Bool, rev: Int?) { alan = HelperShare.name(field); acik = allow; self.rev = rev }
+    }
+
+
     public struct Shared: Codable, Equatable, Sendable {
         public var plan: [String]?
         public var tus: [String]?

@@ -211,6 +211,15 @@ final class TodayScreenModel {
 
 
     func addTask(title: String, minutes: Int, priority: Int? = nil, tier: TaskTier, module: OwnerModule? = nil) -> Bool {
+        let records = taskRecords(title: title, minutes: minutes, priority: priority, tier: tier, module: module)
+        return perform { s, day in
+            var changed = false
+            for r in records { changed = try s.addTask(r, on: day, operationID: Self.newOperation()) || changed }
+            return changed
+        }
+    }
+
+    private func taskRecords(title: String, minutes: Int, priority: Int? = nil, tier: TaskTier, module: OwnerModule? = nil, origin: UUID = UUID()) -> [CoachPilotState.TaskRecord] {
 
 
         let priority = priority ?? bottomPriority
@@ -220,19 +229,14 @@ final class TodayScreenModel {
         let parts = module == .study && !untimed ? TaskShaping.blocks(for: minutes) : [minutes]
 
 
-        let ids = WorkCode.partIDs(parts.count)
+        let ids = WorkCode.partIDs(parts.count, origin: origin)
 
 
 
         let added = nowMinute
-        let records = parts.enumerated().map { i, m in
+        return parts.enumerated().map { i, m in
             CoachPilotState.TaskRecord(id: ids[i], title: name, minutes: m, priority: priority, tier: tier, module: module,
                                        createdAt: added, untimed: untimed ? true : nil)
-        }
-        return perform { s, day in
-            var changed = false
-            for r in records { changed = try s.addTask(r, on: day, operationID: Self.newOperation()) || changed }
-            return changed
         }
     }
 
@@ -1957,8 +1961,34 @@ final class TodayScreenModel {
         return perform { s, day in s.addThought(text, id: id, on: asked ?? day, operationID: Self.newOperation()) } && state?.openThoughts.contains { $0.id == id } == true
     }
 
-    func turnThought(_ id: UUID, _ turn: Thought.Turn?) {
+
+    @discardableResult
+    func turnThought(_ id: UUID, _ turn: Thought.Turn?) -> Bool {
         perform { s, _ in s.editThought(id, turn: .some(turn), operationID: Self.newOperation()) }
+        return state?.memory?.thoughts?.contains { $0.id == id && $0.turn == turn } == true
+    }
+
+
+    func turnThoughtIntoTask(_ id: UUID, title: String, minutes: Int, tomorrow: Bool) -> Bool {
+        let records = tomorrow ? [] : taskRecords(title: title, minutes: minutes, tier: .normal, origin: id)
+        guard let next = day.flatMap({ try? $0.adding(days: 1) }) else { return false }
+        let busy = tomorrow ? calendarBusy(on: next) : .none
+        let saved = perform { s, today in
+            try s.turnThoughtIntoTask(id, operationID: Self.newOperation()) { s in
+                guard tomorrow else {
+                    var changed = false
+                    for r in records { changed = try s.addTask(r, on: today, operationID: Self.newOperation()) || changed }
+                    return changed
+                }
+                guard try today.adding(days: 1) == next else { return false }
+                return try s.changeAhead(on: next, today: today, operationID: Self.newOperation(), calendar: busy) {
+                    try $0.addAhead(.init(kind: .other, title: title, minutes: minutes), on: next, today: today, id: id, operationID: Self.newOperation())
+                }
+            }
+        }
+        let done = saved && state?.memory?.thoughts?.contains { $0.id == id && $0.turn == .task } == true
+        if tomorrow { aheadSaved(next, done) }
+        return done
     }
 
     func editThought(_ id: UUID, _ text: String) { perform { s, _ in s.editThought(id, text: text, operationID: Self.newOperation()) } }
