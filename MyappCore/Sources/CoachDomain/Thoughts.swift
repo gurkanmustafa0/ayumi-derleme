@@ -27,6 +27,10 @@ public struct Thought: Codable, Equatable, Sendable, Identifiable {
     public var kept: String?
     static let all = "all"
     static let goneText = "Silinen not"
+
+    static func answers(_ a: Thought, _ b: Thought, base: Thought?) -> [String] {
+        [a.kept, b.kept].compactMap { $0 != base?.kept ? $0 : nil }
+    }
     public init(id: UUID, day: LocalDay, text: String, turn: Turn? = nil) { self.id = id; self.day = day.description; self.text = text; self.turn = turn }
 
     public static let limit = 500
@@ -85,6 +89,7 @@ extension CoachPilotState {
         guard !appliedOperations.contains(operationID.rawValue), openThoughts.contains(where: { $0.id == id }) else { return false }
         var copy = self
         guard try make(&copy), copy.editThought(id, turn: .some(.task), operationID: operationID) else { return false }
+        copy.showThoughtLeftovers(id)
         self = copy
         return true
     }
@@ -176,13 +181,32 @@ extension CoachPilotState {
             }
 
             if keep != .task {
-                let left = Set(unfinished(before: today).map(\.task.id).filter { Self.isWork($0, of: id) })
-                if !left.isEmpty { _ = dismissLeftovers(left, on: today, operationID: OperationID(UUID())) }
+                hideThoughtLeftovers(id, today: today)
             }
         } else { all[i].kept = Thought.all }
         setThoughts(all)
         remember(operationID)
         return true
+    }
+
+
+
+    private mutating func hideThoughtLeftovers(_ id: UUID, today: LocalDay) {
+        let finished = Set(days.values.flatMap { $0.completed.map(\.taskID) })
+        var map = leftoversDismissed ?? [:]
+        for back in 1...Self.leftoverDays {
+            guard let d = try? today.adding(days: -back), let r = days[d.description] else { continue }
+            let mine = r.tasks.map(\.id).filter { Self.isWork($0, of: id) && !finished.contains($0) }
+            if !mine.isEmpty { map[d.description] = Set((map[d.description] ?? []) + mine.map(\.uuidString)).sorted() }
+        }
+        leftoversDismissed = map.isEmpty ? nil : map
+    }
+
+
+    private mutating func showThoughtLeftovers(_ id: UUID) {
+        guard let was = leftoversDismissed else { return }
+        let map = was.mapValues { ids in ids.filter { s in UUID(uuidString: s).map { !Self.isWork($0, of: id) } ?? true } }.filter { !$0.value.isEmpty }
+        leftoversDismissed = map.isEmpty ? nil : map
     }
 
     private mutating func setThoughts(_ list: [Thought]) {

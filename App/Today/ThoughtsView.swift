@@ -255,7 +255,7 @@ struct ThoughtTurnSheet: View {
             var outcome: AskedAgainCard.Outcome?
             let card = AskedAgainCard(course: clean(course), topic: nil, question: clean(question), answer: clean(answer), source: nil)
 
-            let failed = study.applyEdit { outcome = try $0.askAgain(card, id: thought.id, on: today.day, syncEnabled: TUSCards.syncEnabled) }
+            let failed = study.applyEdit { outcome = try $0.askAgain(card, id: thought.id, typed: true, on: today.day, syncEnabled: TUSCards.syncEnabled) }
             if let failed { problem = failed; return }
             finish(outcome?.text ?? "Tekrar sırasına girdi.")
         case .reminder:

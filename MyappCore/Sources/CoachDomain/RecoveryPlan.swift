@@ -209,14 +209,14 @@ public struct CoachMemory: Codable, Equatable, Sendable {
         out.lessons = join(base?.lessons, l?.lessons, r?.lessons) { a, b in b.day > a.day ? b : a }?.sorted { ($0.day, $0.id) < ($1.day, $1.id) }
 
         let order = Dictionary(((base?.thoughts ?? []) + (l?.thoughts ?? []) + (r?.thoughts ?? [])).enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: min)
-        let texts = Dictionary((base?.thoughts ?? []).map { ($0.id, $0.text) }, uniquingKeysWith: { x, _ in x })
-        let notes = join(base?.thoughts, l?.thoughts, r?.thoughts) { a, b in joined(a, b, was: texts[a.id]) }
+        let old = Dictionary((base?.thoughts ?? []).map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x })
+        let notes = join(base?.thoughts, l?.thoughts, r?.thoughts) { a, b in joined(a, b, base: old[a.id]) }
         out.thoughts = notes?.sorted { ($0.day, order[$0.id] ?? 0) < ($1.day, order[$1.id] ?? 0) }
         return out.isEmpty ? nil : out
     }
 
 
-    private static func joined(_ a: Thought, _ b: Thought, was: String?) -> Thought {
+    private static func joined(_ a: Thought, _ b: Thought, base: Thought?) -> Thought {
 
         var both = a
 
@@ -224,16 +224,16 @@ public struct CoachMemory: Codable, Equatable, Sendable {
         both.gone = a.gone ?? b.gone
 
 
-        let asked: [String] = [a.kept, b.kept].compactMap { $0 }.filter { $0 != Thought.all }
-        both.kept = asked.first ?? a.kept ?? b.kept
+        let answers = Thought.answers(a, b, base: base), asked = answers.filter { $0 != Thought.all }
+        both.kept = asked.first ?? answers.first ?? a.kept
         if both.gone == true { both.text = [a, b].first(where: { $0.gone == true && $0.text != Thought.goneText })?.text ?? Thought.goneText }
-        if asked.count == 2, asked[0] != asked[1] {
+        if Set(asked).count == 2 {
             both.turn = nil; both.kept = nil; both.gone = nil
             both.text = [a.text, b.text].first(where: { $0 != Thought.goneText }) ?? Thought.goneText
         }
         if let k = both.kept, let turn = Thought.Turn(rawValue: k) { both.turn = turn }
         if a.gone == true || b.gone == true { return both }
-        if a.text == was { both.text = b.text } else if b.text != was, b.text != a.text { both.text = Thought.clean(a.text + " / " + b.text) ?? a.text }
+        if a.text == base?.text { both.text = b.text } else if b.text != base?.text, b.text != a.text { both.text = Thought.clean(a.text + " / " + b.text) ?? a.text }
         return both
     }
 

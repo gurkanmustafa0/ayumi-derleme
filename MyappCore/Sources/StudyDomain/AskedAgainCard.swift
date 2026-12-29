@@ -88,18 +88,23 @@ extension PilotStudyWorkspace {
 
 
 
+
+
     @discardableResult
-    public mutating func askAgain(_ card: AskedAgainCard, id: UUID, on day: LocalDay? = nil, syncEnabled: Bool = true) throws -> AskedAgainCard.Outcome {
+    public mutating func askAgain(_ card: AskedAgainCard, id asked: UUID, typed: Bool = false, on day: LocalDay? = nil, syncEnabled: Bool = true) throws -> AskedAgainCard.Outcome {
         let store = cardStore
         func deck(_ c: StudyCard) -> CardDeck? { store.decks.first { $0.id == c.deckID } }
         let key = AskedAgainCard.key(card.question)
+        let put = typed ? store.cards.first { $0.id == asked && ($0.status == .archived || deck($0)?.isArchived == true) } : nil
+        let other = put.map { AskedAgainCard.key($0.front) != key || AskedAgainCard.answerKey($0.back) != AskedAgainCard.key(card.answer) } == true
+        let id = other ? UUID() : asked
         let same = store.cards.first { $0.id == id } ?? {
 
 
 
             let topic = card.topic.map(AskedAgainCard.key)
             let all = store.cards.filter { c in
-                guard AskedAgainCard.key(c.front) == key else { return false }
+                guard AskedAgainCard.key(c.front) == key, !(other && c.id == asked) else { return false }
                 let its = AskedAgainCard.topicKey(c, in: journal.catalog)
                 if let topic, let its, AskedAgainCard.apart(topic, its) { return false }
 
