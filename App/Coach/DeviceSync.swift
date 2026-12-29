@@ -586,11 +586,14 @@ final class DeviceSync {
     }
 
 
-    func notesMadeTwice(_ module: SyncModule) -> [String] {
+    func notesMadeTwice(_ module: SyncModule) async -> [String] {
         guard module == .coach, let review = replica.state.reviews[SyncModules.key(module)],
               case let .document(mine) = documents.read(module),
-              let remote = review.remote?.payload, let theirs = SyncDocument.decode(remote)?.payload else { return [] }
-        return CoachPilotState.notesMadeTwice(local: mine.payload, remote: theirs)
+              let remote = review.remote?.payload, let theirs = SyncDocument.decode(remote)?.payload,
+              let before = review.base?.payload, let base = SyncDocument.decode(before)?.payload else { return [] }
+        let own = mine.payload
+
+        return await Task.detached { CoachPilotState.notesMadeTwice(base: base, local: own, remote: theirs) }.value
     }
 
 

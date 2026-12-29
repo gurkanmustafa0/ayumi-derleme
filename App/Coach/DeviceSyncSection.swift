@@ -122,10 +122,7 @@ struct DeviceSyncSection: View {
                             Text(PilotDocumentRules.title(module)).font(.headline)
                             Text("Bu bölümü iki cihazda da değiştirmişsin. Hangisi kalsın?")
                                 .font(.footnote).foregroundStyle(Theme.muted)
-                            ForEach(sync.notesMadeTwice(module), id: \.self) { note in
-                                Text("\"\(note)\" notunu iki cihazda ayrı işe çevirmişsin. Birini seçince öteki cihazdaki öbür yeni plan değişiklikleri de kenara alınır; kart ya da hatırlatıcıya çevirdiysen o ayrıca durur.")
-                                    .font(.footnote)
-                            }
+                            NotesMadeTwice(sync: sync, module: module)
                             if let size = sync.sizes(module) {
                                 Text("Bu cihazda \(Self.kb(size.mine)), öteki cihazda \(Self.kb(size.theirs)) veri var.")
                                     .font(.footnote).foregroundStyle(Theme.muted)
@@ -249,5 +246,23 @@ private struct FirstSyncRow: View {
         case let .document(doc): return PilotDocumentRules.summary(module, doc)
         case let .unusable(why): return why
         }
+    }
+}
+
+
+
+private struct NotesMadeTwice: View {
+    let sync: DeviceSync
+    let module: SyncModule
+    @State private var notes: [String] = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(notes.enumerated()), id: \.offset) { _, note in
+                Text("\"\(note)\" notunu iki cihazda ayrı işe çevirmişsin. Seçmediğin cihazdaki öbür yeni plan değişiklikleri de kenara alınır; kart ya da hatırlatıcıya çevirdiysen o ayrıca durur.")
+                    .font(.footnote)
+            }
+        }
+        .task { notes = await sync.notesMadeTwice(module) }
     }
 }

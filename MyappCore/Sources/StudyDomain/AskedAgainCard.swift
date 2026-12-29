@@ -69,7 +69,7 @@ public struct AskedAgainCard: Equatable, Sendable {
 
     static func isDeck(_ deck: CardDeck, of course: String, in catalog: StudyCatalog) -> Bool {
         let name = StudyCoachEdit.key(course), book = deck.sourceID.flatMap { id in catalog.sources.first { $0.id == id } }
-        return StudyCoachEdit.key(deck.title) == name || book.map { StudyCoachEdit.key($0.title) == name || StudyCoachEdit.key($0.course) == name } == true
+        return [name, StudyCoachEdit.key(course + " · genel")].contains(StudyCoachEdit.key(deck.title)) || book.map { StudyCoachEdit.key($0.title) == name || StudyCoachEdit.key($0.course) == name } == true
     }
 
 

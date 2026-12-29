@@ -108,12 +108,14 @@ extension CoachPilotState {
 
 
 
-    private static func oneNoteTwice(_ b: CoachPilotState, _ l: CoachPilotState, _ r: CoachPilotState) -> Bool {
+    private static func oneNoteTwice(_ b: CoachPilotState, _ l: CoachPilotState, _ r: CoachPilotState) -> Bool { !twice(b, l, r).isEmpty }
+
+    private static func twice(_ b: CoachPilotState, _ l: CoachPilotState, _ r: CoachPilotState) -> Set<UUID> {
         let was = Dictionary((b.memory?.thoughts ?? []).compactMap { t in t.turn.map { (t.id, $0) } }, uniquingKeysWith: { x, _ in x })
         let known = Set((b.memory?.thoughts ?? []).map(\.id))
         let notes = known.union((l.memory?.thoughts ?? []).map(\.id)).union((r.memory?.thoughts ?? []).map(\.id))
 
-        return notes.contains { id in (was[id] == nil || was[id] == .done) && madeTwice(id, l, r) }
+        return notes.filter { id in (was[id] == nil || was[id] == .done) && madeTwice(id, l, r) }
     }
 
     private static func madeTwice(_ id: UUID, _ l: CoachPilotState, _ r: CoachPilotState) -> Bool {
@@ -133,9 +135,12 @@ extension CoachPilotState {
     }
 
 
-    public static func notesMadeTwice(local: Data, remote: Data) -> [String] {
-        guard let l = try? CoachPilotSession.decode(local), let r = try? CoachPilotSession.decode(remote) else { return [] }
-        return (l.memory?.thoughts ?? []).filter { madeTwice($0.id, l, r) }.map { $0.title(60) }
+
+
+    public static func notesMadeTwice(base: Data, local: Data, remote: Data) -> [String] {
+        guard let b = try? CoachPilotSession.decode(base), let l = try? CoachPilotSession.decode(local), let r = try? CoachPilotSession.decode(remote) else { return [] }
+        var left = twice(b, l, r)
+        return [l, r, b].flatMap { $0.memory?.thoughts ?? [] }.filter { left.remove($0.id) != nil }.map { $0.title(60) }
     }
 
 
