@@ -102,11 +102,17 @@ struct ThoughtsView: View {
     private func double(_ d: CoachPilotState.ThoughtDouble) -> some View {
         Section {
             Text(d.thought.gone == true ? "Silinen not: " + what(d.id) : d.thought.text)
-            ForEach(d.kinds, id: \.self) { k in Button(Self.name(k) + " kalsın, öteki silinsin") { settle(d, keep: k) } }
+            ForEach(d.kinds, id: \.self) { k in Button(answer(d, k)) { settle(d, keep: k) } }
             Button("Hepsi kalsın") { settle(d, keep: nil) }
         } header: { Text("İki cihazda iki ayrı şeye çevrilmiş") } footer: {
-            Text("Bu nottan hem " + d.kinds.map { Self.name($0).lowercased(with: Locale(identifier: "tr_TR")) }.joined(separator: " hem ") + " var. Sen seçmeden hiçbiri silinmez.")
+            Text("Bu nottan hem " + d.kinds.map { Self.name($0).lowercased(with: Locale(identifier: "tr_TR")) }.joined(separator: " hem ") + " var. Sen seçmeden hiçbiri değişmez. Kaldırılan kart silinmez, tekrar geçmişiyle arşive gider.")
         }.listRowBackground(Theme.card)
+    }
+
+
+    private func answer(_ d: CoachPilotState.ThoughtDouble, _ keep: Thought.Turn) -> String {
+        let rest = d.kinds.filter { $0 != keep }.map { $0 == .card ? "kart arşive" : $0 == .task ? "görev silinsin" : "hatırlatıcı silinsin" }
+        return Self.name(keep) + " kalsın, " + rest.joined(separator: ", ")
     }
 
 
@@ -117,14 +123,15 @@ struct ThoughtsView: View {
 
 
     private func settle(_ d: CoachPilotState.ThoughtDouble, keep: Thought.Turn?) {
+        let what = what(d.id)
         if let keep {
             if keep != .reminder, d.kinds.contains(.reminder) {
                 life.removeReminder(d.id)
                 guard !Self.reminders(life).contains(d.id) else { saved = life.message ?? "Hatırlatıcı silinemedi."; return }
             }
-            if keep != .card, d.kinds.contains(.card), let failed = study.applyEdit({ try $0.deleteCard(d.id) }) { saved = failed; return }
+            if keep != .card, d.kinds.contains(.card), let failed = study.applyEdit({ try $0.setCardArchived(d.id, true) }) { saved = failed; return }
         }
-        saved = today.settleThought(d.id, keep: keep) ? "Tamam." : (today.message ?? "Kaydedilemedi; yeniden dene.")
+        saved = today.settleThought(d.id, keep: keep, words: what) ? "Tamam." : (today.message ?? "Kaydedilemedi; yeniden dene.")
     }
 
     private func save() {
@@ -238,7 +245,7 @@ struct ThoughtTurnSheet: View {
 
         guard let day = today.day, let state = today.state else { problem = "Kayıtlar şu an okunamıyor."; return }
         if let refusal = state.thoughtRefusal(thought.id, kind, today: day, reminders: ThoughtsView.reminders(life), cards: ThoughtsView.cards(study)) {
-            problem = refusal
+            problem = refusal + " Yazdıkların burada; kapatmadan kopyalayabilirsin."
             return
         }
         switch kind {

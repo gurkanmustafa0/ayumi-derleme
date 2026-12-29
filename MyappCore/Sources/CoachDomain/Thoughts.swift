@@ -24,7 +24,8 @@ public struct Thought: Codable, Equatable, Sendable, Identifiable {
 
     public var gone: Bool?
 
-    public var both: Bool?
+    public var kept: String?
+    static let all = "all"
     static let goneText = "Silinen not"
     public init(id: UUID, day: LocalDay, text: String, turn: Turn? = nil) { self.id = id; self.day = day.description; self.text = text; self.turn = turn }
 
@@ -108,7 +109,13 @@ extension CoachPilotState {
     static func isWork(_ task: UUID, of id: UUID) -> Bool { LessonChain.key(task) == LessonChain.key(id) || AheadPlan.sameLine(task, DayIntent.aheadTaskID(id)) }
 
 
-    public func openThoughtWork(_ id: UUID, today: LocalDay) -> [LocalDay] {
+
+    public func hasThoughtWork(_ id: UUID, today: LocalDay) -> Bool {
+        !openThoughtWork(id, today: today).isEmpty || unfinished(before: today).contains { Self.isWork($0.task.id, of: id) }
+    }
+
+
+    func openThoughtWork(_ id: UUID, today: LocalDay) -> [LocalDay] {
         days.compactMap { key, r -> LocalDay? in
             guard let d = try? Self.day(fromKey: key), d >= today else { return nil }
             let done = Set(r.completed.map(\.taskID)), marked = Set((r.fixedMarks ?? [:]).keys)
@@ -124,7 +131,7 @@ extension CoachPilotState {
     public func thoughtRefusal(_ id: UUID, _ kind: Thought.Turn, today: LocalDay, reminders: Set<UUID>, cards: Set<UUID>) -> String? {
         guard let t = memory?.thoughts?.first(where: { $0.id == id }), t.gone != true else { return "Bu not bu arada silinmiş. Hiçbir şey yazılmadı." }
         if let turn = t.turn { return "Bu not bu arada " + (turn == .done ? "kapatılmış" : turn.title) + ". İkinci bir kayıt yazılmadı." }
-        let there: [(Thought.Turn, Bool)] = [(.task, !openThoughtWork(id, today: today).isEmpty), (.reminder, reminders.contains(id)), (.card, cards.contains(id))]
+        let there: [(Thought.Turn, Bool)] = [(.task, hasThoughtWork(id, today: today)), (.reminder, reminders.contains(id)), (.card, cards.contains(id))]
         if let other = there.first(where: { $0.1 && $0.0 != kind })?.0 { return "Bu not zaten " + other.title + ". İkinci bir kayıt yazılmadı." }
         return nil
     }
@@ -139,9 +146,10 @@ extension CoachPilotState {
 
     public func thoughtDoubles(today: LocalDay, reminders: Set<UUID>, cards: Set<UUID>) -> [ThoughtDouble] {
         (memory?.thoughts ?? []).compactMap { t in
-            guard t.both != true else { return nil }
+
+            guard t.kept != Thought.all, reminders.contains(t.id) || cards.contains(t.id) else { return nil }
             var kinds: [Thought.Turn] = []
-            if !openThoughtWork(t.id, today: today).isEmpty { kinds.append(.task) }
+            if hasThoughtWork(t.id, today: today) { kinds.append(.task) }
             if reminders.contains(t.id) { kinds.append(.reminder) }
             if cards.contains(t.id) { kinds.append(.card) }
             return kinds.count > 1 ? .init(thought: t, kinds: kinds) : nil
@@ -150,27 +158,39 @@ extension CoachPilotState {
 
 
 
+
+
     @discardableResult
-    public mutating func settleThought(_ id: UUID, keep: Thought.Turn?, today: LocalDay, operationID: OperationID) -> Bool {
+    public mutating func settleThought(_ id: UUID, keep: Thought.Turn?, words: String = "", today: LocalDay, operationID: OperationID) -> Bool {
         var all = memory?.thoughts ?? []
         guard !appliedOperations.contains(operationID.rawValue), let i = all.firstIndex(where: { $0.id == id }) else { return false }
         if let keep {
             all[i].turn = keep
+            all[i].kept = keep.rawValue
+            if all[i].gone == true, let t = Thought.clean(words) { all[i].text = t }
             for d in keep == .task ? [] : openThoughtWork(id, today: today) {
                 let done = Set(record(for: d).completed.map(\.taskID))
                 _ = change(d, OperationID(UUID())) { r in
                     for t in r.tasks.map(\.id) + r.fixed.map(\.id) where Self.isWork(t, of: id) && !done.contains(t) { Self.clear(t, in: &r) }
                 }
             }
-        } else { all[i].both = true }
+
+            if keep != .task {
+                let left = Set(unfinished(before: today).map(\.task.id).filter { Self.isWork($0, of: id) })
+                if !left.isEmpty { _ = dismissLeftovers(left, on: today, operationID: OperationID(UUID())) }
+            }
+        } else { all[i].kept = Thought.all }
         setThoughts(all)
         remember(operationID)
         return true
     }
 
     private mutating func setThoughts(_ list: [Thought]) {
-        var all = list, over = list.count - Thought.kept
-        if over > 0 { all.removeAll { t in guard over > 0, t.turn != nil else { return false }; over -= 1; return true } }
+        var all = list, over = list.count { $0.gone != true } - Thought.kept
+        if over > 0 { all.removeAll { t in guard over > 0, t.turn != nil, t.gone != true else { return false }; over -= 1; return true } }
+
+        var traces = all.count { $0.gone == true } - Thought.kept
+        if traces > 0 { all.removeAll { t in guard traces > 0, t.gone == true else { return false }; traces -= 1; return true } }
         var m = memory ?? CoachMemory()
         m.thoughts = all.isEmpty ? nil : all
         memory = m.isEmpty ? nil : m
