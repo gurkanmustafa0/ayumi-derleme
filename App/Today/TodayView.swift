@@ -24,7 +24,7 @@ struct TodayView: View {
 
     var notice: String? = nil
 
-    var dayEvents: [LifePilotState.EventRecord] = []
+    var dayEvents: [LifePilotState.PlanningDayEvent] = []
 
 
     var enableNotifications: (() -> Void)? = nil
@@ -323,15 +323,21 @@ struct TodayView: View {
     }
 
 
+    private func eventTime(_ e: LifePilotState.PlanningDayEvent) -> String {
+        guard let minute = e.event.minute else { return "Saat yok" }
+        return (e.isNextDate ? MyappPilotApp.shortDay(e.event.day) + " " : "") + TodayText.clock(minute)
+    }
 
 
-    @ViewBuilder private func eventLines(_ events: [LifePilotState.EventRecord]) -> some View {
+
+
+    @ViewBuilder private func eventLines(_ events: [LifePilotState.PlanningDayEvent]) -> some View {
         if !events.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Etkinlikler").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
-                ForEach(events, id: \.id) { event in
+                ForEach(events) { event in
                     HStack(spacing: 10) {
-                        Text(event.minute.map(TodayText.clock) ?? "Saat yok")
+                        Text(eventTime(event))
                             .font(.subheadline.monospacedDigit()).foregroundStyle(Theme.muted)
                         Image(systemName: "calendar.badge.clock").foregroundStyle(Theme.accent)
                             .accessibilityHidden(true)

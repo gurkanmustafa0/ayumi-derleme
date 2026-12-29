@@ -773,7 +773,7 @@ final class CoachScreenModel {
             case .failure(let error):
                 if self.leavingID != nil { self.failQueued(Self.describe(error), mayHaveArrived: mayHaveArrived) } else { self.notice(Self.describe(error)) }
                 if mayHaveArrived, generation == self.notesGeneration, turn.chat == self.chats.currentID,
-                   error == .unreadable || error == .lost,
+                   error.leavesReadWords,
                    !streamed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
 
                     self.notice(streamed + "\n\n(Cevabın alınabilen kısmı. Ücret doğrulanamadı; hiçbir plan veya işlem uygulanmadı. Yeniden yazmak yeni bir ücretli istek olur.)")

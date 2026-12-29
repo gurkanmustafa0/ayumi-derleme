@@ -180,6 +180,28 @@ extension LifePilotState {
     }
 
 
+    public struct PlanningDayEvent: Equatable, Sendable, Identifiable {
+        public let event: EventRecord
+
+        public let minute: Int?
+
+        public var isNextDate: Bool { (minute ?? 0) >= 24 * 60 }
+        public var id: UUID { event.id }
+        public var title: String { event.title }
+    }
+
+
+
+
+
+    public func events(inPlanningDay day: LocalDay) -> [PlanningDayEvent] {
+        let night = LocalDay.planningRolloverMinutes
+        let own = events(on: day).filter { ($0.minute ?? night) >= night }.map { PlanningDayEvent(event: $0, minute: $0.minute) }
+        let next = (try? day.adding(days: 1)).map { events(on: $0) } ?? []
+        return own + next.compactMap { e in e.minute.flatMap { $0 < night ? PlanningDayEvent(event: e, minute: $0 + 24 * 60) : nil } }
+    }
+
+
     public func upcomingEvents(from day: LocalDay) -> [EventRecord] {
         events.filter { $0.day >= day.description }
             .sorted { ($0.day, $0.minute ?? -1, $0.title) < ($1.day, $1.minute ?? -1, $1.title) }

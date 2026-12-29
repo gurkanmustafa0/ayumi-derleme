@@ -28,6 +28,8 @@ public struct ClaudeStreamReader: Sendable {
     private var texts: [Int: String] = [:]
     private var inputs: [Int: String] = [:]
 
+    private var closed: Set<Int> = []
+
     public private(set) var isComplete = false
 
     public private(set) var failure: String?
@@ -52,7 +54,7 @@ public struct ClaudeStreamReader: Sendable {
         }
         switch type {
         case "message_start":
-            if case .object(let m)? = event["message"] { message = m }
+            if case .object(let m)? = event["message"], message.isEmpty { message = m }
             else { isDamaged = true }
         case "content_block_start":
             guard let i = Self.index(event), blocks[i] == nil, case .object(let block)? = event["content_block"],
@@ -64,13 +66,15 @@ public struct ClaudeStreamReader: Sendable {
                 if !t.isEmpty { return t }
             }
         case "content_block_delta":
-            guard let i = Self.index(event), blocks[i] != nil, case .object(let delta)? = event["delta"],
+            guard let i = Self.index(event), blocks[i] != nil, !closed.contains(i), case .object(let delta)? = event["delta"],
                   case .string? = delta["type"] else { isDamaged = true; return nil }
             return add(delta, to: i)
         case "content_block_stop":
-            guard let i = Self.index(event), blocks[i] != nil else { isDamaged = true; return nil }
+            guard let i = Self.index(event), blocks[i] != nil, closed.insert(i).inserted else { isDamaged = true; return nil }
             guard let raw = inputs[i] else { return nil }
-            blocks[i]?["input"] = raw.data(using: .utf8).flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) } ?? .object([:])
+            let input = raw.data(using: .utf8).flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }
+            if input == nil, !raw.isEmpty { isDamaged = true }
+            blocks[i]?["input"] = input ?? .object([:])
         case "message_delta":
 
             isCounted = false
@@ -87,12 +91,17 @@ public struct ClaudeStreamReader: Sendable {
                     isCounted = true
                 }
             }
-        case "message_stop": isComplete = true
+        case "message_stop":
+            isComplete = true
+
+            if closed.count != blocks.count { isDamaged = true }
         case "error":
             var kind = "api_error"
             if case .object(let e)? = event["error"], case .string(let t)? = e["type"] { kind = t }
             failure = kind
-        default: break
+        default:
+
+            if event["index"] != nil { isDamaged = true }
         }
         return nil
     }
@@ -104,22 +113,33 @@ public struct ClaudeStreamReader: Sendable {
 
     private mutating func add(_ delta: [String: JSONValue], to i: Int) -> String? {
         func string(_ key: String) -> String? { if case .string(let s)? = delta[key] { return s }; return nil }
+        var kind = ""
+        if case .string(let k)? = blocks[i]?["type"] { kind = k }
+
+
+
         switch string("type") {
         case "text_delta":
-            guard case .string("text")? = blocks[i]?["type"], let t = string("text") else { isDamaged = true; return nil }
+            guard kind == "text", let t = string("text") else { isDamaged = true; return nil }
             texts[i, default: ""] += t
             return t
-        case "input_json_delta": inputs[i, default: ""] += string("partial_json") ?? ""
+        case "input_json_delta":
+            guard kind != "text", kind != "thinking", let part = string("partial_json") else { isDamaged = true; return nil }
+            inputs[i, default: ""] += part
         case "thinking_delta":
+            guard kind == "thinking", let more = string("thinking") else { isDamaged = true; return nil }
             var t = ""
             if case .string(let s)? = blocks[i]?["thinking"] { t = s }
-            blocks[i]?["thinking"] = .string(t + (string("thinking") ?? ""))
-        case "signature_delta": blocks[i]?["signature"] = .string(string("signature") ?? "")
+            blocks[i]?["thinking"] = .string(t + more)
+        case "signature_delta":
+            guard kind == "thinking", let signature = string("signature") else { isDamaged = true; return nil }
+            blocks[i]?["signature"] = .string(signature)
         case "citations_delta":
+            guard kind == "text", let c = delta["citation"] else { isDamaged = true; return nil }
             var list: [JSONValue] = []
             if case .array(let a)? = blocks[i]?["citations"] { list = a }
-            if let c = delta["citation"] { blocks[i]?["citations"] = .array(list + [c]) }
-        default: break
+            blocks[i]?["citations"] = .array(list + [c])
+        default: isDamaged = true
         }
         return nil
     }

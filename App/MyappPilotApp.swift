@@ -238,7 +238,8 @@ struct MyappPilotApp: App {
 
     private var tomorrowNotice: String? {
         guard let day = life.day, let tomorrow = try? day.adding(days: 1) else { return nil }
-        let events = life.events(on: tomorrow)
+
+        let events = life.events(on: tomorrow).filter { ($0.minute ?? 24 * 60) >= LocalDay.planningRolloverMinutes }
         guard !events.isEmpty else { return nil }
         let parts = events.map { e in e.minute.map { "\(e.title) \(TodayText.clock($0))" } ?? e.title }
         return "Yarın: " + parts.joined(separator: " · ")
@@ -1879,7 +1880,7 @@ struct MyappPilotApp: App {
         case .today:
             TodayView(model: today, study: study, rings: rings, dayShare: dayShare(rings),
                       notice: tomorrowNotice,
-                      dayEvents: today.day.map { life.events(on: $0) } ?? [],
+                      dayEvents: today.day.map { life.events(inPlanningDay: $0) } ?? [],
                       enableNotifications: { resyncAllNotifications(askPermission: true) },
                       openStudy: { selectedTab = .study },
                       openArea: { slot in

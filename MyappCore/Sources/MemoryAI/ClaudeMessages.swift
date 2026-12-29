@@ -494,7 +494,8 @@ public enum ClaudeReply: Equatable, Sendable {
         let text = raw.content.filter { $0.type == "text" }.compactMap(\.text).joined()
 
 
-        if raw.stop_reason != "end_turn", raw.stop_reason != "stop_sequence", raw.stop_reason != "pause_turn", raw.stop_reason != nil { return .truncated(text, model: raw.model, usage: usage) }
+
+        if raw.stop_reason != "end_turn", raw.stop_reason != "stop_sequence", raw.stop_reason != "pause_turn" { return .truncated(text, model: raw.model, usage: usage) }
         if raw.stop_reason == "pause_turn" {
             guard let paused = try? decoder.decode(RawContent.self, from: data) else { throw ParseError.unreadable }
             return .paused(text, model: raw.model, usage: usage, content: paused.content, container: paused.container?.id)
@@ -508,7 +509,12 @@ public enum ClaudeReply: Equatable, Sendable {
     }
 
     static let damagedStop = "damaged_on_the_way"
-    static func isDamaged(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.stop_reason == damagedStop }
+
+
+    static func isDamaged(_ data: Data) -> Bool {
+        guard let raw = try? JSONDecoder().decode(Raw.self, from: data) else { return false }
+        return (raw.stop_reason ?? "").isEmpty || raw.stop_reason == damagedStop
+    }
     static func isTokenLimit(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.stop_reason == "max_tokens" }
 
     public var usage: AIUsage? {

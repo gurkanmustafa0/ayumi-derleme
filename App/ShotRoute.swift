@@ -145,6 +145,10 @@ enum ShotRoute {
         if name.hasPrefix("bugun-etkinlik"), let today = life.day {
             life.saveEvent(.init(day: today, minute: 20 * 60, title: "Toplantı"))
             life.saveEvent(.init(day: today, minute: nil, title: "Araç bakımı"))
+            if let next = try? today.adding(days: 1) {
+                life.saveEvent(.init(day: next, minute: 150, title: "Gece randevusu"))
+                life.saveEvent(.init(day: next, minute: 600, title: "Sabah randevusu"))
+            }
         }
         if name == "bugun-sigmayan" {
             today.addTask(title: "Uzun iş", minutes: 700, tier: .normal, module: .life)

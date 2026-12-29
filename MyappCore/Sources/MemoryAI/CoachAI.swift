@@ -1151,6 +1151,15 @@ public enum CoachCallError: Error, Equatable, Sendable {
 
     case nothingToShow(cost: Money, cut: Bool, outputTokens: Int)
 
+
+
+    public var leavesReadWords: Bool {
+        switch self {
+        case .unreadable, .lost, .uncertain: return true
+        default: return false
+        }
+    }
+
     var isBudget: Bool {
         if case .budget = self { return true }
         return false

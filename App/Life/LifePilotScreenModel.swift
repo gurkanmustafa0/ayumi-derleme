@@ -974,6 +974,8 @@ final class LifePilotScreenModel {
 
     func events(on day: LocalDay) -> [LifePilotState.EventRecord] { state?.events(on: day) ?? [] }
 
+    func events(inPlanningDay day: LocalDay) -> [LifePilotState.PlanningDayEvent] { state?.events(inPlanningDay: day) ?? [] }
+
     var upcomingEvents: [LifePilotState.EventRecord] {
         guard let day, let state else { return [] }
         return state.upcomingEvents(from: day)
