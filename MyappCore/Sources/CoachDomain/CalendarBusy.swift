@@ -92,7 +92,15 @@ public struct CalendarBusy: Equatable, Sendable {
             func overlaps(_ start: Int, _ end: Int) -> Bool {
                 start < known && end > max(input.notBefore, reservation.start)
             }
-            let locked = input.locks.first { !done.contains($0.taskID) && overlaps($0.start, $0.end) }
+
+
+
+
+            func inTail(_ lock: CoachPilotState.TimedRecord) -> Bool {
+                reservation.openEnded && lock.start < reservation.end && lock.end > max(input.notBefore, reservation.start)
+                    && input.fixed.contains { Self.isCalendarBlock($0.id) && $0.start < lock.end && $0.end > lock.start }
+            }
+            let locked = input.locks.first { !done.contains($0.taskID) && (overlaps($0.start, $0.end) || inTail($0)) }
             let block = fixed.first { overlaps($0.start, $0.end)
                 && !($0.start == reservation.start && $0.end == reservation.end && $0.title == reservation.title) }
             if let start = locked?.start ?? block?.start {

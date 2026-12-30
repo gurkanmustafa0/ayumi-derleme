@@ -25,7 +25,7 @@ final class CoachScreenModel {
     struct Bubble: Identifiable, Equatable {
         var id = UUID()
         let fromCoach: Bool
-        let text: String
+        private(set) var text: String
         var suggestions: [CoachSuggestion] = []
         var accepted: Set<Int> = []
         var meals: [CoachMeal] = [] {
@@ -106,6 +106,9 @@ final class CoachScreenModel {
 
 
         private static let interruption = "\n\n(Cevabın alınabilen kısmı. Ücret doğrulanamadı; hiçbir plan veya işlem uygulanmadı. Yeniden yazmak yeni bir ücretli istek olur.)"
+
+
+        mutating func say(_ words: String) { text = words }
 
         static func interruptedText(_ words: String) -> String {
             var kept = String(words.prefix(CoachChatLog.maxTextLength - interruption.count))
@@ -921,6 +924,22 @@ final class CoachScreenModel {
             return
         }
         sendNextQueued()
+    }
+
+
+
+    private(set) var planUsable: [UUID: Bool] = [:]
+
+    func planChecked(_ id: UUID, usable: Bool) {
+        if planUsable[id] != nil, planUsable[id] != usable { planUsable[id] = usable }
+    }
+
+
+
+    func shownText(_ bubble: Bubble) -> String {
+        guard bubble.fromCoach, bubble.day != nil, !bubble.dayApplied, planUsable[bubble.id] == false else { return bubble.text }
+        let said = CoachClaims.shown(bubble.text, strict: true)
+        return said.isEmpty ? "Koç bir plan yazdı ama uygulanamıyor; nedeni aşağıda. Şu anki planın değişmedi." : said
     }
 
     func rememberPreview(_ preview: CoachPlanPreview?, for id: UUID) {
@@ -1755,8 +1774,9 @@ final class CoachScreenModel {
         let replyID = UUID(), keeps = !isRehearsal
         let live = LiveReply(isPlain: item.request.outputConfig.format == nil) { [weak self] text, _ in
             guard let self, self.isSending, generation == self.notesGeneration else { return }
-            self.liveReply = text
-            if self.firstTextAt == nil, !CoachMarkdown.liveText(text).isEmpty {
+
+            self.liveReply = CoachClaims.live(text)
+            if self.firstTextAt == nil, !CoachMarkdown.liveText(self.liveReply).isEmpty {
                 self.firstTextAt = Date()
                 self.visibleStreamID = replyID
             }
@@ -1811,7 +1831,7 @@ final class CoachScreenModel {
             }
             self.isSending = false
             self.inFlightWeb = false
-            let streamed = live.stop()
+            let streamed = CoachClaims.live(live.stop())
             self.liveReply = ""
             self.visibleStreamID = nil
 
@@ -2019,8 +2039,9 @@ final class CoachScreenModel {
 
         let openEnd: String? = malformedPlan && isFresh && !conflictingDay && !turn.readOnly && !turn.web && !turn.photo && !call.truncated
             && (try? LocalDay(planningDayContaining: Date(), in: .current)) == turn.planningDay
-            ? DayIntent.openEndQuestion(answered.answer.day.flatMap { try? JSONEncoder().encode($0) }, ownerText: turn.ownerWords, today: turn.planningDay) : nil
+            ? DayIntent.openEndQuestion(answered.answer.day.flatMap { try? JSONEncoder().encode($0) }, today: turn.planningDay) : nil
         let display: String
+        var ownWords = false
         if !isRehearsal && turn.chat == nil {
             display = Self.detachedBody(answered)
         } else if let openEnd {
@@ -2033,6 +2054,7 @@ final class CoachScreenModel {
             display = "Yanıtta gösterilebilecek metin yok. Hiçbir işlem uygulanmadı."
         } else {
             display = call.answer.shownReply
+            ownWords = true
         }
         var bubble = Bubble(fromCoach: true, text: display, suggestions: call.answer.suggestions)
         bubble.id = id
@@ -2092,6 +2114,18 @@ final class CoachScreenModel {
             bubble.suggestions = []
         }
         let unreadableDay = malformedPlan || (call.answer.day != nil && bubble.day == nil)
+        if ownWords {
+
+
+
+
+            let said = CoachClaims.shown(bubble.text, strict: bubble.day == nil)
+            if said.isEmpty {
+                let cards = bubble.day != nil || !call.answer.commands.isEmpty || !bubble.meals.isEmpty || !bubble.suggestions.isEmpty
+                bubble.say(cards ? "Yapılan ya da onayını bekleyen işlem aşağıdaki kartta." : "Bu yanıtla hiçbir kayıt yapılmadı.")
+            } else { bubble.say(said) }
+            if bubble.day != nil { planUsable[bubble.id] = false }
+        }
 
 
 

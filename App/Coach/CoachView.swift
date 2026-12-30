@@ -489,7 +489,7 @@ struct CoachView: View {
                 Divider()
                 CoachText(text: words)
             } else if fromCoach && bubble.note == nil {
-                CoachText(text: bubble.text)
+                CoachText(text: model.shownText(bubble))
             } else {
                 Text(bubble.text).foregroundStyle(bubble.note != nil ? Theme.muted : Theme.onAccent).textSelection(.enabled)
             }
@@ -528,6 +528,7 @@ struct CoachView: View {
                                  coachPhase == .active && model.hasPendingPlan(bubble) && model.consumeOvernightPlan(bubble.id, day: target)
                              },
                              applied: { if model.hasPendingPlan(bubble) { model.dayApplied(bubble.id) } },
+                             checked: { model.planChecked(bubble.id, usable: $0) },
                              fix: model.bubbles.last(where: { $0.day != nil })?.id == bubble.id && !model.isSending
                                  ? { text in model.submit(text, id: UUID()) } : nil)
             }

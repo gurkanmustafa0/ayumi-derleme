@@ -85,6 +85,8 @@ struct CoachDayCard: View {
     var takeOvernight: (LocalDay) -> Bool = { _ in false }
     let applied: () -> Void
 
+    var checked: (Bool) -> Void = { _ in }
+
     var fix: ((String) -> Bool)? = nil
     @State private var asked = false
     @State private var proposal: TodayScreenModel.DayProposal?
@@ -193,6 +195,7 @@ struct CoachDayCard: View {
             proposal = propose(intent, receivedAt, ownerText)
             problem = proposal == nil ? message() : nil
             loaded = source
+            checked(proposal.map { !$0.draft.isReturned } ?? false)
             if let p = proposal, p.ahead, takeOvernight(p.day),
                p.draft.canSaveOvernight(question: p.question, overflow: !p.plan.overflow.isEmpty,
                                         placedStudy: p.studyMinutes) {
