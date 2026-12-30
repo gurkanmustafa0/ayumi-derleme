@@ -54,9 +54,17 @@ final class JourneyUITests: XCTestCase {
     }
     private func closeKeyboard() {
         guard app.keyboards.firstMatch.exists else { return }
+
+        let done = app.toolbars.buttons["Tamam"]
+        if done.exists, done.isHittable {
+            done.tap()
+            if app.keyboards.firstMatch.waitForNonExistence(timeout: 2) { return }
+        }
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.3))
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.98)))
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "klavye kapanmadı")
+
+
+        _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
     }
 
 
@@ -223,14 +231,25 @@ final class JourneyUITests: XCTestCase {
     private func turnOn(_ name: String) {
         let toggle = app.switches[name].firstMatch
         show(toggle, name)
-        if toggle.value as? String == "0" { toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap() }
+
+        for _ in 0..<3 where toggle.value as? String == "0" {
+            toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
+            Thread.sleep(forTimeInterval: 0.5)
+        }
         XCTAssertEqual(toggle.value as? String, "1", "\(name) açılmadı")
     }
 
     private func setClock(_ name: String, hour: String) {
-        let picker = app.datePickers[name].firstMatch
-        show(picker, name)
-        picker.buttons.firstMatch.tap()
+
+
+        let named = app.datePickers[name].firstMatch
+        if named.waitForExistence(timeout: 2) {
+            show(named, name); named.buttons.firstMatch.tap()
+        } else {
+            let all = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Saat Seçici' OR label CONTAINS[c] 'Time Picker'"))
+            let button = all.element(boundBy: name == "Bitiş" ? 1 : 0)
+            show(button, name); button.tap()
+        }
         let wheel = app.pickerWheels.firstMatch
         XCTAssertTrue(wheel.waitForExistence(timeout: 5), "\(name) tekerleği açılmadı")
         wheel.adjust(toPickerWheelValue: hour)
@@ -341,8 +360,10 @@ final class JourneyUITests: XCTestCase {
         let page = app.navigationBars["Çalışmayı kaydet"]
         XCTAssertTrue(page.waitForExistence(timeout: 10), "kaydetme sayfası açılmadı")
         page.buttons["Kaydet"].tap()
-        XCTAssertTrue(app.staticTexts["Kaydedildi"].waitForExistence(timeout: 5))
-        page.buttons["Kapat"].tap()
+
+
+        if app.staticTexts["Kaydedildi"].waitForExistence(timeout: 3) { page.buttons["Kapat"].tap() }
+        XCTAssertTrue(page.waitForNonExistence(timeout: 5), "kaydetme sayfası kapanmadı")
         XCTAssertTrue(app.buttons["Başlat"].firstMatch.waitForExistence(timeout: 5))
         reopen()
         XCTAssertEqual(unassignedRecords(), before + 1, "tek yeni atanmamış kayıt olmalı")

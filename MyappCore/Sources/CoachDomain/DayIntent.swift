@@ -124,6 +124,67 @@ public struct DayIntent: Codable, Equatable, Sendable {
 
 
 
+    static func clocks(in text: String) -> Set<Int> {
+        var hours: Set<Int> = []
+        guard let clock = try? NSRegularExpression(pattern: #"(?<![0-9:.])(?:([0-9]{1,2})[:.]([0-9]{2})|saat ([0-9]{1,2})|([0-9]{1,2})(?=['’ ]?(?:da|de|ta|te)\b))(?![0-9])"#) else { return [] }
+        let line = text as NSString
+        for m in clock.matches(in: text, range: NSRange(location: 0, length: line.length)) {
+            let at = [1, 3, 4].first { m.range(at: $0).location != NSNotFound } ?? 1
+            let h = Int(line.substring(with: m.range(at: at))) ?? 99
+            let minutes = m.range(at: 2).location == NSNotFound ? 0 : Int(line.substring(with: m.range(at: 2))) ?? 99
+            if h < 24, minutes < 60 { hours.insert(h * 60 + minutes) }
+        }
+        return hours
+    }
+
+
+
+
+
+
+    static func confirmsWoke(_ at: Int, ownerText: String?, nowMinute: Int, ahead: Bool) -> Bool {
+        guard !ahead, at <= nowMinute else { return false }
+        let text = TaskShaping.fold(spoken(ownerText) ?? "")
+        let clauses = text.replacingOccurrences(of: #"([0-9])[.]([0-9])"#, with: "$1:$2", options: .regularExpression)
+            .components(separatedBy: CharacterSet(charactersIn: ",.;!?\n"))
+        let asks = text.contains("?")
+        for c in clauses {
+            let w = TaskShaping.words(c)
+
+            guard w.contains(where: { x in ["kalktim", "uyandim", "kalkmistim", "uyanmistim", "kalkabildim", "uyanabildim"].contains(x) }) else { continue }
+            let off = ["yarin", "dun", "hatirlam", "bilmiyorum", "galiba", "sanirim", "mi", "mu", "miyim", "acaba", "kalkmadim", "uyanmadim", "kalksam", "kalkarsam"]
+            guard !asks, !w.contains(where: { x in off.contains { x == $0 || ($0.count > 3 && x.hasPrefix($0)) } }) else { continue }
+            let said = clocks(in: c)
+            if said.count == 1, said.contains(at % (24 * 60)) { return true }
+            if said.isEmpty, w.contains(where: { ["yeni", "simdi", "demin", "az"].contains($0) }), at <= nowMinute, nowMinute - at <= 30 { return true }
+        }
+        return false
+    }
+
+
+
+
+
+    public static func openEndQuestion(_ day: Data?, today: LocalDay?) -> String? {
+        guard let day, let today, var o = (try? JSONSerialization.jsonObject(with: day)) as? [String: Any],
+              var fixed = o["fixed"] as? [[String: Any]] else { return nil }
+        var open = 0
+        for i in fixed.indices {
+            guard let start = fixed[i]["start"] as? String, let end = fixed[i]["end"] as? String,
+                  end.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
+            guard let at = try? minute(start) else { return nil }
+            fixed[i]["end"] = String(format: "%02d:%02d", ((at + 1) / 60) % 24, (at + 1) % 60)
+            open += 1
+        }
+        o["fixed"] = fixed
+        guard open == 1, let data = try? JSONSerialization.data(withJSONObject: o),
+              let whole = try? JSONDecoder().decode(DayIntent.self, from: data), (try? whole.validate()) != nil,
+              whole.whole == true, whole.tomorrow != true, whole.forDate == nil || whole.forDate == today.description else { return nil }
+        return "Koç'un yazdığı planda bitişi belli olmayan bir randevu var; planı kaydetmedim, hiçbir şey değişmedi. O iş kaçta biter, eve kaçta dönersin? Yazınca gün ona göre kurulur."
+    }
+
+
+
 
     public func matchesCommandDay(_ target: LocalDay) -> Bool {
         forDate == nil || forDate == target.description

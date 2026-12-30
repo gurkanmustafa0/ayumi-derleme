@@ -85,10 +85,22 @@ public struct CalendarBusy: Equatable, Sendable {
             return "\(time) için iki etkinlik çakışıyor. Hangisinin saatini değiştirelim?"
         }
         for reservation in pending {
+
+
+
+            let known = reservation.openEnded ? reservation.start + 1 : reservation.end
             func overlaps(_ start: Int, _ end: Int) -> Bool {
-                start < reservation.end && end > max(input.notBefore, reservation.start)
+                start < known && end > max(input.notBefore, reservation.start)
             }
-            let locked = input.locks.first { !done.contains($0.taskID) && overlaps($0.start, $0.end) }
+
+
+
+
+            func inTail(_ lock: CoachPilotState.TimedRecord) -> Bool {
+                reservation.openEnded && lock.start < reservation.end && lock.end > max(input.notBefore, reservation.start)
+                    && input.fixed.contains { Self.isCalendarBlock($0.id) && $0.start < lock.end && $0.end > lock.start }
+            }
+            let locked = input.locks.first { !done.contains($0.taskID) && (overlaps($0.start, $0.end) || inTail($0)) }
             let block = fixed.first { overlaps($0.start, $0.end)
                 && !($0.start == reservation.start && $0.end == reservation.end && $0.title == reservation.title) }
             if let start = locked?.start ?? block?.start {
@@ -155,10 +167,27 @@ public struct CalendarBusy: Equatable, Sendable {
     }
 
 
-    public func ranges(in window: MinuteRange) -> [MinuteRange] {
-        var merged: [MinuteRange] = []
+
+
+
+
+    public func ranges(in window: MinuteRange, standing: [MinuteRange] = []) -> [MinuteRange] {
+        var pieces: [(Int, Int)] = []
         for e in entries {
-            let s = max(e.start, window.start), t = min(e.end, window.end)
+            var parts = [(e.start, e.end)]
+            if e.openEnded {
+                for lock in standing where lock.start > e.start {
+                    parts = parts.flatMap { p -> [(Int, Int)] in
+                        guard lock.start < p.1, lock.end > p.0 else { return [p] }
+                        return [(p.0, lock.start), (lock.end, p.1)].filter { $0.0 < $0.1 }
+                    }
+                }
+            }
+            pieces += parts
+        }
+        var merged: [MinuteRange] = []
+        for e in pieces.sorted(by: { ($0.0, $0.1) < ($1.0, $1.1) }) {
+            let s = max(e.0, window.start), t = min(e.1, window.end)
             guard s < t else { continue }
             if let last = merged.last, s <= last.end {
                 merged[merged.count - 1] = MinuteRange(checkedStart: last.start, end: max(last.end, t))
@@ -172,8 +201,8 @@ public struct CalendarBusy: Equatable, Sendable {
 
 
 
-    public func blocks(in window: MinuteRange) -> [CoachPilotState.BlockRecord] {
-        ranges(in: window).map {
+    public func blocks(in window: MinuteRange, standing: [MinuteRange] = []) -> [CoachPilotState.BlockRecord] {
+        ranges(in: window, standing: standing).map {
             CoachPilotState.BlockRecord(id: Self.blockID(start: $0.start, end: $0.end), title: Self.blockTitle,
                                         kind: .fixedObligation, start: $0.start, end: $0.end)
         }

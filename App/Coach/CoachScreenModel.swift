@@ -25,7 +25,7 @@ final class CoachScreenModel {
     struct Bubble: Identifiable, Equatable {
         var id = UUID()
         let fromCoach: Bool
-        let text: String
+        private(set) var text: String
         var suggestions: [CoachSuggestion] = []
         var accepted: Set<Int> = []
         var meals: [CoachMeal] = [] {
@@ -113,6 +113,9 @@ final class CoachScreenModel {
 
 
         private static let interruption = "\n\n(Cevabın alınabilen kısmı. Ücret doğrulanamadı; hiçbir plan veya işlem uygulanmadı. Yeniden yazmak yeni bir ücretli istek olur.)"
+
+
+        mutating func say(_ words: String) { text = words }
 
         static func interruptedText(_ words: String) -> String {
             var kept = String(words.prefix(CoachChatLog.maxTextLength - interruption.count))
@@ -782,6 +785,9 @@ final class CoachScreenModel {
     static let prepaidKey = "coach.prepaidConfirmed"
     static let balanceKey = "coach.balanceWithinLimit"
     static let rehearsalPassedKey = "coach.rehearsalPassed"
+    static let rehearsalSpecKey = "coach.rehearsalSpec"
+
+    static let rehearsalSpec = 2
     static let rateKey = "coach.kurusPerDollar"
     static let taxKey = "coach.taxPercent"
     static let modelKey = "coach.model"
@@ -1046,6 +1052,22 @@ final class CoachScreenModel {
         sendNextQueued()
     }
 
+
+
+    private(set) var planUsable: [UUID: Bool] = [:]
+
+    func planChecked(_ id: UUID, usable: Bool) {
+        if planUsable[id] != nil, planUsable[id] != usable { planUsable[id] = usable }
+    }
+
+
+
+    func shownText(_ bubble: Bubble) -> String {
+        guard bubble.fromCoach, bubble.day != nil, !bubble.dayApplied, planUsable[bubble.id] == false else { return bubble.text }
+        let said = CoachClaims.shown(bubble.text, strict: true)
+        return said.isEmpty ? "Koç bir plan yazdı ama uygulanamıyor; nedeni aşağıda. Şu anki planın değişmedi." : said
+    }
+
     func rememberPreview(_ preview: CoachPlanPreview?, for id: UUID) {
         guard let latest = bubbles.dropFirst(historyStart).last(where: { $0.day != nil }),
               latest.id == id, !latest.dayApplied else { return }
@@ -1145,11 +1167,59 @@ final class CoachScreenModel {
     }
 
 
+
+
+
     private(set) var rehearsalPassed: Bool = UserDefaults.standard.bool(forKey: CoachScreenModel.rehearsalPassedKey)
+        && UserDefaults.standard.integer(forKey: CoachScreenModel.rehearsalSpecKey) == CoachScreenModel.rehearsalSpec
 
     func markRehearsalPassed() {
         UserDefaults.standard.set(true, forKey: Self.rehearsalPassedKey)
+        UserDefaults.standard.set(Self.rehearsalSpec, forKey: Self.rehearsalSpecKey)
         rehearsalPassed = true
+    }
+
+
+    @ObservationIgnored private static var deviceCheckRunning = false
+
+
+    private func rereadDeviceCheck() {
+        rehearsalPassed = UserDefaults.standard.bool(forKey: Self.rehearsalPassedKey)
+            && UserDefaults.standard.integer(forKey: Self.rehearsalSpecKey) == Self.rehearsalSpec
+    }
+
+
+
+
+
+
+
+
+    func checkDevice(store: AIRehearsalStore?) async -> AIRehearsalStep? {
+        guard !isRehearsal else { return nil }
+
+
+        while Self.deviceCheckRunning {
+            do { try await Task.sleep(nanoseconds: 20_000_000) } catch { return nil }
+        }
+        guard !Task.isCancelled else { return nil }
+        rereadDeviceCheck()
+        guard !rehearsalPassed else { queuedAfterDeviceCheck(); return nil }
+        Self.deviceCheckRunning = true
+        defer { Self.deviceCheckRunning = false }
+        let steps = await AIRehearsal.run(model: coachModel, exchange: exchange, liveGate: gate, store: store)
+        let failed = steps.first { $0.outcome != .passed }
+        if !steps.isEmpty, failed == nil {
+            markRehearsalPassed()
+            queuedAfterDeviceCheck()
+        }
+        return failed
+    }
+
+
+
+    private func queuedAfterDeviceCheck() {
+        if !isSending, outbox.items.contains(where: { $0.phase == .waiting && $0.chat == chats.currentID }) { sendNextQueued() }
     }
 
 
@@ -1853,8 +1923,9 @@ final class CoachScreenModel {
                 self.visibleStreamID = nil
                 return
             }
-            self.liveReply = text
-            if self.firstTextAt == nil, !CoachMarkdown.liveText(text).isEmpty {
+
+            self.liveReply = CoachClaims.live(text)
+            if self.firstTextAt == nil, !CoachMarkdown.liveText(self.liveReply).isEmpty {
                 self.firstTextAt = Date()
                 self.visibleStreamID = replyID
             }
@@ -1909,7 +1980,7 @@ final class CoachScreenModel {
             }
             self.isSending = false
             self.inFlightWeb = false
-            let streamed = live.stop()
+            let streamed = CoachClaims.live(live.stop())
             self.liveReply = ""
             self.visibleStreamID = nil
 
@@ -2114,13 +2185,27 @@ final class CoachScreenModel {
             close(); drop()
             return
         }
+
+
+
+        let openEnd: String? = malformedPlan && isFresh && !conflictingDay && !turn.readOnly && !turn.web && !turn.photo && !call.truncated
+            && (try? LocalDay(planningDayContaining: Date(), in: .current)) == turn.planningDay
+            ? DayIntent.openEndQuestion(answered.answer.day.flatMap { try? JSONEncoder().encode($0) }, today: turn.planningDay) : nil
         let display: String
+        var ownWords = false
         if !isRehearsal && turn.chat == nil {
             display = Self.detachedBody(answered)
+        } else if let openEnd {
+            display = openEnd
+        } else if malformedPlan {
+
+
+            display = "Koç bir plan yazdı ama okunamadı; yanıtını bu yüzden göstermiyorum. Hiçbir şey kaydedilmedi."
         } else if suppressActions && answered.answer.reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             display = "Yanıtta gösterilebilecek metin yok. Hiçbir işlem uygulanmadı."
         } else {
             display = call.answer.shownReply
+            ownWords = true
         }
         var bubble = Bubble(fromCoach: true, text: display, suggestions: call.answer.suggestions)
         bubble.id = id
@@ -2189,6 +2274,18 @@ final class CoachScreenModel {
             bubble.suggestions = []
         }
         let unreadableDay = malformedPlan || (call.answer.day != nil && bubble.day == nil)
+        if ownWords {
+
+
+
+
+            let said = CoachClaims.shown(bubble.text, strict: bubble.day == nil)
+            if said.isEmpty {
+                let cards = bubble.day != nil || !call.answer.commands.isEmpty || !bubble.meals.isEmpty || !bubble.suggestions.isEmpty
+                bubble.say(cards ? "Yapılan ya da onayını bekleyen işlem aşağıdaki kartta." : "Bu yanıtla hiçbir kayıt yapılmadı.")
+            } else { bubble.say(said) }
+            if bubble.day != nil { planUsable[bubble.id] = false }
+        }
 
 
 
@@ -2293,7 +2390,7 @@ final class CoachScreenModel {
         }
         if conflictingDay { notice("Planın günü mesajınla uyuşmadı. Hiçbir işlem yapmadım. Hangi gün için planlayalım?") }
         else if unreadableDay && !sameDay { notice("Yanıt gelene kadar gün değişti. Eski plan bugüne taşınmadı.") }
-        else if unreadableDay, let ask = CoachPrompt.openEndQuestion(call.answer.day) { notice(ask) }
+        else if unreadableDay, openEnd != nil {}
         else if unreadableDay { notice("Plan okunamadı. Bu yanıttaki işlemler uygulanmadı. Gününü yeniden yazar mısın?") }
         if planOnly && (withheldEntries || call.answer.webSearch != nil) {
             notice("Yalnızca plan istedin. Ek kayıt veya arama yapmadım.")

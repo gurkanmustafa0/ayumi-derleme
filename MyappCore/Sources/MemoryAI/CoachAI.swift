@@ -620,19 +620,6 @@ public enum CoachPrompt {
     }
 
 
-
-
-    public static func openEndQuestion(_ day: JSONValue?) -> String? {
-        guard case .object(let o)? = day, case .array(let fixed)? = o["fixed"] else { return nil }
-        let open = fixed.compactMap { f -> String? in
-            guard case .object(let f) = f, case .string(let title)? = f["title"], case .string(let start)? = f["start"], case .string(let end)? = f["end"],
-                  !title.trimmingCharacters(in: .whitespaces).isEmpty, !start.isEmpty, end.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
-            return title.trimmingCharacters(in: .whitespaces)
-        }
-        guard let first = open.first else { return nil }
-        return "\(first) kaçta bitiyor ya da kaçta dönersin? Bitişini bilmeden planı kaydetmedim, hiçbir şey değişmedi. Yazınca günü ona göre kurarım."
-    }
-
     static func isEmptyDay(_ day: JSONValue) -> Bool {
         guard case .object(let o) = withoutEmptyFacts(day) else { return day == .null }
         return o.allSatisfy { key, value in

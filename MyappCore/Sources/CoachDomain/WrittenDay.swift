@@ -715,6 +715,8 @@ extension DayIntent {
         let r = state.record(for: day)
         let said = try whereabouts(r, nowMinute: nowMinute)
         var patch = said.patch
+
+        if let at = patch.woke, at != r.woke, !Self.confirmsWoke(at, ownerText: ownerText, nowMinute: nowMinute, ahead: tomorrow == true || forDate.map { $0 != day.description } == true || nowMinute == CoachPilotState.aheadNowMinute) { patch.woke = r.woke }
         var notes: [String] = [], changes: [String] = [], problems: [String] = []
         let study = Codes.module(.study), life = Codes.module(.life)
 
@@ -982,7 +984,10 @@ extension DayIntent {
 
 
 
-        for t in listed where t.untimed != true && !night.contains(t.id) && !r.locks.contains(where: { $0.taskID == t.id }) {
+
+
+
+        for t in listed where !night.contains(t.id) && (t.untimed != true || r.locks.contains { $0.taskID == t.id }) {
             out.untiming.append(t.id)
             changes.append("\(t.title) planda yok; listende saatsiz duruyor.")
         }

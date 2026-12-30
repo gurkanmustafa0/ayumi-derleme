@@ -680,6 +680,7 @@ extension DayIntent {
 
         let whereabouts = try whereabouts(r, nowMinute: nowMinute)
         var patch = whereabouts.patch
+        if let at = patch.woke, at != r.woke, !Self.confirmsWoke(at, ownerText: ownerText, nowMinute: nowMinute, ahead: planningAhead || tomorrow == true || nowMinute == CoachPilotState.aheadNowMinute) { patch.woke = r.woke }
         let cameBack = whereabouts.cameBack
         if let asked = whereabouts.question { question = asked }
         let travelConflict = whereabouts.travelConflict
