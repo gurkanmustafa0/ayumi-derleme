@@ -1,0 +1,23 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: İş ekle
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	52,100	Vazgeç
+düğme	52,100	Vazgeç
+yazı	220,99	31 Aralık Perşembe
+1	388,100	Kaydet
+düğme	388,100	[kapalı] Kaydet
+yazı	52,185	Tür
+düğme	220,185	Tür, TUS
+yazı	367,184	TUS
+yazı	90,308	Önerilen süre
+düğme	220,307	Önerilen süre, Seç
+yazı	369,307	Seç
+anahtar	220,352	Saati belli = 0
+yazı	76,352	Saati belli
+anahtar	376,352	 = 0
+yazı	220,398	Öneri, hedef değil: o gün planı onaylarsan günün TUS hedefi olur. Süre kendiliğinden konmaz.
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
