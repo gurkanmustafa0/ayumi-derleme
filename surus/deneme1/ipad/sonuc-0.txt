@@ -1,0 +1,80 @@
+durum 4 · ekran (834.0, 1210.0)
+açıldı
+---
+2	417,605	Ayumi
+düğme	341,47	Önceki gün
+düğme	417,47	30 Aralık Çarşamba
+düğme	493,47	Sonraki gün
+yazı	104,94	Bugün
+düğme	567,94	Planı geri al
+düğme	615,94	Aklıma geldi
+düğme	663,94	Takvim
+düğme	711,94	Bugün menüsü
+43	711,94	Daha Fazla
+düğme	759,94	Ayarlar
+düğme	156,144	Aklıma geldi: 1 not bekliyor
+43	60,143	lightbulb
+yazı	156,144	Aklıma geldi: 1 not bekliyor
+yazı	295,198	Hatırlatmalar kapalı. Tekrar ve plan bildirimleri için aç.
+düğme	155,244	Bildirimleri aç
+43	97,244	bell.badge
+yazı	155,245	Bildirimleri aç
+düğme	302,244	Gösterme
+yazı	115,345	Kronometre
+yazı	417,424	00:00:00, Hazır, Bugün 01:00:00
+yazı	191,413	00:00:00
+yazı	91,459	Hazır
+yazı	705,459	Bugün 01:00:00
+düğme	417,507	Başlat
+43	389,507	Oynat
+yazı	418,507	Başlat
+yazı	417,596	Bugün, %31
+yazı	92,596	Bugün
+yazı	746,596	%31
+düğme	181,683	TUS: 1 sa / 2 sa 15 dk
+düğme	181,683	%44, TUS, 1 sa / 2 sa 15 dk
+yazı	181,658	%44
+yazı	181,713	TUS
+yazı	181,738	1 sa / 2 sa 15 dk
+düğme	417,683	Bateri: 30 / 60 dk
+düğme	417,683	%50, Bateri, 30 / 60 dk
+yazı	417,658	%50
+yazı	417,713	Bateri
+yazı	417,738	30 / 60 dk
+düğme	653,683	Antrenman: Bugün planda
+düğme	653,683	%0, Antrenman, Bugün planda
+yazı	653,658	%0
+yazı	653,713	Antrenman
+yazı	653,738	Bugün planda
+yazı	120,792	Bugünün planı
+yazı	73,844	15:15
+yazı	172,844	Evde bateri, 1 sa
+yazı	172,834	Evde bateri
+yazı	142,855	1 sa
+düğme	761,844	Tamamla: Evde bateri
+yazı	73,904	16:15
+yazı	172,904	Bateri dersi, 2 sa 45 dk
+yazı	172,894	Bateri dersi
+yazı	164,915	2 sa 45 dk
+düğme	761,904	Tamamla: Bateri dersi
+yazı	73,964	20:05
+yazı	171,964	Antrenman, 1 sa 15 dk
+yazı	171,954	Antrenman
+yazı	164,975	1 sa 15 dk
+düğme	721,964	Şimdi başla: Antrenman
+düğme	761,964	Tamamla: Antrenman
+yazı	73,1024	21:30
+yazı	183,1024	TUS çalışması, 2 sa 15 dk
+yazı	183,1014	TUS çalışması
+yazı	164,1035	2 sa 15 dk
+düğme	721,1024	Başlat: TUS çalışması
+düğme	761,1024	Tamamla: TUS çalışması
+yazı	116,1079	Bugüne sığmayan
+yazı	125,1122	TUS çalışması, 45 dk
+yazı	125,1112	TUS çalışması
+yazı	89,1133	45 dk
+düğme	707,1122	Başlat: TUS çalışması
+düğme	759,1122	İşlemler: TUS çalışması
+43	759,1122	Daha Fazla
+1	816,628	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,628	Düşey sarma çubuğu, 1 sayfa = %0
