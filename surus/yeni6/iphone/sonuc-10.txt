@@ -1,0 +1,38 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Süre yazma
+beklendi
+HATA bulunamadı: Günümü planla
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+7	220,358	Ne kadar çalıştın?
+yazı	220,242	Ne kadar çalıştın?
+yazı	220,279	“Fizyo” bitti. Süre TUS toplamına yazılır. Bugün 1 sa kayıtlı; bu iş onun içindeyse “Süre yazma”yı seç.
+1	337,348	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,356	Yatay sarma çubuğu, 1 sayfa = %0
+1	337,348	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,356	Yatay sarma çubuğu, 1 sayfa = %0
+1	337,292	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,353	Yatay sarma çubuğu, 1 sayfa = %0
+1	337,292	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,353	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	220,394	Yazdığım süreyi kaydet
+düğme	220,438	Planlanan kadar: 53 dk
+düğme	220,482	Süre yazma
+1	337,438	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,486	Yatay sarma çubuğu, 1 sayfa = %0
+1	337,438	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,486	Yatay sarma çubuğu, 1 sayfa = %0
+20	75,690	1
+20	221,690	2
+20	367,690	3
+20	75,746	4
+20	221,746	5
+20	367,746	6
+20	75,802	7
+20	221,802	8
+20	367,802	9
+20	221,858	0
+20	367,858	Sil
+düğme	397,921	[kapalı] Dikte Et
