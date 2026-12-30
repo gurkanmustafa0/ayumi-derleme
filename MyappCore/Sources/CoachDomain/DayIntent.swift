@@ -1252,6 +1252,16 @@ extension CoachPilotState {
                 throw CoachPilotError.stalePreview
             }
         }
+
+
+        if studyTimerRunning, let nowMinute, let plan = try? acceptedPlan(for: today) {
+            let r = record(for: today), done = Set(r.completed.map(\.taskID)), leaving = Set(draft.moving + draft.skipping + draft.dropping + draft.untiming)
+            let lessons = Set(r.tasks.filter { $0.module == Codes.module(.study) && !done.contains($0.id) }.map(\.id))
+            if plan.items.contains(where: { $0.range.start <= nowMinute && nowMinute < $0.range.end
+                                            && lessons.contains($0.taskID.rawValue) && leaving.contains($0.taskID.rawValue) }) {
+                throw CoachPilotError.stalePreview
+            }
+        }
         if let nowMinute, let made = draft.writtenAt {
             try checkWrittenHours(draft, on: today, madeAt: made, nowMinute: nowMinute, studyTimerRunning: studyTimerRunning)
         } else if let nowMinute, draft.replacesEarlierPlan {
@@ -1268,6 +1278,7 @@ extension CoachPilotState {
         copy.recordStudyParts(draft, on: today, revisionID: revisionID, before: self)
         if !draft.nextPins.isEmpty || !draft.recalling.isEmpty, let next = Self.nextDay(after: today) {
             try copy.replanNext(next, calendar: nextCalendar)
+            copy.noteNextPlan(of: revisionID, on: today, next: next)
         }
         self = copy
         return true
@@ -1331,6 +1342,19 @@ extension CoachPilotState {
         } else if !draft.recalling.isEmpty {
             r.accepted[i].replaced = draft.recalling
         }
+
+
+        let gone = Set(draft.moving + draft.skipping + draft.dropping + draft.replacing.filter { !DayIntent.isOwnPlanWork($0) })
+        if !gone.isEmpty, let next = Self.nextDay(after: day) {
+            let old = before.record(for: day), there = record(for: next).tasks, already = Set(before.record(for: next).tasks.map(\.id))
+            let noted = Set(before.routineSkipped?[day.description] ?? [])
+            let left = old.tasks.filter { gone.contains($0.id) }.map { t in
+                LeftTask(was: t, lock: old.locks.first { $0.taskID == t.id },
+                         there: draft.moving.contains(t.id) && !already.contains(t.id) ? there.first { $0.id == t.id } : nil,
+                         skipped: draft.skipping.contains(t.id) && !noted.contains(t.id.uuidString) ? true : nil)
+            }
+            if !left.isEmpty { r.accepted[i].left = left }
+        }
         let off = before.record(for: day).tasks.filter { draft.replacing.contains($0.id) && $0.untimed == true }
         if !off.isEmpty { r.accepted[i].untimedOff = off }
         if draft.whole {
@@ -1355,6 +1379,18 @@ extension CoachPilotState {
         if !draft.nextPins.isEmpty, let next = Self.nextDay(after: day) {
             let there = record(for: next).tasks
             r.accepted[i].late = draft.nextPins.compactMap { p in there.first { $0.id == p.taskID }.map { LateRecord(task: $0, lock: p) } }
+        }
+        days[day.description] = r
+    }
+
+
+    private mutating func noteNextPlan(of revisionID: RevisionID, on day: LocalDay, next: LocalDay) {
+        guard var r = days[day.description], let i = r.accepted.indices.last, r.accepted[i].revisionID == revisionID.rawValue,
+              let left = r.accepted[i].left, let plan = record(for: next).accepted.last?.revisionID else { return }
+        r.accepted[i].left = left.map { l in
+            var l = l
+            if l.there != nil { l.nextPlan = plan }
+            return l
         }
         days[day.description] = r
     }
@@ -1530,14 +1566,16 @@ extension CoachPilotState {
         }
         var copy = self
         try copy.withAheadCopies(routineCopies, on: day, operationID: routineOperation)
+        let listed = copy
         try checkCarried(draft, from: day, nextCalendar: nextCalendar)
         _ = try copy.apply(draft, on: day, operationID: draftOperation)
         copy.markSkipped(draft.skipping, on: day, today: today)
         _ = try copy.accept(shown, on: day, operationID: acceptOperation, revisionID: revisionID, calendar: calendar)
-        copy.recordReplacement(draft, on: day, revisionID: revisionID, before: self)
+        copy.recordReplacement(draft, on: day, revisionID: revisionID, before: listed)
         copy.recordStudyParts(draft, on: day, revisionID: revisionID, before: self)
         if !draft.nextPins.isEmpty || !draft.recalling.isEmpty, let next = Self.nextDay(after: day) {
             try copy.replanNext(next, calendar: nextCalendar)
+            copy.noteNextPlan(of: revisionID, on: day, next: next)
         }
         self = copy
         return true

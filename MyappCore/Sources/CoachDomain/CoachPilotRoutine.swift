@@ -117,6 +117,14 @@ extension CoachPilotState {
     }
 
 
+    mutating func unmarkSkipped(_ id: UUID, on day: LocalDay) {
+        guard var map = routineSkipped, let ids = map[day.description] else { return }
+        let kept = ids.filter { $0 != id.uuidString }
+        map[day.description] = kept.isEmpty ? nil : kept
+        routineSkipped = map.isEmpty ? nil : map
+    }
+
+
 
 
 

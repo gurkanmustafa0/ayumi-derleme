@@ -231,6 +231,41 @@ extension DayIntent {
         }
     }
 
+
+
+
+    static func asksForPlan(_ text: String?, ahead: Bool) -> Bool {
+        let between: Set<String> = ["yeniden", "tekrar", "bastan", "yeni", "bir", "bana", "guzel", "lutfen", "hadi", "simdi", "da", "de", "ve", "sonra", "gore", "ona", "buna"]
+        let plans: Set<String> = ["planla", "planlar", "planlasana", "planlayalim", "planlayabilir", "programla", "programlar"]
+        let makes: Set<String> = ["yap", "yapar", "yapsana", "yapalim", "yapabilir", "hazirla", "hazirlar", "hazirlasana", "hazirlayalim", "hazirlayabilir",
+                                  "olustur", "olusturur", "kur", "yaz", "yazar", "cikar", "cikarir", "duzenle", "duzenler", "istiyorum"]
+        let plan: Set<String> = ["plan", "plani", "planimi", "planini", "program", "programi", "programimi", "programini"]
+        let days: Set<String> = ["gun", "gunu", "gunumu", "gunun", "gunumun", "bugun", "bugunu", "bugunun", "bugunku", "aksami", "aksamimi", "kalani", "kalanini",
+                                 "gerisini", "hepsini"]
+        let next: Set<String> = ["yarin", "yarini", "yarinin", "yarinki"]
+        return clauses(spoken(text) ?? "").contains { c in
+            let w = c.words
+            guard !forbidsChange(w), !keeps(w), !w.contains("yok") else { return false }
+            return w.indices.contains { i in
+                guard plans.contains(w[i]) || makes.contains(w[i]) else { return false }
+
+                var at = i - 1
+                while at >= 0, between.contains(w[at]) { at -= 1 }
+                let about = at >= 0 ? w[at] : nil
+                if i + 1 < w.count, w[i + 1].hasPrefix("de") || w[i + 1].hasPrefix("di") || isNo(w[i + 1]) { return false }
+                if plans.contains(w[i]) {
+                    guard let about else { return true }
+                    return days.contains(about) || (ahead && next.contains(about))
+                }
+                guard let about else { return false }
+                if ["gunumu", "bugunu"].contains(about) { return ["hazirla", "hazirlar", "duzenle", "duzenler"].contains(w[i]) }
+                guard plan.contains(about) else { return false }
+                let whose = w[..<at].last { !between.contains($0) }
+                return ahead || !(whose.map(next.contains) ?? false)
+            }
+        }
+    }
+
     private static func kind(_ title: String) -> DayRefusal? {
         if isTUSBlock(title) { return .study }
         switch activityKind(title) {

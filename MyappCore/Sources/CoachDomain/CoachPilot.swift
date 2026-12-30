@@ -427,6 +427,9 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
         public var resized: [LateRecord]?
 
+
+        public var left: [LeftTask]?
+
         public init(revisionID: UUID, input: InputRecord, restores: UUID? = nil,
                     replaced: [UUID]? = nil, added: [UUID]? = nil, late: [LateRecord]? = nil, untimed: [TaskRecord]? = nil,
                     recalled: [LateRecord]? = nil, untimedOff: [TaskRecord]? = nil, carried: Bool? = nil) {
@@ -446,6 +449,18 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
     public struct ChangedTask: Codable, Equatable, Sendable {
         public var was: TaskRecord
         public var became: TaskRecord
+    }
+
+
+
+    public struct LeftTask: Codable, Equatable, Sendable {
+        public var was: TaskRecord
+        public var lock: TimedRecord?
+        public var there: TaskRecord?
+
+        public var nextPlan: UUID?
+
+        public var skipped: Bool?
     }
 
 
@@ -1345,7 +1360,10 @@ extension CoachPilotState {
             throw CoachPilotError.nothingToUndo
         }
         var target = r.accepted[position - 1]
-        let (restored, dropped) = undoListChange(of: r.accepted[position], back: target, on: day, nowMinute: nowMinute)
+        let listChange = undoListChange(of: r.accepted[position], back: target, on: day, nowMinute: nowMinute)
+        let left = r.accepted[position].left ?? [], dropped = listChange.dropped
+
+        let restored = listChange.restored.filter { t in !left.contains { $0.was.id == t.id } }
 
 
         let edited = r.accepted[position].changed ?? [], finished = Set(r.completed.map(\.taskID))
@@ -1362,6 +1380,14 @@ extension CoachPilotState {
             target.input.locks.removeAll { $0.taskID == was.task.id }
             target.input.locks.append(was.lock)
         }
+        try trial.bringBack(left, on: day, nextCalendar: nextCalendar)
+        for l in left where trial.record(for: day).tasks.contains(l.was) {
+            guard let i = target.input.tasks.firstIndex(where: { $0.id == l.was.id }) else { continue }
+
+            if l.was.untimed == true { target.input.tasks.remove(at: i) } else { target.input.tasks[i] = l.was }
+            if l.was.untimed == true || l.lock != nil { target.input.locks.removeAll { $0.taskID == l.was.id } }
+            if l.was.untimed != true, let lock = l.lock { target.input.locks.append(lock) }
+        }
         let back = target
         trial.days[day.description, default: DayRecord()].tasks.removeAll { dropped.contains($0.id) }
         trial.days[day.description, default: DayRecord()].tasks.append(contentsOf: restored)
@@ -1372,12 +1398,16 @@ extension CoachPilotState {
 
         let carried = (try? day.adding(days: -1)).map { untouchedLate(on: $0).map(\.lock) } ?? []
         var copy = self
+        try copy.bringBack(left, on: day, nextCalendar: nextCalendar)
+        let ownTimes = left.compactMap(\.lock).filter { l in
+            copy.record(for: day).locks.contains(l) && !back.input.locks.contains { $0.taskID == l.taskID }
+        }
         let changed = copy.change(day, operationID) { r in
             r.tasks.removeAll { dropped.contains($0.id) }
             r.tasks.append(contentsOf: restored)
             putBack(&r.tasks)
 
-            r.locks = back.input.locks + carried.filter { c in !back.input.locks.contains { $0.taskID == c.taskID } }
+            r.locks = back.input.locks + carried.filter { c in !back.input.locks.contains { $0.taskID == c.taskID } } + ownTimes
 
             if let before = undone.nightBefore, let id = undone.started, r.until == undone.input.locks.first(where: { $0.taskID == id })?.end { r.until = before == 0 ? nil : before }
             undone.studyWas?.put(in: &r)
@@ -1390,6 +1420,35 @@ extension CoachPilotState {
         if changed { try copy.undoLate(of: undone, back: back, on: day, nextCalendar: nextCalendar) }
         self = copy
         return changed
+    }
+
+
+
+
+    private mutating func bringBack(_ left: [LeftTask], on day: LocalDay, nextCalendar: CalendarBusy) throws {
+        guard !left.isEmpty, let next = try? day.adding(days: 1) else { return }
+        var r = record(for: day), n = record(for: next), planned = false
+        for l in left {
+            let id = l.was.id
+            if r.tasks.contains(where: { $0.id == id }) || r.completed.contains(where: { $0.taskID == id }) { continue }
+            if let there = l.there {
+                let inPlan = Self.effectivePosition(in: n.accepted).map { n.accepted[$0].input.tasks.contains { $0.id == id } } ?? false
+                guard n.tasks.contains(there), !n.locks.contains(where: { $0.taskID == id }), !n.completed.contains(where: { $0.taskID == id }),
+                      !(n.ownerUnticked ?? []).contains(id), !inPlan || n.accepted.last?.revisionID == l.nextPlan
+                else { throw CoachPilotError.undoConflicts }
+                n.tasks.removeAll { $0.id == id }
+                planned = planned || inPlan
+            } else if idsOnOtherDays(than: day).contains(id) { throw CoachPilotError.undoConflicts }
+            r.tasks.append(l.was)
+            if let lock = l.lock {
+                r.locks.removeAll { $0.taskID == id }
+                r.locks.append(lock)
+            }
+            if l.skipped == true { unmarkSkipped(id, on: day) }
+        }
+        days[day.description] = r
+        if n != record(for: next) { days[next.description] = n }
+        if planned { try replanNext(next, calendar: nextCalendar) }
     }
 
 
@@ -1938,6 +1997,7 @@ extension CoachPilotState.DayRecord {
         var studyWas: DayStudyParts?
         var changed: [CoachPilotState.ChangedTask]?
         var resized: [CoachPilotState.LateRecord]?
+        var left: [CoachPilotState.LeftTask]?
 
 
 
@@ -1959,6 +2019,7 @@ extension CoachPilotState.DayRecord {
             studyWas = a.studyWas
             changed = a.changed
             resized = a.resized
+            left = a.left
             carried = a.carried
             input = a.input
             var place: [UUID: Int] = [:]
@@ -2006,6 +2067,7 @@ extension CoachPilotState.DayRecord {
             a.studyWas = studyWas
             a.changed = changed
             a.resized = resized
+            a.left = left
             return a
         }
     }

@@ -648,7 +648,7 @@ extension DayIntent {
 
 
         let onlyMoves = !postpone.isEmpty && tasks.isEmpty && fixed.isEmpty && resize.isEmpty && studyMinutes == nil
-            && !TaskShaping.words(Self.spoken(ownerText) ?? "").contains { $0.hasPrefix("plan") || $0.hasPrefix("program") }
+            && !Self.asksForPlan(ownerText, ahead: ahead)
 
 
         let asIs = r
