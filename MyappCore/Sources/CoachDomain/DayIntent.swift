@@ -132,13 +132,23 @@ public struct DayIntent: Codable, Equatable, Sendable {
               var fixed = o["fixed"] as? [[String: Any]] else { return nil }
         let text = TaskShaping.fold(ownerText ?? ""), said = TaskShaping.words(text)
         let off = ["iptal", "vazgec", "degil", "yok", "olmayacak", "gitmeyecegim", "gitmiyorum", "ertelendi"]
-        guard !said.contains(where: { w in off.contains { w.hasPrefix($0) } || ["mayacag", "meyeceg", "miyor", "muyor"].contains { w.contains($0) } }) else { return nil }
+        func denies(_ w: [String]) -> Bool { w.contains { x in off.contains { x.hasPrefix($0) } || ["mayacag", "meyeceg", "miyor", "muyor"].contains { x.contains($0) } } }
+
+        let days = ["yarin", "haftaya", "pazartesi", "sali", "carsamba", "persembe", "cuma", "cumartesi", "pazar", "obur", "ertesi"]
+        guard !said.contains(where: { w in days.contains { w.hasPrefix($0) } }) else { return nil }
+
+
+        let clauses = text.replacingOccurrences(of: #"([0-9])[.]([0-9])"#, with: "$1:$2", options: .regularExpression)
+            .components(separatedBy: CharacterSet(charactersIn: ",.;!?\n")).map { TaskShaping.words($0) }
 
         var hours: Set<Int> = []
-        if let clock = try? NSRegularExpression(pattern: #"(?<![0-9:.])([0-9]{1,2})(?:[:.]([0-9]{2}))?(?![0-9])"#) {
+
+
+        if let clock = try? NSRegularExpression(pattern: #"(?<![0-9:.])(?:([0-9]{1,2})[:.]([0-9]{2})|saat ([0-9]{1,2})|([0-9]{1,2})(?=['’ ]?(?:da|de|ta|te)\b))(?![0-9])"#) {
             let line = text as NSString
             for m in clock.matches(in: text, range: NSRange(location: 0, length: line.length)) {
-                let h = Int(line.substring(with: m.range(at: 1))) ?? 99
+                let at = [1, 3, 4].first { m.range(at: $0).location != NSNotFound } ?? 1
+                let h = Int(line.substring(with: m.range(at: at))) ?? 99
                 let minutes = m.range(at: 2).location == NSNotFound ? 0 : Int(line.substring(with: m.range(at: 2))) ?? 99
                 if h < 24, minutes < 60 { hours.insert(h * 60 + minutes) }
             }
@@ -150,7 +160,11 @@ public struct DayIntent: Codable, Equatable, Sendable {
             guard let at = try? minute(start), hours.contains(at % (24 * 60)) else { return nil }
             fixed[i]["end"] = String(format: "%02d:%02d", ((at + 1) / 60) % 24, (at + 1) % 60)
             let name = TaskShaping.words(TaskShaping.fold(title)).filter { $0.count > 3 }
-            guard name.contains(where: { n in said.contains { $0.hasPrefix(String(n.prefix(5))) } }) else { return nil }
+
+
+            guard !name.isEmpty, hours.count == 1, name.allSatisfy({ n in said.contains { $0.hasPrefix(String(n.prefix(5))) } }) else { return nil }
+            guard !clauses.contains(where: { c in denies(c) && name.contains { n in c.contains { $0.hasPrefix(String(n.prefix(5))) } } }),
+                  !(clauses.count == 1 && denies(said)) else { return nil }
             open.append(title.trimmingCharacters(in: .whitespaces))
         }
         o["fixed"] = fixed

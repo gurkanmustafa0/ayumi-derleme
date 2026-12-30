@@ -85,8 +85,12 @@ public struct CalendarBusy: Equatable, Sendable {
             return "\(time) için iki etkinlik çakışıyor. Hangisinin saatini değiştirelim?"
         }
         for reservation in pending {
+
+
+
+            let known = reservation.openEnded ? reservation.start + 1 : reservation.end
             func overlaps(_ start: Int, _ end: Int) -> Bool {
-                start < reservation.end && end > max(input.notBefore, reservation.start)
+                start < known && end > max(input.notBefore, reservation.start)
             }
             let locked = input.locks.first { !done.contains($0.taskID) && overlaps($0.start, $0.end) }
             let block = fixed.first { overlaps($0.start, $0.end)

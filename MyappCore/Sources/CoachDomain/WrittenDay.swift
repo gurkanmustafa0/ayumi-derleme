@@ -715,6 +715,12 @@ extension DayIntent {
         let r = state.record(for: day)
         let said = try whereabouts(r, nowMinute: nowMinute)
         var patch = said.patch
+
+
+        if let was = r.woke, patch.woke != was,
+           !Self.clauses(Self.spoken(ownerText) ?? "").flatMap(\.words).contains(where: { w in ["kalk", "uyan"].contains { w.hasPrefix($0) } }) {
+            patch.woke = was
+        }
         var notes: [String] = [], changes: [String] = [], problems: [String] = []
         let study = Codes.module(.study), life = Codes.module(.life)
 

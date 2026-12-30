@@ -1052,7 +1052,12 @@ final class CoachScreenModel {
 
     func checkDevice(store: AIRehearsalStore?) async -> AIRehearsalStep? {
         guard !isRehearsal else { return nil }
-        while Self.deviceCheckRunning { try? await Task.sleep(nanoseconds: 20_000_000) }
+
+
+        while Self.deviceCheckRunning {
+            do { try await Task.sleep(nanoseconds: 20_000_000) } catch { return nil }
+        }
+        guard !Task.isCancelled else { return nil }
         rereadDeviceCheck()
         guard !rehearsalPassed else { queuedAfterDeviceCheck(); return nil }
         Self.deviceCheckRunning = true
@@ -2020,6 +2025,10 @@ final class CoachScreenModel {
             display = Self.detachedBody(answered)
         } else if let openEnd {
             display = openEnd
+        } else if malformedPlan {
+
+
+            display = "Koç bir plan yazdı ama okunamadı; yanıtını bu yüzden göstermiyorum. Hiçbir şey kaydedilmedi."
         } else if suppressActions && answered.answer.reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             display = "Yanıtta gösterilebilecek metin yok. Hiçbir işlem uygulanmadı."
         } else {

@@ -640,16 +640,34 @@ final class TodayScreenModel {
 
 
 
+
+
+
+
     @discardableResult
-    func markFixed(_ id: RecordID, _ mark: CoachPilotState.FixedMark?) -> Bool {
+    func confirmEarlyFixed(_ id: RecordID, askedOn: LocalDay, start: Int, end: Int) -> Bool {
+
+
+        markFixed(id, .done, shownOn: askedOn) { s, today in
+            s.fixedMark(id.rawValue, on: today) == nil
+                && (s.settings.fixed(on: today) + s.record(for: today).fixed)
+                    .contains { $0.id == id.rawValue && $0.start == start && $0.end == end }
+        }
+    }
+
+    @discardableResult
+    func markFixed(_ id: RecordID, _ mark: CoachPilotState.FixedMark?, shownOn: LocalDay? = nil,
+                   onlyIf still: ((CoachPilotState, LocalDay) -> Bool)? = nil) -> Bool {
 
 
 
-        guard let shownDay = day else { return false }
+        guard let shownDay = shownOn ?? day else { return false }
         let wasDone = fixedMark(id) == .done
         let block = fixedBlock(id)?.block
         let saved = perform { s, today in
-            try s.markFixed(id.rawValue, mark, shownDay: shownDay, on: today, operationID: Self.newOperation())
+            guard today == shownDay else { throw CoachPilotError.dayChanged }
+            if let still, !still(s, today) { throw CoachPilotError.invalidRecord("earlyTick") }
+            return try s.markFixed(id.rawValue, mark, shownDay: shownDay, on: today, operationID: Self.newOperation())
         }
         if saved, wasDone != (mark == .done), let block { fixedDoneChanged(block, mark == .done, shownDay) }
         if saved { syncPlanNotifications(askPermission: false) }
@@ -2358,6 +2376,8 @@ final class TodayScreenModel {
             message = what == "title" ? "İşin adı boş olamaz." : "Süre 1 dakika ile 24 saat arasında olmalı."
         } catch CoachPilotError.invalidRecord(let what) where what == "move" || what == "lock" {
             message = "Bu saate taşınamadı: başka bir işle, sabit zamanla ya da günün sınırıyla çakışıyor. Başka bir saat seç."
+        } catch CoachPilotError.invalidRecord("earlyTick") {
+            message = "İş bu arada değişti ya da işaretlendi, dokunulmadı. Listeyi kontrol et."
         } catch CoachPilotError.invalidRecord("suggestion") {
             message = "Bu öneri daha önce işlenmiş veya değiştirilmiş. Bugün listesini kontrol et."
         } catch CoachPilotError.invalidRecord(let what) where what == "capacity" {

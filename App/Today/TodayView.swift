@@ -63,6 +63,10 @@ struct TodayView: View {
     @State private var showCalendarExport = false
     @State private var deleting: Deleting?
     @State private var fixTarget: FixTimeSheet.Target?
+
+
+    @State private var earlyTick: EarlyTick?
+    private struct EarlyTick { let id: RecordID; let title: String; let clock: String; let day: LocalDay; let start: Int; let end: Int }
     @State private var doneTarget: DoneTarget?
 
     @State private var postponing: [UUID]?
@@ -348,6 +352,15 @@ struct TodayView: View {
         } message: { target in
             Text(target.everyDay ? "Yalnız bugünden kalkar; öbür günlerde kalır." : "Tamamlanmış kayıtların değişmez.")
         }
+        .alert(earlyTick.map { "“\($0.title)” şimdiden yapıldı mı?" } ?? "", isPresented: Binding(
+            get: { earlyTick != nil }, set: { if !$0 { earlyTick = nil } }), presenting: earlyTick) { tick in
+            Button("Evet, yapıldı") {
+                withAnimation(Theme.spring) { _ = model.confirmEarlyFixed(tick.id, askedOn: tick.day, start: tick.start, end: tick.end) }
+            }
+            Button("Vazgeç", role: .cancel) {}
+        } message: { tick in
+            Text("Saati \(tick.clock), henüz gelmedi. Yapıldı dersen bugünün kaydına da yazılır.")
+        }
     }
 
 
@@ -506,7 +519,14 @@ struct TodayView: View {
                            slot: slot, isDone: mark != nil, isNow: now, warns: false, isLocked: false) {
             if let id {
                 rowButton(mark == .done ? "checkmark.circle.fill" : "circle", (mark == nil ? "Tamamla: " : "Geri al: ") + entry.title,
-                          mark == .done ? .food : slot) { withAnimation(Theme.spring) { _ = model.markFixed(id, mark == nil ? .done : nil) } }
+                          mark == .done ? .food : slot) {
+                    if mark == nil, entry.start > model.nowMinute, let day = model.day {
+                        earlyTick = EarlyTick(id: id, title: entry.title, clock: TodayText.clock(entry.start),
+                                              day: day, start: entry.start, end: entry.end)
+                    } else {
+                        withAnimation(Theme.spring) { _ = model.markFixed(id, mark == nil ? .done : nil) }
+                    }
+                }
             }
         }
         if let id, let block = model.fixedBlock(id) {
