@@ -1145,7 +1145,9 @@ struct MyappPilotApp: App {
               let last = try? day.adding(days: -1) else { return [] }
         var days: [LocalDay: PlanCorrelation.Day] = [:]
         for back in 0...PlanCorrelation.coachWindow {
-            guard let d = try? last.adding(days: -back) else { continue }
+
+
+            guard let d = try? last.adding(days: -back), !coach.isAway(d) else { continue }
             let night = state.sleep(on: d)
             days[d] = coach.correlationDay(d, sleepMinutes: night?.minutes, bedMinute: night?.bed, workoutRecorded: state.workout(on: d) != nil,
                                            drumsMinutes: state.practice(.drums, on: d)?.minutes)
@@ -2291,6 +2293,7 @@ struct MyappPilotApp: App {
         let defaults = UserDefaults.standard
         guard UIDevice.current.userInterfaceIdiom == .phone, defaults.object(forKey: Self.checkInKey) as? Bool ?? true,
               let day = today.day, let state = today.state, today.awayToday == nil, today.localConflict == nil,
+              !state.hasRefused(.study, on: day),
               !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty),
               study.syncHoldReason == nil, studyReading(day) != .unavailable, activeStudyTimer == nil,
               let log = Self.checkInLog else { return nil }
@@ -2307,12 +2310,15 @@ struct MyappPilotApp: App {
         let later = lessons.filter { $0.state != .done }.reduce(0) { $0 + max(0, $1.range.end - max($1.range.start, minute)) }
 
         let lastEnd = studyReadings.stretches(study.workspace, on: [day])?[day]?.map(\.upperBound).filter { $0 <= minute }.max()
+
+        let since = lastEnd.map { end in lessons.filter { $0.state != .done }.reduce(0) { $0 + max(0, min($1.range.end, minute) - max($1.range.start, end)) } }
         let timed = state.planForm(on: day).showsTimes && board != nil
 
         let rang = DailyNotifier.followUpOn && [840, 930, 1080].contains { (0..<45).contains(minute - $0) }
         guard let due = CoachCheckIn.due(.init(
             nowMinute: minute, goal: today.dailyStudyGoal.minutes, studied: today.coachFacts(day).studiedMinutes,
-            plannedByNow: !rang && timed ? byNow : nil, trend: weekTrend, lastStudyEnd: lastEnd, plannedLater: timed ? later : nil),
+            plannedByNow: !rang && timed ? byNow : nil, trend: weekTrend, lastStudyEnd: lastEnd, plannedLater: timed ? later : nil,
+            plannedSinceLastStudy: !rang && timed ? since : nil),
                                          day: day, sent: log) else { return nil }
         return .init(id: due.id, noticed: due.noticed) {
 

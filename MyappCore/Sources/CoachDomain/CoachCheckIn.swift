@@ -18,10 +18,14 @@ public enum CoachCheckIn {
         public var lastStudyEnd: Int?
 
         public var plannedLater: Int?
+
+
+
+        public var plannedSinceLastStudy: Int?
         public init(nowMinute: Int, goal: Int? = nil, studied: Int? = nil, plannedByNow: Int? = nil, trend: WeekTrend.Finding? = nil,
-                    lastStudyEnd: Int? = nil, plannedLater: Int? = nil) {
+                    lastStudyEnd: Int? = nil, plannedLater: Int? = nil, plannedSinceLastStudy: Int? = nil) {
             self.nowMinute = nowMinute; self.goal = goal; self.studied = studied; self.plannedByNow = plannedByNow; self.trend = trend
-            self.lastStudyEnd = lastStudyEnd; self.plannedLater = plannedLater
+            self.lastStudyEnd = lastStudyEnd; self.plannedLater = plannedLater; self.plannedSinceLastStudy = plannedSinceLastStudy
         }
     }
 
@@ -64,8 +68,9 @@ public enum CoachCheckIn {
         if let goal = f.goal, goal > 0, let studied = f.studied, let planned = f.plannedByNow {
             let gap = min(planned, goal) - studied
 
-            if studied > 0, let end = f.lastStudyEnd, f.nowMinute - end >= longBreak, gap >= breakLeast, !said("break"), !said("behind") {
-                return Due(id: "break", noticed: "Son kayıtlı çalışma \(clock(end)) civarı bitti, \(d(f.nowMinute - end)) önce; zamanlı planda bu arada ders vardı "
+            if studied > 0, let end = f.lastStudyEnd, f.nowMinute - end >= longBreak, gap >= breakLeast,
+               let since = f.plannedSinceLastStudy, since >= breakLeast, !said("break"), !said("behind") {
+                return Due(id: "break", noticed: "Son kayıtlı çalışma \(clock(end)) civarı bitti, \(d(f.nowMinute - end)) önce; zamanlı planda bu arada \(d(since)) ders vardı "
                     + "(bugün kayıtlı \(d(studied)), plana göre şimdiye kadar \(d(min(planned, goal)))). Bu yalnız plandan sapma: dinlendiğinin ya da çalışmadığının kanıtı değil, sayaç açmadan çalışmış olabilir. Sakin tek bir soru yeter.")
             }
             if gap >= behindLeast {
