@@ -109,7 +109,12 @@ public enum CoachVisual: Equatable, Sendable {
         let t = cell.trimmingCharacters(in: .whitespaces)
         if t.isEmpty || t == "-" || t == "—" || t == "–" || t.lowercased() == "yok" { return .some(nil) }
         var digits = t.replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespaces)
-        if let space = digits.firstIndex(of: " ") { digits = String(digits[..<space]) }
+
+        if let space = digits.firstIndex(of: " ") {
+            let rest = digits[digits.index(after: space)...]
+            guard rest.count <= 8, !rest.contains(" "), rest.allSatisfy(\.isLetter) else { return nil }
+            digits = String(digits[..<space])
+        }
         digits = digits.replacingOccurrences(of: ",", with: ".")
         guard let v = Double(digits), v.isFinite, abs(v) <= maxValue else { return nil }
         return .some(v)
@@ -128,6 +133,8 @@ public enum CoachVisual: Equatable, Sendable {
                 if let t = field(line, "başlık", "baslik") { chart.title = t.isEmpty ? nil : String(t.prefix(maxNode)); continue }
                 if let u = field(line, "birim") { chart.unit = u.isEmpty ? nil : String(u.prefix(maxLabel)); continue }
                 if let s = field(line, "kaynak") { if trusted { chart.source = s.isEmpty ? nil : String(s.prefix(maxNode)) }; continue }
+
+                if let n = field(line, "seri") { names = n.isEmpty ? [] : [String(n.prefix(maxLabel))]; continue }
 
 
                 return nil
