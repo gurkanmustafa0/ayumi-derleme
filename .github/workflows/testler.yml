@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: testler-${{ github.ref }}
+  group: testler-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
