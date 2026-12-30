@@ -1,0 +1,69 @@
+durum 4 · ekran (440.0, 956.0)
+bakıldı
+---
+2	220,478	Ayumi
+1	46,100	Kapat
+düğme	46,100	Kapat
+yazı	220,99	Günümü planla
+1	403,100	Diğer seçenekler
+düğme	403,100	Diğer seçenekler
+43	403,100	Daha Fazla
+yazı	121,161	30 Aralık Çarşamba
+43	46,214	Tarih Ve Saat
+yazı	108,214	Doğum günü
+yazı	345,214	09:00 · Bitiş belirsiz
+uzun-alan	220,390	Gün planın = 19:00-19:30 Kitap okuma
+1	388,390	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	220,567	Koç’a gönder
+43	163,567	Yukarı Ok Dairesi
+yazı	220,567	Koç’a gönder
+düğme	220,631	Saatli planı önizle
+43	150,631	Saat
+yazı	220,631	Saatli planı önizle
+1	422,369	Düşey sarma çubuğu, 2 sayfa = %0
+1	422,369	Düşey sarma çubuğu, 2 sayfa = %0
+1	220,632	Yazım Tahminleri
+1	73,632	“okuma”
+1	220,632	oh
+1	366,632	one
+20	0,655	Padding-Left
+20	0,655	Padding-Right
+20	0,655	Padding-Left
+20	0,655	Padding-Right
+20	0,655	Padding-Left
+20	0,655	Padding-Right
+20	23,690	q
+20	67,690	w
+20	111,690	e
+20	155,690	r
+20	199,690	t
+20	242,690	y
+20	286,690	u
+20	330,690	i
+20	374,690	o
+20	418,690	p
+20	45,746	a
+20	89,746	s
+20	133,746	d
+20	177,746	f
+20	221,746	g
+20	264,746	h
+20	308,746	j
+20	352,746	k
+20	396,746	l
+düğme	30,802	shift
+20	89,802	z
+20	133,802	x
+20	177,802	c
+20	221,802	v
+20	264,802	b
+20	308,802	n
+20	352,802	m
+20	411,802	delete
+20	29,858	numbers
+düğme	84,858	Emoji
+20	221,858	space
+düğme	385,858	return
+düğme	42,922	Sonraki klavye = Türkçe
+düğme	397,921	Dikte Et
+düğme	397,921	Dikte Et
