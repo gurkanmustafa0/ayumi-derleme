@@ -1,0 +1,78 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Kaydet
+beklendi
+dokunuldu: İlerleme
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	394,78	Ayarlar
+düğme	394,78	Ayarlar
+yazı	83,127	İlerleme
+yazı	83,198	Takvim
+düğme	54,244	Önceki ay
+yazı	220,244	Aralık 2026
+düğme	386,244	Sonraki ay
+yazı	57,284	Pzt
+yazı	111,284	Sal
+yazı	165,284	Çar
+yazı	220,284	Per
+yazı	274,284	Cum
+yazı	328,284	Cmt
+yazı	382,284	Paz
+düğme	111,319	1. gün
+düğme	165,319	2. gün
+düğme	220,319	3. gün
+düğme	274,319	4. gün
+düğme	328,319	5. gün
+düğme	382,319	6. gün
+düğme	57,369	7. gün
+düğme	111,369	8. gün
+düğme	165,369	9. gün
+düğme	220,369	10. gün
+düğme	274,369	11. gün
+düğme	328,369	12. gün
+düğme	382,369	13. gün
+düğme	57,419	14. gün
+düğme	111,419	15. gün
+düğme	165,419	16. gün
+düğme	220,419	17. gün
+düğme	274,419	18. gün
+düğme	328,419	19. gün
+düğme	382,419	20. gün
+düğme	57,469	21. gün, İyi
+düğme	111,469	22. gün, İyi
+düğme	165,469	23. gün, Orta
+düğme	220,469	24. gün, Orta
+düğme	274,469	25. gün, Orta
+düğme	328,469	26. gün
+düğme	382,469	27. gün, Orta
+düğme	57,519	28. gün, Orta
+düğme	111,519	29. gün, Orta
+düğme	165,519	30. gün
+düğme	220,519	31. gün
+yazı	52,561	İyi
+yazı	97,561	Orta
+yazı	149,561	Kötü
+yazı	201,561	Planlı
+yazı	125,588	Bu ay: 2 yeşil · 6 sarı · 0 kırmızı
+yazı	112,656	30 Aralık Çarşamba
+yazı	76,685	Gün sürüyor
+yazı	77,715	Neler yaptın
+yazı	66,743	TUS: 1 sa
+yazı	90,771	   kitap atanmadı
+yazı	109,799	   kitap atanmadı · 1 sa
+yazı	77,827	Bateri: 30 dk
+yazı	177,855	Beslenme: 1 öğün · 650 kcal · 40 g protein
+düğme	220,896	Günü düzenle
+43	46,895	Oluştur
+yazı	220,896	Günü düzenle
+1	422,515	Düşey sarma çubuğu, 3 sayfa = %0
+1	422,515	Düşey sarma çubuğu, 3 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+43	307,891	chart.bar.xaxis
+düğme	396,898	Koç
