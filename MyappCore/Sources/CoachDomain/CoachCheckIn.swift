@@ -66,7 +66,7 @@ public enum CoachCheckIn {
 
             if studied > 0, let end = f.lastStudyEnd, f.nowMinute - end >= longBreak, gap >= breakLeast, !said("break"), !said("behind") {
                 return Due(id: "break", noticed: "Son kayıtlı çalışma \(clock(end)) civarı bitti, \(d(f.nowMinute - end)) önce; zamanlı planda bu arada ders vardı "
-                    + "(bugün kayıtlı \(d(studied)), plana göre şimdiye kadar \(d(min(planned, goal)))). Mola uzamış olabilir; sayaç açmadan çalışmış da olabilir.")
+                    + "(bugün kayıtlı \(d(studied)), plana göre şimdiye kadar \(d(min(planned, goal)))). Bu yalnız plandan sapma: dinlendiğinin ya da çalışmadığının kanıtı değil, sayaç açmadan çalışmış olabilir. Sakin tek bir soru yeter.")
             }
             if gap >= behindLeast {
                 let id = studied == 0 ? "notStarted" : "behind"

@@ -230,13 +230,40 @@ public enum CoachVisual: Equatable, Sendable {
     }
 
     static func request(_ body: [String]) -> Request? {
+
+
+
+        var found: Request?
         for raw in body {
-            guard let words = field(raw.trimmingCharacters(in: .whitespaces), "veri")?.split(separator: " "), let name = words.first,
-                  let record = Record(rawValue: name.lowercased()) else { continue }
-            let asked = words.dropFirst().first.flatMap { Int($0) } ?? record.span.usual
-            return Request(record: record, count: min(max(asked, 2), record.span.most))
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty || field(line, "başlık", "baslik") != nil { continue }
+            guard found == nil, !line.contains("|"), let words = field(line, "veri")?.split(separator: " "), (1...2).contains(words.count),
+                  let record = Record(rawValue: words[0].lowercased()) else { return nil }
+            var asked = record.span.usual
+            if words.count == 2 {
+                guard let n = Int(words[1]), n > 0 else { return nil }
+                asked = n
+            }
+            found = Request(record: record, count: min(max(asked, 2), record.span.most))
         }
-        return nil
+        return found
+    }
+
+
+
+
+
+
+
+    public static func sanitized(_ charts: [String: [String]]?, text: String, ofCoachAnswer: Bool) -> [String: [String]] {
+        guard ofCoachAnswer, let charts, !charts.isEmpty else { return [:] }
+        var out: [String: [String]] = [:]
+        for r in requests(in: text).prefix(maxRequests) {
+            guard let lines = charts[r.key], lines.count <= maxRows + 4, lines.allSatisfy({ $0.count <= 200 }),
+                  let chart = frozen(lines), chart.labels.count <= r.count else { continue }
+            out[r.key] = lines
+        }
+        return out
     }
 
 

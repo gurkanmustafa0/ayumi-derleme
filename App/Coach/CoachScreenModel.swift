@@ -3219,8 +3219,8 @@ final class CoachScreenModel {
         b.receivedAt = m.createdAt
         b.ownerText = m.ownerText
         b.answers = m.answers
-        b.charts = m.charts ?? [:]
         b.selfStart = m.selfStart == true
+        b.charts = CoachVisual.sanitized(m.charts, text: m.text, ofCoachAnswer: m.fromCoach && !m.isNote && m.selfStart != true)
         b.excludedStudyDate = m.excludedStudyDate
         b.excludedActivities = m.excludedActivities
         b.exclusionOrigin = m.exclusionOrigin

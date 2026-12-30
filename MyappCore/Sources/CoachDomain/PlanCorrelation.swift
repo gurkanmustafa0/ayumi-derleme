@@ -121,7 +121,7 @@ extension PlanCorrelation {
         }
         var lines: [String] = []
         if !seen.isEmpty {
-            lines.append("Kayıtlarda birlikte görülenler, son \(coachWindow) kapanmış gün (\(disclaimer) Kesin bilgi gibi sunma; yalnız konu açılırsa ya da plan önerirken gözet ve neye dayandığını söyle. Bunlara dayanarak uykusunu, yemeğini ya da hedefini değiştirmesini isteme): " + seen.joined(separator: " "))
+            lines.append("Kayıtlarda birlikte görülenler, son \(coachWindow) kapanmış gün (\(disclaimer) «Plan» burada kabul ettiği plandaki işlerin tamamlanan payıdır; verim, odak ya da gerçek çalışma ölçüsü değil. Sporda planda olup işaretlenmeyen gün 0 sayılır; bu yapılmadığının kanıtı değil. Kesin bilgi gibi sunma; yalnız konu açılırsa ya da plan önerirken gözet ve neye dayandığını söyle. Bunlara dayanarak uykusunu, yemeğini ya da hedefini değiştirmesini isteme): " + seen.joined(separator: " "))
         }
         if !thin.isEmpty {
             lines.append("Şunlar için yeterli eşleşen kayıt yok, bir örüntü söyleme: " + thin.joined(separator: ", ") + ". Öğünlerin saati kayıtlı değil; yemek sonrası verim için kayıt yok.")

@@ -571,8 +571,13 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
         if preferringSecond { m.text = b.text }
         m.answers = a.answers ?? b.answers
 
-        m.charts = a.charts ?? b.charts
-        m.selfStart = a.selfStart ?? b.selfStart
+
+
+        let charts: [String: [String]]? = a.charts == nil ? b.charts : b.charts == nil || a.charts == b.charts ? a.charts : nil
+        let kept = CoachVisual.sanitized(charts, text: m.text, ofCoachAnswer: m.fromCoach && !m.isNote && a.selfStart != true && b.selfStart != true)
+        m.charts = kept.isEmpty ? nil : kept
+
+        m.selfStart = a.selfStart == true || b.selfStart == true ? true : nil
         m.excludedStudyDate = a.excludedStudyDate ?? b.excludedStudyDate
         m.excludedActivities = a.excludedActivities ?? b.excludedActivities
         m.exclusionOrigin = [a.exclusionOrigin, b.exclusionOrigin].compactMap { $0 }.min()
