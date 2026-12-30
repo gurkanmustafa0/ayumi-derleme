@@ -248,6 +248,9 @@ final class CoachScreenModel {
         var requiresApproval = false
         var hasPhoto = false
         var profileAtPreparation: [String] = []
+
+
+        var safetyHold = false
         var sourceDraftID: UUID?
         var queueSeconds: Double?
         var preparationSeconds: Double = 0
@@ -1473,9 +1476,14 @@ final class CoachScreenModel {
         let selected = CoachRouting.select(task: task, text: text, automatic: routesDefault && queuedPlanDay == nil,
                                            fallback: coachModel, override: chatModelOverride,
                                            hasDraft: turnContext.lastPreview != nil, hasImage: image != nil, web: web)
+
+
+        let said: [String] = bubbles.filter { !$0.fromCoach && $0.note == nil }.map(\.text)
+        let hold: Bool = CoachPrompt.ownerWords(task: task, text: text, hasImage: image != nil)
+            .map { !CoachStance.read($0, after: said).allowsPlan } ?? false
         guard let words = CoachPrompt.ownerWords(task: task, text: text, hasImage: image != nil),
               var request = CoachPrompt.request(task: task, text: text, history: history, context: turnContext,
-                                                model: selected, image: image, appNote: note, web: web, roomy: true) else {
+                                                model: selected, image: image, appNote: note, web: web, roomy: true, safetyHold: hold) else {
             if image != nil { notice("Fotoğraf gönderilemedi (çok büyük ya da okunamadı).") }
             return
         }
@@ -1490,7 +1498,7 @@ final class CoachScreenModel {
         if request.web == nil, task != .lesson,
            !CoachCall.fits(request, exchange: exchange, ledger: book, now: Date()) {
             guard let compact = CoachPrompt.request(task: task, text: text, history: history, context: turnContext,
-                                                    model: selected, image: image, appNote: note, web: web) else { return }
+                                                    model: selected, image: image, appNote: note, web: web, safetyHold: hold) else { return }
             request = compact
         }
 
@@ -1524,6 +1532,7 @@ final class CoachScreenModel {
         if let id = leavingID, let queued = outbox.items.first(where: { $0.id == id })?.enqueuedAt,
            preparingAt >= queued { item.queueSeconds = preparingAt.timeIntervalSince(queued) }
         item.requiresApproval = needsPreview
+        item.safetyHold = hold
         item.hasPhoto = image != nil
         item.profileAtPreparation = context.profileLines
         if turnContext.lastPreview != nil { item.sourceDraftID = visibleDraft?.id }
@@ -1680,7 +1689,7 @@ final class CoachScreenModel {
                                        photo: item.request.messages.contains { !$0.images.isEmpty }, startedAt: started,
                                        profileLines: item.profileAtPreparation,
                                        learningPaused: item.learningPaused || (!isRehearsal && !chatLearningAllowed()), planOnly: queuedPlanDay != nil,
-                                       safetyHold: !CoachStance.read(item.ownerWords, after: item.request.messages.filter { $0.role == "user" }.dropLast().last?.content).allowsPlan)
+                                       safetyHold: item.safetyHold)
         let replyID = UUID(), keeps = !isRehearsal
         let live = LiveReply(isPlain: item.request.outputConfig.format == nil) { [weak self] text, _ in
             guard let self, self.isSending, generation == self.notesGeneration else { return }
@@ -1846,7 +1855,7 @@ final class CoachScreenModel {
         let chatOnly = turn.planOnly != true && !turn.web && !turn.photo
             && (meaning.refusesChanges || (meaning.conversationOnly && decision != .plan))
         let wordsOnly = decision?.textOnly != false || mealAdvice || chatOnly || (!isRehearsal && turn.chat == nil) || answered.truncated || answered.answer.hasIncompleteWarning
-            || !stance.allowsPlan || turn.safetyHold == true
+            || !stance.allowsPlan || turn.isHeld
         let now = Date()
         var conflictingDay = false
         var scopedDay: DayIntent?

@@ -868,12 +868,15 @@ public enum CoachPrompt {
     public static func request(task: CoachTask, text: String?, history: [ClaudeRequest.Message],
                                context: CoachContext, model: CoachModel = .opus,
                                image: ClaudeRequest.ImageData? = nil, appNote: String? = nil,
-                               web: Bool = false, roomy: Bool = false) -> ClaudeRequest? {
+                               web: Bool = false, roomy: Bool = false, safetyHold: Bool = false) -> ClaudeRequest? {
         guard let owner = ownerWords(task: task, text: text, hasImage: image != nil) else { return nil }
         let words = withAppNote(appNote, owner)
         if let image, image.base64.isEmpty || image.byteCount > CoachImage.maxBytes { return nil }
         let lesson = task == .lesson
-        let stance = CoachStance.read(owner, after: history.last { $0.role == "user" }?.content)
+
+
+        let read = CoachStance.read(owner, after: history.filter { $0.role == "user" }.map(\.content))
+        let stance: CoachStance = safetyHold && read.allowsPlan ? .checkIn : read
         if !stance.allowsPlan, let guidance = stance.instruction {
 
 

@@ -264,12 +264,26 @@ public enum CoachStance: Equatable, Sendable {
 
 
 
-    public static func read(_ text: String, after previous: String?) -> CoachStance {
+
+
+    public static func read(_ text: String, after earlier: [String]) -> CoachStance {
         let own = read(text)
-        guard own.allowsPlan, let previous, refersToSelf(text),
-              folded(previous).range(of: #"\b(?:intihar|olum|olmek|olme|kendine zarar|kendini oldur)[a-z]*"#, options: .regularExpression) != nil
-        else { return own }
-        return .checkIn
+        guard own.allowsPlan, refersToSelf(text) else { return own }
+        var before = earlier[...]
+
+        while let last = before.last, folded(last) == folded(text) { before = before.dropLast() }
+        for (steps, words) in before.reversed().enumerated() {
+            let w = folded(words)
+            if w.range(of: #"\b(?:intihar|olum|olmek|olme|kendine zarar|kendini oldur)[a-z]*"#, options: .regularExpression) != nil { return .checkIn }
+            guard steps < 3, w.count <= 80,
+                  w.range(of: #"\b(?:acikla[a-z]*|anlat[a-z]*|devam|ornek[a-z]*|detay[a-z]*|ayrinti[a-z]*|neden|nasil|niye|yani|peki|tamam|anladim|anlamadim|baska|daha)\b"#, options: .regularExpression) != nil
+            else { break }
+        }
+        return own
+    }
+
+    public static func read(_ text: String, after previous: String?) -> CoachStance {
+        read(text, after: previous.map { [$0] } ?? [])
     }
 
     public static func read(_ text: String) -> CoachStance {

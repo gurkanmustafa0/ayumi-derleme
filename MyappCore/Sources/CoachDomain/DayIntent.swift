@@ -111,10 +111,11 @@ public struct DayIntent: Codable, Equatable, Sendable {
         func flag(_ k: CodingKeys) throws -> Bool? { try c.decodeIfPresent(Bool.self, forKey: k) }
         func number(_ k: CodingKeys) throws -> Int? { try c.decodeIfPresent(Int.self, forKey: k) }
         start = try text(.start); studyMinutes = try number(.studyMinutes); studyQuote = try text(.studyQuote); energy = try text(.energy)
-        fixed = try c.decodeIfPresent([Fixed].self, forKey: .fixed) ?? []
-        tasks = try c.decodeIfPresent([Task].self, forKey: .tasks) ?? []
-        postpone = try c.decodeIfPresent([String].self, forKey: .postpone) ?? []
-        resize = try c.decodeIfPresent([Resize].self, forKey: .resize) ?? []
+        fixed = try c.decode([Fixed].self, forKey: .fixed)
+        tasks = try c.decode([Task].self, forKey: .tasks)
+        postpone = try c.decode([String].self, forKey: .postpone)
+
+        resize = c.contains(.resize) ? try c.decode([Resize].self, forKey: .resize) : []
         place = try text(.place); leave = try text(.leave); returnFrom = try text(.returnFrom); returnBy = try text(.returnBy)
         back = try flag(.back); breakFrom = try text(.breakFrom); breakTo = try text(.breakTo); travel = try number(.travel)
         woke = try text(.woke); form = try text(.form); workout = try text(.workout); drums = try text(.drums)
