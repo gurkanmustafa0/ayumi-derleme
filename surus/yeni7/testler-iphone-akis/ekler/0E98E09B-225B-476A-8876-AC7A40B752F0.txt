@@ -1,0 +1,121 @@
+Application, 0x103bb9930, pid: 21041, label: 'Ayumi' <App element pid: 21041>
+  Window (Main), 0x103bc1930, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 21041, elementOrHash.elementID: 4350596400.4>
+    Other, 0x103b71be0, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 21041, elementOrHash.elementID: 4352744896.5>
+      Other, 0x103b71d00, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4352747184.7>
+        Other, 0x103b7ad20, {{-380.0, -807.1}, {1200.0, 2607.3}} <AX element pid: 21041, elementOrHash.elementID: 4350959776.10>
+        Other, 0x103bb7600, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4350577584.11>
+          Other, 0x103bb2d50, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4350476080.13>
+            Other, 0x103bb2e70, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4352892944.15>
+              Other, 0x103bc4440, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4350599888.17>
+                Other, 0x103bc4560, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4353068192.20>
+                  Other, 0x103bc4860, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4350741824.27>
+                    Other, 0x103bc4980, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4413662736.31>
+                      Other, 0x103bc4c80, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4352831088.36>
+                        Other, 0x103bc4da0, {{20.0, 118.4}, {400.0, 737.3}} <AX element pid: 21041, elementOrHash.elementID: 4413483744.40>
+                        Other, 0x103a67b10, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4413472896.41>
+                          Other, 0x103a688c0, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4413473648.45>
+                            Other, 0x103a64410, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4350079792.48>
+                              Other, 0x103a64780, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4353166656.53>
+                                Other, 0x103a68c50, {{20.0, 62.0}, {400.0, 869.1}} <AX element pid: 21041, elementOrHash.elementID: 4352756848.62>
+                                  Other, 0x103a5f850, {{30.9, 118.4}, {378.2, 25.5}} <AX element pid: 21041, elementOrHash.elementID: 4413505392.68>
+                                  Button, 0x103a65570, {{137.6, 120.2}, {27.3, 23.6}}, identifier: 'chevron.left', label: 'Önceki gün' <AX element pid: 21041, elementOrHash.elementID: 4413567872.69>
+                                  Button, 0x103a66320, {{166.7, 120.2}, {107.0, 23.6}}, label: '30 Aralık Çarşamba' <AX element pid: 21041, elementOrHash.elementID: 4353153968.70>
+                                  Button, 0x103a66670, {{275.5, 120.2}, {27.3, 23.6}}, identifier: 'chevron.right', label: 'Sonraki gün' <AX element pid: 21041, elementOrHash.elementID: 4353287680.71>
+                                  ScrollView, 0x103a69370, {{20.0, 143.8}, {400.0, 787.3}} <AX element pid: 21041, elementOrHash.elementID: 4365090816.72>
+                                    Other, 0x103a6a170, {{20.0, 143.8}, {400.0, 844.5}} <AX element pid: 21041, elementOrHash.elementID: 4353664608.74>
+                                      StaticText, 0x103a68ff0, {{34.5, 156.2}, {93.3, 37.0}}, label: 'Bugün' <AX element pid: 21041, elementOrHash.elementID: 4353556864.76>
+                                      Button, 0x103a69a70, {{234.5, 154.7}, {40.0, 40.0}}, identifier: 'lightbulb', label: 'Aklıma geldi' <AX element pid: 21041, elementOrHash.elementID: 4353557296.77>
+                                      Button, 0x103a6ce80, {{278.2, 154.7}, {40.0, 40.0}}, identifier: 'calendar', label: 'Takvim' <AX element pid: 21041, elementOrHash.elementID: 4353356240.78>
+                                      Button, 0x103a69710, {{321.8, 154.7}, {40.0, 40.0}}, label: 'Bugün menüsü' <AX element pid: 21041, elementOrHash.elementID: 4352883472.79>
+                                        Button, 0x103a62830, {{321.8, 154.7}, {40.0, 40.0}} <AX element pid: 21041, elementOrHash.elementID: 4353193008.96>
+                                          Other, 0x103a68540, {{321.8, 154.7}, {40.0, 40.0}} <AX element pid: 21041, elementOrHash.elementID: 4352883040.112>
+                                            Image, 0x103a67e40, {{321.8, 154.7}, {40.0, 40.0}}, identifier: 'ellipsis', label: 'Daha Fazla' <AX element pid: 21041, elementOrHash.elementID: 4352881584.123>
+                                      Button, 0x103bca810, {{365.5, 154.7}, {40.0, 40.0}}, identifier: 'gearshape', label: 'Ayarlar' <AX element pid: 21041, elementOrHash.elementID: 4352854592.80>
+                                      Button, 0x103bca930, {{36.4, 212.0}, {183.9, 16.4}}, label: 'Aklıma geldi: 1 not bekliyor' <AX element pid: 21041, elementOrHash.elementID: 4352820816.81>
+                                        Image, 0x103bc1e70, {{36.4, 212.0}, {9.1, 15.8}}, identifier: 'lightbulb', label: 'lightbulb' <AX element pid: 21041, elementOrHash.elementID: 4352852688.97>
+                                        StaticText, 0x103bc1f90, {{36.4, 212.0}, {183.9, 16.4}}, label: 'Aklıma geldi: 1 not bekliyor' <AX element pid: 21041, elementOrHash.elementID: 4352820384.98>
+                                      StaticText, 0x103bc20b0, {{49.1, 259.6}, {318.5, 38.5}}, label: 'Antrenman 16:00 çakışıyor: Evde bateri 15:15–16:15.' <AX element pid: 21041, elementOrHash.elementID: 4352821712.82>
+                                      StaticText, 0x103bb9090, {{49.7, 343.8}, {278.8, 38.5}}, label: 'Hatırlatmalar kapalı. Tekrar ve plan bildirimleri için aç.' <AX element pid: 21041, elementOrHash.elementID: 4352822928.83>
+                                      Button, 0x103bb91b0, {{49.1, 391.4}, {156.4, 45.5}}, label: 'Bildirimleri aç' <AX element pid: 21041, elementOrHash.elementID: 4352779632.84>
+                                        Image, 0x103bb92d0, {{67.0, 405.6}, {15.5, 17.0}}, identifier: 'bell.badge', label: 'bell.badge' <AX element pid: 21041, elementOrHash.elementID: 4352797104.99>
+                                        StaticText, 0x103bb93f0, {{67.0, 405.3}, {122.1, 18.5}}, label: 'Bildirimleri aç' <AX element pid: 21041, elementOrHash.elementID: 4352797536.100>
+                                      Button, 0x103bb9510, {{216.4, 398.4}, {90.3, 31.2}}, label: 'Gösterme' <AX element pid: 21041, elementOrHash.elementID: 4352780528.85>
+                                      StaticText, 0x103bb9630, {{52.7, 497.8}, {77.3, 16.4}}, label: 'Kronometre' <AX element pid: 21041, elementOrHash.elementID: 4352775824.86>
+                                      StaticText, 0x1039a96b0, {{52.7, 538.7}, {334.5, 78.8}}, label: '00:00:00, Hazır, Bugün 01:00:00' <AX element pid: 21041, elementOrHash.elementID: 4353228848.87>
+                                        StaticText, 0x1039707d0, {{52.7, 538.7}, {214.5, 58.8}}, label: '00:00:00' <AX element pid: 21041, elementOrHash.elementID: 4352776256.101>
+                                        StaticText, 0x1039a9290, {{52.7, 601.1}, {32.7, 16.4}}, label: 'Hazır' <AX element pid: 21041, elementOrHash.elementID: 4352777040.102>
+                                        StaticText, 0x1039b1ce0, {{285.5, 601.1}, {101.8, 16.4}}, label: 'Bugün 01:00:00' <AX element pid: 21041, elementOrHash.elementID: 4353228064.103>
+                                      Button, 0x1039b1e00, {{52.7, 630.2}, {334.5, 45.5}}, label: 'Başlat' <AX element pid: 21041, elementOrHash.elementID: 4353541328.88>
+                                        Image, 0x1039b1f20, {{188.5, 646.2}, {12.1, 13.6}}, identifier: 'play.fill', label: 'Oynat' <AX element pid: 21041, elementOrHash.elementID: 4352941440.104>
+                                        StaticText, 0x1039b2040, {{188.5, 643.7}, {64.8, 18.5}}, label: 'Başlat' <AX element pid: 21041, elementOrHash.elementID: 4353540896.105>
+                                      StaticText, 0x1039b2160, {{49.1, 724.7}, {341.8, 18.5}}, label: 'Bugün, %75' <AX element pid: 21041, elementOrHash.elementID: 4353102592.89>
+                                        StaticText, 0x1039b2280, {{49.1, 725.8}, {42.1, 16.4}}, label: 'Bugün' <AX element pid: 21041, elementOrHash.elementID: 4353541760.106>
+                                        StaticText, 0x1039b23a0, {{356.4, 724.7}, {34.5, 18.5}}, label: '%75' <AX element pid: 21041, elementOrHash.elementID: 4353043376.107>
+                                      Button, 0x1039b24c0, {{49.1, 755.9}, {106.7, 114.2}}, label: 'TUS: 1 sa' <AX element pid: 21041, elementOrHash.elementID: 4352997104.90>
+                                        Button, 0x1039b25e0, {{49.1, 755.9}, {106.7, 114.2}}, label: '%100, TUS, 1 sa' <AX element pid: 21041, elementOrHash.elementID: 4352817984.108>
+                                          StaticText, 0x1039b2700, {{80.3, 781.2}, {44.2, 18.5}}, label: '%100' <AX element pid: 21041, elementOrHash.elementID: 4353103376.113>
+                                          StaticText, 0x1039b2820, {{88.6, 832.3}, {27.6, 16.4}}, label: 'TUS' <AX element pid: 21041, elementOrHash.elementID: 4353473136.114>
+                                          StaticText, 0x1039b2940, {{90.8, 855.9}, {23.3, 14.2}}, label: '1 sa' <AX element pid: 21041, elementOrHash.elementID: 4352996672.115>
+                                      Button, 0x1039b2a60, {{166.7, 755.9}, {106.7, 114.2}}, label: 'Bateri: 30 / 60 dk' <AX element pid: 21041, elementOrHash.elementID: 4353014784.91>
+                                        Button, 0x1039b2b80, {{166.7, 755.9}, {106.7, 114.2}}, label: '%50, Bateri, 30 / 60 dk' <AX element pid: 21041, elementOrHash.elementID: 4352879840.109>
+                                          StaticText, 0x1039b2e90, {{202.7, 781.2}, {34.5, 18.5}}, label: '%50' <AX element pid: 21041, elementOrHash.elementID: 4353020624.116>
+                                          StaticText, 0x1039b2fb0, {{200.6, 832.3}, {38.8, 16.4}}, label: 'Bateri' <AX element pid: 21041, elementOrHash.elementID: 4352972416.117>
+                                          StaticText, 0x1039b30d0, {{191.8, 855.9}, {56.4, 14.2}}, label: '30 / 60 dk' <AX element pid: 21041, elementOrHash.elementID: 4352973200.118>
+                                      Button, 0x1039b31f0, {{284.2, 755.9}, {106.7, 114.2}}, label: 'Antrenman: Bugün yok' <AX element pid: 21041, elementOrHash.elementID: 4353093952.92>
+                                        Button, 0x1039b3310, {{284.2, 755.9}, {106.7, 114.2}}, label: '–, Antrenman, Bugün yok' <AX element pid: 21041, elementOrHash.elementID: 4352946224.110>
+                                          StaticText, 0x1039b3430, {{333.2, 781.2}, {8.8, 18.5}}, label: '–' <AX element pid: 21041, elementOrHash.elementID: 4353143856.119>
+                                          StaticText, 0x1039b3550, {{301.5, 832.3}, {72.1, 16.4}}, label: 'Antrenman' <AX element pid: 21041, elementOrHash.elementID: 4353144288.120>
+                                          StaticText, 0x1039b3670, {{308.5, 855.9}, {58.2, 14.2}}, label: 'Bugün yok' <AX element pid: 21041, elementOrHash.elementID: 4353144720.121>
+                                      StaticText, 0x1039abdb0, {{34.5, 901.1}, {122.4, 21.8}}, label: 'Bugünün planı' <AX element pid: 21041, elementOrHash.elementID: 4353095056.93>
+                                      Button, 0x1039abed0, {{34.5, 932.0}, {370.9, 45.5}}, label: 'Günümü planla' <AX element pid: 21041, elementOrHash.elementID: 4353328512.94>
+                                    Other, 0x1039abff0, {{390.0, 143.8}, {27.3, 711.8}}, label: 'Düşey sarma çubuğu, 2 sayfa', value: %0 <AX element pid: 21041, elementOrHash.elementID: 4351033408.75>
+                                      Other, 0x1039ac110, {{414.5, 172.0}, {2.7, 668.2}} <AX element pid: 21041, elementOrHash.elementID: 4350823760.95>
+                                    Other, 0x1039ac350, {{390.0, 143.8}, {27.3, 711.8}}, label: 'Düşey sarma çubuğu, 2 sayfa', value: %0 <AX element pid: 21041, elementOrHash.elementID: 4351033408.75>
+                                      Other, 0x1039ac470, {{414.5, 172.0}, {2.7, 668.2}} <AX element pid: 21041, elementOrHash.elementID: 4350823760.95>
+              TabBar, 0x1039ac590, {{20.0, 855.6}, {400.0, 75.5}}, label: 'Sekme Çubuğu' <AX element pid: 21041, elementOrHash.elementID: 4352895312.18>
+                Button, 0x1039ac6b0, {{21.8, 856.5}, {76.4, 43.6}}, label: 'Bugün', Selected <AX element pid: 21041, elementOrHash.elementID: 4352907888.21>
+                  Image, 0x1039ac7d0, {{46.7, 859.0}, {26.4, 26.7}}, identifier: 'sun.max.fill', label: 'parlaklık en yüksek' <AX element pid: 21041, elementOrHash.elementID: 4350824704.28>
+                Button, 0x1039ac8f0, {{101.8, 856.5}, {76.4, 43.6}}, label: 'TUS' <AX element pid: 21041, elementOrHash.elementID: 4350122272.22>
+                Button, 0x1039aca10, {{181.8, 856.5}, {76.4, 43.6}}, label: 'Yaşam' <AX element pid: 21041, elementOrHash.elementID: 4352933664.23>
+                Button, 0x1039acb30, {{261.8, 856.5}, {76.4, 43.6}}, label: 'İlerleme' <AX element pid: 21041, elementOrHash.elementID: 4352952976.24>
+                Button, 0x1039acc50, {{341.8, 856.5}, {76.4, 43.6}}, label: 'Koç' <AX element pid: 21041, elementOrHash.elementID: 4353009712.25>
+    Other, 0x1039acd70, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 21041, elementOrHash.elementID: 4351008224.6>
+      Other, 0x1039ace90, {{-440.0, -956.0}, {1320.0, 2868.0}} <AX element pid: 21041, elementOrHash.elementID: 4351126736.8>
+      Other, 0x1039acfb0, {{0.0, 72.0}, {440.0, 884.0}} <AX element pid: 21041, elementOrHash.elementID: 4351270544.9>
+        Other, 0x1039ad0d0, {{0.0, 72.0}, {440.0, 884.0}} <AX element pid: 21041, elementOrHash.elementID: 4351251568.12>
+          Other, 0x1039ad1f0, {{0.0, 72.0}, {440.0, 884.0}} <AX element pid: 21041, elementOrHash.elementID: 4351122416.14>
+            Other, 0x1039ad310, {{0.0, 72.0}, {440.0, 884.0}} <AX element pid: 21041, elementOrHash.elementID: 4351075616.16>
+              Other, 0x1039ad430, {{0.0, 72.0}, {440.0, 884.0}} <AX element pid: 21041, elementOrHash.elementID: 4350972544.19>
+                Other, 0x1039ad550, {{0.0, 72.0}, {440.0, 884.0}} <AX element pid: 21041, elementOrHash.elementID: 4353077088.26>
+                  NavigationBar, 0x1039ad670, {{0.0, 72.0}, {440.0, 56.0}}, identifier: 'Günümü planla' <AX element pid: 21041, elementOrHash.elementID: 4351278752.29>
+                    Other, 0x1039ad790, {{20.0, 86.0}, {52.3, 28.3}}, label: 'Kapat' <AX element pid: 21041, elementOrHash.elementID: 4365756416.32>
+                      Other, 0x1039ad8b0, {{20.0, 86.0}, {52.3, 28.3}} <AX element pid: 21041, elementOrHash.elementID: 4413679568.37>
+                        Button, 0x1039ad9d0, {{20.0, 86.0}, {52.3, 28.3}}, label: 'Kapat' <AX element pid: 21041, elementOrHash.elementID: 4413672928.42>
+                    StaticText, 0x1039adaf0, {{160.3, 89.7}, {119.3, 20.3}}, label: 'Günümü planla' <AX element pid: 21041, elementOrHash.elementID: 4350323504.33>
+                    Other, 0x1039adc10, {{386.0, 83.0}, {34.0, 34.0}}, label: 'Diğer seçenekler' <AX element pid: 21041, elementOrHash.elementID: 4363525120.34>
+                      Other, 0x1039add30, {{386.0, 83.0}, {34.0, 34.0}} <AX element pid: 21041, elementOrHash.elementID: 4413478096.38>
+                        Button, 0x1039ade50, {{386.0, 83.0}, {34.0, 34.0}}, label: 'Diğer seçenekler' <AX element pid: 21041, elementOrHash.elementID: 4413545984.43>
+                          Button, 0x1039adf70, {{386.0, 83.0}, {34.0, 34.0}} <AX element pid: 21041, elementOrHash.elementID: 4353571472.46>
+                            Other, 0x1039ae090, {{386.0, 83.0}, {34.0, 34.0}} <AX element pid: 21041, elementOrHash.elementID: 4413516032.50>
+                              Image, 0x1039ae1b0, {{386.0, 83.0}, {34.0, 34.0}}, identifier: 'ellipsis.circle', label: 'Daha Fazla' <AX element pid: 21041, elementOrHash.elementID: 4413514608.55>
+                  Other, 0x1039ae2d0, {{0.0, 72.0}, {440.0, 884.0}} <AX element pid: 21041, elementOrHash.elementID: 4353077536.30>
+                    Other, 0x1039ae3f0, {{0.0, 72.0}, {440.0, 884.0}} <AX element pid: 21041, elementOrHash.elementID: 4353136480.35>
+                      Other, 0x103bb9750, {{0.0, 72.0}, {440.0, 884.0}} <AX element pid: 21041, elementOrHash.elementID: 4351275280.39>
+                        Other, 0x103bb8700, {{0.0, 72.0}, {440.0, 884.0}} <AX element pid: 21041, elementOrHash.elementID: 4350493008.44>
+                          ScrollView, 0x103bb8820, {{0.0, 72.0}, {440.0, 884.0}} <AX element pid: 21041, elementOrHash.elementID: 4354480640.47>
+                            Other, 0x103bb8940, {{0.0, 128.0}, {440.0, 482.3}} <AX element pid: 21041, elementOrHash.elementID: 4350186736.51>
+                              StaticText, 0x103bb8a60, {{20.0, 148.0}, {202.3, 26.3}}, label: '30 Aralık Çarşamba' <AX element pid: 21041, elementOrHash.elementID: 4351334304.56>
+                              StaticText, 0x103bb8b80, {{39.0, 212.3}, {188.7, 20.3}}, label: 'Bugün neler yapacaksın?' <AX element pid: 21041, elementOrHash.elementID: 4350423440.57>
+                              TextView, 0x103bc3c00, {{34.0, 204.3}, {372.0, 244.0}}, label: 'Gün planın' <AX element pid: 21041, elementOrHash.elementID: 4354186752.58>
+                                Other, 0x103bc3d20, {{373.0, 204.3}, {30.0, 244.0}}, label: 'Düşey sarma çubuğu, 1 sayfa', value: %0 <AX element pid: 21041, elementOrHash.elementID: 4413720000.63>
+                                  Other, 0x103bc3e40, {{400.0, 413.3}, {3.0, 32.0}} <AX element pid: 21041, elementOrHash.elementID: 4413732928.73>
+                              Button, 0x103bc3f60, {{20.0, 478.3}, {400.0, 50.0}}, label: 'Koç’a gönder', Disabled <AX element pid: 21041, elementOrHash.elementID: 4350486064.59>
+                                Image, 0x103bc4080, {{155.0, 495.0}, {17.3, 17.3}}, identifier: 'arrow.up.circle.fill', label: 'Yukarı Ok Dairesi', Disabled <AX element pid: 21041, elementOrHash.elementID: 4350484528.64>
+                                StaticText, 0x103a681e0, {{155.0, 493.2}, {131.3, 20.3}}, label: 'Koç’a gönder', Disabled <AX element pid: 21041, elementOrHash.elementID: 4350485632.65>
+                              Button, 0x103a6d540, {{20.0, 544.3}, {400.0, 46.0}}, label: 'Saatli planı önizle', Disabled <AX element pid: 21041, elementOrHash.elementID: 4350489792.60>
+                                Image, 0x103a6dc00, {{142.0, 559.0}, {17.0, 17.0}}, identifier: 'clock', label: 'Saat', Disabled <AX element pid: 21041, elementOrHash.elementID: 4350384848.66>
+                                StaticText, 0x103bc41a0, {{20.0, 544.3}, {400.0, 46.0}}, label: 'Saatli planı önizle', Disabled <AX element pid: 21041, elementOrHash.elementID: 4350489360.67>
+                            Other, 0x103bc2a20, {{407.0, 128.0}, {30.0, 772.0}}, label: 'Düşey sarma çubuğu, 1 sayfa', value: %0 <AX element pid: 21041, elementOrHash.elementID: 4413727088.52>
+                              Other, 0x103bc2b40, {{434.0, 442.7}, {3.0, 454.3}} <AX element pid: 21041, elementOrHash.elementID: 4413727552.61>
+                            Other, 0x103bc2c60, {{407.0, 128.0}, {30.0, 772.0}}, label: 'Düşey sarma çubuğu, 1 sayfa', value: %0 <AX element pid: 21041, elementOrHash.elementID: 4413727088.52>
+                              Other, 0x103bc2d80, {{434.0, 442.7}, {3.0, 454.3}} <AX element pid: 21041, elementOrHash.elementID: 4413727552.61>
