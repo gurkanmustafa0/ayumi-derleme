@@ -48,6 +48,18 @@ public struct DayOuting: Codable, Equatable, Sendable {
     public var isUncertain: Bool { earliest < latest }
 
 
+
+    func names(_ title: String) -> Bool {
+        let words = TaskShaping.words(title)
+        guard let last = words.last else { return false }
+        switch kind {
+        case .internship: return ["staj", "staji", "stajim"].contains(last)
+        case .library: return words.count == 1 && last.hasPrefix("kutuphane")
+        case .other: return words.count == 1 && ["disari", "disarida"].contains(last)
+        }
+    }
+
+
     public static let blockID = UUID(uuidString: "0A7A0000-0025-4D00-8000-0000000000A7")!
     static let wayID = UUID(uuidString: "0A7A0000-0025-4D00-8000-0000000000C7")!
     static let breakID = UUID(uuidString: "0A7A0000-0025-4D00-8000-0000000000B7")!

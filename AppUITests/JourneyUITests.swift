@@ -23,13 +23,13 @@ final class JourneyUITests: XCTestCase {
         if fresh { app.launchEnvironment["AYUMI_FRESH"] = "1" }
         app.launchEnvironment["TZ"] = zone
         app.launch()
-        XCTAssertTrue(app.staticTexts["Bugünün planı"].waitForExistence(timeout: 20), "Bugün açılmadı")
-        // The day's writing page opens by itself on the first visit of a
-        // day without a plan; the test starts from Bugün itself.
+
+
         if app.navigationBars["Günümü planla"].waitForExistence(timeout: fresh ? 8 : 2) {
             app.navigationBars["Günümü planla"].buttons["Kapat"].firstMatch.tap()
             XCTAssertTrue(app.navigationBars["Günümü planla"].waitForNonExistence(timeout: 5), "sabah sayfası kapanmadı")
         }
+        XCTAssertTrue(app.staticTexts["Bugünün planı"].waitForExistence(timeout: 20), "Bugün açılmadı")
     }
 
 

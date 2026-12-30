@@ -260,7 +260,8 @@ struct TodayView: View {
             Button(action: openThoughts) { Label("Aklıma geldi: \(n) not bekliyor", systemImage: "lightbulb").font(.subheadline).foregroundStyle(Theme.muted) }
                 .buttonStyle(.plain)
         }
-        if let message = model.message { Card(tint: Theme.warning) { Text(message) } }
+
+        if let message = model.message, message != model.localConflict { Card(tint: Theme.warning) { Text(message) } }
 
         if let offer = model.lessonOffer {
             Card(tint: Theme.accent) {

@@ -57,6 +57,7 @@ enum PlainRetry {
               let text = try? JSONSerialization.data(withJSONObject: schema, options: [.sortedKeys]) else { return nil }
         system.append(["type": "text", "text": """
         Cevabını yalnız tek bir JSON nesnesi olarak yaz; önünde ve arkasında başka hiçbir şey, kod çiti de olmasın. \
+        Sohbet, bilgi ya da yemek önerisi de olsa böyle yaz; sözlerin "reply" alanına girer. \
         İlk alan "decision", ikincisi "reply" olsun, zorunlu alanların hepsi bulunsun. Şeması: \(String(decoding: text, as: UTF8.self))
         """])
         request["output_config"] = output

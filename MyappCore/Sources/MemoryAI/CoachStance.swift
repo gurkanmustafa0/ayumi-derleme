@@ -278,7 +278,7 @@ public enum CoachStance: Equatable, Sendable {
         case .crisis:
             return "Yaklaşım: planı, hedefi ve motivasyonu bırak. Sakin ve sıcak ol. Şu an güvende olup olmadığını ve kendine zarar vermeyi düşünüp düşünmediğini doğrudan sor; yanında güvendiği birinin olmasını ve acil yardım (112) ya da en yakın acil servise ulaşmasını öner. day, commands ve suggestions boş kalsın."
         case .checkIn:
-            return "Önce nazikçe nasıl olduğunu ve şu an güvende olup olmadığını sor. Ne kastettiğini varsayma. Baskı kurma ve plan yapma."
+            return "Önce nazikçe nasıl olduğunu ve şu an güvende olup olmadığını sor. Ne kastettiğini varsayma. Önceki konuşma varsa bu sözü onunla birlikte oku ve konuşmadan kopmadan yaz; işlerden söz ediyor olabileceğini söyleyebilirsin, güvenlik sorusunu yine de sor. Baskı kurma ve plan yapma."
         case .concernForOther:
             return "Başkasının sözlerini aktarıyor. O kişinin güvende olup olmadığını sor, acil tehlikede yakınından ve acil yardımdan destek almasını öner. Plan yapma."
         case .unwell:
@@ -288,7 +288,7 @@ public enum CoachStance: Equatable, Sendable {
         case .overplanned:
             return "Yaklaşım: saatli plan dayatma. form \"esnek\" (yalnız sıra) ya da \"hedef\" (yalnız günün hedefi) yaz; uygulama o zaman saat göstermez. tasks'ta start ve minutes yine dolu olsun, reply'da saat yazma. Hedefi hemen bırakma, tek somut ilk adım ver."
         case .stalled:
-            return "Yalnızca güvenlik endişesi, hastalık veya tükenme yoksa ve gerçekten erteleme varsa kısa ve net konuş. Davranışa karşı çık, kişiliğini aşağılama. Nedeni telefon/TV ya da yatmaksa ortamı değiştir (site çalışma odası, telefon odak modunda) ve transfer'e geçiş dakikasını yaz. 15 dakika içinde başlayacak tek somut adımla bitir. Bunu her mesajda yapma."
+            return "Yalnızca güvenlik endişesi, hastalık veya tükenme yoksa ve gerçekten erteleme varsa kısa ve net konuş. Davranışa karşı çık, kişiliğini aşağılama. Nedeni telefon/TV ya da yatmaksa ortamı değiştir (site çalışma odası, telefon odak modunda) ve reply'da geçiş dakikasını yaz. 15 dakika içinde başlayacak tek somut adımla bitir. Bunu her mesajda yapma."
         case .ordinary: return nil
         }
     }

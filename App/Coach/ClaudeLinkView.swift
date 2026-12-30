@@ -382,10 +382,12 @@ struct DayProposalSheet: View {
 
                     Section { Text("\(TodayText.dayName(p.day)) gününe kaydedilir; bugünün listesi ve planı değişmez. Günü gelince Bugün'de görünür.") }
                 }
-                if !p.draft.assumptions.isEmpty || !p.draft.notes.isEmpty {
+
+                let notes = p.draft.notes.filter { !p.draft.changes.contains($0) }
+                if !p.draft.assumptions.isEmpty || !notes.isEmpty {
                     Section("Bilmen gerekenler") {
                         ForEach(p.draft.assumptions, id: \.self) { Label($0, systemImage: "lightbulb") }
-                        ForEach(p.draft.notes, id: \.self) { Label($0, systemImage: "info.circle") }
+                        ForEach(notes, id: \.self) { Label($0, systemImage: "info.circle") }
                     }
                 }
                 let planChanges = p.diff.map(TodayText.diffSummary) ?? []

@@ -260,6 +260,14 @@ extension LifePilotState {
                 }
             }
         }
+
+
+        result = result.map { r in
+            guard r.event.durationMinutes == nil,
+                  let next = result.filter({ $0.event.id != r.event.id && $0.eventStart > r.eventStart }).map(\.start).min(),
+                  next < r.end else { return r }
+            return .init(event: r.event, start: r.start, end: max(next, r.start + 1), eventStart: r.eventStart)
+        }
         return result.sorted { ($0.start, $0.end, $0.event.id.uuidString) < ($1.start, $1.end, $1.event.id.uuidString) }
     }
 

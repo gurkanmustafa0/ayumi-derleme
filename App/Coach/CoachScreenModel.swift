@@ -3051,7 +3051,8 @@ final class CoachScreenModel {
         case .notSent: return "İstek gönderilmedi. Bağlantıyı ve güncel notlarını kontrol et. Bu deneme ücretlendirilmedi."
         case .lost: return "Bağlantı koptu. Ücretlendirilmiş olabilir; tutar ayrılmış olarak duruyor."
         case .refused: return "Koç bu isteğe cevap vermedi. Farklı sorabilirsin."
-        case .rejected(let status, _):
+        case .rejected(let status, let kind):
+            if let limit = ProviderLimit.notice(kind) { return limit }
             return status == 401 ? "Anahtar geçersiz görünüyor; ücret yok." : "İstek kabul edilmedi (\(status)); ücret yok."
         case .uncertain(let status):
             return "Sunucu meşgul ya da hata verdi (\(status)). Ücret belirsiz; tutar ayrılmış duruyor, ayarlardan kontrol et."
