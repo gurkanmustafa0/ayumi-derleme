@@ -1,0 +1,26 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB7EABB9-2F10-4811-9E84-52A542608380",
+        "deviceName" : "test",
+        "exportedFileName" : "86887024-DADF-4A8A-A7AB-3F2BF45C4655.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_3C66CE94-86C8-4E4D-A2C7-9EFC2BFA0901.myapp",
+        "timestamp" : 1798666643.701
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "EB7EABB9-2F10-4811-9E84-52A542608380",
+        "deviceName" : "test",
+        "exportedFileName" : "48DBA7B8-3EEF-47C0-9E97-79AB7673E077",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-30 at 09.37.23 PM",
+        "timestamp" : 1798666643.701
+      }
+    ],
+    "testIdentifier" : "List26UITests/testTheDaysEventsAreOnToday()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testTheDaysEventsAreOnToday"
+  }
+]
