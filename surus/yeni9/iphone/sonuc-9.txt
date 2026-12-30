@@ -1,0 +1,14 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Günümü planla
+beklendi
+dokunuldu: Diğer seçenekler
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	307,144	Plan ayarları
+43	404,144	düzenle
+1	307,137	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,144	Düşey sarma çubuğu, 1 sayfa = %0
+1	414,144	Düşey sarma çubuğu, 1 sayfa = %0
+1	307,137	Yatay sarma çubuğu, 1 sayfa = %0
