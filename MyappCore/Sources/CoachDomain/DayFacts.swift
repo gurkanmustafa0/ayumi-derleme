@@ -92,6 +92,8 @@ extension CoachPilotState.DayRecord {
                   records.allSatisfy({ UUID(uuidString: $0.key) != nil && (0...MinuteRange.maxEnd).contains($0.value) })
             else { throw CoachPilotError.invalidRecord("tickedBy") }
         }
+        guard (typedBefore ?? [:]).allSatisfy({ UUID(uuidString: $0.key) != nil && (0...MinuteRange.maxEnd).contains($0.value) })
+        else { throw CoachPilotError.invalidRecord("typedBefore") }
         if let woke, !(0..<MinuteRange.maxEnd).contains(woke) { throw CoachPilotError.invalidRecord("woke") }
         try outing?.validate()
         for m in [studyAsked, studyBefore, studyNight] { if let m, !(0...1440).contains(m) { throw CoachPilotError.invalidRecord("studyAsked") } }
@@ -109,14 +111,6 @@ extension CoachPilotState {
 
     public func hasRefused(_ what: DayRefusal, on day: LocalDay) -> Bool {
         record(for: day).refused?.contains(what.rawValue) ?? false
-    }
-
-
-    @discardableResult
-    public mutating func setWoke(_ minute: Int?, on day: LocalDay, operationID: OperationID) throws -> Bool {
-        if let minute, !(0..<MinuteRange.maxEnd).contains(minute) { throw CoachPilotError.invalidRecord("woke") }
-        guard record(for: day).woke != minute else { return false }
-        return change(day, operationID) { $0.woke = minute }
     }
 
 

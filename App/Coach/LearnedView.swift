@@ -11,11 +11,23 @@ struct LearnedView: View {
     let result: () -> CoachLearning.Result?
     @State private var editing: LearnedLine?
 
+
+
+    static let recordsKey = "coach.learning.records"
+    static var recordsOn: Bool { (UserDefaults.standard.object(forKey: recordsKey) as? Bool) ?? true }
+    @AppStorage(LearnedView.recordsKey) private var recordsOn = true
+
     var body: some View {
         let read = result()
         let lines = model.state?.learned(read ?? .init()) ?? []
         let new = lines.filter { $0.state != .accepted }, known = lines.filter { $0.state == .accepted }
         List {
+            Section {
+                Toggle("Kayıtlarımdan öğren", isOn: $recordsOn)
+            } footer: {
+                Text(recordsOn ? "Koç, son sekiz haftanın kaydından çıkan gözlemleri önerilerinde gözetir ve neye dayandığını söyler. Ders süreni ve hedefini ancak sen \"Doğru\" dersen değiştirir."
+                               : "Kapalı: kayıtlarından yeni bir şey çıkarılmıyor ve Koç'a verilmiyor. Daha önce doğruladıkların duruyor ve kullanılıyor.")
+            }.listRowBackground(Theme.card)
             if read == nil { Text("Kayıtlar şu an okunamıyor; bildiklerim aşağıda duruyor.").foregroundStyle(Theme.muted).listRowBackground(Theme.card) }
             if !new.isEmpty {
                 Section { ForEach(new) { ask($0) } } header: { Text("Doğru mu?") } footer: {

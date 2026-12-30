@@ -168,8 +168,9 @@ extension CoachCommand {
         case .addEvent:
             return Spec(kind, .life, "Takvime etkinlik ekle",
                         [.init("title", "", required: true), .init("date", "YYYY-AA-GG", required: true),
-                         .init("start", "SS:DD, yalnız söylediyse")],
-                        bridge: true, modules: life)
+                         .init("start", "SS:DD, yalnız söylediyse"), .init("end", "aynı gün SS:DD"),
+                         .init("minutes", "gidiş dk, 0 dahil. Bitişle birlikte ver, bilinmiyorsa ikisini de sor")],
+                        bridge: true, modules: life + coach)
         case .morningPlan:
             return Spec(kind, .today, "Sabah planını yaz",
                         [.init("title", "engel"), .init("text", "eğer … olursa … yaparım")], bridge: true, modules: coach)
@@ -615,8 +616,20 @@ extension CoachCommand {
         if !commands.isEmpty {
             if let results {
                 let done = results.filter { $0 == nil }.count
-                parts.append("önceki cevabındaki \(commands.count) işlemden \(done) tanesi yapıldı")
-                let failed = zip(commands, results).compactMap { c, r in r.map { "\(c.line()) — \($0)" } }
+                let uncertain = zip(commands, results).compactMap { c, r in
+                    r == CoachActionCard.interruptedReason ? c.line() : nil
+                }
+                if uncertain.isEmpty {
+                    parts.append("önceki cevabındaki \(commands.count) işlemden \(done) tanesi yapıldı")
+                } else {
+                    parts.append("sonucu belirsiz, kontrol etmeden tekrarlama: " + uncertain.joined(separator: "; "))
+                    parts.append("\(done) işlemin yapıldığı doğrulandı")
+                }
+                let failed = zip(commands, results).compactMap { pair -> String? in
+                    let (c, r) = pair
+                    guard let r, r != CoachActionCard.interruptedReason else { return nil }
+                    return "\(c.line()) — \(r)"
+                }
                 if !failed.isEmpty { parts.append("yapılmayan: " + failed.joined(separator: "; ")) }
             } else if dismissed {
                 parts.append("önceki cevabındaki işlemleri onaylamadı; hiçbiri yapılmadı")

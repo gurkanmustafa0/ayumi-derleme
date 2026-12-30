@@ -19,6 +19,22 @@ struct WeeklyReport {
         let better: Bool?
 
         var note: String? = nil
+
+
+        var previousWhole: String? = nil
+
+        var partWeek = false
+
+
+        var previousLine: String? {
+            previous.map { (partWeek ? "geçen hafta aynı günlerde " : "geçen hafta ") + $0 }
+        }
+        var wholeLine: String? { previousWhole.map { "geçen haftanın tamamı: " + $0 } }
+
+        var besideLine: String? {
+            let parts = [previousLine, wholeLine].compactMap { $0 }
+            return parts.isEmpty ? nil : parts.joined(separator: ", ")
+        }
     }
 
     let rows: [Row]
@@ -31,7 +47,7 @@ struct WeeklyReport {
     var lines: [String] {
         rows.map { row in
             var line = row.title + ": " + row.value
-            if let previous = row.previous { line += " (geçen hafta \(previous))" }
+            if let beside = row.besideLine { line += " (\(beside))" }
             if let note = row.note { line += " · " + note }
             return line
         }
@@ -63,15 +79,18 @@ struct WeeklyReportCard: View {
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(row.value).font(.body.weight(.semibold)).monospacedDigit()
-                        if let previous = row.previous {
+                        if let previous = row.previousLine {
                             HStack(spacing: 4) {
                                 if let better = row.better {
                                     Image(systemName: better ? "arrow.up.right" : "arrow.down.right")
                                         .foregroundStyle(better ? Theme.completed : Theme.warning)
                                 }
-                                Text("geçen hafta \(previous)").foregroundStyle(Theme.muted)
+                                Text(previous).foregroundStyle(Theme.muted)
                             }
                             .font(.caption)
+                        }
+                        if let whole = row.wholeLine {
+                            Text(whole).font(.caption).foregroundStyle(Theme.muted)
                         }
                         if let note = row.note {
                             Text(note).font(.caption2).foregroundStyle(Theme.muted)

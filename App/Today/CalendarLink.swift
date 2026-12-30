@@ -47,7 +47,6 @@ final class CalendarLink {
     static let adoptionAcceptedKey = "calendar.adoptionAcceptedID.v1"
 
     static let adoptionDeclinedKey = "calendar.adoptionDeclinedIDs.v1"
-    static let ownCalendarTitle = CalendarOwnCalendar.title
 
     static let usageKey = "NSCalendarsFullAccessUsageDescription"
 
@@ -728,7 +727,7 @@ final class CalendarLink {
         guard let day = localDay(event.day) else { return nil }
         let key = CalendarWriteKey.make(.event, id: event.id, day: day)
         if let minute = event.minute {
-            return CalendarWriteItem.timed(key: key, title: event.title, day: day, minute: minute, minutes: 60, timeZone: .current)
+            return CalendarWriteItem.timed(key: key, title: event.title, day: day, minute: minute, minutes: event.durationMinutes ?? 60, timeZone: .current)
         }
         return CalendarWriteItem.allDay(key: key, title: event.title, day: day, timeZone: .current)
     }

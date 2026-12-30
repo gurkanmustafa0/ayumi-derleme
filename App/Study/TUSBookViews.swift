@@ -914,7 +914,6 @@ struct TUSBookDetail: View {
         Section {
             HStack {
                 TextField("Sayfa sayısı", text: $pageText).keyboardType(.numberPad)
-                ScreenKeyboardButton(text: $pageText, title: "Sayfa sayısı", multiline: false)
                 Button("Kaydet") { savePageCount(facts: facts) }
                     .buttonStyle(.bordered)
                     .disabled(pageText.trimmingCharacters(in: .whitespaces).isEmpty)

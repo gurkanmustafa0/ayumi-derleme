@@ -501,14 +501,15 @@ extension PilotStudyWorkspace {
 
 
     public mutating func coachAddWrong(book: String, topic: String?, question: String, answer: String,
-                                       reason: PilotWrongReason?, asCard: Bool, on day: LocalDay) throws {
+                                       reason: PilotWrongReason?, asCard: Bool, on day: LocalDay,
+                                       ids: WrongQuestionIDs = WrongQuestionIDs()) throws {
         let b = try coachBook(book)
         let t = try topic.map { try coachChapter(b, $0, mainOnly: false) }
         if asCard, question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             throw StudyCoachRefusal("Kart için soru metni gerekli.")
         }
         try addWrongQuestion(WrongQuestionDraft(sourceID: b.id, topicID: t?.id, day: PilotStudyDay(day), question: question,
-                                                answer: answer, reason: reason, asCard: asCard), ids: WrongQuestionIDs())
+                                                answer: answer, reason: reason, asCard: asCard), ids: ids)
     }
 
 

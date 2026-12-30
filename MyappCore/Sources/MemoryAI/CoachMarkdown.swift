@@ -9,12 +9,82 @@ public enum CoachMarkdown {
         case numbered(depth: Int, number: String, String)
         case table(header: [String], rows: [[String]])
         case code(String)
+
+        case visual(CoachVisual)
         case quote(String)
         case rule
         case text(String)
     }
 
-    public static func blocks(_ source: String) -> [Block] {
+
+
+    public static func liveText(_ source: String) -> String {
+        guard let first = source.firstIndex(where: { !$0.isWhitespace }) else { return "" }
+        let content = source[first...]
+        if content.hasPrefix("```") {
+            guard let newline = content.firstIndex(where: { $0.isNewline }),
+                  content[newline...].contains(where: { !$0.isWhitespace && $0 != "`" }) else { return "" }
+        }
+
+        if !content.contains(where: { !$0.isWhitespace && !"#*-_`>|~".contains($0) }) {
+            guard let left = content.firstIndex(of: "`"), let right = content.lastIndex(of: "`"),
+                  left < right, content[left..<right].contains(where: { !$0.isWhitespace && $0 != "`" })
+            else { return "" }
+        }
+        let start = source.lastIndex(where: { $0.isNewline }).map { source.index(after: $0) } ?? source.startIndex
+        let line = source[start...]
+        guard !line.contains("\\"), !line.drop(while: { $0.isWhitespace }).hasPrefix("```") else { return source }
+
+
+        let markersOnly = line.allSatisfy { $0.isWhitespace || "#*-_>|~".contains($0) }
+        guard markersOnly || line.contains("*") else { return source }
+        if source.contains("```") {
+            var inCode = false
+            for prior in source[..<start].split(whereSeparator: { $0.isNewline })
+                where prior.drop(while: { $0.isWhitespace }).hasPrefix("```") {
+                inCode.toggle()
+            }
+            if inCode { return source }
+        }
+        if markersOnly { return String(source[..<start]) }
+
+
+        var rest = line
+        var open: Range<String.Index>?
+        while let mark = rest.firstIndex(where: { $0 == "`" || $0 == "*" }) {
+            if source[mark] == "`" {
+
+                let width = rest[mark...].prefix { $0 == "`" }.count
+                rest = rest[mark...].dropFirst(width)
+                while true {
+                    guard let next = rest.firstIndex(of: "`") else { return source }
+                    let count = rest[next...].prefix { $0 == "`" }.count
+                    rest = rest[next...].dropFirst(count)
+                    if count == width { break }
+                }
+                continue
+            }
+            rest = rest[mark...].dropFirst()
+            guard rest.first == "*" else { continue }
+            let pair = mark..<rest.index(after: rest.startIndex)
+            open = open == nil ? pair : nil
+            rest = rest[pair.upperBound...]
+        }
+        if let open {
+            let tail = source[open.upperBound...]
+            return String(source[..<open.lowerBound]) + String(tail.last == "*" ? tail.dropLast() : tail)
+        }
+        return line.last == "*" && !line.hasSuffix("**") && line.dropLast().last?.isWhitespace != false
+            ? String(source.dropLast()) : source
+    }
+
+
+
+    static let maxTableCells = 4096
+
+
+
+    public static func blocks(_ source: String, live: Bool = false) -> [Block] {
         var out: [Block] = []
         var text: [String] = []
         func flush() {
@@ -31,24 +101,39 @@ public enum CoachMarkdown {
                 var code: [String] = []
                 i += 1
                 while i < lines.count, !lines[i].trimmingCharacters(in: .whitespaces).hasPrefix("```") { code.append(lines[i]); i += 1 }
-                out.append(.code(code.joined(separator: "\n")))
+
+                if i < lines.count, let visual = CoachVisual.parse(fence: String(t.dropFirst(3)), body: code) { out.append(.visual(visual)) }
+                else if live, i >= lines.count, CoachVisual.kind(String(t.dropFirst(3))) != nil { out.append(.text(CoachVisual.drawing)) }
+                else { out.append(.code(code.joined(separator: "\n"))) }
             } else if t.isEmpty {
                 flush()
             } else if t.contains("|"), i + 1 < lines.count, let columns = divider(lines[i + 1]), cells(t).count == columns {
                 flush()
+                let start = i
+                i += 2
+                while i < lines.count, lines[i].contains("|") {
+
+
+                    let next = lines[i].trimmingCharacters(in: .whitespaces)
+                    if !next.hasPrefix("|"), headingLevel(next) != nil || bullet(next) != nil
+                        || numbered(next) != nil || next.hasPrefix(">") || next.hasPrefix("```") { break }
+                    i += 1
+                }
+                guard i - start - 1 <= maxTableCells / columns else {
+                    out.append(.text(lines[start..<i].joined(separator: "\n")))
+                    continue
+                }
                 let header = cells(t)
                 var rows: [[String]] = []
-                i += 2
-                while i < lines.count, lines[i].contains("|"), !lines[i].trimmingCharacters(in: .whitespaces).isEmpty {
+                for line in lines[(start + 2)..<i] {
 
-                    var row = cells(lines[i].trimmingCharacters(in: .whitespaces))
+                    var row = cells(line.trimmingCharacters(in: .whitespaces))
                     if row.count > columns { row = Array(row[..<(columns - 1)]) + [row[(columns - 1)...].joined(separator: " | ")] }
                     while row.count < columns { row.append("") }
                     rows.append(row)
-                    i += 1
                 }
-                i -= 1
                 out.append(.table(header: header, rows: rows))
+                continue
             } else if let level = headingLevel(t) {
                 flush()
                 out.append(.heading(level: level, String(t.dropFirst(level)).trimmingCharacters(in: CharacterSet(charactersIn: " #"))))
@@ -115,6 +200,16 @@ public struct CoachTiming: Codable, Equatable, Sendable {
 
     public var firstTextSeconds: Double?
 
+    public var queueSeconds: Double?
+
+
+    public var firstChunkSeconds: Double?
+
+    public var incomplete: Bool?
+
+
+    public var preparationSeconds: Double?
+
     public let answerSeconds: Double
 
     public let writeSeconds: Double
@@ -123,17 +218,72 @@ public struct CoachTiming: Codable, Equatable, Sendable {
     public let costKurus: Int64
 
     public init(at: Date, model: String, answerSeconds: Double, writeSeconds: Double, inputTokens: Int, outputTokens: Int, costKurus: Int64,
-                firstTextSeconds: Double? = nil) {
+                firstTextSeconds: Double? = nil, queueSeconds: Double? = nil,
+                firstChunkSeconds: Double? = nil, incomplete: Bool? = nil, preparationSeconds: Double? = nil) {
+        self.preparationSeconds = preparationSeconds
+        self.queueSeconds = queueSeconds
+        self.firstChunkSeconds = firstChunkSeconds
+        self.incomplete = incomplete
         self.firstTextSeconds = firstTextSeconds
         self.at = at; self.model = model; self.answerSeconds = answerSeconds; self.writeSeconds = writeSeconds
         self.inputTokens = inputTokens; self.outputTokens = outputTokens; self.costKurus = costKurus
     }
 
+
+
+    private var orderedMarkers: Bool {
+        guard let chunk = firstChunkSeconds, let text = firstTextSeconds else { return true }
+        return chunk <= text
+    }
+
+    public var measuredFirstChunk: Double? {
+        guard orderedMarkers, let value = firstChunkSeconds, value.isFinite,
+              value >= 0, value <= answerSeconds else { return nil }
+        return value
+    }
+
+    public var measuredFirstText: Double? {
+        guard orderedMarkers, let value = firstTextSeconds, value.isFinite,
+              value >= 0, value <= answerSeconds else { return nil }
+        return value
+    }
+
+    public static func durationLabel(_ seconds: Double?) -> String {
+        guard let seconds, seconds.isFinite, seconds >= 0 else { return "—" }
+        if seconds < 0.1 { return "<0,1 sn" }
+        return String(format: "%.1f sn", seconds).replacingOccurrences(of: ".", with: ",")
+    }
+
+
+
+    public var timeToReadableChunk: Double? {
+        guard let chunk = firstChunkSeconds, let text = firstTextSeconds,
+              chunk.isFinite, text.isFinite, chunk >= 0, text >= chunk,
+              text <= answerSeconds else { return nil }
+        return text - chunk
+    }
+
     public static let kept = 20
 
+
+
+    public static func recent(_ calls: [CoachTiming]) -> [CoachTiming] {
+        calls.suffix(kept).filter { call in
+            (0...(Int.max / kept)).contains(call.inputTokens)
+                && (0...(Int.max / kept)).contains(call.outputTokens)
+                && (0...(Int64.max / Int64(kept))).contains(call.costKurus)
+                && call.answerSeconds.isFinite && call.answerSeconds >= 0
+                && call.writeSeconds.isFinite && call.writeSeconds >= 0
+        }
+    }
+
+
     public static func median(_ values: [Double]) -> Double? {
-        guard !values.isEmpty else { return nil }
-        let s = values.sorted()
-        return s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2
+        let s = values.filter { $0.isFinite && $0 >= 0 }.sorted()
+        guard !s.isEmpty else { return nil }
+        let middle = s.count / 2
+        if s.count % 2 == 1 { return s[middle] }
+        let lower = s[middle - 1]
+        return lower + (s[middle] - lower) / 2
     }
 }

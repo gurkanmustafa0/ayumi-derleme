@@ -13,9 +13,11 @@ import MemoryAI
 struct CoachText: View {
     let text: String
 
+    var live = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(CoachMarkdown.blocks(text).enumerated()), id: \.offset) { _, block in view(block) }
+            ForEach(Array(CoachMarkdown.blocks(text, live: live).enumerated()), id: \.offset) { _, block in view(block) }
         }
         .foregroundStyle(Theme.text)
     }
@@ -31,6 +33,8 @@ struct CoachText: View {
         case .code(let t):
             ScrollView(.horizontal, showsIndicators: false) { Text(t).font(.callout.monospaced()).padding(10) }
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        case .visual(.chart(let chart)): CoachChartView(chart: chart)
+        case .visual(.diagram(let diagram)): CoachDiagramView(diagram: diagram)
         case .quote(let t):
             HStack(spacing: 10) {
                 Capsule().fill(Theme.separator).frame(width: 3)
@@ -81,10 +85,22 @@ struct CoachDayCard: View {
     let propose: (DayIntent, Date, String) -> TodayScreenModel.DayProposal?
     let confirm: (TodayScreenModel.DayProposal) -> Bool
     let message: () -> String?
+    var report: (CoachPlanPreview?) -> Void = { _ in }
+    var takeOvernight: (LocalDay) -> Bool = { _ in false }
     let applied: () -> Void
+
+    var fix: ((String) -> Bool)? = nil
+    @State private var asked = false
     @State private var proposal: TodayScreenModel.DayProposal?
     @State private var problem: String?
-    @State private var read = false
+    private struct Source: Equatable {
+        let intent: DayIntent
+        let receivedAt: Date
+        let ownerText: String
+    }
+    private var source: Source { Source(intent: intent, receivedAt: receivedAt, ownerText: ownerText) }
+    @State private var loaded: Source?
+    private var read: Bool { loaded == source }
 
     private struct Line: Identifiable {
         let id: String
@@ -125,7 +141,9 @@ struct CoachDayCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let p = proposal {
+            if read, !isApplied, let p = proposal, p.draft.isReturned {
+                returned(p)
+            } else if read, let p = proposal {
                 Text(p.ahead ? TodayText.dayName(p.day) + " planı" : p.form == .goal ? "Günün hedefi" : "Günün planı").font(.headline).foregroundStyle(Theme.text)
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Self.lines(p)) { line in
@@ -156,12 +174,13 @@ struct CoachDayCard: View {
                     LabeledContent("Toplam ders", value: TodayText.duration(p.studyMinutes)).font(.subheadline.weight(.semibold))
                 }
                 ForEach(notes(p), id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.muted) }
-                if let question = p.question { Text(question).font(.subheadline.weight(.medium)).foregroundStyle(Theme.text) }
+                if let question = p.draft.blockingConflict ?? p.question { Text(question).font(.subheadline.weight(.medium)).foregroundStyle(Theme.text) }
                 if let problem { Text(problem).font(.subheadline).foregroundStyle(Theme.warning) }
                 if isApplied {
                     Label("Uygulandı", systemImage: "checkmark").font(.subheadline).foregroundStyle(Theme.completed)
                 } else {
                     Button { apply(p) } label: { Text("Planı uygula").frame(maxWidth: .infinity) }.buttonStyle(ThemePrimaryButtonStyle())
+                        .disabled(p.draft.blockingConflict != nil)
                 }
             } else if isApplied {
                 Label("Plan uygulandı", systemImage: "checkmark").font(.subheadline).foregroundStyle(Theme.completed)
@@ -173,11 +192,71 @@ struct CoachDayCard: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .task {
-            guard !read, !isApplied else { return }
+        .task(id: source) {
+            guard !Task.isCancelled, !read, !isApplied else { return }
             proposal = propose(intent, receivedAt, ownerText)
-            read = true
+            problem = proposal == nil ? message() : nil
+            loaded = source
+            if let p = proposal, p.ahead, takeOvernight(p.day),
+               p.draft.canSaveOvernight(question: p.question, overflow: !p.plan.overflow.isEmpty,
+                                        placedStudy: p.studyMinutes) {
+                apply(p)
+            } else {
+                report(proposal.map(Self.snapshot))
+            }
         }
+    }
+
+
+
+    private func returned(_ p: TodayScreenModel.DayProposal) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Bu plan uygulanamaz").font(.headline)
+            ForEach(Array(intent.tasks.enumerated()), id: \.offset) { _, t in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(t.start ?? "–").font(.subheadline.weight(.semibold)).monospacedDigit().fixedSize()
+                    Text(Self.shown(t.title)).font(.subheadline)
+                    Spacer(minLength: 4)
+                    Text(TodayText.duration(t.minutes)).font(.subheadline).monospacedDigit().foregroundStyle(Theme.muted)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            let reasons = p.draft.problems.isEmpty ? [p.draft.blockingConflict ?? ""] : p.draft.problems
+            ForEach(Array(reasons.enumerated()), id: \.offset) { _, line in
+                Text(line).font(.subheadline).foregroundStyle(Theme.warning)
+            }
+            Text("Şu anki planın değişmedi.").font(.footnote).foregroundStyle(Theme.muted)
+            if let fix, !p.draft.problems.isEmpty {
+                Button {
+                    asked = fix(DayIntent.fixRequest(p.draft.problems, said: ownerText))
+                } label: { Text("Koç düzeltsin").frame(maxWidth: .infinity) }
+                    .buttonStyle(ThemePrimaryButtonStyle()).disabled(asked)
+            }
+        }
+    }
+
+
+
+    private static func snapshot(_ p: TodayScreenModel.DayProposal) -> CoachPlanPreview {
+
+        guard !p.draft.isReturned else { return CoachPlanPreview(date: p.day.description, rows: [], studyMinutes: 0) }
+        let study = Set(p.studyIDs.map { "t\($0)" })
+        let rows = lines(p).map { line -> CoachPlanPreview.Row in
+            let kind: CoachPlanPreview.Kind
+            if line.id.hasPrefix("f") { kind = .fixed }
+            else if study.contains(line.id) { kind = .study }
+            else {
+                switch line.title {
+                case "Bateri", "Bateri dersi": kind = .practice
+                case "Antrenman", "Spor": kind = .exercise
+                case "Akşam yemeği", "Öğle yemeği", "Yemek": kind = .meal
+                default: kind = .other
+                }
+            }
+            let clock = p.form.showsTimes && !line.loose ? TodayText.clock(line.start) : nil
+            return .init(kind, clock: clock, minutes: line.minutes)
+        }
+        return CoachPlanPreview(date: p.day.description, rows: rows, studyMinutes: p.studyMinutes)
     }
 
     private func notes(_ p: TodayScreenModel.DayProposal) -> [String] {
@@ -191,9 +270,12 @@ struct CoachDayCard: View {
 
     private func apply(_ p: TodayScreenModel.DayProposal) {
         if confirm(p) { problem = nil; applied(); return }
+        proposal = nil
+        report(nil)
         problem = message() ?? "Kaydedilemedi."
         if let fresh = propose(intent, receivedAt, ownerText) {
             proposal = fresh
+            report(Self.snapshot(fresh))
             problem = (problem ?? "") + " Plan şu ana göre yenilendi; bakıp yeniden uygula."
         }
     }
@@ -212,10 +294,31 @@ struct CoachOutboxRows: View {
                 Text(item.text).foregroundStyle(Theme.text)
                     .padding(.vertical, 10).padding(.horizontal, 14)
                     .background(Theme.current, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                HStack(spacing: 14) {
+                if item.delivery == nil {
+                    Text("Bu eski mesajın modu bilinmiyor. Tekrar denersen mesajın içeriği ve şu anki Ders ayarı kullanılacak.")
+                        .font(.footnote).foregroundStyle(Theme.warning)
+                }
+                if item.readOnlyAtEnqueue == nil {
+                    Text("Bu eski mesajla kayıt yapılmaz. Kayıt için yeni mesaj yaz.")
+                        .font(.footnote).foregroundStyle(Theme.muted)
+                }
+                if item.phase == .failed {
+                    Text(item.reason ?? "Gönderilemedi.")
+                        .font(.footnote).foregroundStyle(Theme.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else if model.unknownEntries.isEmpty {
+                    Text(model.queuePath == .offline ? "Bağlantı bekleniyor. 15 dk geçerse tekrar soracağım." : "Sırada")
+                        .font(.footnote).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                HStack(alignment: .center, spacing: 14) {
                     if item.phase == .failed {
-                        Text(item.reason ?? "Gönderilemedi.").foregroundStyle(Theme.warning)
-                        Button("Tekrar dene") { if !model.retryQueued(item.id) { asking = item.id } }
+                        Button(model.unknownEntries.isEmpty ? "Tekrar dene" : "Ücreti kontrol et") {
+                            model.retryQueued(item.id) { asking = item.id }
+                        }
+                            .frame(minHeight: 44)
                             .confirmationDialog("Bu mesaj koça ulaşmış olabilir", isPresented: Binding(
                                 get: { asking == item.id }, set: { if !$0 { asking = nil } }), titleVisibility: .visible) {
                                 Button("Yine de gönder") { model.retryQueued(item.id, knowing: true) }
@@ -223,11 +326,15 @@ struct CoachOutboxRows: View {
                             } message: {
                                 Text("Cevabı gelmedi ama ücreti yazılmış olabilir. Yeniden gönderirsen ikinci kez ücretlenebilir. İlk gönderimden hiçbir kayıt yapılmadı.")
                             }
-                    } else {
-                        Text("Sırada").foregroundStyle(Theme.muted)
+                    } else if !model.unknownEntries.isEmpty {
+                        Button("Ücreti kontrol et") { model.showSettingsRequested = true }
+                            .frame(minHeight: 44)
                     }
-                    Button("İptal") { model.cancelQueued(item.id) }
+                    Button("İptal") { model.cancelQueued(item.id) }.frame(minHeight: 44)
+                        .fixedSize()
                 }
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
                 .font(.footnote)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
@@ -244,16 +351,22 @@ struct CoachBriefCard: View {
     let day: String
 
 
+    var answer: (String) -> Bool = { _ in false }
+
+
     var body: some View {
         let key = day + brief.moment.rawValue
+
+        let shown = open || !brief.answers.isEmpty
         if hidden != key, let first = brief.lines.first {
+            VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 4) {
                 Button { withAnimation(Theme.spring) { open.toggle() } } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).rotationEffect(.degrees(open ? 90 : 0))
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).rotationEffect(.degrees(shown ? 90 : 0))
                             .foregroundStyle(Theme.muted)
                         VStack(alignment: .leading, spacing: 4) {
-                            if open {
+                            if shown {
                                 Text(brief.title).fontWeight(.semibold)
                                 ForEach(brief.lines, id: \.self) { Text($0) }
                             } else { Text(first).lineLimit(1) }
@@ -264,10 +377,19 @@ struct CoachBriefCard: View {
                     .padding(.vertical, 12).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(brief.title + ". " + (open ? brief.lines.joined(separator: " ") : first))
-                .accessibilityHint(open ? "Kapatmak için dokun" : "Tamamını görmek için dokun")
+                .accessibilityLabel(brief.title + ". " + (shown ? brief.lines.joined(separator: " ") : first))
+                .accessibilityHint(shown ? "Kapatmak için dokun" : "Tamamını görmek için dokun")
                 Button { hidden = key } label: { Image(systemName: "xmark").font(.footnote.weight(.semibold)).frame(width: 44, height: 44) }
                     .buttonStyle(.plain).foregroundStyle(Theme.muted).accessibilityLabel("Günün gidişatını gizle")
+            }
+            if !brief.answers.isEmpty {
+                FlowLayout(spacing: 8) {
+                    ForEach(brief.answers, id: \.self) { text in
+                        Button(text) { if answer(text) { hidden = key } }.buttonStyle(.bordered).font(.subheadline)
+                    }
+                }
+                .padding(.top, 8).padding(.bottom, 12).padding(.trailing, 12)
+            }
             }
             .padding(.leading, 12)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -280,10 +402,11 @@ struct CoachLiveReply: View {
     let text: String
 
     var body: some View {
-        if text.isEmpty {
+        let visible = CoachMarkdown.liveText(text)
+        if visible.isEmpty {
             HStack(spacing: 8) { ProgressView(); Text("Koç yazıyor…").foregroundStyle(Theme.muted) }
         } else {
-            CoachText(text: text)
+            CoachText(text: visible, live: true)
                 .padding(.vertical, 10).padding(.horizontal, 14)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .padding(.trailing, 24)
@@ -297,21 +420,42 @@ struct CoachLiveReply: View {
 struct CoachTimingSection: View {
     let timings: [CoachTiming]
 
-    private static func seconds(_ v: Double?) -> String { v.map { String(format: "%.1f sn", $0).replacingOccurrences(of: ".", with: ",") } ?? "—" }
+    private static func seconds(_ v: Double?) -> String { CoachTiming.durationLabel(v) }
 
     var body: some View {
         Section {
             if timings.isEmpty {
                 Text("Henüz ölçüm yok.").foregroundStyle(Theme.muted)
             } else {
-                LabeledContent("İlk sözcük (ortanca)", value: Self.seconds(CoachTiming.median(timings.compactMap(\.firstTextSeconds))))
+                LabeledContent("Kuyrukta bekleme", value: Self.seconds(CoachTiming.median(timings.compactMap(\.queueSeconds))))
+                LabeledContent("İstek hazırlığı", value: Self.seconds(CoachTiming.median(timings.compactMap(\.preparationSeconds))))
+                let chunks = timings.compactMap(\.measuredFirstChunk)
+                let texts = timings.compactMap(\.measuredFirstText)
+                LabeledContent("İlk metin parçası (\(chunks.count)/\(timings.count))", value: Self.seconds(CoachTiming.median(chunks)))
+                LabeledContent("İlk okunabilir metin (\(texts.count)/\(timings.count))", value: Self.seconds(CoachTiming.median(texts)))
+                let delays = timings.compactMap(\.timeToReadableChunk)
+                if !delays.isEmpty {
+                    LabeledContent("İlk parçadan okunabilir metne (\(delays.count)/\(timings.count))",
+                                   value: Self.seconds(CoachTiming.median(delays)))
+                }
+                let tracked = timings.compactMap(\.incomplete)
+                if !tracked.isEmpty {
+                    LabeledContent("Eksik yanıt", value: "\(tracked.filter { $0 }.count) / \(tracked.count)")
+                }
+                ForEach(CoachModel.allCases, id: \.self) { choice in
+                    let group = timings.filter { $0.model == choice.rawValue && $0.incomplete != true }
+                    if !group.isEmpty {
+                        LabeledContent("\(choice.shortName) · \(group.count) yanıt",
+                                       value: Self.seconds(CoachTiming.median(group.map(\.answerSeconds))))
+                    }
+                }
                 LabeledContent("Cevap süresi (ortanca)", value: Self.seconds(CoachTiming.median(timings.map(\.answerSeconds))))
-                LabeledContent("Yazma süresi (ortanca)", value: Self.seconds(CoachTiming.median(timings.map(\.writeSeconds))))
-                LabeledContent("Giren / çıkan belirteç", value: "\(timings.map(\.inputTokens).reduce(0, +) / timings.count) / \(timings.map(\.outputTokens).reduce(0, +) / timings.count)")
-                LabeledContent("Mesaj başına", value: Money(kurus: timings.map(\.costKurus).reduce(0, +) / Int64(timings.count)).description)
+                LabeledContent("Cihaza kaydetme", value: Self.seconds(CoachTiming.median(timings.map(\.writeSeconds))))
+                LabeledContent("Ortalama giren / çıkan belirteç", value: "\(timings.map(\.inputTokens).reduce(0, +) / timings.count) / \(timings.map(\.outputTokens).reduce(0, +) / timings.count)")
+                LabeledContent("Yanıt başına ortalama", value: Money(kurus: timings.map(\.costKurus).reduce(0, +) / Int64(timings.count)).description)
             }
         } header: { Text("Hız ve maliyet") } footer: {
-            Text("Son \(CoachTiming.kept) mesajdan, bu cihazda ölçülür. İlk sözcük: Gönder'den ekranda ilk yazıya kadar.")
+            Text("Bu cihazda en fazla son \(CoachTiming.kept) yanıtın ortanca süreleri gösterilir. Kuyruk ve hazırlık ayrıdır. Onay bekleme süresi sayılmaz. İlk metin ve yanıt süreleri çağrı başladığında ölçülür. Akış sürelerinin yanında ölçülen yanıt sayısı ve toplam sayı yer alır. İlk parça biçimlendirme içerebilir. İlk parçadan okunabilir metne kadar geçen süre aynı yanıt içinde ölçülür. Bu fark yalnızca iki zamanı da ölçülen yanıtlardan hesaplanır. Model satırları bilinen eksik yanıtları dışlar. Bağlantı hataları dahil değildir.")
         }
     }
 }

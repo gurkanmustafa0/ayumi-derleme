@@ -588,7 +588,11 @@ public struct CoachCommand: Codable, Equatable, Sendable {
             guard let t = cleanTitle, let d = Self.day(date), d >= today,
                   let last = try? today.adding(days: 366), d <= last else { return nil }
             if start != nil { guard Self.minute(start) != nil else { return nil } }
-            return CoachCommand(kind: kind, title: t, start: start, date: date)
+            if end != nil || minutes != nil {
+                guard let a = Self.minute(start), let b = Self.minute(end), a < b,
+                      let minutes, (0...360).contains(minutes) else { return nil }
+            }
+            return CoachCommand(kind: kind, title: t, minutes: minutes, start: start, end: end, date: date)
         case .morningPlan:
             let o = Self.cleanText(title, limit: Self.textLimit), p = cleanNote
             guard o != nil || p != nil else { return nil }
@@ -686,7 +690,8 @@ public struct CoachCommand: Codable, Equatable, Sendable {
             return "Antrenman: bugün yapıldı"
         case .addEvent:
             let when = Self.day(date).map(dayName) ?? (date ?? "")
-            return "Takvime ekle: \(when)\(start.map { " " + $0 } ?? "") · \(title ?? "")"
+            let timing = end.map { "–\($0) · \(minutes ?? 0) dk yol" } ?? ""
+            return "Takvime ekle: \(when)\(start.map { " " + $0 } ?? "")\(timing) · \(title ?? "")"
         case .morningPlan:
             var parts: [String] = []
             if let title { parts.append("engel: \(title)") }

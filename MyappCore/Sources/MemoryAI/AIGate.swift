@@ -46,7 +46,7 @@ public struct AIGate: Equatable, Sendable {
         var list: [String] = []
         if !providerChecked { list.append("Ayarlar › Onay: \"ön ödemeli, otomatik yükleme kapalı\" işaretlenmedi") }
         if !ceilingProven { list.append("Ayarlar › Onay: \"Yüklü bakiye en fazla …\" (aylık sınır + 20 TL) işaretlenmedi") }
-        if !deviceTestsPassed { list.append("Ayarlar › Deneme: \"Sentetik AI denemesi\" tümüyle geçmedi") }
+        if !deviceTestsPassed { list.append("Ayarlar › Onay: cihaz denetimi geçmedi (ekran açılınca kendiliğinden yapılır)") }
         if !ownerApproved { list.append("Ayarlar › Onay: \"Riskleri okudum\" işaretlenmedi") }
         return list
     }

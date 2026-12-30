@@ -96,30 +96,6 @@ struct SwipeRow<Content: View>: View {
 }
 
 
-
-struct TimelineLine<Card: View>: View {
-    let time: String
-    let rail: Color
-    @ViewBuilder let card: () -> Card
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text(time)
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(Theme.muted)
-                .frame(width: 44, alignment: .leading)
-                .padding(.top, 11)
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(rail)
-                .frame(width: 5)
-                .accessibilityHidden(true)
-            card()
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-
 struct TimelineCard<Extra: View>: View {
     let title: String
     let subtitle: String
@@ -248,77 +224,6 @@ struct ScreenHeader<Trailing: View>: View {
 extension ScreenHeader where Trailing == EmptyView {
     init(kicker: String, title: String, chips: [HeaderChipItem] = []) {
         self.init(kicker: kicker, title: title, chips: chips, trailing: { EmptyView() })
-    }
-}
-
-
-struct CapsTitle: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-    var body: some View {
-        Text(text.uppercased(with: Locale(identifier: "tr_TR")))
-            .font(.footnote.weight(.bold)).tracking(0.6)
-            .foregroundStyle(Theme.muted)
-            .padding(.top, 4)
-            .accessibilityAddTraits(.isHeader)
-    }
-}
-
-
-struct RailRow: View {
-    let title: String
-    let subtitle: String
-    var done = false
-    var current = false
-    var chevron = true
-
-    var body: some View {
-        HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(done ? Theme.completed : current ? Theme.currentAccent : Theme.rail)
-                .frame(width: 5)
-                .accessibilityHidden(true)
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
-                    Text(subtitle).font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 4)
-                if chevron {
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-                        .accessibilityHidden(true)
-                }
-            }
-            .padding(.vertical, 10)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(done ? Theme.completedSurface : current ? Theme.current : Theme.surface,
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-    }
-}
-
-
-struct RoundStepButton: View {
-    let symbol: String
-    var filled = false
-    let label: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.title3.weight(.semibold))
-                .frame(width: 46, height: 46)
-                .foregroundStyle(filled ? Theme.onAccent : Theme.currentAccent)
-                .background(filled ? Theme.accent : Theme.current, in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 }
 

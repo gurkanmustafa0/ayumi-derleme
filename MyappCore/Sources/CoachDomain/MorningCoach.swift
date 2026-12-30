@@ -2,6 +2,51 @@ import Foundation
 
 
 
+public enum WrittenPlan {
+    public enum Problem: Error, Equatable { case empty, line(Int), overlap(Int), past(Int) }
+
+    public static func parse(_ text: String, nowMinute: Int) throws -> DayIntent {
+        var intent = DayIntent()
+        var spans: [Range<Int>] = []
+        func clock(_ value: Substring) -> String? {
+            let parts = value.split(separator: ":", omittingEmptySubsequences: false)
+            guard parts.count == 2, parts[1].count == 2, (try? DayIntent.minute(String(value))) != nil else { return nil }
+            return (parts[0].count == 1 ? "0" : "") + String(value)
+        }
+        for (index, raw) in text.components(separatedBy: "\n").enumerated() {
+            let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.isEmpty { continue }
+            let n = index + 1
+            let clean = line.replacingOccurrences(of: #"^([0-9]{1,2})[.:]([0-9]{2})\h*[-–—]\h*([0-9]{1,2})[.:]([0-9]{2})\h+"#,
+                                                   with: "$1:$2 $3:$4 ", options: .regularExpression)
+            let parts = clean.split(maxSplits: 2, whereSeparator: \.isWhitespace)
+            guard clean != line, parts.count == 3, let start = clock(parts[0]), let end = clock(parts[1]) else {
+                throw Problem.line(n)
+            }
+            let a = try DayIntent.minute(start), b = try DayIntent.minute(end)
+            guard a < b else { throw Problem.line(n) }
+            guard a >= nowMinute else { throw Problem.past(n) }
+            guard !spans.contains(where: { $0.overlaps(a..<b) }) else { throw Problem.overlap(n) }
+            spans.append(a..<b)
+            let title = String(parts[2]).trimmingCharacters(in: .whitespaces)
+            let words = TaskShaping.words(title)
+            guard !words.isEmpty, title.count <= DayIntent.titleLimit,
+                  !words.contains(where: { ["yarin", "dun", "oburgun"].contains($0) }) else { throw Problem.line(n) }
+            if words.first == "tus" && !words.contains(where: { ["sinav", "sinavi", "basvuru", "basvurusu"].contains($0) }) {
+                guard (5...150).contains(b - a) else { throw Problem.line(n) }
+                intent.tasks.append(.init(title: title, minutes: b - a, area: "tus", must: true, start: start))
+            } else {
+                intent.fixed.append(.init(title: title, start: start, end: end))
+            }
+        }
+        guard !spans.isEmpty else { throw Problem.empty }
+        try intent.validate()
+        return intent
+    }
+}
+
+
+
 public struct MorningCoachAnswers: Equatable, Sendable {
     public var startMinute: Int
     public var preparationMinutes: Int
@@ -76,21 +121,3 @@ public enum WeeklyCoachEvidence {
     }
 }
 
-
-
-
-
-public enum FreeStudyWindow {
-    public static func minutes(requested: Int, now: Int, window: MinuteRange?,
-                               protected: [MinuteRange], partialMinuteElapsed: Bool = false) -> Int? {
-        guard (1...30).contains(requested), let window,
-              window.start <= now, now < window.end else { return nil }
-        let future = protected.filter { $0.end > now }
-        if future.contains(where: { $0.start <= now }) { return 0 }
-        let end = min(window.end, future.map(\.start).min() ?? window.end)
-
-
-        let capacityStart = now + (partialMinuteElapsed ? 1 : 0)
-        return max(0, min(requested, end - capacityStart))
-    }
-}

@@ -27,7 +27,6 @@ struct LifePilotView: View {
     @State private var showTargets = false
     @State private var showRecipes = false
     @State private var showWaterEdit = false
-    @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 360
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -499,8 +498,6 @@ struct LifePilotView: View {
                     Label("Bugünkü kayıt tamam", systemImage: "checkmark.seal")
                 }
                 .buttonStyle(.bordered)
-                Text("İsteğe bağlı. İşaretlemezsen gün \"kısmi\" görünür; ortalamalara yalnız tamam günler girer.")
-                    .font(.caption).foregroundStyle(Theme.muted)
             }
         }
     }
@@ -597,8 +594,6 @@ struct MealSheet: View {
                         .padding(.vertical, 4)
                     } header: {
                         Text("Son yediklerin")
-                    } footer: {
-                        Text("Dokununca değerler aşağıya dolar; istersen değiştirip kaydet.")
                     }
                 }
                 if draft.mealID == nil, !model.recipes.isEmpty {
@@ -618,8 +613,6 @@ struct MealSheet: View {
                     AmountStepper(title: "Yağ", unit: "g", value: $draft.fat, steps: [5, 10],
                                   range: 0...MealLog.maximumFatGrams, start: 15)
                     Toggle("Tahmini değer", isOn: $draft.estimate)
-                } footer: {
-                    Text("Bilmediğin değeri \"Bilinmiyor\" bırak; sıfır sayılmaz.")
                 }
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
             }.listRowBackground(Theme.card) }
@@ -655,8 +648,6 @@ struct MealSheet: View {
             .padding(.vertical, 4)
         } header: {
             Text("Tariflerim")
-        } footer: {
-            Text("Porsiyonu seç, tarife dokun: değerler aşağıya dolar. Sonra porsiyonu değiştirirsen yeniden hesaplanır.")
         }
         .onChange(of: portions) { _, _ in
             if let id = selectedRecipeID, let recipe = model.recipes.first(where: { $0.id == id }) { fill(recipe) }
@@ -873,12 +864,9 @@ struct LifeTextField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.subheadline.weight(.semibold))
-            HStack {
-                TextField(title, text: $text, prompt: Text(prompt))
-                    .padding(10)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.4)))
-                ScreenKeyboardButton(text: $text, title: title, multiline: false)
-            }
+            TextField(title, text: $text, prompt: Text(prompt))
+                .padding(10)
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.4)))
         }
     }
 }

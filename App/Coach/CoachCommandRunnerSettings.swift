@@ -38,7 +38,14 @@ extension CoachCommandRunner {
             guard var s = today.state?.settings, let title = c.cleanTitle else { return "Plan ayarları okunamadı." }
             var todayFixed = today.fixedBlocks
             let scope = c.string("scope")
-            let inEveryDay = scope == "bugun" ? [] : s.everyDay.filter { Self.same($0.title, title) }
+            if scope == "bugun" {
+                let matches = today.openFixed(named: title)
+                guard matches.count == 1, let item = matches.first else {
+                    return matches.isEmpty ? "Bugün bu adla açık bir sabit zaman yok." : "Birden çok eşleşme var. Saatini seç."
+                }
+                return today.removeFixedToday(item)
+            }
+            let inEveryDay = s.everyDay.filter { Self.same($0.title, title) }
             let inToday = scope == "hergun" ? [] : todayFixed.filter { Self.same($0.title, title) }
             guard inEveryDay.count + inToday.count == 1 else {
                 return inEveryDay.isEmpty && inToday.isEmpty ? "Sabit zamanlarda \"\(title)\" yok."

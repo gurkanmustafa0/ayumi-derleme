@@ -240,6 +240,17 @@ extension LifePilotState {
 
 
 
+
+    public struct NoteTrace: Equatable, Sendable {
+        let reminder: ReminderRecord?
+        let operations: [UUID]
+    }
+    public func noteTrace(_ note: UUID) -> NoteTrace {
+        .init(reminder: reminders.first { $0.id == note }, operations: appliedOperations)
+    }
+
+
+
     public mutating func saveReminder(_ reminder: ReminderRecord, again: Bool = false, operationID: OperationID) throws -> Bool {
         var r = reminder
         r.title = try Self.cleanText(reminder.title, allowEmpty: false)

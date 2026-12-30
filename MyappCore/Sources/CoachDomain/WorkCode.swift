@@ -105,7 +105,13 @@ public enum DayEnd {
 
     public static func said(_ ownerText: String?, now: Int) -> Int? {
         guard let ownerText else { return nil }
-        let text = TaskShaping.fold(ownerText)
+        guard !ownerText.contains(where: { "?“”\"".contains($0) }) else { return nil }
+        var text = TaskShaping.fold(ownerText)
+        for (i, hour) in ["bire", "ikiye", "uce", "dorde", "bese", "altiya", "yediye", "sekize", "dokuza", "ona", "on bire", "on ikiye"].enumerated() {
+            for prefix in ["gece", "sabah"] {
+                text = text.replacingOccurrences(of: "\(prefix) \(hour) kadar", with: "\(prefix) \(i + 1)'e kadar")
+            }
+        }
         guard let match = text.range(of: #"(sabah|gece)( saat)? [0-9]{1,2}([:.][0-9]{2})?[’' ]*(y?[ea]) kadar"#, options: .regularExpression)
         else { return nil }
         func words(_ s: Substring) -> [String] { s.split { !$0.isLetter && !$0.isNumber }.map(String.init) }
@@ -116,7 +122,8 @@ public enum DayEnd {
         func past(_ w: String) -> Bool {
             ["calist", "calismis", "calismayaca", "calismiyo", "ayaktayd", "uyaniktim", "yaptim", "yapmad", "yok", "uyu"].contains { w.hasPrefix($0) } && !["uyumay", "uyumam"].contains { w.hasPrefix($0) }
         }
-        guard near.contains(where: works), !near.contains(where: past) else { return nil }
+        guard near.contains(where: works), !near.contains(where: past),
+              !near.contains(where: { ["mi", "mu", "demedim", "olmaz", "calisamam", "calismam"].contains($0) }) else { return nil }
         let lead = words(before[...]).last
         if lead == "dun" || (lead == "yarin" && text[match].hasPrefix("sabah")) { return nil }
         if text[match].hasPrefix("sabah"), now < 18 * 60, !words(text[...]).contains("gece") { return nil }

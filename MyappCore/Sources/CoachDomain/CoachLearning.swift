@@ -73,10 +73,12 @@ public enum CoachLearning {
 
         public var undone: Int
         public var plans: Int
+
+        public var woke: Int?
         public init(day: LocalDay, kind: DayKind? = nil, away: Bool = false, studied: Int? = nil, goal: Int? = nil, runs: [Range<Int>] = [],
-                    work: [Work] = [], reasons: [String: Int] = [:], undone: Int = 0, plans: Int = 0) {
+                    work: [Work] = [], reasons: [String: Int] = [:], undone: Int = 0, plans: Int = 0, woke: Int? = nil) {
             self.day = day; self.kind = kind; self.away = away; self.studied = studied; self.goal = goal; self.runs = runs
-            self.work = work; self.reasons = reasons; self.undone = undone; self.plans = plans
+            self.work = work; self.reasons = reasons; self.undone = undone; self.plans = plans; self.woke = woke
         }
     }
 
@@ -104,7 +106,7 @@ public enum CoachLearning {
 
 
     public static let window = 56
-    static let dayNeed = 5, hourNeed = 10, lengthNeed = 4, timedNeed = 6, reasonNeed = 5, planNeed = 7, recoveryNeed = 2
+    static let dayNeed = 5, wakeNeed = 5, hourNeed = 10, lengthNeed = 4, timedNeed = 6, reasonNeed = 5, planNeed = 7, recoveryNeed = 2
 
     public static func read(_ all: [Day], recoveries: [(day: LocalDay, held: Bool)] = []) -> Result {
         let days = all.filter { !$0.away }.sorted { $0.day < $1.day }
@@ -124,6 +126,17 @@ public enum CoachLearning {
             out.lessons.append(.init(id: "study." + kind.rawValue,
                 text: "\(kind.title): ders çalıştığın günlerde genelde \(TodayText.duration(m)) çalışıyorsun (çoğu gün \(TodayText.duration(low))–\(TodayText.duration(high))).",
                 basis: "\(own.count) günün kaydına göre", value: m))
+        }
+
+
+
+        for kind in DayKind.allCases {
+            let own = days.filter { $0.kind == kind }.compactMap(\.woke).filter { (300..<1080).contains($0) }
+            guard own.count >= wakeNeed else { wait("wake." + kind.rawValue, kind.title + " kalkış saati", own.count, wakeNeed); continue }
+            let sorted = own.sorted(), m = middle(own) / 15 * 15
+            out.lessons.append(.init(id: "wake." + kind.rawValue,
+                text: "\(kind.title): genelde \(TodayText.clock(m)) civarı kalkıyorsun (çoğu gün \(TodayText.clock(sorted[own.count / 4]))–\(TodayText.clock(sorted[own.count * 3 / 4]))).",
+                basis: "kalkışını söylediğin \(own.count) güne göre", value: nil))
         }
 
 
@@ -278,7 +291,7 @@ extension CoachPilotState {
         var reasons: [String: Int] = [:]
         for code in (r.postponeReasons ?? [:]).values { reasons[code, default: 0] += 1 }
         return .init(day: day, kind: kind, away: isAway(day), studied: studied, goal: goal, runs: runs, work: work, reasons: reasons,
-                     undone: r.accepted.filter { $0.restores != nil }.count, plans: r.accepted.filter { $0.restores == nil }.count)
+                     undone: r.accepted.filter { $0.restores != nil }.count, plans: r.accepted.filter { $0.restores == nil }.count, woke: r.woke)
     }
 
 
@@ -368,6 +381,23 @@ extension CoachPilotState {
 
 
     public var wantsGentleRecovery: Bool { lesson("recovery")?.value == 1 }
+
+
+
+
+
+
+
+    public func observationLines(_ result: CoachLearning.Result?, on: Bool = true) -> [String] {
+        guard on, let result else { return [] }
+        let answered = Set((memory?.lessons ?? []).map(\.id))
+        let open = result.lessons.filter { l in
+            !answered.contains(l.id) && !["plan", "undone", "recovery"].contains(l.id) && !l.id.hasPrefix("study.")
+        }
+        guard !open.isEmpty else { return [] }
+        return ["Kayıtlardan gözlemler (Kişi henüz doğrulamadı; kesin tercih ya da neden değil, ilişkiyi neden gibi sunma. Plan önerirken gözetebilirsin, gözettiğinde kısaca neye dayandığını söyle. Açık isteği, kuralları ve doğruladıkları bunlardan önce gelir; hedef ya da ders süresini bunlarla kısaltma): "
+                + open.prefix(8).map { $0.text + " [" + $0.basis + "]" }.joined(separator: " ")]
+    }
 
 
     public var lessonLines: [String] {

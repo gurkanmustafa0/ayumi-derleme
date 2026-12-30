@@ -112,6 +112,22 @@ public enum HealthImport {
 
 
 
+    public static func displayNights(_ samples: Samples, now: Date, timeZone: TimeZone) -> [Night] {
+
+
+        var byDay: [LocalDay: (night: Night, length: TimeInterval)] = [:]
+        for n in nightsWithLength(samples.sleep, settleMinutes: nightSettleMinutes, now: now, timeZone: timeZone) {
+            byDay[n.night.day] = n
+        }
+        for n in nightsWithLength(samples.inBed, settleMinutes: inBedSettleMinutes, now: now, timeZone: timeZone) {
+            if let real = byDay[n.night.day], real.length * 2 >= n.length { continue }
+            byDay[n.night.day] = n
+        }
+        return byDay.values.map(\.night).sorted { $0.day < $1.day }
+    }
+
+
+
 
     public static func nights(_ samples: [SleepSample], now: Date, timeZone: TimeZone) -> [Night] {
         nightsWithLength(samples, settleMinutes: nightSettleMinutes, now: now, timeZone: timeZone).map(\.night)
@@ -137,7 +153,15 @@ public enum HealthImport {
         for session in sessions where session.end <= settled {
             let length = session.end.timeIntervalSince(session.start)
             guard LifePilotState.sleepMinutesRange.contains(Int(length / 60)),
-                  let day = try? LocalDay(planningDayContaining: session.end, in: timeZone) else { continue }
+                  var day = try? LocalDay(planningDayContaining: session.end, in: timeZone) else { continue }
+
+
+
+            if best[day] != nil, let wakeDate = try? LocalDay(containing: session.end, in: timeZone),
+               wakeDate > day, let bedDate = try? LocalDay(containing: session.start, in: timeZone),
+               bedDate < wakeDate {
+                day = wakeDate
+            }
             let night = Night(day: day, bed: minuteOfDay(session.start, timeZone), wake: minuteOfDay(session.end, timeZone))
             if let current = best[day], current.length >= length { continue }
             best[day] = (length, night)
@@ -182,18 +206,9 @@ public enum HealthImport {
               let first = try? today.adding(days: -(max(1, options.lookbackDays) - 1)) else { return Plan() }
         func inWindow(_ day: LocalDay) -> Bool { day >= first && day <= today }
 
+        let imported = imported.union(state.healthImportKeys ?? [])
         var plan = Plan()
-
-
-        var byDay: [LocalDay: (night: Night, length: TimeInterval)] = [:]
-        for n in nightsWithLength(samples.sleep, settleMinutes: nightSettleMinutes, now: now, timeZone: timeZone) {
-            byDay[n.night.day] = n
-        }
-        for n in nightsWithLength(samples.inBed, settleMinutes: inBedSettleMinutes, now: now, timeZone: timeZone) {
-            if let real = byDay[n.night.day], real.length * 2 >= n.length { continue }
-            byDay[n.night.day] = n
-        }
-        plan.nights = byDay.values.map(\.night).sorted { $0.day < $1.day }.filter {
+        plan.nights = displayNights(samples, now: now, timeZone: timeZone).filter {
             inWindow($0.day) && state.sleep(on: $0.day) == nil && !imported.contains(key("sleep", $0.day))
         }
         let weighed = state.weightDays()
@@ -214,6 +229,13 @@ public enum HealthImport {
     }
 
 
+
+    static func validKey(_ key: String) -> Bool {
+        let parts = key.components(separatedBy: ":")
+        guard parts.count == 2, ["sleep", "weight", "fat", "workout"].contains(parts[0]),
+              let day = try? LifePilotState.day(parts[1]) else { return false }
+        return day.description == parts[1]
+    }
 
     public static func prune(_ imported: Set<String>, keepingFrom day: LocalDay) -> Set<String> {
         imported.filter { k in
@@ -267,6 +289,9 @@ extension LifePilotState {
                 added.append(HealthImport.key("workout", day))
             }
         }
+        if !added.isEmpty {
+            healthImportKeys = Set(healthImportKeys ?? []).union(added).sorted()
+        }
         return added
     }
 }
@@ -290,9 +315,16 @@ extension LifePilotSession {
                 let plan = HealthImport.plan(samples, state: state, imported: imported,
                                              options: options, now: now, timeZone: timeZone)
                 added = state.applyHealthImport(plan, timeZone: timeZone)
-                return !added.isEmpty
+                let keys = state.healthImportKeys
+                if let today = try? LocalDay(planningDayContaining: now, in: timeZone),
+                   let first = try? today.adding(days: -max(45, options.lookbackDays)) {
+                    let known = Set(keys ?? []).union(imported.filter(HealthImport.validKey))
+                    let current = HealthImport.prune(known, keepingFrom: first)
+                    state.healthImportKeys = current.isEmpty ? nil : current.sorted()
+                }
+                return !added.isEmpty || keys != state.healthImportKeys
             }
-            return saved ? .added(added) : .noNewRecords
+            return saved && !added.isEmpty ? .added(added) : .noNewRecords
         } catch {
             return .saveFailed
         }

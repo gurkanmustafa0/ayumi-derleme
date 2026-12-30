@@ -39,6 +39,7 @@ public enum DailyNudges {
                             todaySummary: String?, weekSummary: String?,
                             lastStudyDay: LocalDay?, eveningFeedback: String? = nil,
                             eveningPrep: String? = nil, nightQuiz: Bool = false,
+                            declinedStudy: (LocalDay) -> Bool = { _ in false },
                             isAway: (LocalDay) -> Bool = { _ in false }) -> [Nudge] {
         guard let today = try? LocalDay(containing: now, in: timeZone) else { return [] }
         func at(_ day: LocalDay, _ minute: Int) -> Date? {
@@ -60,14 +61,14 @@ public enum DailyNudges {
             let evening = offset == 0 && eveningFeedback != nil
                 ? "\(todaySummary.map { "Bugün: \($0). " } ?? "")\(eveningFeedback!)"
                 : offset == 0 && todaySummary != nil
-                ? "Bugün: \(todaySummary!). Nasıldı? Takvimde gününü işaretle."
-                : "Bugün nasıldı? Takvimde gününü işaretle, yarının işlerini ekle."
+                ? "Bugün: \(todaySummary!). Yarın ilk işin ne olsun?"
+                : "Bugün nasıldı? Yarın ilk işin ne olsun?"
             let prep = offset == 0 ? eveningPrep?.trimmingCharacters(in: .whitespacesAndNewlines) : nil
             let eveningText = prep.map { $0.isEmpty ? evening : evening + "\n" + $0 } ?? evening
             add("evening-\(day)", "Günü kapatalım 🌙", eveningText, at(day, eveningMinute))
             if day.isoWeekday == 7 {
                 add("weekly-\(day)", "Haftalık rapor hazır 📊",
-                    (weekSummary.map { "Bu hafta: \($0)." } ?? "Haftana bir bak.") + " Ayrıntısı Bugün ekranında.",
+                    weekSummary.map { "Bu hafta: \($0)." } ?? "Haftana bir bak.",
                     at(day, weeklyMinute))
             }
         }
@@ -76,9 +77,9 @@ public enum DailyNudges {
                 at(today, nightQuizMinute))
         }
 
-        if let last = lastStudyDay, let gapDay = gapDay(after: last, isAway: isAway) {
-            add("study-gap-\(gapDay)", "\(studyGapDays) gündür TUS yok 📚",
-                "Kısa bir oturumla başla; 25 dakika bile yeter.", at(gapDay, studyGapMinute))
+        if let last = lastStudyDay, let gapDay = gapDay(after: last, isAway: isAway), !declinedStudy(gapDay) {
+            add("study-gap-\(gapDay)", "Günün nasıl gidiyor?",
+                "Eksik kaydın varsa ekleyebilir veya kısa bir oturumla başlayabilirsin.", at(gapDay, studyGapMinute))
         }
         return result.sorted { $0.fire < $1.fire }
     }
@@ -109,7 +110,35 @@ public enum DailyNudges {
 
 
 
-    public static func motivation(now: Date, timeZone: TimeZone, days: Int = 7) -> [Nudge] {
+    public static func followUps(on day: LocalDay, now: Date, timeZone: TimeZone,
+                                firstStart: Int?, hasProgress: Bool, lastResponse: Date?,
+                                busy: [Range<Int>]) -> [Nudge] {
+        guard !hasProgress, let firstStart, (300..<1440).contains(firstStart),
+              let midnight = try? day.start(in: timeZone),
+              (try? LocalDay(planningDayContaining: now, in: timeZone)) == day else { return [] }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        func at(_ m: Int) -> Date? {
+            calendar.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: midnight)
+        }
+        let times = [840, 930, 1080].filter { minute in
+            minute >= firstStart + 45 && !busy.contains { $0.contains(minute) }
+        }
+        guard let first = times.first, let initial = at(first) else { return [] }
+        if let lastResponse, lastResponse >= initial, lastResponse <= now { return [] }
+        let texts = ["Günün nasıl gidiyor? Eksik bir kaydın varsa ekleyebilirsin.",
+                     "Birazdan başlayacak mısın, yoksa saatleri değiştirelim mi?",
+                     "Günün kalanına ne sığar? İstersen birlikte bakalım."]
+        return times.enumerated().compactMap { index, minute in
+            guard let fire = at(minute), fire > now else { return nil }
+            return Nudge(id: "motivation-check-\(day)-\(minute)", title: "Koç", body: texts[index], fire: fire)
+        }
+    }
+
+
+
+    public static func motivation(now: Date, timeZone: TimeZone, days: Int = 7,
+                                  skip: (LocalDay) -> Bool = { _ in false }) -> [Nudge] {
         guard let today = try? LocalDay(containing: now, in: timeZone) else { return [] }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
@@ -118,6 +147,7 @@ public enum DailyNudges {
             guard let day = try? today.adding(days: offset), let start = try? day.start(in: timeZone),
                   let fire = calendar.date(bySettingHour: motivationMinute / 60, minute: motivationMinute % 60,
                                            second: 0, of: start), fire > now else { continue }
+            if skip(day) { continue }
 
             let epoch = (try? LocalDay(year: 2000, month: 1, day: 1)) ?? day
 

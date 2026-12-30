@@ -98,7 +98,7 @@ struct CoachCommandRunner {
 
     static func needsTarget(_ c: CoachCommand) -> Bool {
         switch c.kind {
-        case .syncResolve, .syncFirstStart, .studyTimer, .editStudyRecord, .completeReview: return true
+        case .syncResolve, .syncFirstStart, .studyTimer, .editStudyRecord, .completeReview, .forgetNote: return true
         default: return false
         }
     }
@@ -107,6 +107,11 @@ struct CoachCommandRunner {
 
     func stamp(_ c: CoachCommand) -> String? {
         switch c.kind {
+        case .forgetNote:
+            guard let profile, let text = c.text,
+                  case .success(let fact) = Self.one(profile.state?.facts ?? [], named: text, { $0.text }, where: "Tanışma notlarında")
+            else { return nil }
+            return profile.removalStamp(for: fact)
         case .syncResolve:
             guard let sync, let module = Self.syncModule(c.string("part")) else { return nil }
             return sync.cardStamp(resolve: module)
@@ -129,6 +134,9 @@ struct CoachCommandRunner {
     func staleTarget(_ c: CoachCommand, expected: String?) -> String? {
         guard Self.needsTarget(c) else { return nil }
         if let expected, let now = stamp(c), now == expected { return nil }
+        if c.kind == .forgetNote {
+            return "Not değişti veya doğrulanamadı. Silmedim. Güncel notları kontrol et."
+        }
         if c.kind == .syncResolve || c.kind == .syncFirstStart {
             _ = open?("koc")
             return "Eşitleme sorusu kart yazıldığından beri değişti ya da doğrulanamadı; yapılmadı. Claude bağlantısı → Cihaz eşitleme'de iki tarafı görüp kendin seç."
@@ -204,8 +212,12 @@ struct CoachCommandRunner {
             return life.markWorkoutDone() ? nil : (life.message ?? "Kaydedilemedi.")
         case .addEvent:
             guard let title = c.cleanTitle, let day = CoachCommand.day(c.date) else { return "Eksik bilgi." }
-            let event = LifePilotState.EventRecord(day: day, minute: CoachCommand.minute(c.start), title: title)
-            return life.saveEvent(event) ? nil : (life.message ?? "Takvime eklenemedi.")
+            var event = LifePilotState.EventRecord(day: day, title: title)
+            guard event.applyHours(start: CoachCommand.minute(c.start), end: CoachCommand.minute(c.end),
+                                   overnight: false, travel: c.minutes ?? 0) else { return "Etkinlik saatlerini kontrol et." }
+            guard life.saveCalendarEdit(event, on: day, original: nil) else { return life.message ?? "Takvime eklenemedi." }
+            if let warning = life.eventPlanWarning { today.message = warning; life.eventPlanWarning = nil }
+            return nil
         case .morningPlan:
             let n = today.notesToday
             let ok = today.setMorning(obstacle: c.title ?? n.obstacle, ifThen: c.cleanNote ?? n.ifThen)
@@ -434,7 +446,7 @@ struct CoachCommandRunner {
             switch Self.one(profile.state?.facts ?? [], named: text, { $0.text }, where: "Tanışma notlarında") {
             case .success(let fact):
                 profile.message = nil
-                return profile.remove(fact.id) ? nil : (profile.message ?? "Not silinemedi.")
+                return profile.remove(fact) ? nil : (profile.message ?? "Not silinemedi.")
             case .failure(let f): return f.text
             }
         case .newChat:

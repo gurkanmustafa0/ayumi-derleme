@@ -144,18 +144,14 @@ private struct HabitRowText: View {
 }
 
 
-
 struct HabitLineField: View {
     let title: String
     let prompt: String
     @Binding var text: String
 
     var body: some View {
-        HStack {
-            TextField(title, text: $text, prompt: Text(prompt))
-                .submitLabel(.done)
-            ScreenKeyboardButton(text: $text, title: title, multiline: false)
-        }
+        TextField(title, text: $text, prompt: Text(prompt))
+            .submitLabel(.done)
     }
 }
 

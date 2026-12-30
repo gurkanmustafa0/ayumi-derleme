@@ -974,9 +974,37 @@ final class LifePilotScreenModel {
 
     func events(on day: LocalDay) -> [LifePilotState.EventRecord] { state?.events(on: day) ?? [] }
 
+    func events(inPlanningDay day: LocalDay) -> [LifePilotState.PlanningDayEvent] { state?.events(inPlanningDay: day) ?? [] }
+
     var upcomingEvents: [LifePilotState.EventRecord] {
         guard let day, let state else { return [] }
         return state.upcomingEvents(from: day)
+    }
+
+    @ObservationIgnored var eventsChanged: ([LocalDay]) -> String? = { _ in nil }
+    var eventPlanWarning: String?
+
+
+
+    private func updateEventPlans(before: LifePilotState, date: LocalDay) {
+        guard let state else { return }
+        let dates = (-2...1).compactMap { try? date.adding(days: $0) }.filter { day in
+            before.reservations(on: day) != state.reservations(on: day)
+        }
+        eventPlanWarning = dates.isEmpty ? nil : eventsChanged(dates)
+    }
+
+    @discardableResult
+    func saveCalendarEdit(_ event: LifePilotState.EventRecord, on day: LocalDay,
+                          original: LifePilotState.EventRecord?) -> Bool {
+        guard confirmed(), let before = state, event.day == day.description,
+              before.events.first(where: { $0.id == event.id }) == original else {
+            message = "Etkinlik başka bir yerde değişti. Güncel kaydı açıp tekrar dene."
+            return false
+        }
+        guard saveEvent(event) else { return false }
+        updateEventPlans(before: before, date: day)
+        return true
     }
 
     @discardableResult
@@ -987,7 +1015,13 @@ final class LifePilotScreenModel {
     }
 
     func removeEvent(_ id: UUID) {
+        guard let original = state?.events.first(where: { $0.id == id }), confirmed(),
+              let before = state, before.events.first(where: { $0.id == id }) == original else {
+            eventPlanWarning = "Etkinlik değişmiş. Güncel kaydı kontrol et."
+            return
+        }
         if perform({ s, _ in try s.removeEvent(id, operationID: Self.newOperation()) }) {
+            if let date = original.localDay { updateEventPlans(before: before, date: date) }
             syncEventNotifications(askPermission: false)
         }
     }

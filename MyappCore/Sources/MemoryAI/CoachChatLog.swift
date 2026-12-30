@@ -40,6 +40,18 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
         }
     }
 
+    public struct ActivityExclusion: Codable, Equatable, Sendable {
+        public let date: String
+        public let workout: Bool
+        public let drums: Bool
+
+        public init(date: String, workout: Bool, drums: Bool) {
+            self.date = date
+            self.workout = workout
+            self.drums = drums
+        }
+    }
+
 
     public struct Message: Codable, Equatable, Sendable, Identifiable {
         public var id: UUID
@@ -73,6 +85,12 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
 
         public var answers: UUID?
 
+
+        public var excludedStudyDate: String?
+        public var excludedActivities: ActivityExclusion?
+
+        public var exclusionOrigin: Date?
+
         public init(id: UUID = UUID(), createdAt: Date, fromCoach: Bool, text: String, isNote: Bool = false,
                     ownerText: String = "", suggestions: [CoachSuggestion] = [], accepted: [Int] = [],
                     meals: [CoachMeal] = [], mealIDs: [UUID] = [], mealsAdded: [Int] = [],
@@ -101,6 +119,35 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
         public var hasLegacyCommands: Bool { !commands.isEmpty }
 
 
+        fileprivate mutating func mirrorUncertainResult() {
+            guard hasLegacyCommands, let cards = actions, cards.count == 1,
+                  let card = cards.first, !card.isPending,
+                  !commandsDismissed || card.state != .dismissed else { return }
+            if commandResults == nil, card.state == .pending, !commandsDismissed {
+                setCards(cards)
+                return
+            }
+            guard let legacy = CoachActionCard.legacy(commands: commands, results: commandResults, dismissed: false, day: commandsDay),
+                  card.hasSameOperations(as: legacy) else { return }
+            if commandResults == nil {
+
+                if card.state == .pending { commandsDismissed = false }
+                setCards(cards)
+            } else if card.state != .dismissed, var results = commandResults, results.count == card.items.count {
+
+
+                for i in results.indices where results[i] != nil {
+                    if card.items[i].done == true {
+                        results[i] = nil
+                    } else if card.state == .pending || card.items[i].reason == CoachActionCard.interruptedReason {
+                        results[i] = CoachActionCard.interruptedReason
+                    }
+                }
+                commandResults = results
+            }
+        }
+
+
 
         public mutating func setCards(_ cards: [CoachActionCard]) {
             actions = cards.isEmpty && !hasLegacyCommands ? nil : cards
@@ -113,7 +160,11 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
             case .dismissed:
                 if commandResults == nil { commandsDismissed = true }
             case .pending:
-                break
+
+
+                if !card.isPending, commandsDay == card.day, commandResults == nil, !commandsDismissed {
+                    commandResults = card.items.map { _ in CoachActionCard.interruptedReason }
+                }
             }
         }
     }
@@ -135,6 +186,8 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
 
         public var droppedMessages: [UUID] = []
 
+        public var hasSyncContent: Bool { !messages.isEmpty || !droppedMessages.isEmpty }
+
 
 
         public var modelOverride: CoachModel? = nil
@@ -153,11 +206,67 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
     public init() {}
 
 
+
+    public func gymAccess(in week: LocalDay, now: Date, zone: TimeZone) -> Int? {
+        let monday = week.startOfISOWeek
+        guard let start = try? monday.start(in: zone), let end = try? monday.adding(days: 7).start(in: zone),
+              start <= now else { return nil }
+        var latest: Date?
+        var limit: Int?
+        let values = ["bir": 1, "iki": 2, "uc": 3, "dort": 4, "bes": 5, "alti": 6, "yedi": 7]
+        for chat in conversations {
+            for row in chat.messages.dropFirst(max(0, chat.historyStart)).reversed() {
+                guard !row.fromCoach, !row.isNote, row.createdAt <= now,
+                      row.createdAt >= start, row.createdAt < end.addingTimeInterval(6 * 3600),
+                      latest.map({ row.createdAt > $0 }) ?? true,
+                      row.text.utf8.count < 220, !row.text.contains(where: { "?“”\"".contains($0) }),
+                      (try? LocalDay(planningDayContaining: row.createdAt, in: zone).startOfISOWeek) == monday else { continue }
+                let text = CoachStance.folded(row.text)
+                if ["bu hafta salon kisiti yok", "bu hafta her gun salona gidebilirim"].contains(text) {
+                    latest = row.createdAt
+                    limit = nil
+                    continue
+                }
+                let words = text.split(separator: " ").map(String.init)
+                guard words.starts(with: ["bu", "hafta"]) else { continue }
+                let tail = words.dropFirst(2).drop(while: { ["sadece", "yalniz", "en", "fazla"].contains($0) })
+                guard let first = tail.first, let count = values[first] ?? Int(first), (1...7).contains(count),
+                      ["gun salona erisimim var", "gun salona gidebilirim", "gun spor salonuna gidebilirim"]
+                        .contains(tail.dropFirst().joined(separator: " ")) else { continue }
+                latest = row.createdAt
+                limit = count
+            }
+        }
+        return limit
+    }
+
+
+
+    public func pauseStudyReminders(on day: LocalDay, now: Date, zone: TimeZone) -> Bool {
+        guard let first = try? day.start(in: zone) else { return false }
+        return conversations.contains { chat in
+            chat.messages.reversed().contains { row in
+                !row.fromCoach && !row.isNote && row.createdAt >= first && row.createdAt <= now
+                    && (try? LocalDay(planningDayContaining: row.createdAt, in: zone)) == day
+                    && OwnerCondition.reportsIllness(row.text)
+            }
+        }
+    }
+
+
     public func hasMessage(_ id: UUID) -> Bool { conversations.contains { $0.messages.contains { $0.id == id } } }
 
-    public func hasAnswer(to id: UUID) -> Bool { conversations.contains { $0.messages.contains { $0.answers == id } } }
+    public func hasAnswer(to id: UUID) -> Bool {
+        conversations.contains { $0.messages.contains { $0.fromCoach && !$0.isNote && $0.answers == id } }
+    }
 
     public var current: Conversation? { conversations.first { $0.id == currentID } }
+
+
+    public func canStartNewChat(outbox: CoachOutbox, spaceLow: Bool, cardRunning: Bool) -> Bool {
+        guard !spaceLow, !cardRunning, !isFull, let current else { return false }
+        return current.hasSyncContent || outbox.items.contains { $0.chat == current.id }
+    }
 
 
     public var byRecent: [Conversation] {
@@ -170,8 +279,8 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
 
 
     @discardableResult
-    public mutating func newConversation(now: Date, notes: [String]? = nil) -> Bool {
-        if let c = current, c.messages.isEmpty { return true }
+    public mutating func newConversation(now: Date, notes: [String]? = nil, reuseEmpty: Bool = true) -> Bool {
+        if reuseEmpty, let c = current, !c.hasSyncContent { return true }
         guard !isFull else { return false }
         let c = Conversation(id: UUID(), createdAt: now, title: Self.untitled, messages: [], historyStart: 0,
                              notesDigest: notes.map(Self.digest), droppedMessages: [])
@@ -187,21 +296,31 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
 
     @discardableResult
     public mutating func interruptCard(_ cardID: UUID, journalID: UUID?) -> Bool {
+
+
+
+        var matches = 0
+        var pending: [(Int, Int, Int)] = []
         for c in conversations.indices {
             for m in conversations[c].messages.indices {
-                var cards = conversations[c].messages[m].cards
-                guard let k = cards.firstIndex(where: { $0.id == cardID }), cards[k].state == .pending else { continue }
-                cards[k].interrupt(journalID: journalID)
-                conversations[c].messages[m].setCards(cards)
-                return true
+                let cards = conversations[c].messages[m].cards
+                for k in cards.indices where cards[k].id == cardID {
+                    matches += 1
+                    if cards[k].isPending { pending.append((c, m, k)) }
+                }
             }
         }
-        return false
+        for (c, m, k) in pending {
+            var cards = conversations[c].messages[m].cards
+            cards[k].interrupt(journalID: matches == 1 ? journalID : nil)
+            conversations[c].messages[m].setCards(cards)
+        }
+        return !pending.isEmpty
     }
 
 
     public func holdsPendingCard(_ cardID: UUID) -> Bool {
-        conversations.contains { c in c.messages.contains { m in m.cards.contains { $0.id == cardID && $0.state == .pending } } }
+        conversations.contains { c in c.messages.contains { m in m.cards.contains { $0.id == cardID && $0.isPending } } }
     }
 
     public static let untitled = "Yeni sohbet"
@@ -406,7 +525,13 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
 
     private static func merge(_ a: Message, _ b: Message, preferringSecond: Bool) throws -> Message {
         guard a != b else { return a }
-        let sameWords = a.createdAt == b.createdAt && a.fromCoach == b.fromCoach && a.text == b.text
+
+
+
+        let compatibleText = a.text == b.text || (preferringSecond && sameCards(a.cards, b.cards))
+        let leftDay = a.excludedStudyDate ?? a.excludedActivities?.date
+        let rightDay = b.excludedStudyDate ?? b.excludedActivities?.date
+        let compatible = a.createdAt == b.createdAt && a.fromCoach == b.fromCoach && compatibleText
             && a.isNote == b.isNote && a.ownerText == b.ownerText && a.suggestions == b.suggestions
             && a.meals == b.meals && a.mealIDs == b.mealIDs && a.day == b.day && a.commands == b.commands
             && a.commandsDay == b.commandsDay && sameCards(a.actions, b.actions)
@@ -414,37 +539,38 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
 
 
             && (a.answers == nil || b.answers == nil || a.answers == b.answers)
-        guard sameWords else {
+            && (leftDay == nil || rightDay == nil || leftDay == rightDay)
+            && (a.excludedActivities == nil || b.excludedActivities == nil || a.excludedActivities == b.excludedActivities)
+        guard compatible else {
             if preferringSecond {
                 var chosen = b
-                chosen.answers = b.answers ?? a.answers
+
+
+                if a.fromCoach && b.fromCoach && !a.isNote && !b.isNote,
+                   a.createdAt == b.createdAt, a.ownerText == b.ownerText,
+                   a.answers == nil || b.answers == nil || a.answers == b.answers {
+
+
+                    chosen.answers = b.answers ?? a.answers
+                    preserveDecisions(from: a, in: &chosen)
+                }
                 return chosen
             }
             throw Problem.conflict("message")
         }
         var m = a
+        if preferringSecond { m.text = b.text }
         m.answers = a.answers ?? b.answers
+        m.excludedStudyDate = a.excludedStudyDate ?? b.excludedStudyDate
+        m.excludedActivities = a.excludedActivities ?? b.excludedActivities
+        m.exclusionOrigin = [a.exclusionOrigin, b.exclusionOrigin].compactMap { $0 }.min()
         m.accepted = Array(Set(a.accepted).union(b.accepted)).sorted()
         m.mealsAdded = Array(Set(a.mealsAdded).union(b.mealsAdded)).sorted()
         m.dayApplied = a.dayApplied || b.dayApplied
         m.learned = zip(a.learned, b.learned).map { x, y in
             Learned(noteID: x.noteID, text: x.text, undone: x.undone || y.undone)
         }
-
-
-
-
-        switch (a.commandResults, b.commandResults) {
-        case let (x?, y?):
-            m.commandResults = zip(x, y).map { p, q in
-                guard let p, let q else { return nil }
-                return min(p, q)
-            }
-        case let (x?, nil): m.commandResults = x
-        case let (nil, y?): m.commandResults = y
-        case (nil, nil): m.commandResults = nil
-        }
-        m.commandsDismissed = m.commandResults == nil && (a.commandsDismissed || b.commandsDismissed)
+        mergeLegacyDecisions(a, b, into: &m)
         switch (a.actions, b.actions) {
         case let (x?, y?): m.actions = zip(x, y).map { p, q in CoachActionCard.merged(p, q) ?? p }
         case let (x, y): m.actions = x ?? y
@@ -454,15 +580,77 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
                                                dismissed: m.commandsDismissed, day: m.commandsDay),
            let cards = m.actions, cards.count == 1, let card = cards.first, card.id == legacy.id {
             m.actions = [CoachActionCard.merged(card, legacy) ?? card]
+            m.mirrorUncertainResult()
         }
         return m
+    }
+
+    private static func preserveDecisions(from local: Message, in peer: inout Message) {
+        let accepted = local.accepted.filter { i in
+            local.suggestions.indices.contains(i) && peer.suggestions.indices.contains(i)
+                && local.suggestions[i] == peer.suggestions[i]
+        }
+        peer.accepted = Set(peer.accepted + accepted).sorted()
+        let added = local.mealsAdded.compactMap { i -> Int? in
+            guard local.mealIDs.indices.contains(i), local.meals.indices.contains(i) else { return nil }
+            let matches = peer.meals.indices.filter { j in
+                peer.mealIDs.indices.contains(j) && peer.mealIDs[j] == local.mealIDs[i] && peer.meals[j] == local.meals[i]
+            }
+            if matches.contains(i) { return i }
+            return matches.count == 1 ? matches.first : nil
+        }
+        peer.mealsAdded = Set(peer.mealsAdded + added).sorted()
+        if local.day != nil && local.day == peer.day { peer.dayApplied = peer.dayApplied || local.dayApplied }
+        for i in peer.learned.indices {
+            let fact = peer.learned[i]
+            if local.learned.contains(where: { $0.undone && $0.noteID == fact.noteID && $0.text == fact.text }) {
+                peer.learned[i].undone = true
+            }
+        }
+        if local.commands == peer.commands, local.commandsDay == peer.commandsDay {
+            let original = peer
+            mergeLegacyDecisions(local, original, into: &peer)
+        }
+
+        let decided = local.cards.filter { !$0.isPending }
+        var cards = peer.cards
+        var changed = false
+        for i in cards.indices {
+            guard let match = decided.first(where: { $0.hasSameOperations(as: cards[i]) }),
+                  let joined = CoachActionCard.merged(match, cards[i]) else { continue }
+            cards[i] = joined
+            changed = true
+        }
+        if changed { peer.setCards(cards) }
+        peer.mirrorUncertainResult()
+    }
+
+    private static func mergeLegacyDecisions(_ a: Message, _ b: Message, into m: inout Message) {
+
+
+
+
+        switch (a.commandResults, b.commandResults) {
+        case let (x?, y?):
+            m.commandResults = zip(x, y).map { p, q in
+                guard let p, let q else { return nil }
+                if p == CoachActionCard.interruptedReason || q == CoachActionCard.interruptedReason {
+                    return CoachActionCard.interruptedReason
+                }
+                return min(p, q)
+            }
+        case let (x?, nil): m.commandResults = x
+        case let (nil, y?): m.commandResults = y
+        case (nil, nil): m.commandResults = nil
+        }
+        m.commandsDismissed = m.commandResults == nil && (a.commandsDismissed || b.commandsDismissed)
     }
 
 
 
     private static func sameCards(_ a: [CoachActionCard]?, _ b: [CoachActionCard]?) -> Bool {
         guard let a, let b else { return true }
-        return a.count == b.count && zip(a, b).allSatisfy { CoachActionCard.merged($0, $1) != nil }
+        return a.elementsEqual(b, by: { $0.hasSameOperations(as: $1) })
     }
 
 
@@ -477,7 +665,22 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
     public func syncCopy(maxBytes: Int) throws -> Data? {
         var copy = self
         copy.currentID = nil
-        copy.conversations = conversations.filter { !$0.messages.isEmpty }
+
+
+        func syncRow(_ row: Conversation) -> Conversation? {
+            guard row.hasSyncContent else { return nil }
+            guard row.messages.isEmpty else { return row }
+            var copy = row
+            copy.title = Self.untitled
+            return copy
+        }
+        copy.conversations = conversations.compactMap { syncRow($0) }
+
+        for c in copy.conversations.indices {
+            for i in copy.conversations[c].messages.indices where copy.conversations[c].messages[i].hasLegacyCommands {
+                copy.conversations[c].messages[i].mirrorUncertainResult()
+            }
+        }
         guard !copy.conversations.isEmpty || !copy.deletedConversations.isEmpty else { return nil }
         let data = try copy.encoded()
         guard data.count > maxBytes else { return data }
@@ -495,7 +698,7 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
                 var c = c
                 c.historyStart = c.messages.prefix(c.historyStart).filter { !gone.contains($0.id) }.count
                 c.messages.removeAll { gone.contains($0.id) }
-                return c.messages.isEmpty ? nil : c
+                return syncRow(c)
             }
             return try trimmed.encoded()
         }
@@ -605,6 +808,21 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
                       m.commands.count <= CoachCommand.limit,
                       m.commandResults.map({ $0.count == m.commands.count }) ?? true,
                       !(m.commandsDismissed && m.commandResults != nil) else { throw Problem.damaged("message") }
+                if let origin = m.exclusionOrigin {
+                    guard origin <= m.createdAt, m.excludedStudyDate != nil || m.excludedActivities != nil
+                    else { throw Problem.damaged("exclusion origin") }
+                }
+                if let activities = m.excludedActivities {
+                    guard activities.workout || activities.drums,
+                          m.excludedStudyDate == nil || m.excludedStudyDate == activities.date
+                    else { throw Problem.damaged("activities") }
+                }
+                if let d = m.excludedStudyDate ?? m.excludedActivities?.date {
+                    guard m.fromCoach, m.day == nil, !m.dayApplied,
+                          m.commands.isEmpty, m.actions?.isEmpty != false, m.suggestions.isEmpty,
+                          m.meals.isEmpty, m.learned.isEmpty, Self.day(d)?.description == d
+                    else { throw Problem.damaged("exclusion") }
+                }
                 if let d = m.commandsDay { guard Self.day(d)?.description == d else { throw Problem.damaged("day") } }
                 if let cards = m.actions {
                     guard cards.count <= Self.maxCards, cards.allSatisfy(\.isValid),
@@ -618,7 +836,7 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
 extension CoachChatLog {
 
     public var holdsOwnerContent: Bool {
-        !deletedConversations.isEmpty || conversations.contains { !$0.messages.isEmpty }
+        !deletedConversations.isEmpty || conversations.contains(where: \.hasSyncContent)
     }
 
 

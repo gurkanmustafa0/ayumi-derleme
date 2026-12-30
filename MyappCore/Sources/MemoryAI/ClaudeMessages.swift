@@ -242,8 +242,6 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
 
     public static let imageTokenBound = 4_800
 
-    public static let imageLimit = 1
-
     public struct Format: Encodable, Equatable, Sendable {
         public let type = "json_schema"
         public let schema: JSONValue
@@ -326,7 +324,8 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
 
 
         let text = String(decoding: try encoder.encode(self), as: UTF8.self)
-        return Data(text.replacingOccurrences(of: "{\"\(Self.firstMark)", with: "{\"").utf8)
+        return Data(text.replacingOccurrences(of: "{\"\(Self.firstMark)", with: "{\"")
+            .replacingOccurrences(of: ",\"\(Self.firstMark)", with: ",\"").utf8)
     }
 
 
@@ -453,6 +452,23 @@ public enum ClaudeReply: Equatable, Sendable {
         let content: [Block]
         let stop_reason: String?
         let usage: Usage
+
+
+
+
+        var isDamaged: Bool {
+            (stop_reason ?? "").isEmpty || stop_reason == ClaudeReply.damagedStop || content.contains { ($0.type == "text") != ($0.text != nil) }
+                || isInterrupted
+        }
+
+
+        private var isInterrupted: Bool {
+            guard let first = content.firstIndex(where: { $0.type == "text" }), let last = content.lastIndex(where: { $0.type == "text" }) else { return false }
+            return content[first...last].contains {
+                !["text", "thinking", "redacted_thinking", "tool_use", "server_tool_use",
+                  "web_search_tool_result", "web_fetch_tool_result"].contains($0.type)
+            }
+        }
     }
 
     private struct RawContent: Decodable {
@@ -462,7 +478,7 @@ public enum ClaudeReply: Equatable, Sendable {
     }
 
     private struct RawIterations: Decodable {
-        struct U: Decodable { let iterations: [JSONValue]? }
+        struct U: Decodable { let iterations: JSONValue? }
         let usage: U
     }
 
@@ -482,9 +498,10 @@ public enum ClaudeReply: Equatable, Sendable {
             return .apiError(status: status, kind: "unknown", message: "")
         }
         guard let raw = try? decoder.decode(Raw.self, from: data) else { throw ParseError.unreadable }
-        if let iterations = (try? decoder.decode(RawIterations.self, from: data))?.usage.iterations,
-           iterations.count > 1 {
-            return .multipleIterations(model: raw.model)
+        switch (try? decoder.decode(RawIterations.self, from: data))?.usage.iterations {
+        case nil, .null?: break
+        case .array(let list)? where list.count <= 1: break
+        default: return .multipleIterations(model: raw.model)
         }
         let usage = AIUsage(input: raw.usage.input_tokens,
                             cacheWrite: raw.usage.cache_creation_input_tokens ?? 0,
@@ -494,7 +511,9 @@ public enum ClaudeReply: Equatable, Sendable {
         let text = raw.content.filter { $0.type == "text" }.compactMap(\.text).joined()
 
 
-        if raw.stop_reason != "end_turn", raw.stop_reason != "stop_sequence", raw.stop_reason != "pause_turn", raw.stop_reason != nil { return .truncated(text, model: raw.model, usage: usage) }
+
+        if raw.isDamaged { return .truncated(text, model: raw.model, usage: usage) }
+        if raw.stop_reason != "end_turn", raw.stop_reason != "stop_sequence", raw.stop_reason != "pause_turn" { return .truncated(text, model: raw.model, usage: usage) }
         if raw.stop_reason == "pause_turn" {
             guard let paused = try? decoder.decode(RawContent.self, from: data) else { throw ParseError.unreadable }
             return .paused(text, model: raw.model, usage: usage, content: paused.content, container: paused.container?.id)
@@ -503,12 +522,52 @@ public enum ClaudeReply: Equatable, Sendable {
     }
 
 
+
+
     static func textBlocks(_ data: Data) -> [String] {
-        ((try? JSONDecoder().decode(Raw.self, from: data))?.content ?? []).filter { $0.type == "text" }.compactMap(\.text)
+        let blocks = ((try? JSONDecoder().decode(Raw.self, from: data))?.content ?? [])
+            .filter { $0.type == "text" }.compactMap(\.text)
+        guard blocks.count > 1 else { return blocks }
+        var groups: [String] = []
+        var closers: [Unicode.Scalar] = []
+        var quoted = false, escaped = false
+        for block in blocks {
+
+
+            if closers == ["}"], quoted, !escaped, block.first == "{",
+               CoachAnswer.parse(block, alone: true) != nil {
+                closers.removeAll()
+                quoted = false
+            }
+            if closers.isEmpty { groups.append(block) }
+            else { groups[groups.count - 1].append(block) }
+            for scalar in block.unicodeScalars {
+                if quoted {
+                    if escaped { escaped = false }
+                    else if scalar == "\\" { escaped = true }
+                    else if scalar == "\"" { quoted = false }
+                } else if scalar == "{" { closers.append("}") }
+                else if scalar == "[" { closers.append("]") }
+                else if !closers.isEmpty {
+                    if scalar == "\"" { quoted = true }
+                    else if scalar == closers.last { closers.removeLast() }
+                }
+            }
+        }
+        return groups
     }
 
     static let damagedStop = "damaged_on_the_way"
-    static func isDamaged(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.stop_reason == damagedStop }
+
+    static func isDamaged(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.isDamaged == true }
+
+
+    static func isCacheCounted(_ data: Data) -> Bool {
+        guard let usage = (try? JSONDecoder().decode(Raw.self, from: data))?.usage else { return false }
+        return usage.cache_creation_input_tokens != nil && usage.cache_read_input_tokens != nil
+    }
+    static func isEmpty(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.content.isEmpty == true }
+    static func isTokenLimit(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.stop_reason == "max_tokens" }
 
     public var usage: AIUsage? {
         switch self {
@@ -544,7 +603,15 @@ public enum ClaudeReply: Equatable, Sendable {
 
     private struct RawWeb: Decodable {
         struct Citation: Decodable { let url: String?; let title: String? }
-        struct Block: Decodable { let type: String; let citations: [Citation]? }
+        struct Block: Decodable {
+            let type: String; let citations: [Citation]?
+            let name: String?; let id: String?; let tool_use_id: String?; let content: JSONValue?
+
+            var isError: Bool {
+                guard case .object(let o)? = content, case .string(let kind)? = o["type"] else { return false }
+                return kind.hasSuffix("_error")
+            }
+        }
         struct Tools: Decodable { let web_search_requests: Int?; let web_fetch_requests: Int? }
         struct Usage: Decodable { let server_tool_use: Tools? }
         let content: [Block]
@@ -552,11 +619,25 @@ public enum ClaudeReply: Equatable, Sendable {
     }
 
 
-    public static func webUse(_ data: Data) -> WebUse? {
+
+
+    public static func webUse(_ data: Data, isWebOffered: Bool = false) -> WebUse? {
         guard let raw = try? JSONDecoder().decode(RawWeb.self, from: data) else { return nil }
-        let searches = raw.usage.server_tool_use?.web_search_requests ?? 0
-        let fetches = raw.usage.server_tool_use?.web_fetch_requests ?? 0
-        guard searches >= 0, fetches >= 0 else { return nil }
+        let results = raw.content.filter { $0.type == "web_search_tool_result" }
+        let found = results.filter { !$0.isError }.count
+        let counted = raw.usage.server_tool_use?.web_search_requests
+        if counted == nil {
+            let answered = Set(results.compactMap(\.tool_use_id))
+            let isOpen = raw.content.contains { $0.type == "server_tool_use" && $0.name != "web_fetch" && !answered.contains($0.id ?? "") }
+
+            guard found == 0, !isOpen, !(isWebOffered && isDamaged(data)) else { return nil }
+        }
+        let searches = counted ?? 0
+
+        let fetches = raw.usage.server_tool_use?.web_fetch_requests ?? raw.content.filter { $0.type == "web_fetch_tool_result" }.count
+
+
+        guard searches >= found, (0...AIUsage.maximumTokens).contains(searches), (0...AIUsage.maximumTokens).contains(fetches) else { return nil }
         let toolTypes: Set<String> = ["server_tool_use", "web_search_tool_result", "web_fetch_tool_result"]
         var sources: [WebUse.Source] = []
         var seen = Set<String>()
@@ -569,7 +650,7 @@ public enum ClaudeReply: Equatable, Sendable {
             }
         }
         return WebUse(searches: searches, fetches: fetches,
-                      usedTools: searches + fetches > 0 || raw.content.contains { toolTypes.contains($0.type) },
+                      usedTools: searches > 0 || fetches > 0 || raw.content.contains { toolTypes.contains($0.type) },
                       sources: sources)
     }
 }

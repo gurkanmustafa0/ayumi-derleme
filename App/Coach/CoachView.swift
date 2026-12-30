@@ -1,4 +1,5 @@
 import SwiftUI
+import Network
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -22,7 +23,9 @@ struct CoachView: View {
 
     let context: () -> CoachContext
 
-    let accept: (CoachSuggestion) -> Bool
+    var chartRecords: (CoachVisual.Record, Int) -> CoachVisual.Chart? = { _, _ in nil }
+
+    let accept: (CoachSuggestion, UUID, Date) -> Bool
 
 
     let addMeal: (CoachMeal, UUID) -> Bool
@@ -37,7 +40,7 @@ struct CoachView: View {
     var dayMessage: () -> String? = { nil }
 
 
-    var learn: (String, String?, UUID) -> CoachNoteOutcome = { _, _, _ in .notKept }
+    var learn: (String, String?, UUID, Date) -> CoachNoteOutcome = { _, _, _, _ in .notKept }
 
     var forget: (UUID) -> Bool = { _ in false }
 
@@ -63,158 +66,312 @@ struct CoachView: View {
     @State private var showWeekly = false
 
     var brief: () -> (day: String, brief: CoachBriefing.Brief)? = { nil }
+    var eventQuestion: () -> AnyView = { AnyView(EmptyView()) }
 
     @State private var tapID = UUID()
-    @State private var draft = ""
+    @State private var drafts = CoachScreenModel.ComposerDrafts()
+    private var draft: String {
+        get { drafts[model.chats.currentID] }
+        nonmutating set { drafts[model.chats.currentID] = newValue }
+    }
+
+    private var chatDraft: Binding<String> {
+        let chat = model.chats.currentID
+        return Binding(get: { drafts[chat] }, set: { value in
+            if model.chats.currentID == chat { drafts[chat] = value }
+        })
+    }
+    @State private var discardDetached: UUID?
+    @State private var detachedText: CoachScreenModel.DetachedText?
     @State private var showSettings = false
+    @State private var showMemory = false
     @State private var showChats = false
 
-    @State private var wasLive = false
+    @State private var readReplyID: UUID?
     @State private var pickPhoto = false
-    @State private var showKeyboard = false
+    @Environment(\.scenePhase) private var coachPhase
+
+    @MainActor private func observeQueuePath() async {
+        guard !model.isRehearsal, !Task.isCancelled else { return }
+        model.updateQueuePath(.checking)
+        guard coachPhase == .active else { return }
+        let monitor = NWPathMonitor()
+        let (changes, sink) = AsyncStream<Bool>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        monitor.pathUpdateHandler = { path in
+            _ = sink.yield(path.status == .satisfied)
+        }
+        monitor.start(queue: DispatchQueue(label: "ayumi.coach.path"))
+        defer { monitor.cancel(); sink.finish() }
+        for await available in changes {
+            guard !Task.isCancelled, coachPhase == .active else { break }
+            model.updateQueuePath(available ? .available : .offline)
+        }
+    }
+
     @Environment(\.appSettings) private var appSettings
     @FocusState private var typing: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if canImport(PhotosUI) && canImport(UIKit)
+    @State private var pickerChat: UUID?
+    @State private var photoLoad: Task<Void, Never>?
     @State private var photoItem: PhotosPickerItem?
     @State private var photoThumb: UIImage?
     #endif
+    @State private var selection = CoachScreenModel.PhotoSelection()
     @State private var photo: ClaudeRequest.ImageData?
     @State private var photoProblem: String?
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+            chatPresentation
+                .onAppear { prepareChat() }
+                .task(id: coachPhase) { await observeQueuePath() }
+                .onDisappear { model.updateQueuePath(.checking) }
+                .onChange(of: model.chats.deletedConversations) { _, deleted in drafts.discard(deleted) }
+                .onChange(of: model.chats.currentID) { _, _ in
+                    tapID = UUID()
+                }
+                .onChange(of: coachPhase) { _, phase in
+                    if phase != .active { model.updateQueuePath(.checking) }
+                    else if model.awaitingProfile { model.bringBackKeptReplies() }
+                }
+                .onChange(of: model.preparedPrompt, initial: true) { _, _ in
+                    insertPreparedPrompt()
+                }
+        }
+    }
+
+    private func configureProfileAccess() {
+        model.preparationProfile = { [profile] in profile.currentCoachSnapshot() }
+        model.currentProfile = { [profile] in profile.currentCoachLines() }
+        model.chatLearningAllowed = { [profile] in profile.chatLearningAllowed() }
+    }
+
+    private func prepareChat() {
+        configureProfileAccess()
+        model.liveContext = context
+        model.chartRecords = chartRecords
+        model.learn = learn
+        model.runner = runner
+        undo?.bindLive(coach: model, link: link)
+        if !model.isRehearsal { model.undo = undo }
+        model.bringBackKeptReplies()
+        if model.isRehearsal { model.sendNextQueued() }
+    }
 
 
-                        statusWarnings
-                        if let recovery = recovery(asksRecovery) { recovery.asking { asksRecovery = $0 } }
-                        if waitingLessons > 0, lessonsSeen != lessonsKey {
-                            Button { lessonsSeen = lessonsKey; showLearned = true } label: {
-                                Label("Kayıtlarından \(waitingLessons) şey öğrendim. Doğru mu, bak.", systemImage: "lightbulb").font(.subheadline)
-                                    .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            }.buttonStyle(.plain).foregroundStyle(Theme.text)
-                        }
-                        if let brief = brief() { CoachBriefCard(brief: brief.brief, day: brief.day) }
-                        if model.bubbles.isEmpty { quickActions }
-                        if let problem = model.chatsProblem {
-                            Label(problem, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Theme.warning)
-                        }
-                        if let note = model.chatNotice {
-                            Text(note).font(.caption).foregroundStyle(Theme.muted)
-                        }
-                        if model.readOnlySession { readOnlyBanner }
 
+    private func insertPreparedPrompt() {
+        configureProfileAccess()
 
-                        LazyVStack(alignment: .leading, spacing: 16) {
-                            ForEach(model.bubbles) { bubble in
-                                bubbleView(bubble).id(bubble.id)
-                            }
-                        }
-                        if model.isSending {
-                            CoachLiveReply(text: model.liveReply).id("yazilan")
-                        }
-                        CoachOutboxRows(model: model)
-                        Color.clear.frame(height: 1).id("son")
+        if let text = model.consumePreparedPrompt(context: context) {
+            draft = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? text : draft + "\n" + text
+        }
+    }
+
+    private var chatPresentation: some View {
+        chatWithSettings
+            .sheet(isPresented: $showMemory) {
+                NavigationStack {
+                    ProfileView(model: profile).toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Kapat") { showMemory = false } }
                     }
-                    .padding()
-                    .frame(maxWidth: 760)
-                    .frame(maxWidth: .infinity)
-                }
-                .background(Theme.background)
-                .scrollDismissesKeyboard(.interactively)
-
-
-                .onChange(of: model.bubbles.count) { old, new in
-                    guard new > old, let last = model.bubbles.last else { return }
-
-                    if last.fromCoach && wasLive { wasLive = false; return }
-                    withAnimation { if last.fromCoach { proxy.scrollTo(last.id, anchor: .top) } else { proxy.scrollTo("son", anchor: .bottom) } }
-                }
-
-
-                .onChange(of: model.liveReply.isEmpty) { _, empty in
-                    if !empty { wasLive = true; withAnimation { proxy.scrollTo("yazilan", anchor: .top) } }
-                }
-                .onChange(of: model.outbox.items.count) { old, new in
-                    if new > old { withAnimation { proxy.scrollTo("son", anchor: .bottom) } }
                 }
             }
-            .safeAreaInset(edge: .bottom) { inputBar }
-            .navigationTitle("Koç")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-
-                ToolbarItem(placement: .primaryAction) {
-                    Button { model.newChat() } label: { Label("Yeni sohbet", systemImage: "square.and.pencil") }
-                        .disabled(!model.canSwitchChats || model.bubbles.isEmpty)
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button { showChats = true } label: { Label("Sohbetler", systemImage: "list.bullet") }
-                        .disabled(!model.canSwitchChats)
-                }
-                ToolbarItem(placement: .secondaryAction) {
-                    Button { showWeekly = true } label: { Label("Haftalık toplantı", systemImage: "calendar") }
-                }
-                ToolbarItem(placement: .secondaryAction) {
-                    Button { showSettings = true } label: { Label("Yapay zekâ ayarları", systemImage: "cpu") }
-                }
-                if let appSettings {
-                    ToolbarItem(placement: .secondaryAction) {
-                        Button { appSettings.open(nil) } label: { Label("Uygulama ayarları", systemImage: "slider.horizontal.3") }
-                    }
-                }
-                ToolbarItem(placement: .secondaryAction) {
-                    Menu("Sohbet konuları") {
-                        ForEach([CoachTask.morningPlan, .weeklyComment], id: \.self) { task in
-                            Button(task.title) { model.send(task, context: context()) }.disabled(model.isSending)
-                        }
-                    }
-                }
-
-
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("Bu sohbeti sil", role: .destructive) { model.clear() }
-                        .disabled(model.bubbles.isEmpty || !model.canSwitchChats)
-                }
-            }
-            .sheet(isPresented: $showSettings) { CoachSettingsSheet(model: model, link: link) }
             .sheet(isPresented: $showWeekly) { weeklySheet }
-            .sheet(item: $model.pending) { item in CoachSendPreview(model: model, item: item) }
-            .sheet(isPresented: $showChats) { CoachChatList(model: model) }
+            .sheet(item: $model.pending, onDismiss: { model.sendNextQueued() }) { item in
+                CoachSendPreview(model: model, item: item)
+                    .interactiveDismissDisabled()
+            }
+            .sheet(isPresented: $showChats, onDismiss: { model.sendNextQueued() }) { CoachChatList(model: model) }
             .onChange(of: model.showSettingsRequested, initial: true) { _, asked in
                 if asked { model.showSettingsRequested = false; showSettings = true }
             }
-            .onAppear {
-                model.liveContext = context
-                model.learn = learn
-                model.runner = runner
-                undo?.bindLive(coach: model, link: link)
-                if !model.isRehearsal { model.undo = undo }
-                model.bringBackKeptReplies()
-                model.sendNextQueued()
+    }
+
+    private var chatWithSettings: some View {
+        chatNavigation
+            .sheet(isPresented: $showSettings) { CoachSettingsSheet(model: model, link: link) }
+            .onChange(of: showSettings) { _, open in
+                if !open { model.sendNextQueued() }
             }
+            .onChange(of: model.detachedReplyIDs) { _, ids in
+                if let selected = detachedText, !ids.contains(selected.id) { detachedText = nil }
+            }
+            .sheet(item: $detachedText) { reply in detachedReplySheet(reply) }
+    }
 
-
-            .onChange(of: model.preparedPrompt, initial: true) { _, _ in
-
-                if let text = model.takePreparedPrompt() {
-                    if model.sendPreparedNow && !model.isSending && model.pending == nil {
-                        model.sendPreparedNow = false
-
-                        model.send(.chat, text: text, context: context())
-                    } else {
-
-
-                        model.sendPreparedNow = false
-                        draft = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? text : draft + "\n" + text
+    private func detachedReplySheet(_ reply: CoachScreenModel.DetachedText) -> some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Bu yanıt yalnızca bu cihazda. Bu ekrandan yeni bir işlem yapılmaz.")
+                        .foregroundStyle(.secondary).font(.footnote)
+                    Text(verbatim: reply.text).textSelection(.enabled)
+                    Button("Kayıtlı yanıtı sil", role: .destructive) {
+                        model.removeDetachedText(reply.id)
+                        if model.detachedReplyIDs.contains(reply.id) {
+                            model.chatNotice = "Kayıtlı yanıt silinemedi. Güncel sohbet penceresini kontrol et."
+                            if model.detachedText(reply.id)?.text != reply.text { detachedText = nil }
+                        }
                     }
+                    if let notice = model.chatNotice, notice.hasPrefix("Kayıtlı yanıt silinemedi") {
+                        Text(notice).font(.footnote).foregroundStyle(Theme.warning)
+                    }
+                }.padding()
+            }
+            .onChange(of: coachPhase) { _, phase in
+                if phase == .active, model.detachedText(reply.id)?.text != reply.text { detachedText = nil }
+            }
+            .navigationTitle("Kayıtlı yanıt")
+            .toolbar { Button("Kapat") { detachedText = nil } }
+        }
+    }
+
+    private var chatNavigation: some View {
+        ScrollViewReader { proxy in
+            chatScroll(proxy)
+        }
+        .safeAreaInset(edge: .bottom) { inputBar }
+        .navigationTitle("Koç")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { chatToolbar }
+    }
+
+    @ToolbarContentBuilder private var chatToolbar: some ToolbarContent {
+
+        ToolbarItem(placement: .primaryAction) {
+            Button { model.newChat() } label: { Label("Yeni sohbet", systemImage: "square.and.pencil") }
+                .disabled(!model.canStartNewChat)
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button { showChats = true } label: { Label("Sohbetler", systemImage: "list.bullet") }
+                .disabled(!model.canSwitchChats)
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Button { showWeekly = true } label: { Label("Haftalık toplantı", systemImage: "calendar") }
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Button { showSettings = true } label: { Label("Yapay zekâ ayarları", systemImage: "cpu") }
+        }
+        if let appSettings {
+            ToolbarItem(placement: .secondaryAction) {
+                Button { appSettings.open(nil) } label: { Label("Uygulama ayarları", systemImage: "slider.horizontal.3") }
+            }
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Menu("Sohbet konuları") {
+                ForEach([CoachTask.morningPlan, .weeklyComment], id: \.self) { task in
+                    Button(task.title) { sendQuickTask(task) }.disabled(model.isSending)
                 }
             }
         }
+        ToolbarItem(placement: .secondaryAction) {
+            Button { showMemory = true } label: { Label("Koç beni nasıl tanıyor?", systemImage: "person.text.rectangle") }
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Button("Bu sohbeti sil", role: .destructive) { model.clear() }
+                .disabled(!model.canSwitchChats || !model.runningCards.isEmpty ||
+                          (model.bubbles.isEmpty && model.chats.current?.hasSyncContent != true))
+        }
+    }
+
+    private func chatScroll(_ proxy: ScrollViewProxy) -> some View {
+        ScrollView { chatContent }
+        .background(Theme.background)
+        .scrollDismissesKeyboard(.interactively)
+
+
+
+
+        .onChange(of: model.bubbles.last?.id) { _, id in
+            guard let id, let last = model.bubbles.last, last.id == id else { return }
+
+            if last.id == readReplyID { readReplyID = nil; return }
+            withAnimation { if last.fromCoach { proxy.scrollTo(last.id, anchor: .top) } else { proxy.scrollTo("son", anchor: .bottom) } }
+        }
+
+
+        .onChange(of: model.visibleStreamID) { _, id in
+            guard let id else { return }
+            readReplyID = id
+            withAnimation { proxy.scrollTo("yazilan", anchor: .top) }
+        }
+        .onChange(of: model.outbox.items.count) { old, new in
+            if new > old { withAnimation { proxy.scrollTo("son", anchor: .bottom) } }
+        }
+    }
+
+    private var chatContent: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            chatHeader
+            detachedReplyRows
+            chatNotices
+            messageRows
+        }
+        .padding()
+        .frame(maxWidth: 760)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var chatHeader: some View {
+
+
+        statusWarnings
+        if let recovery = recovery(asksRecovery) { recovery.asking { asksRecovery = $0 } }
+        if waitingLessons > 0, lessonsSeen != lessonsKey {
+            Button { lessonsSeen = lessonsKey; showLearned = true } label: {
+                Label("Kayıtlarından \(waitingLessons) şey öğrendim. Doğru mu, bak.", systemImage: "lightbulb").font(.subheadline)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }.buttonStyle(.plain).foregroundStyle(Theme.text)
+        }
+        if let brief = brief() { CoachBriefCard(brief: brief.brief, day: brief.day) { model.submit($0, id: UUID()) } }
+        if model.bubbles.isEmpty { quickActions }
+    }
+
+    private var detachedReplyRows: some View {
+        ForEach(model.detachedReplyIDs, id: \.self) { id in
+            HStack {
+                Button("Sohbete eklenmeyen yanıtı oku") { detachedText = model.detachedText(id) }
+                Spacer()
+                Button("Sil", role: .destructive) { discardDetached = id }
+                    .confirmationDialog("Kayıtlı yanıt silinsin mi?", isPresented: Binding(
+                        get: { discardDetached == id }, set: { if !$0 { discardDetached = nil } }
+                    ), titleVisibility: .visible) {
+                        Button("Yanıtı sil", role: .destructive) { model.removeDetachedText(id) }
+                    }
+            }.font(.footnote)
+        }
+    }
+
+    @ViewBuilder private var chatNotices: some View {
+        if let problem = model.outboxProblem {
+            Label(problem, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Theme.warning)
+        }
+        if let problem = model.chatsProblem {
+            Label(problem, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Theme.warning)
+        }
+        if !model.awaitingProfile, let note = model.chatNotice {
+            Text(note).font(.caption).foregroundStyle(Theme.muted)
+        }
+        if model.readOnlySession { readOnlyBanner }
+    }
+
+    @ViewBuilder private var messageRows: some View {
+
+
+        LazyVStack(alignment: .leading, spacing: 16) {
+            ForEach(model.bubbles) { bubble in
+                datedBubble(bubble).id(bubble.id)
+            }
+        }
+        if model.isSending {
+            CoachStreamingRow(model: model).id("yazilan")
+        }
+        if !model.isRehearsal && !model.readOnlySession { eventQuestion() }
+        CoachOutboxRows(model: model)
+        Color.clear.frame(height: 1).id("son")
     }
 
 
@@ -227,13 +384,6 @@ struct CoachView: View {
             }
             .buttonStyle(.borderless).foregroundStyle(Theme.warning)
         }
-        if !model.unknownEntries.isEmpty {
-            Label("Sonucu belli olmayan istekler var. Yapay zekâ ayarlarını kontrol et.", systemImage: "exclamationmark.triangle")
-                .font(.caption).foregroundStyle(Theme.warning)
-        }
-        if let message = model.suggestionMessage {
-            Text(message).font(.caption).foregroundStyle(Theme.warning)
-        }
     }
 
     private var weeklySheet: some View {
@@ -242,8 +392,6 @@ struct CoachView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if let report = weeklyReport() {
                         Text("Kayıtlardan öğrendiklerimiz").font(.title2.weight(.semibold))
-                        Text("Yalnız mevcut kayıtlar; kayıtsız süreyi zaman kaybı saymıyoruz.")
-                            .font(.subheadline).foregroundStyle(Theme.muted)
                         VStack(alignment: .leading, spacing: 12) {
                             ForEach(Array(report.lines.enumerated()), id: \.offset) { _, line in
                                 Text(line).font(.subheadline)
@@ -292,10 +440,15 @@ struct CoachView: View {
         }
     }
 
+    private func sendQuickTask(_ task: CoachTask) {
+        let started = Date()
+        model.send(task, context: context(), contextStarted: started)
+    }
+
     private var quickActions: some View {
         FlowLayout(spacing: 10) {
             ForEach([CoachTask.morningPlan, .weeklyComment], id: \.self) { task in
-                Button(task.title) { model.send(task, context: context()) }
+                Button(task.title) { sendQuickTask(task) }
                     .buttonStyle(.bordered)
                     .disabled(model.isSending)
             }
@@ -314,10 +467,28 @@ struct CoachView: View {
     }
 
     @ViewBuilder
-    private func bubbleView(_ bubble: CoachScreenModel.Bubble) -> some View {
+    private func datedBubble(_ bubble: CoachScreenModel.Bubble) -> some View {
+        if bubble.meals.isEmpty && bubble.suggestions.isEmpty {
+            bubbleView(bubble, offerEntries: false)
+        } else {
+            TimelineView(.everyMinute) { tick in
+                bubbleView(bubble, offerEntries: bubble.permitsCurrentEntries(at: tick.date))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func bubbleView(_ bubble: CoachScreenModel.Bubble, offerEntries: Bool) -> some View {
         let fromCoach = bubble.fromCoach
         VStack(alignment: .leading, spacing: 8) {
-            if fromCoach && bubble.note == nil {
+            if let words = bubble.interruptedWords {
+                Label("Yanıt yarım kaldı", systemImage: "exclamationmark.triangle")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.warning)
+                Text("Hiçbir plan veya işlem uygulanmadı. Ücret doğrulanamadı. Yeniden gönderirsen yeni bir ücret oluşabilir.")
+                    .font(.footnote).foregroundStyle(Theme.muted)
+                Divider()
+                CoachText(text: words)
+            } else if fromCoach && bubble.note == nil {
                 CoachText(text: bubble.text)
             } else {
                 Text(bubble.text).foregroundStyle(bubble.note != nil ? Theme.muted : Theme.onAccent).textSelection(.enabled)
@@ -331,9 +502,17 @@ struct CoachView: View {
                     Spacer()
                     if bubble.accepted.contains(index) {
                         Label("Eklendi", systemImage: "checkmark").font(.caption).foregroundStyle(Theme.completed)
+                    } else if !offerEntries {
+                        Text("Bugüne ait değil").font(.caption).foregroundStyle(Theme.muted)
                     } else {
-                        Button("Plana ekle") { model.acceptSuggestion(bubble.id, index: index, add: accept) }
+                        Button("Plana ekle") {
+                            model.acceptSuggestion(bubble.id, index: index, expected: s, failureMessage: dayMessage) { value in
+                                let id = CoachActionCard.suggestionID(answer: bubble.id, index: index, value: value)
+                                return accept(value, id, bubble.receivedAt)
+                            }
+                        }
                             .buttonStyle(ThemePrimaryButtonStyle()).controlSize(.small)
+                            .disabled(!model.runningCards.isEmpty)
                     }
                 }
                 .padding(10)
@@ -341,7 +520,16 @@ struct CoachView: View {
             }
             if let day = bubble.day {
                 CoachDayCard(intent: day, receivedAt: bubble.receivedAt, ownerText: bubble.ownerText, isApplied: bubble.dayApplied,
-                             propose: proposeDay, confirm: confirmDay, message: dayMessage) { model.dayApplied(bubble.id) }
+                             propose: proposeDay, confirm: { proposal in
+                                 model.hasPendingPlan(bubble) && model.chatSnapshotIsCurrent() && confirmDay(proposal)
+                             }, message: dayMessage,
+                             report: { if model.hasPendingPlan(bubble) { model.rememberPreview($0, for: bubble.id) } },
+                             takeOvernight: { target in
+                                 coachPhase == .active && model.hasPendingPlan(bubble) && model.consumeOvernightPlan(bubble.id, day: target)
+                             },
+                             applied: { if model.hasPendingPlan(bubble) { model.dayApplied(bubble.id) } },
+                             fix: model.bubbles.last(where: { $0.day != nil })?.id == bubble.id && !model.isSending
+                                 ? { text in model.submit(text, id: UUID()) } : nil)
             }
             ForEach(bubble.cards.filter { $0.state != .dismissed && !$0.items.isEmpty }) { card in
                 actionCard(bubble, card)
@@ -351,7 +539,8 @@ struct CoachView: View {
                     Text("Deneme olduğu için kendiliğinden aramadım; bu arama da bir şey kaydetmez.")
                         .font(.caption).foregroundStyle(Theme.muted)
                     Button {
-                        model.sendWebOffer(bubble.id, context: context())
+                        let started = Date()
+                        model.sendWebOffer(bubble.id, context: context(), contextStarted: started)
                     } label: {
                         Label("İnternette ara: " + query, systemImage: "magnifyingglass")
                     }
@@ -364,19 +553,24 @@ struct CoachView: View {
                       systemImage: "lightbulb").font(.caption).foregroundStyle(Theme.muted)
             }
             ForEach(Array(bubble.learned.enumerated()), id: \.offset) { index, item in
+                let original = profile.matchesLearning(item.noteID, text: item.text)
                 HStack(alignment: .top) {
                     Image(systemName: item.undone ? "arrow.uturn.backward" : "brain")
                         .foregroundStyle(item.undone ? Theme.muted : Theme.currentAccent)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.undone ? "Hafızadan çıkarıldı" : "Hafızaya eklendi")
+                        Text(item.undone ? "Hafızadan çıkarıldı" : original ? "Hafızaya eklendi" : "Eski not · Güncel hafızayı kontrol et")
                             .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
                         Text(item.text).font(.subheadline)
                             .strikethrough(item.undone)
                             .foregroundStyle(item.undone ? Theme.muted : Theme.text)
                     }
                     Spacer()
-                    if !item.undone {
-                        Button("Geri al") { model.undoLearned(bubble.id, index: index, remove: forget) }
+                    if !item.undone && original {
+                        Button("Geri al") {
+                            model.undoLearned(bubble.id, index: index) { id in
+                                id == item.noteID && profile.matchesLearning(id, text: item.text) && forget(id)
+                            }
+                        }
                             .buttonStyle(.bordered).controlSize(.small)
                     }
                 }
@@ -392,14 +586,19 @@ struct CoachView: View {
                     Spacer()
                     if bubble.mealsAdded.contains(index) {
                         Label("Eklendi", systemImage: "checkmark").font(.caption).foregroundStyle(Theme.completed)
+                    } else if !offerEntries {
+                        Text("Bugüne ait değil").font(.caption).foregroundStyle(Theme.muted)
                     } else {
 
 
 
                         Button("Tamam, ekle") {
-                            model.acceptMeal(bubble.id, index: index, edited: meal, add: addMeal)
+                            guard bubble.mealIDs.indices.contains(index) else { return }
+                            model.acceptMeal(bubble.id, index: index, edited: meal,
+                                             expectedID: bubble.mealIDs[index], expected: meal, add: addMeal)
                         }
                             .buttonStyle(ThemePrimaryButtonStyle()).controlSize(.small)
+                            .disabled(!model.runningCards.isEmpty)
                     }
                 }
                 .padding(10)
@@ -431,16 +630,19 @@ struct CoachView: View {
 
     @ViewBuilder
     private func actionCard(_ bubble: CoachScreenModel.Bubble, _ card: CoachActionCard) -> some View {
+        let pending = card.isPending
+        let quarantine = card.quarantine
+        let selectedCount = pending ? card.selectedCount : 0
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(card.title)
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
                 Spacer()
-                if card.isPending, card.items.count > 1 {
-                    Text("\(card.selectedCount)/\(card.items.count) seçili").font(.caption).foregroundStyle(Theme.muted)
+                if pending, card.items.count > 1 {
+                    Text("\(selectedCount)/\(card.items.count) seçili").font(.caption).foregroundStyle(Theme.muted)
                 }
             }
-            if card.isStrong, card.isPending {
+            if card.isStrong, pending {
                 Text("Bu işlem verinin cihazdan çıkması, eşleme ya da geri yükleme gibi önemli bir adım; yalnız sen onaylarsan yapılır.")
                     .font(.caption).foregroundStyle(Theme.warning)
 
@@ -448,16 +650,19 @@ struct CoachView: View {
                     Text(text).font(.caption)
                 }
             }
-            if let q = card.quarantine {
+            if let q = quarantine {
                 Text(q.text).font(.caption).foregroundStyle(Theme.warning)
             }
             ForEach(Array(card.items.enumerated()), id: \.offset) { index, item in
-                let selected = card.isPending && item.selected
-                let finished = item.done == true && !card.undone
+                let selected = pending && item.selected
+                let reversed = card.undone || item.reversedOnPeer == true
+                let needsReview = card.needsUndoReview && item.done == true && !reversed
+                let resultLabel = card.resultLabel(for: item)
+                let finished = resultLabel != nil && !reversed && !needsReview
                 let rowSurface = selected ? Theme.current : (finished ? Theme.completedSurface : Theme.card)
-                let rowBorder = card.isPending && item.tier != .a ? Theme.warning : Theme.separator
+                let rowBorder = pending && item.tier != .a ? Theme.warning : Theme.separator
                 HStack(alignment: .top, spacing: 8) {
-                    if card.isPending {
+                    if pending {
 
                         Button {
                             model.toggleCardItem(bubble.id, card: card.id, item: index)
@@ -472,9 +677,11 @@ struct CoachView: View {
                         .accessibilityLabel(item.command.line(dayName: Self.dayName))
                         .accessibilityAddTraits(item.selected ? AccessibilityTraits.isSelected : [])
                         .accessibilityHint(item.selected ? "Seçimi kaldırmak için dokun" : "Seçmek için dokun")
-                    } else if item.done == true {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(card.undone ? Theme.muted : Theme.completed)
+                    } else if let label = resultLabel {
+                        Image(systemName: reversed ? "arrow.uturn.backward.circle" :
+                              (needsReview ? "questionmark.circle" : "checkmark.circle.fill"))
+                            .foregroundStyle(reversed ? Theme.muted : (needsReview ? Theme.warning : Theme.completed))
+                            .accessibilityLabel(Text(label))
                     } else {
                         Image(systemName: item.selected ? "exclamationmark.triangle.fill" : "minus.circle")
                             .foregroundStyle(item.selected ? Theme.warning : Theme.muted)
@@ -482,16 +689,16 @@ struct CoachView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.command.line(dayName: Self.dayName)).font(.subheadline)
                             .foregroundStyle(Theme.text)
-                            .strikethrough(card.undone && item.done == true)
-                            .accessibilityHidden(card.isPending)
-                        if item.tier != .a, card.isPending {
+                            .strikethrough(reversed && item.done == true)
+                            .accessibilityHidden(pending)
+                        if item.tier != .a, pending {
                             Text(item.tier == .b ? "Büyük değişiklik: yapınca \"Geri al\" ile dönebilirsin."
                                                  : "Önemli adım: yalnız sen onaylarsan.")
                                 .font(.caption).foregroundStyle(Theme.warning)
                         }
                         if let why = item.reason, item.done == false {
                             Text(why).font(.caption).foregroundStyle(item.selected ? Theme.warning : Theme.muted)
-                        } else if item.done == true, let note = CoachLineResult.split(item.reason).note {
+                        } else if finished, let note = CoachLineResult.split(item.reason).note {
 
                             Text(note).font(.caption).foregroundStyle(Theme.muted)
                         }
@@ -508,16 +715,16 @@ struct CoachView: View {
                 Text("\(card.dropped.count) işlem gösterilmedi (eksik bilgi ya da elle yapılır).")
                     .font(.caption).foregroundStyle(Theme.muted)
             }
-            if card.isPending {
+            if pending {
                 let actionsLayout = dynamicTypeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                     : AnyLayout(FlowLayout(spacing: 8))
                 actionsLayout {
-                    Button(card.selectedCount == card.items.count || card.items.count == 1 ? "Yap" : "Seçilenleri yap") {
+                    Button(selectedCount == card.items.count || card.items.count == 1 ? "Yap" : "Seçilenleri yap") {
                         model.runCard(bubble.id, card: card.id)
                     }
                     .buttonStyle(ThemePrimaryButtonStyle()).controlSize(.small)
-                    .disabled(card.selectedCount == 0 || card.quarantine != nil || !model.runningCards.isEmpty)
+                    .disabled(selectedCount == 0 || quarantine != nil || !model.runningCards.isEmpty)
                     Button { model.dismissCard(bubble.id, card: card.id) } label: {
                         Text("Vazgeç").frame(minWidth: 44, minHeight: 44)
                     }
@@ -528,8 +735,9 @@ struct CoachView: View {
                     Text("Geri al").frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
+                .disabled(!model.runningCards.isEmpty)
             }
-            if let note = card.undoNote {
+            if let note = card.displayedUndoNote {
                 Text(note).font(.caption).foregroundStyle(card.undone ? Theme.muted : Theme.warning)
             }
         }
@@ -549,12 +757,59 @@ struct CoachView: View {
     }
 
     private var canSend: Bool {
-        (photo == nil || !model.isSending) && (photo != nil || !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        guard !model.awaitingProfile, model.pending == nil, !selection.loading, photoProblem == nil else { return false }
+        if photo != nil {
+            return !model.isSending && model.queuePath == .available && selection.ready(in: model.chats.currentID)
+        }
+        return !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var inputBar: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if photo != nil || photoProblem != nil { photoChip }
+            if !model.unknownEntries.isEmpty && !model.awaitingProfile {
+                Button { showSettings = true } label: {
+                    Label("Ücret doğrulanamadı. Gönderim bekliyor. Ayarları aç", systemImage: "exclamationmark.triangle")
+                        .font(.footnote).multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .foregroundStyle(Theme.warning)
+            }
+            if model.awaitingProfile {
+                Text(model.chatNotice ?? "Kayıtlı yanıt ve notlar kontrol edilene kadar gönderim bekliyor.")
+                    .font(.footnote).foregroundStyle(Theme.warning)
+                if !model.receiptDifferences.isEmpty {
+                    let differences = model.receiptDifferences
+                    ScrollView {
+                        VStack(alignment: .leading) {
+                            ForEach(differences.indices, id: \.self) { index in
+                                let difference = differences[index]
+                                Text("\(difference.recorded.month) · Bütçede \(difference.recorded.actual?.kurus ?? 0) kr, yanıtta \(difference.bill.kurus) kr")
+                            }
+                        }
+                    }
+                    .font(.footnote).frame(maxHeight: 90)
+                    Button("Faturayı kontrol ettim, bütçedeki tutarları koru") {
+                        model.keepVerifiedAmounts(differences)
+                    }
+                    .font(.footnote).frame(minHeight: 44)
+                }
+                Button("Yanıtları ve notları tekrar kontrol et") {
+                    model.bringBackKeptReplies()
+                    model.sendNextQueued()
+                }
+                .font(.footnote).frame(minHeight: 44)
+            }
+            if let message = model.suggestionMessage {
+                HStack(spacing: 8) {
+                    Text(message).font(.footnote).foregroundStyle(Theme.warning)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button { model.suggestionMessage = nil } label: {
+                        Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("Uyarıyı kapat")
+                }
+            }
+            if selection.loading || photo != nil || photoProblem != nil { photoChip }
             if model.lessonMode || model.chatModelOverride != nil {
                 FlowLayout(spacing: 6) {
                     if model.lessonMode { lessonButton }
@@ -563,7 +818,7 @@ struct CoachView: View {
             }
             HStack(alignment: .bottom, spacing: 4) {
                 toolsMenu
-                TextField("Koça yaz…", text: $draft, axis: .vertical)
+                TextField("Koça yaz…", text: chatDraft, axis: .vertical)
                     .lineLimit(1...6)
                     .focused($typing)
                     .padding(10)
@@ -572,7 +827,8 @@ struct CoachView: View {
                     .background(Theme.background, in: RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.separator, lineWidth: 0.5).allowsHitTesting(false))
                 Button {
-                    let text = draft, image = photo
+                    guard canSend else { return }
+                    let text = draft, image = photo, token = selection.id
 
 
                     if image == nil {
@@ -583,10 +839,11 @@ struct CoachView: View {
 
 
 
-
+                    let started = Date()
                     let task = model.task(for: text)
                     model.send(task, text: text, context: context(), image: image,
-                               web: task == .lesson && CoachPrompt.looksLikeWeb(text)) {
+                               web: task == .lesson && CoachPrompt.looksLikeWeb(text), contextStarted: started) {
+                        guard selection.id == token else { return }
                         if draft == text { draft = "" }
                         clearPhoto()
                     }
@@ -611,28 +868,37 @@ struct CoachView: View {
     private var toolsMenu: some View {
         Menu {
             #if canImport(PhotosUI) && canImport(UIKit)
-            Button { pickPhoto = true } label: { Label("Fotoğraf ekle", systemImage: "photo") }.disabled(model.isSending)
+            Button { pickerChat = model.chats.currentID; pickPhoto = true } label: {
+                Label("Fotoğraf ekle", systemImage: "photo")
+            }.disabled(model.isSending || model.chats.currentID == nil)
             #endif
-            Button { showKeyboard = true } label: { Label("Ekran klavyesi", systemImage: "keyboard") }
             Button { asksRecovery = true } label: { Label("Toparlanma planı yap", systemImage: "arrow.uturn.forward") }
             Button { showLearned = true } label: { Label("Öğrendiklerim", systemImage: "lightbulb") }
             Toggle(isOn: $model.lessonMode) { Label("Ders modu", systemImage: "book") }.disabled(model.pending != nil)
-            Menu { modelChoices } label: { Label("Model: " + model.chatModel.shortName, systemImage: "cpu") }.disabled(model.pending != nil)
+            Menu { modelChoices } label: { Label("Model: " + model.chatModelLabel, systemImage: "cpu") }.disabled(model.pending != nil)
         } label: {
             Image(systemName: "plus").font(.body.weight(.semibold)).foregroundStyle(Theme.accent)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel("Ekle ve seçenekler")
         #if canImport(PhotosUI) && canImport(UIKit)
-        .photosPicker(isPresented: $pickPhoto, selection: $photoItem, matching: .images)
-        .onChange(of: photoItem) { _, item in takePhoto(item) }
+        .photosPicker(isPresented: $pickPhoto, selection: Binding<PhotosPickerItem?>(
+            get: { photoItem }, set: { item in
+                guard let item else { return }
+                photoItem = item
+                takePhoto(item)
+            }), matching: .images)
+        .onChange(of: model.chats.currentID) { _, _ in
+            pickerChat = nil
+            pickPhoto = false
+            clearPhoto()
+        }
         #endif
         .sheet(isPresented: $showLearned) {
             NavigationStack { learned().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Kapat") { showLearned = false } } } }
         }
         .task { waitingLessons = newLessons() }
         .onChange(of: showLearned) { _, open in if !open { waitingLessons = newLessons() } }
-        .sheet(isPresented: $showKeyboard) { ScreenKeyboardSheet(title: "Koça yaz", initial: draft, multiline: true) { draft = $0 } }
     }
 
 
@@ -692,7 +958,7 @@ struct CoachView: View {
 
 
     private var defaultChoiceTitle: String {
-        let name: String = model.coachModel.shortName
+        let name: String = model.defaultModelLabel
         return "Varsayılanı kullan (\(name))"
     }
 
@@ -717,7 +983,7 @@ struct CoachView: View {
                 }
             }
         }
-        Text("Yalnız bu sohbet için. Varsayılan: \(model.coachModel.shortName)")
+        Text("Yalnız bu sohbet için. Varsayılan: \(model.defaultModelLabel)")
     }
 
     private var chatModelMenu: some View {
@@ -725,7 +991,7 @@ struct CoachView: View {
             modelChoices
         } label: {
             VStack(spacing: 2) {
-                Label(model.chatModel.shortName, systemImage: "chevron.up.chevron.down")
+                Label(model.chatModelLabel, systemImage: "chevron.up.chevron.down")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.text)
                 if model.chatModelOverride == nil {
@@ -743,8 +1009,8 @@ struct CoachView: View {
         .opacity(model.pending == nil ? 1 : 0.55)
         .accessibilityLabel("Bu sohbetin modeli")
         .accessibilityValue(model.chatModelOverride == nil
-                            ? "\(model.chatModel.shortName), varsayılan"
-                            : "\(model.chatModel.shortName), bu sohbete özel")
+                            ? "\(model.chatModelLabel), varsayılan"
+                            : "\(model.chatModelLabel), bu sohbete özel")
     }
 
 
@@ -756,10 +1022,15 @@ struct CoachView: View {
                     .frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 8))
             }
             #endif
-            if let photoProblem {
+            if selection.loading {
+                ProgressView()
+                Text("Fotoğraf hazırlanıyor…").font(.caption).foregroundStyle(Theme.muted)
+            } else if let photoProblem {
                 Text(photoProblem).font(.caption).foregroundStyle(Theme.warning)
             } else {
-                Text("Fotoğraf bir sonraki mesajla gider (küçültülmüş).").font(.caption).foregroundStyle(Theme.muted)
+                Text(model.isSending ? "Yanıt bekleniyor…" : model.queuePath == .available
+                     ? "Fotoğraf mesajla birlikte gönderilecek."
+                     : "Bağlantı gelince fotoğrafı gönderebilirsin.").font(.caption).foregroundStyle(Theme.muted)
             }
             Spacer()
             Button { clearPhoto() } label: {
@@ -768,6 +1039,7 @@ struct CoachView: View {
                     .contentShape(Rectangle())
             }
             .foregroundStyle(Theme.muted)
+            .disabled(model.isSending && photo != nil)
             .accessibilityLabel("Fotoğrafı kaldır")
         }
     }
@@ -775,13 +1047,26 @@ struct CoachView: View {
     #if canImport(PhotosUI) && canImport(UIKit)
 
 
-    private func takePhoto(_ item: PhotosPickerItem?) {
-        guard let item else { return }
-        Task { @MainActor in
+    private func takePhoto(_ item: PhotosPickerItem) {
+        guard let chat = pickerChat, chat == model.chats.currentID else { clearPhoto(); return }
+        photoLoad?.cancel()
+        let token = selection.begin(in: chat)
+        photo = nil
+        photoThumb = nil
+        photoProblem = nil
+        photoLoad = Task { @MainActor in
             let data = try? await item.loadTransferable(type: Data.self)
-            if let data, let prepared = CoachPhoto.prepare(data) {
-                photo = prepared.image
-                photoThumb = prepared.thumbnail
+            guard !Task.isCancelled, selection.id == token, model.chats.currentID == chat else { return }
+            let processing = Task.detached(priority: .userInitiated) {
+                data.flatMap { CoachPhotoJPEG.prepare($0, cancelled: { Task.isCancelled }) }
+            }
+            let jpeg = await withTaskCancellationHandler(operation: { await processing.value },
+                                                         onCancel: { processing.cancel() })
+            guard !Task.isCancelled, selection.finish(token, in: model.chats.currentID) else { return }
+            photoLoad = nil
+            if let jpeg, let thumbnail = UIImage(data: jpeg) {
+                photo = ClaudeRequest.ImageData(jpeg: jpeg)
+                photoThumb = thumbnail
                 photoProblem = nil
             } else {
                 photo = nil
@@ -793,12 +1078,41 @@ struct CoachView: View {
     #endif
 
     private func clearPhoto() {
+        selection = CoachScreenModel.PhotoSelection()
         photo = nil
         photoProblem = nil
         #if canImport(PhotosUI) && canImport(UIKit)
+        photoLoad?.cancel()
+        photoLoad = nil
         photoThumb = nil
         photoItem = nil
         #endif
+    }
+}
+
+
+
+
+private struct CoachLedgerStartSection: View {
+    let model: CoachScreenModel
+
+    var body: some View {
+        Section {
+            switch model.ledgerStart {
+            case .needsOwnerStart:
+                if model.canStartLedger {
+                    Button("Bu cihazda bütçeyi başlat") { model.startLedger() }
+                } else {
+                    Label("Önce aşağıda ön ödemeli bakiyeyi ve sınırını işaretle.", systemImage: "circle")
+                }
+            case .lost:
+                Label("Bu cihazın bütçe kaydı kaybolmuş. Bu ayın harcaması bilinmediği için Koç kapalı.", systemImage: "exclamationmark.octagon")
+                    .foregroundStyle(Theme.warning)
+            default:
+                Label("Bütçe kaydı okunamadı. Koç güvenlik için kapalı.", systemImage: "exclamationmark.octagon")
+                    .foregroundStyle(Theme.warning)
+            }
+        } header: { Text("Bu cihazın bütçesi") }
     }
 }
 
@@ -831,8 +1145,12 @@ struct CoachSettingsSheet: View {
                 } header: { Text("API anahtarı") } footer: {
                     Text("Anahtar yalnız bu cihazın anahtar zincirinde durur; yedeğe, iCloud'a ve dışa aktarmaya girmez.")
                 }
+                if model.ledger == nil { CoachLedgerStartSection(model: model) }
 
                 Section {
+                    if model.coachModel == .opus && !model.isRehearsal {
+                        Toggle("Kısa mesajlarda Sonnet kullan", isOn: $model.automaticRouting)
+                    }
                     Picker("Varsayılan model", selection: $model.coachModel) {
                         ForEach(CoachModel.allCases, id: \.self) { m in
                             Text(m.title + " (" + model.typicalCost(m) + "/mesaj)").tag(m)
@@ -841,7 +1159,7 @@ struct CoachSettingsSheet: View {
                     .pickerStyle(.inline)
                     .labelsHidden()
                 } header: { Text("Varsayılan model") } footer: {
-                    Text("Tutarlar ortalama bir koç mesajı için tahmindir. Güçlü model daha iyi düşünür ama daha pahalıdır; yemek ve kısa sohbet için dengeli ya da ucuz model yeter. Yeni sohbetler bu modelle başlar. Bir sohbette yazı kutusunun solundaki + menüsünden yalnız o sohbet için Sonnet ya da Opus seçebilirsin; varsayılan değişmez.")
+                    Text("Opus seçiliyken otomatik geçişi açabilirsin. Selamlaşma ve bazı basit kayıtlar Sonnet ile gider. Planlar, dersler ve belirsiz mesajlar Opus ile kalır. Sohbete özel model seçimi her zaman önceliklidir. Tutarlar tahminidir.")
                 }
 
                 Section {
@@ -905,6 +1223,9 @@ struct CoachSettingsSheet: View {
                 }
 
                 CoachTimingSection(timings: model.timings)
+                if !model.isRehearsal && !model.faults.recorded.isEmpty {
+                    CoachFaultSection(faults: model.faults)
+                }
 
                 if !model.unknownEntries.isEmpty {
                     Section {
@@ -927,23 +1248,10 @@ struct CoachSettingsSheet: View {
                 }
 
                 Section {
-                    NavigationLink {
-                        AIRehearsalView(coachModel: model.coachModel, exchange: model.exchange, liveGate: model.gate,
-                                        onAllPassed: { model.markRehearsalPassed() })
-                    } label: { Label("Sentetik AI denemesi", systemImage: "testtube.2") }
-                    NavigationLink {
-                        AIRehearsalFlowView()
-                    } label: { Label("Gerçek ekranla prova", systemImage: "hand.tap") }
-                } header: { Text("Deneme") } footer: {
-                    Text("İnternete hiçbir şey gitmez, ücret yok. Uydurma verilerle bir koç isteğinin bütün adımlarını bu cihazda dener.")
-                }
-
-                Section {
                     Toggle("Sağlayıcı hesabı ön ödemeli, otomatik yükleme kapalı", isOn: $model.prepaidConfirmed)
                     Toggle("Yüklü bakiye en fazla \(model.balanceCeilingLira) TL", isOn: $model.balanceWithinLimit)
                     Toggle("Riskleri okudum, onaylıyorum", isOn: $model.ownerApproved)
-                    Label(model.rehearsalPassed ? "Sentetik deneme geçti" : "Sentetik deneme henüz geçmedi",
-                          systemImage: model.rehearsalPassed ? "checkmark.circle.fill" : "circle.dashed")
+                    CoachDeviceCheckRow(model: model)
                 } header: { Text("Onay") } footer: {
                     Text("Anahtar telefonda durduğu için çalınırsa başkası senin hesabından harcama yapabilir. Ön ödemeli bakiye kullan, otomatik yüklemeyi kapat. Üçü birlikte tamamlanınca koç açılır ve anahtar girişi etkinleşir.")
                 }
@@ -965,6 +1273,9 @@ struct CoachSendPreview: View {
         NavigationStack {
             Form { Group {
                 Section {
+                    if model.waitingForPreviewConnection {
+                        Text("Bağlantı bekleniyor. Bağlanınca Gönder’e dokunabilir veya şimdi vazgeçebilirsin.").foregroundStyle(Theme.warning)
+                    }
                     LabeledContent("Model", value: item.request.coachModel?.title ?? item.request.model)
                     LabeledContent("En fazla", value: item.maxCost.description)
                     if let web = item.webLine {
@@ -984,10 +1295,19 @@ struct CoachSendPreview: View {
             .themedList()
             .navigationTitle("Gönderilsin mi?")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { model.cancelPending() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Gönder") { model.confirmPending() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { model.cancelPreview(item.id) } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Gönder") { model.approvePreview(item.id) }
+                        .disabled(model.pending?.id != item.id || model.waitingForPreviewConnection)
+                }
             }
         }
+    }
+}
+
+private extension CoachScreenModel {
+    var canStartNewChat: Bool {
+        canSwitchChats && chats.canStartNewChat(outbox: outbox, spaceLow: chatSpaceLow, cardRunning: !runningCards.isEmpty)
     }
 }
 
@@ -1002,6 +1322,11 @@ struct CoachChatList: View {
             List { Group {
                 Section {
                     Button { model.newChat(); dismiss() } label: { Label("Yeni sohbet", systemImage: "square.and.pencil") }
+                        .disabled(!model.canStartNewChat)
+                } footer: {
+                    if model.chatSpaceLow || model.chats.isFull {
+                        Text("Yeni sohbet için önce eski bir sohbeti silerek yer aç.")
+                    }
                 }
                 Section {
                     ForEach(model.chats.byRecent) { chat in
@@ -1011,6 +1336,9 @@ struct CoachChatList: View {
                                     Text(chat.title).foregroundStyle(Theme.text).lineLimit(1)
                                     Text(chat.updatedAt.formatted(.dateTime.day().month().hour().minute()) + " · \(chat.messages.count) mesaj")
                                         .font(.caption).foregroundStyle(Theme.muted)
+                                    if let notice = model.outbox.queueNotice(for: chat.id, isCurrent: chat.id == model.chats.currentID) {
+                                        Text(notice).font(.caption).foregroundStyle(Theme.warning)
+                                    }
                                 }
                                 Spacer()
                                 if chat.id == model.chats.currentID {
@@ -1018,8 +1346,10 @@ struct CoachChatList: View {
                                 }
                             }
                         }
+                        .disabled(!model.canSwitchChats || !model.runningCards.isEmpty)
                         .swipeActions {
                             Button("Sil", role: .destructive) { model.deleteChat(chat.id) }
+                                .disabled(!model.canSwitchChats || (chat.id == model.chats.currentID && !model.runningCards.isEmpty))
                         }
                     }
                 } footer: {
@@ -1032,5 +1362,35 @@ struct CoachChatList: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Kapat") { dismiss() } } }
         }
         .environment(\.locale, Locale(identifier: "tr_TR"))
+    }
+}
+
+
+
+private struct CoachStreamingRow: View {
+    let model: CoachScreenModel
+    var body: some View { CoachLiveReply(text: model.liveReply) }
+}
+
+
+private struct CoachFaultSection: View {
+    let faults: CoachFaultCounts
+    @State private var confirming = false
+
+    var body: some View {
+        Section {
+            ForEach(faults.recorded, id: \.rawValue) { kind in
+                LabeledContent(kind.title, value: String(faults.count(kind)))
+            }
+            Button("Hata sayılarını sıfırla", role: .destructive) { confirming = true }
+                .confirmationDialog("Hata sayıları sıfırlansın mı?", isPresented: $confirming, titleVisibility: .visible) {
+                    Button("Sıfırla", role: .destructive) { faults.clear() }
+                    Button("Vazgeç", role: .cancel) {}
+                }
+        } header: {
+            Text("Koç hataları")
+        } footer: {
+            Text("Yalnızca bu cihazdaki hata türleri ve sayıları tutulur. Mesajlar ve fotoğraflar bu kayda girmez. Sıfırlamak bütçeyi veya bekleyen istekleri değiştirmez.")
+        }
     }
 }

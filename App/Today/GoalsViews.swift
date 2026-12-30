@@ -246,11 +246,8 @@ struct GoalsScreen: View {
 
     private func closeSection(_ results: CoachPilotState.PeriodResults) -> some View {
         Section {
-            HStack(alignment: .top) {
-                TextField("Kısa not", text: $note, prompt: Text("Örn. TUS iyi gitti, spor eksik kaldı."), axis: .vertical)
-                    .lineLimit(2...5)
-                ScreenKeyboardButton(text: $note, title: "Dönem notu")
-            }
+            TextField("Kısa not", text: $note, prompt: Text("Örn. TUS iyi gitti, spor eksik kaldı."), axis: .vertical)
+                .lineLimit(2...5)
             let length = CoachPilotState.periodNoteLength(note)
             let tooLong = length > CoachPilotState.periodNoteLimit
             Text(tooLong ? "\(length)/\(CoachPilotState.periodNoteLimit) · not en çok \(CoachPilotState.periodNoteLimit) harf olabilir"
@@ -474,6 +471,13 @@ private struct PeriodGoalsEditor: View {
         return (cal.dateComponents([.day], from: cal.startOfDay(for: startDate), to: cal.startOfDay(for: endDate)).day ?? 0) + 1
     }
 
+    private func setLength(_ unit: Calendar.Component, _ value: Int) {
+        let cal = Calendar.current
+        guard let after = cal.date(byAdding: unit, value: value, to: startDate),
+              let last = cal.date(byAdding: .day, value: -1, to: after) else { return }
+        endDate = last
+    }
+
 
     private var daysSection: some View {
         Section {
@@ -484,8 +488,12 @@ private struct PeriodGoalsEditor: View {
                 Label("Bitiş", systemImage: "flag.checkered")
             }
             Menu {
-                ForEach([("2 hafta", 14), ("4 hafta", 28), ("6 hafta", 42), ("3 ay", 91)], id: \.1) { item in
-                    Button(item.0) { endDate = Calendar.current.date(byAdding: .day, value: item.1 - 1, to: startDate) ?? endDate }
+                ForEach([2, 4, 6], id: \.self) { weeks in
+                    Button("\(weeks) hafta") { setLength(.day, weeks * 7) }
+                }
+
+                ForEach([1, 2, 3], id: \.self) { months in
+                    Button("\(months) ay") { setLength(.month, months) }
                 }
             } label: {
                 HStack {

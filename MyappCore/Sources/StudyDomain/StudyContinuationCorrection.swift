@@ -1,21 +1,29 @@
 import Foundation
 import SharedKernel
 
-
-
-public enum StudyContinuation {
-    public static func latestDayRecords(_ records: [StudyWorkRecord]) -> [StudyWorkRecord] {
-        guard let latest = records.map(\.day).max() else { return [] }
-        return records.filter { $0.day == latest }
-            .sorted { $0.id.rawValue.uuidString < $1.id.rawValue.uuidString }
-    }
-}
-
 public enum StudyCorrectionError: Error, Equatable, Sendable { case emptyRecord }
 
 
 
 public enum StudyRecordCorrection {
+
+
+
+    public static let minuteRange = 0...720
+
+    public static func canChangeTime(_ record: StudyWorkRecord, in journal: PilotStudyJournal) -> Bool {
+        record.secondsByPhase.count == 1 && journal.sessionOfRecord(record.id.rawValue) == nil
+    }
+
+    public static func changingTime(_ record: StudyWorkRecord, minutes: Int, in journal: PilotStudyJournal) throws -> StudyWorkRecord {
+        guard canChangeTime(record, in: journal), minuteRange.contains(minutes), let phase = record.secondsByPhase.keys.first else {
+            throw StudyRecordError.invalidDuration
+        }
+        return try StudyWorkRecord(id: record.id, day: record.day, sourceID: record.sourceID, topicID: record.topicID,
+                                   pages: record.pages, secondsByPhase: [phase: TimeInterval(minutes * 60)],
+                                   questions: record.questions, recall: record.recall, note: record.note)
+    }
+
     public static func updating(_ record: StudyWorkRecord, pages: PageSpan?,
                                 questions: QuestionResult?, recall: RecallRating?,
                                 note: String) throws -> StudyWorkRecord {

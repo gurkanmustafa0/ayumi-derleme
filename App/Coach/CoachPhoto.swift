@@ -12,20 +12,7 @@ import MemoryAI
 
 enum CoachPhoto {
     static func prepare(_ data: Data) -> (image: ClaudeRequest.ImageData, thumbnail: UIImage)? {
-        guard let picture = UIImage(data: data),
-              let size = CoachImage.scaledSize(width: Double(picture.size.width * picture.scale),
-                                               height: Double(picture.size.height * picture.scale)) else { return nil }
-        let target = CGSize(width: size.width, height: size.height)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        let small = UIGraphicsImageRenderer(size: target, format: format).image { context in
-            UIColor.white.setFill()
-            context.fill(CGRect(origin: .zero, size: target))
-            picture.draw(in: CGRect(origin: .zero, size: target))
-        }
-        guard let jpeg = small.jpegData(compressionQuality: CoachImage.jpegQuality), !jpeg.isEmpty,
-              jpeg.count <= CoachImage.maxBytes else { return nil }
+        guard let jpeg = CoachPhotoJPEG.prepare(data), let small = UIImage(data: jpeg) else { return nil }
         return (ClaudeRequest.ImageData(jpeg: jpeg), small)
     }
 }

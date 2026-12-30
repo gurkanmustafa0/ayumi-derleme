@@ -1,0 +1,290 @@
+import Foundation
+
+
+
+
+
+
+
+public enum CoachVisual: Equatable, Sendable {
+    case chart(Chart)
+    case diagram(Diagram)
+
+    public struct Series: Equatable, Sendable {
+        public var name: String
+
+        public var values: [Double?]
+        public init(name: String, values: [Double?]) { self.name = name; self.values = values }
+    }
+
+    public struct Chart: Equatable, Sendable {
+        public var title: String?
+        public var unit: String?
+        public var labels: [String]
+        public var series: [Series]
+
+
+        public var source: String?
+        public init(title: String? = nil, unit: String? = nil, labels: [String], series: [Series], source: String? = nil) {
+            self.title = title; self.unit = unit; self.labels = labels; self.series = series; self.source = source
+        }
+
+
+        public var spoken: String {
+            var parts: [String] = []
+            if let title { parts.append(title) }
+            for s in series {
+                let pairs = zip(labels, s.values).map { l, v in l + " " + (v.map { CoachVisual.number($0) + (unit.map { " " + $0 } ?? "") } ?? "kayıt yok") }
+                parts.append((s.name.isEmpty ? "" : s.name + ": ") + pairs.joined(separator: ", "))
+            }
+            parts.append(source.map { "Kaynak: " + $0 } ?? CoachVisual.ownNumbers)
+            return parts.joined(separator: ". ")
+        }
+    }
+
+    public struct Step: Equatable, Sendable {
+        public var text: String
+
+        public var via: String?
+        public init(_ text: String, via: String? = nil) { self.text = text; self.via = via }
+    }
+
+    public struct Branch: Equatable, Sendable {
+        public var depth: Int
+        public var text: String
+        public init(depth: Int, _ text: String) { self.depth = depth; self.text = text }
+    }
+
+    public struct Diagram: Equatable, Sendable {
+        public var title: String?
+
+        public var chains: [[Step]]
+
+        public var tree: [Branch]
+        public init(title: String? = nil, chains: [[Step]] = [], tree: [Branch] = []) { self.title = title; self.chains = chains; self.tree = tree }
+
+        public var spoken: String {
+            var parts: [String] = []
+            if let title { parts.append(title) }
+            parts += chains.map { c in c.enumerated().map { i, s in (i > 0 ? (s.via.map { "(\($0)) " } ?? "") : "") + s.text }.joined(separator: ", sonra ") }
+            parts += tree.map(\.text)
+            return parts.joined(separator: ". ")
+        }
+    }
+
+
+    public static let ownNumbers = "Koç'un yazdığı değerler"
+    public static let chartWords = ["grafik"], diagramWords = ["sema", "şema"]
+    static let maxRows = 31, maxSeries = 3, maxLabel = 24, maxChains = 8, maxSteps = 12, maxNodes = 40, maxNode = 80, maxTree = 40, maxValue = 1_000_000.0
+
+
+    static func kind(_ fence: String) -> String? {
+        let word = fence.trimmingCharacters(in: .whitespaces).lowercased(with: Locale(identifier: "tr_TR"))
+        if chartWords.contains(word) { return "grafik" }
+        if diagramWords.contains(word) { return "sema" }
+        return nil
+    }
+
+
+    public static func parse(fence: String, body: [String]) -> CoachVisual? {
+        switch kind(fence) {
+        case "grafik": return chart(body).map(CoachVisual.chart)
+        case "sema": return diagram(body).map(CoachVisual.diagram)
+        default: return nil
+        }
+    }
+
+
+    static func field(_ line: String, _ names: String...) -> String? {
+        guard let colon = line.firstIndex(of: ":") else { return nil }
+        let key = line[..<colon].trimmingCharacters(in: .whitespaces).lowercased(with: Locale(identifier: "tr_TR"))
+        guard names.contains(key) else { return nil }
+        return line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+    }
+
+
+    static func value(_ cell: String) -> Double?? {
+        let t = cell.trimmingCharacters(in: .whitespaces)
+        if t.isEmpty || t == "-" || t == "—" || t == "–" || t.lowercased() == "yok" { return .some(nil) }
+        var digits = t.replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespaces)
+        if let space = digits.firstIndex(of: " ") { digits = String(digits[..<space]) }
+        digits = digits.replacingOccurrences(of: ",", with: ".")
+        guard let v = Double(digits), v.isFinite, abs(v) <= maxValue else { return nil }
+        return .some(v)
+    }
+
+    static func chart(_ body: [String]) -> Chart? {
+        var chart = Chart(labels: [], series: [])
+        var names: [String] = []
+        var rows: [(String, [Double?])] = []
+        for raw in body {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty { continue }
+            if !line.contains("|") {
+                if let t = field(line, "başlık", "baslik") { chart.title = t.isEmpty ? nil : String(t.prefix(maxNode)); continue }
+                if let u = field(line, "birim") { chart.unit = u.isEmpty ? nil : String(u.prefix(12)); continue }
+                if let s = field(line, "kaynak") { chart.source = s.isEmpty ? nil : String(s.prefix(maxNode)); continue }
+
+
+                return nil
+            }
+            let cells = line.split(separator: "|", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+            if let first = cells.first, let head = field(first, "seri") {
+                names = ([head] + cells.dropFirst()).filter { !$0.isEmpty }.map { String($0.prefix(maxLabel)) }
+                continue
+            }
+            guard cells.count >= 2, let label = cells.first, !label.isEmpty else { return nil }
+            var values: [Double?] = []
+            for cell in cells.dropFirst() {
+                guard let v = value(cell) else { return nil }
+                values.append(v)
+            }
+            rows.append((String(label.prefix(maxLabel)), values))
+        }
+        let width = rows.map(\.1.count).max() ?? 0
+        guard (1...maxRows).contains(rows.count), (1...maxSeries).contains(width), names.count <= width,
+              rows.contains(where: { $0.1.contains { $0 != nil } }) else { return nil }
+        chart.labels = rows.map(\.0)
+        chart.series = (0..<width).map { i in
+            Series(name: i < names.count ? names[i] : "", values: rows.map { i < $0.1.count ? $0.1[i] : nil })
+        }
+        return chart
+    }
+
+    static func diagram(_ body: [String]) -> Diagram? {
+        var out = Diagram()
+        var nodes = 0
+        for raw in body {
+            let line = raw.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "→", with: "->")
+            if line.isEmpty { continue }
+            if !line.contains("->"), out.chains.isEmpty, out.tree.isEmpty, let t = field(line, "başlık", "baslik") {
+                out.title = t.isEmpty ? nil : String(t.prefix(maxNode)); continue
+            }
+            if line.contains("->") {
+                var steps: [Step] = []
+                var via: String?
+                for piece in line.components(separatedBy: "->") {
+                    var text = piece.trimmingCharacters(in: .whitespaces)
+                    var next: String?
+
+                    if text.hasSuffix(")"), let open = text.range(of: "-(", options: .backwards) {
+                        next = String(text[open.upperBound...].dropLast()).trimmingCharacters(in: .whitespaces)
+                        text = text[..<open.lowerBound].trimmingCharacters(in: .whitespaces)
+                    }
+                    guard !text.isEmpty else { return nil }
+                    steps.append(Step(String(text.prefix(maxNode)), via: via.flatMap { $0.isEmpty ? nil : String($0.prefix(maxLabel)) }))
+                    via = next
+                }
+                guard (2...maxSteps).contains(steps.count) else { return nil }
+                out.chains.append(steps)
+                nodes += steps.count
+            } else {
+                let indent = raw.prefix { $0 == " " || $0 == "\t" }.reduce(0) { $0 + ($1 == "\t" ? 2 : 1) }
+                var text = line
+                for mark in ["- ", "* ", "• "] where text.hasPrefix(mark) { text = String(text.dropFirst(2)).trimmingCharacters(in: .whitespaces) }
+                guard !text.isEmpty else { return nil }
+                out.tree.append(Branch(depth: min(indent / 2, 4), String(text.prefix(maxNode))))
+                nodes += 1
+            }
+        }
+        guard nodes >= 2, nodes <= maxNodes, out.chains.count <= maxChains, out.tree.count <= maxTree else { return nil }
+
+        if !out.tree.isEmpty, let first = out.tree.map(\.depth).min(), first > 0 { out.tree = out.tree.map { Branch(depth: $0.depth - first, $0.text) } }
+        return out
+    }
+
+    static func number(_ v: Double) -> String {
+        let rounded = (v * 10).rounded() / 10
+        return rounded == rounded.rounded() ? String(Int(rounded)) : String(format: "%.1f", rounded).replacingOccurrences(of: ".", with: ",")
+    }
+
+
+
+
+    public enum Record: String, CaseIterable, Sendable {
+        case studyDaily = "tus-gunluk", studyWeekly = "tus-haftalik", sportWeekly = "spor-haftalik"
+
+        public var span: (usual: Int, most: Int) { self == .studyDaily ? (7, 30) : (6, 12) }
+    }
+
+
+    static func request(_ body: [String]) -> (Record, Int)? {
+        for raw in body {
+            guard let words = field(raw.trimmingCharacters(in: .whitespaces), "veri")?.split(separator: " "), let name = words.first,
+                  let record = Record(rawValue: name.lowercased()) else { continue }
+            let asked = words.dropFirst().first.flatMap { Int($0) } ?? record.span.usual
+            return (record, min(max(asked, 2), record.span.most))
+        }
+        return nil
+    }
+
+
+
+    public static func lines(_ chart: Chart) -> [String] {
+        var out: [String] = []
+        if let source = chart.source { out.append("kaynak: " + source) }
+        if let title = chart.title { out.append("başlık: " + title) }
+        if let unit = chart.unit { out.append("birim: " + unit) }
+        if chart.series.contains(where: { !$0.name.isEmpty }) { out.append("seri: " + chart.series.map(\.name).joined(separator: " | ")) }
+        for (i, label) in chart.labels.enumerated() {
+            out.append(([label] + chart.series.map { s in s.values[i].map(number) ?? "-" }).joined(separator: " | "))
+        }
+        return out
+    }
+
+
+    public static let drawing = "Çizim hazırlanıyor…"
+    public static let noRecords = "(Bu grafik için yeterli kayıt yok.)"
+
+
+
+
+
+    public static func resolved(_ reply: String, records: (Record, Int) -> Chart?) -> String {
+        guard reply.contains("```") else { return reply }
+        var out: [String] = []
+        let lines = reply.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
+        var i = 0
+        while i < lines.count {
+            let t = lines[i].trimmingCharacters(in: .whitespaces)
+            guard t.hasPrefix("```"), kind(String(t.dropFirst(3))) == "grafik",
+                  let end = lines[(i + 1)...].firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("```") }) else {
+                out.append(lines[i]); i += 1; continue
+            }
+            let body = lines[(i + 1)..<end].filter { field($0.trimmingCharacters(in: .whitespaces), "kaynak") == nil || $0.contains("|") }
+            if let (record, count) = request(body) {
+                if var chart = records(record, count), chart.source != nil {
+                    if let title = body.compactMap({ field($0.trimmingCharacters(in: .whitespaces), "başlık", "baslik") }).first, !title.isEmpty { chart.title = String(title.prefix(maxNode)) }
+                    out.append("```grafik"); out += Self.lines(chart); out.append("```")
+                } else { out.append(noRecords) }
+            } else {
+                out.append(lines[i]); out += body; out.append(lines[end])
+            }
+            i = end + 1
+        }
+        return out.joined(separator: "\n")
+    }
+
+
+    public static let instruction = """
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    metin
+    """
+}
