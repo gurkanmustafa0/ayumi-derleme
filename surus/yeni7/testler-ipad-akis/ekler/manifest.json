@@ -1,0 +1,250 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "08936782-03F7-42CF-84EE-93894493DD1B.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_BE028974-6DF5-46BC-805D-9156189862A0.myapp",
+        "timestamp" : 1798665772.518
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "F29A037E-1811-4B59-9B34-EB6F3935C182",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-30 at 09.22.52 PM",
+        "timestamp" : 1798665772.518
+      }
+    ],
+    "testIdentifier" : "JourneyUITests/testABrokenAnswerWritesNothing()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testABrokenAnswerWritesNothing"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "FE907418-BF08-4DC0-A506-BB7436F85E3D.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_35B1EA6B-EC47-4DEF-A7C2-BF835D0DA9F0.myapp",
+        "timestamp" : 1798665814.025
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "B1DE3E36-644A-4196-9574-72AFCA7FF1FF",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-30 at 09.23.34 PM",
+        "timestamp" : 1798665814.025
+      }
+    ],
+    "testIdentifier" : "JourneyUITests/testADoubleTapSendsOnce()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testADoubleTapSendsOnce"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "D9C915BF-5751-4818-A25C-F9A47E2ABDC3.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_DEC21614-14A0-4202-9DED-FF12DE6CDE45.myapp",
+        "timestamp" : 1798665835.704
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "26705285-ED6A-4618-B06C-EF6936F7595B",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-30 at 09.23.55 PM",
+        "timestamp" : 1798665835.704
+      }
+    ],
+    "testIdentifier" : "JourneyUITests/testAMessageBecomesThePlanAndStays()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testAMessageBecomesThePlanAndStays"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "E8B0D7C7-AEAE-4162-8B0F-4D855B279AC7.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_7FDC8ED4-A17F-4690-AFA1-A7D2C3BB4E42.myapp",
+        "timestamp" : 1798665895.15
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "B179ADED-21B3-4BCF-9EF1-BCFA0B2D850B",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-30 at 09.24.55 PM",
+        "timestamp" : 1798665895.15
+      }
+    ],
+    "testIdentifier" : "JourneyUITests/testAnEventWithTravelIsKept()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testAnEventWithTravelIsKept"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "B3E6E3DD-1C08-4836-A639-93433C066012.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_B2413763-AF24-4130-BC2E-93E3CC94133A.myapp",
+        "timestamp" : 1798665946.7
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "ED577EAD-199A-4BF8-94D3-B911AD94DED5",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-30 at 09.25.46 PM",
+        "timestamp" : 1798665946.7
+      }
+    ],
+    "testIdentifier" : "JourneyUITests/testATickedLessonTakesHisTime()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testATickedLessonTakesHisTime"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "5DC28CC9-90A8-4301-9655-1B7D3A7FA101.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_99E87213-96E5-46F6-95EC-82CEFC71B442.myapp",
+        "timestamp" : 1798665980.568
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "C9A342E5-B0B0-4A83-A6FC-FC7F27B51E4E",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-30 at 09.26.20 PM",
+        "timestamp" : 1798665980.568
+      }
+    ],
+    "testIdentifier" : "JourneyUITests/testNoSportAndACorrection()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testNoSportAndACorrection"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "39EEC741-E7F0-4472-BE5D-0362FB3C5350.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "Complete Issue Description.txt"
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "61EFF9AB-E9C0-4891-B1D9-E27D0210D835.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_2489D13B-D89F-483C-9E92-E6FC89C0EB1C.myapp",
+        "timestamp" : 1798665995.782
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "2DD6F572-AC5D-49EE-B4BB-A5AE87F8DA87",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-30 at 09.26.35 PM",
+        "timestamp" : 1798665995.782
+      }
+    ],
+    "testIdentifier" : "JourneyUITests/testPastDaysAndEveryPageOpen()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testPastDaysAndEveryPageOpen"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "432A468D-0051-4FCA-B0E8-6E0CB2936482.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_1884E931-7014-4C3F-873A-3A7CE02B993F.myapp",
+        "timestamp" : 1798666015.589
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "6C35C7C7-E77D-4DA4-9BE4-C2E4BBCA311A",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-30 at 09.26.55 PM",
+        "timestamp" : 1798666015.589
+      }
+    ],
+    "testIdentifier" : "JourneyUITests/testTheAppliedPlanIsTakenBack()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testTheAppliedPlanIsTakenBack"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "8A60D1DE-1BD0-4739-9B0F-0D7CD24D9AB1.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_7CAF2BCB-843C-40CB-BDF9-3AE09C92E4A3.myapp",
+        "timestamp" : 1798666091.169
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "652EFD53-71EB-44FC-B8A1-F57D51509AAA",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-30 at 09.28.11 PM",
+        "timestamp" : 1798666091.169
+      }
+    ],
+    "testIdentifier" : "JourneyUITests/testTheStopwatchIsSaved()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testTheStopwatchIsSaved"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "DAE2453A-D721-4D54-899C-350ED2DDF20A.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_146BF6B6-D7CE-4400-A043-4BB96091BC43.myapp",
+        "timestamp" : 1798666130.415
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6E6CAA1E-B450-4538-9841-07695B5D3C3E",
+        "deviceName" : "test",
+        "exportedFileName" : "0A9B12C9-C09F-4722-B11B-2CED91A60EF0",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-30 at 09.28.50 PM",
+        "timestamp" : 1798666130.415
+      }
+    ],
+    "testIdentifier" : "JourneyUITests/testTomorrowsPlanIsNotToday()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testTomorrowsPlanIsNotToday"
+  }
+]

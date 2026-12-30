@@ -1,0 +1,33 @@
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:42: error: -[MyappUITests.JourneyUITests testABrokenAnswerWritesNothing] : Failed to not hittable: StaticText, {{16.0, 310.0}, {198.0, 44.0}}, label: 'Koç'
+Test Case '-[MyappUITests.JourneyUITests testABrokenAnswerWritesNothing]' failed (144.414 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:42: error: -[MyappUITests.JourneyUITests testADoubleTapSendsOnce] : Failed to not hittable: StaticText, {{16.0, 310.0}, {198.0, 44.0}}, label: 'Koç'
+Test Case '-[MyappUITests.JourneyUITests testADoubleTapSendsOnce]' failed (39.440 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:42: error: -[MyappUITests.JourneyUITests testAMessageBecomesThePlanAndStays] : Failed to not hittable: StaticText, {{16.0, 310.0}, {198.0, 44.0}}, label: 'Koç'
+Test Case '-[MyappUITests.JourneyUITests testAMessageBecomesThePlanAndStays]' failed (22.146 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testAnEventOnAcceptedWorkIsSaid] : XCTAssertTrue failed - Günümü planla yok
+Test Case '-[MyappUITests.JourneyUITests testAnEventOnAcceptedWorkIsSaid]' failed (42.168 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:42: error: -[MyappUITests.JourneyUITests testAnEventWithTravelIsKept] : Failed to not hittable: StaticText, {{16.0, 310.0}, {198.0, 44.0}}, label: 'Koç'
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' failed (16.220 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel] : XCTAssertTrue failed - Günümü planla yok
+Test Case '-[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel]' failed (34.465 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:42: error: -[MyappUITests.JourneyUITests testATickedLessonTakesHisTime] : Failed to not hittable: StaticText, {{16.0, 310.0}, {198.0, 44.0}}, label: 'Koç'
+Test Case '-[MyappUITests.JourneyUITests testATickedLessonTakesHisTime]' failed (17.039 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:42: error: -[MyappUITests.JourneyUITests testNoSportAndACorrection] : Failed to not hittable: StaticText, {{16.0, 310.0}, {198.0, 44.0}}, label: 'Koç'
+Test Case '-[MyappUITests.JourneyUITests testNoSportAndACorrection]' failed (33.874 seconds).
+    t =    11.47s         Failed: Failed to scroll to visible (by AX action) Button, {{629.0, 34.0}, {30.0, 26.0}}, identifier: 'chevron.left', label: 'Önceki gün', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 15758, elementOrHash.elementID: 4316909936.50
+    t =    13.08s             Failed: Failed to scroll to visible (by AX action) Button, {{629.0, 34.0}, {30.0, 26.0}}, identifier: 'chevron.left', label: 'Önceki gün', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 15758, elementOrHash.elementID: 4316909936.50
+    t =    14.57s             Failed: Failed to scroll to visible (by AX action) Button, {{629.0, 34.0}, {30.0, 26.0}}, identifier: 'chevron.left', label: 'Önceki gün', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 15758, elementOrHash.elementID: 4316909936.50
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:391: error: -[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen] : Failed to failed to scroll to visible (by AX action) Button, {{629.0, 34.0}, {30.0, 26.0}}, identifier: 'chevron.left', label: 'Önceki gün', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 15758, elementOrHash.elementID: 4316909936.50. (Underlying Error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 15758, elementOrHash.elementID: 4316909936.50)
+Test Case '-[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen]' failed (15.221 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:42: error: -[MyappUITests.JourneyUITests testTheAppliedPlanIsTakenBack] : Failed to not hittable: StaticText, {{16.0, 310.0}, {198.0, 44.0}}, label: 'Koç'
+Test Case '-[MyappUITests.JourneyUITests testTheAppliedPlanIsTakenBack]' failed (19.801 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testTheDayIsWrittenByHand] : XCTAssertTrue failed - Günümü planla yok
+Test Case '-[MyappUITests.JourneyUITests testTheDayIsWrittenByHand]' failed (47.374 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:42: error: -[MyappUITests.JourneyUITests testTheStopwatchIsSaved] : Failed to not hittable: StaticText, {{16.0, 178.0}, {198.0, 44.0}}, label: 'TUS'
+Test Case '-[MyappUITests.JourneyUITests testTheStopwatchIsSaved]' failed (28.243 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:42: error: -[MyappUITests.JourneyUITests testTomorrowsPlanIsNotToday] : Failed to not hittable: StaticText, {{16.0, 310.0}, {198.0, 44.0}}, label: 'Koç'
+Test Case '-[MyappUITests.JourneyUITests testTomorrowsPlanIsNotToday]' failed (39.272 seconds).
+	 Executed 13 tests, with 13 failures (0 unexpected) in 499.677 (499.684) seconds
+	 Executed 13 tests, with 13 failures (0 unexpected) in 499.677 (499.687) seconds
+	 Executed 13 tests, with 13 failures (0 unexpected) in 499.677 (499.688) seconds
+** TEST EXECUTE FAILED **
