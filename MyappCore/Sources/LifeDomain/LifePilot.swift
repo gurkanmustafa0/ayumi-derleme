@@ -633,9 +633,11 @@ public struct LifePilotState: Codable, Equatable, Sendable {
     }
 
 
+
+
     public func timedMealCount(through last: LocalDay, days: Int) -> Int {
         guard let first = try? last.adding(days: -(days - 1)) else { return 0 }
-        return meals.filter { $0.eatenMinute != nil && $0.day >= first.description && $0.day <= last.description }.count
+        return meals.filter { $0.timeByOwner == true && $0.eatenMinute != nil && $0.day >= first.description && $0.day <= last.description }.count
     }
 
     public mutating func removeMeal(_ id: UUID, operationID: OperationID) throws -> Bool {

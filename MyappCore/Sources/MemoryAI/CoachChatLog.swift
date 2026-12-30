@@ -566,6 +566,16 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
 
                     chosen.answers = b.answers ?? a.answers
                     preserveDecisions(from: a, in: &chosen)
+
+
+
+
+                    let kept = CoachVisual.joined(.init(charts: a.charts ?? [:], conflicts: a.chartConflicts ?? []), text: a.text,
+                                                  .init(charts: b.charts ?? [:], conflicts: b.chartConflicts ?? []), text: b.text, chosen: b.text,
+                                                  ofCoachAnswer: a.selfStart != true && b.selfStart != true)
+                    chosen.charts = kept.charts.isEmpty ? nil : kept.charts
+                    chosen.chartConflicts = kept.conflicts.isEmpty ? nil : kept.conflicts
+                    chosen.selfStart = a.selfStart == true || b.selfStart == true ? true : nil
                 }
                 return chosen
             }

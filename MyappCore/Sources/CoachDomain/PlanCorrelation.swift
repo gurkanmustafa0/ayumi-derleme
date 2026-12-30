@@ -131,7 +131,7 @@ extension PlanCorrelation {
         }
 
         lines.append(timedMeals == 0 ? noMealTimes
-            : "Öğün saati kaydı yeni: son \(coachWindow) günde \(timedMeals) öğünün saati var. Yemek saati ile verim arasında uygulama bir ölçüm yapmıyor; bu konuda kayıttan örüntü ya da ilişki söyleme.")
+            : "Son \(coachWindow) günde \(timedMeals) öğünün yeme saatini kendisi yazdı; öteki öğünlerde doğrulanmış yeme saati yok. Yemek saati ile verim arasında uygulama bir ölçüm yapmıyor; bu konuda kayıttan örüntü ya da ilişki söyleme.")
         return lines
     }
 }
