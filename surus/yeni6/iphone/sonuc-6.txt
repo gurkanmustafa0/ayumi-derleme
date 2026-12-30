@@ -1,0 +1,75 @@
+durum 4 · ekran (440.0, 956.0)
+yeniden açıldı ["TZ": "Etc/GMT+8", "AYUMI_SHOT": "akis"]
+beklendi
+kaydırıldı [220.0, 800.0, 220.0, 350.0]
+bakıldı
+---
+2	220,478	Ayumi
+düğme	144,77	Önceki gün
+düğme	220,77	30 Aralık Çarşamba
+düğme	296,77	Sonraki gün
+yazı	78,30	Kronometre
+yazı	220,109	00:00:00, Hazır, Bugün 01:00:00
+yazı	154,98	00:00:00
+yazı	54,143	Hazır
+yazı	348,143	Bugün 01:00:00
+düğme	220,191	Başlat
+43	192,192	Oynat
+yazı	220,191	Başlat
+yazı	220,281	Bugün, %34
+yazı	55,281	Bugün
+yazı	389,281	%34
+düğme	90,368	TUS: 1 sa / 1 sa 53 dk
+düğme	90,368	%53, TUS, 1 sa / 1 sa 53 dk
+yazı	90,343	%53
+yazı	90,398	TUS
+yazı	90,423	1 sa / 1 sa 53 dk
+düğme	219,368	Bateri: 30 / 60 dk
+düğme	219,368	%50, Bateri, 30 / 60 dk
+yazı	220,343	%50
+yazı	220,398	Bateri
+yazı	220,423	30 / 60 dk
+düğme	349,368	Antrenman: Bugün planda
+düğme	349,368	%0, Antrenman, Bugün planda
+yazı	349,343	%0
+yazı	349,398	Antrenman
+yazı	349,423	Bugün planda
+yazı	83,486	Bugünün planı
+düğme	402,486	Günümü planla
+yazı	20,548	–
+yazı	145,548	TUS çalışması, 53 dk · yapıldı
+yazı	145,538	TUS çalışması
+yazı	138,560	53 dk · yapıldı
+düğme	404,549	Geri al: TUS çalışması
+yazı	36,608	15:15
+yazı	135,608	Evde bateri, 1 sa
+yazı	135,598	Evde bateri
+yazı	105,620	1 sa
+düğme	404,609	Tamamla: Evde bateri
+yazı	36,668	16:15
+yazı	135,668	Bateri dersi, 2 sa 45 dk
+yazı	135,658	Bateri dersi
+yazı	127,680	2 sa 45 dk
+düğme	404,669	Tamamla: Bateri dersi
+yazı	42,723	Saatsiz
+yazı	76,766	Antrenman, 1 sa 15 dk
+yazı	76,756	Antrenman
+yazı	69,778	1 sa 15 dk
+düğme	350,767	Tamamla: Antrenman
+düğme	402,766	İşlemler: Antrenman
+43	402,767	Daha Fazla
+yazı	87,830	TUS çalışması, 3 sa
+yazı	87,820	TUS çalışması
+yazı	47,842	3 sa
+düğme	350,831	Tamamla: TUS çalışması
+düğme	402,830	İşlemler: TUS çalışması
+43	402,830	Daha Fazla
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %100
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %100
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+43	43,891	parlaklık en yüksek
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
