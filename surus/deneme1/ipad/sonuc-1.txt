@@ -1,0 +1,80 @@
+durum 4 · ekran (1210.0, 834.0)
+çevrildi
+beklendi
+bakıldı
+---
+2	605,417	Ayumi
+düğme	39,57	Kenar Çubuğunu Gizle
+yazı	73,106	Ayumi
+32	65,417	Kenar Çubuğu
+43	38,156	Parlaklık En Yüksek
+yazı	115,156	Bugün
+43	38,200	books.vertical
+yazı	115,200	TUS
+43	38,244	heart.text.square
+yazı	115,244	Yaşam
+43	38,288	chart.bar.xaxis
+yazı	115,288	İlerleme
+43	38,332	bubble.left.and.text.bubble.right
+yazı	115,332	Koç
+yazı	115,386	Ayarlar
+43	38,430	bell.badge
+yazı	115,430	Bildirimler
+43	38,474	externaldrive
+yazı	115,474	Veri ve yedek
+düğme	115,518	Tüm ayarlar
+43	38,518	Düzenle
+yazı	89,518	Tüm ayarlar
+1	212,445	Düşey sarma çubuğu, 1 sayfa = %0
+1	212,445	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	644,47	Önceki gün
+düğme	720,47	30 Aralık Çarşamba
+düğme	796,47	Sonraki gün
+yazı	407,94	Bugün
+düğme	870,94	Planı geri al
+düğme	918,94	Aklıma geldi
+düğme	966,94	Takvim
+düğme	1014,94	Bugün menüsü
+43	1014,94	Daha Fazla
+düğme	1062,94	Ayarlar
+düğme	459,144	Aklıma geldi: 1 not bekliyor
+43	363,143	lightbulb
+yazı	459,144	Aklıma geldi: 1 not bekliyor
+yazı	598,198	Hatırlatmalar kapalı. Tekrar ve plan bildirimleri için aç.
+düğme	458,244	Bildirimleri aç
+43	400,244	bell.badge
+yazı	458,245	Bildirimleri aç
+düğme	605,244	Gösterme
+yazı	418,345	Kronometre
+yazı	720,424	00:00:00, Hazır, Bugün 01:00:00
+yazı	494,413	00:00:00
+yazı	394,459	Hazır
+yazı	1008,459	Bugün 01:00:00
+düğme	720,507	Başlat
+43	692,507	Oynat
+yazı	721,507	Başlat
+yazı	720,596	Bugün, %31
+yazı	395,596	Bugün
+yazı	1049,596	%31
+düğme	484,683	TUS: 1 sa / 2 sa 15 dk
+düğme	484,683	%44, TUS, 1 sa / 2 sa 15 dk
+yazı	484,658	%44
+yazı	484,713	TUS
+yazı	484,738	1 sa / 2 sa 15 dk
+düğme	720,683	Bateri: 30 / 60 dk
+düğme	720,683	%50, Bateri, 30 / 60 dk
+yazı	720,658	%50
+yazı	720,713	Bateri
+yazı	720,738	30 / 60 dk
+düğme	956,683	Antrenman: Bugün planda
+düğme	956,683	%0, Antrenman, Bugün planda
+yazı	956,658	%0
+yazı	956,713	Antrenman
+yazı	956,738	Bugün planda
+yazı	423,792	Bugünün planı
+yazı	475,844	Evde bateri, 1 sa
+yazı	475,834	Evde bateri
+düğme	1064,844	Tamamla: Evde bateri
+1	1192,441	Düşey sarma çubuğu, 2 sayfa = %0
+1	1192,441	Düşey sarma çubuğu, 2 sayfa = %0
+1	230,417	 = %100
