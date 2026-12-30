@@ -15,9 +15,11 @@ struct CoachText: View {
 
     var live = false
 
+    var charts: [String: [String]] = [:]
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(CoachMarkdown.blocks(text, live: live).enumerated()), id: \.offset) { _, block in view(block) }
+            ForEach(Array(CoachMarkdown.blocks(text, live: live, charts: charts).enumerated()), id: \.offset) { _, block in view(block) }
         }
         .foregroundStyle(Theme.text)
     }
@@ -291,7 +293,7 @@ struct CoachOutboxRows: View {
     var body: some View {
         ForEach(model.outbox.items.filter { $0.phase != .sending && $0.chat == model.chats.currentID }) { item in
             VStack(alignment: .trailing, spacing: 4) {
-                Text(item.text).foregroundStyle(Theme.text)
+                Text(CoachSelfStart.isOne(item.text) ? CoachSelfStart.caption : item.text).foregroundStyle(Theme.text)
                     .padding(.vertical, 10).padding(.horizontal, 14)
                     .background(Theme.current, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 if item.delivery == nil {
@@ -351,13 +353,9 @@ struct CoachBriefCard: View {
     let day: String
 
 
-    var answer: (String) -> Bool = { _ in false }
-
-
     var body: some View {
         let key = day + brief.moment.rawValue
-
-        let shown = open || !brief.answers.isEmpty
+        let shown = open
         if hidden != key, let first = brief.lines.first {
             VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 4) {
@@ -381,14 +379,6 @@ struct CoachBriefCard: View {
                 .accessibilityHint(shown ? "Kapatmak için dokun" : "Tamamını görmek için dokun")
                 Button { hidden = key } label: { Image(systemName: "xmark").font(.footnote.weight(.semibold)).frame(width: 44, height: 44) }
                     .buttonStyle(.plain).foregroundStyle(Theme.muted).accessibilityLabel("Günün gidişatını gizle")
-            }
-            if !brief.answers.isEmpty {
-                FlowLayout(spacing: 8) {
-                    ForEach(brief.answers, id: \.self) { text in
-                        Button(text) { if answer(text) { hidden = key } }.buttonStyle(.bordered).font(.subheadline)
-                    }
-                }
-                .padding(.top, 8).padding(.bottom, 12).padding(.trailing, 12)
             }
             }
             .padding(.leading, 12)

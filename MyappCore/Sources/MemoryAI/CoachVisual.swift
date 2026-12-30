@@ -24,6 +24,8 @@ public enum CoachVisual: Equatable, Sendable {
         public var series: [Series]
 
 
+
+
         public var source: String?
         public init(title: String? = nil, unit: String? = nil, labels: [String], series: [Series], source: String? = nil) {
             self.title = title; self.unit = unit; self.labels = labels; self.series = series; self.source = source
@@ -113,7 +115,9 @@ public enum CoachVisual: Equatable, Sendable {
         return .some(v)
     }
 
-    static func chart(_ body: [String]) -> Chart? {
+
+
+    static func chart(_ body: [String], trusted: Bool = false) -> Chart? {
         var chart = Chart(labels: [], series: [])
         var names: [String] = []
         var rows: [(String, [Double?])] = []
@@ -122,8 +126,8 @@ public enum CoachVisual: Equatable, Sendable {
             if line.isEmpty { continue }
             if !line.contains("|") {
                 if let t = field(line, "başlık", "baslik") { chart.title = t.isEmpty ? nil : String(t.prefix(maxNode)); continue }
-                if let u = field(line, "birim") { chart.unit = u.isEmpty ? nil : String(u.prefix(12)); continue }
-                if let s = field(line, "kaynak") { chart.source = s.isEmpty ? nil : String(s.prefix(maxNode)); continue }
+                if let u = field(line, "birim") { chart.unit = u.isEmpty ? nil : String(u.prefix(maxLabel)); continue }
+                if let s = field(line, "kaynak") { if trusted { chart.source = s.isEmpty ? nil : String(s.prefix(maxNode)) }; continue }
 
 
                 return nil
@@ -144,6 +148,8 @@ public enum CoachVisual: Equatable, Sendable {
         let width = rows.map(\.1.count).max() ?? 0
         guard (1...maxRows).contains(rows.count), (1...maxSeries).contains(width), names.count <= width,
               rows.contains(where: { $0.1.contains { $0 != nil } }) else { return nil }
+
+        guard Set(rows.map(\.0)).count == rows.count, Set(names).count == names.count else { return nil }
         chart.labels = rows.map(\.0)
         chart.series = (0..<width).map { i in
             Series(name: i < names.count ? names[i] : "", values: rows.map { i < $0.1.count ? $0.1[i] : nil })
@@ -208,19 +214,64 @@ public enum CoachVisual: Equatable, Sendable {
     }
 
 
-    static func request(_ body: [String]) -> (Record, Int)? {
+
+    public struct Request: Equatable, Sendable {
+        public let record: Record
+        public let count: Int
+
+        public var key: String { "\(record.rawValue) \(count)" }
+    }
+
+    static func request(_ body: [String]) -> Request? {
         for raw in body {
             guard let words = field(raw.trimmingCharacters(in: .whitespaces), "veri")?.split(separator: " "), let name = words.first,
                   let record = Record(rawValue: name.lowercased()) else { continue }
             let asked = words.dropFirst().first.flatMap { Int($0) } ?? record.span.usual
-            return (record, min(max(asked, 2), record.span.most))
+            return Request(record: record, count: min(max(asked, 2), record.span.most))
         }
         return nil
     }
 
 
+    public static func requests(in reply: String) -> [Request] {
+        guard reply.contains("```") else { return [] }
+        let lines = reply.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
+        var out: [Request] = []
+        var i = 0
+        while i < lines.count {
+            let t = lines[i].trimmingCharacters(in: .whitespaces)
+            guard t.hasPrefix("```") else { i += 1; continue }
+            guard let end = lines[(i + 1)...].firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("```") }) else { break }
+            if kind(String(t.dropFirst(3))) == "grafik", lines[end].trimmingCharacters(in: .whitespaces) == "```",
+               let r = request(Array(lines[(i + 1)..<end])), !out.contains(r) { out.append(r) }
+            i = end + 1
+        }
+        return out
+    }
 
-    public static func lines(_ chart: Chart) -> [String] {
+
+    public static let maxRequests = 2
+
+
+
+
+
+
+    public static func snapshot(of reply: String, records: (Request) -> Chart?) -> [String: [String]] {
+        var out: [String: [String]] = [:]
+        for r in requests(in: reply).prefix(maxRequests) {
+            if let chart = records(r), chart.source != nil { out[r.key] = lines(chart) }
+        }
+        return out
+    }
+
+
+    public static func frozen(_ lines: [String]) -> Chart? {
+        guard let chart = chart(lines, trusted: true), chart.source != nil else { return nil }
+        return chart
+    }
+
+    static func lines(_ chart: Chart) -> [String] {
         var out: [String] = []
         if let source = chart.source { out.append("kaynak: " + source) }
         if let title = chart.title { out.append("başlık: " + title) }
@@ -234,36 +285,9 @@ public enum CoachVisual: Equatable, Sendable {
 
 
     public static let drawing = "Çizim hazırlanıyor…"
-    public static let noRecords = "(Bu grafik için yeterli kayıt yok.)"
 
 
-
-
-
-    public static func resolved(_ reply: String, records: (Record, Int) -> Chart?) -> String {
-        guard reply.contains("```") else { return reply }
-        var out: [String] = []
-        let lines = reply.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
-        var i = 0
-        while i < lines.count {
-            let t = lines[i].trimmingCharacters(in: .whitespaces)
-            guard t.hasPrefix("```"), kind(String(t.dropFirst(3))) == "grafik",
-                  let end = lines[(i + 1)...].firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("```") }) else {
-                out.append(lines[i]); i += 1; continue
-            }
-            let body = lines[(i + 1)..<end].filter { field($0.trimmingCharacters(in: .whitespaces), "kaynak") == nil || $0.contains("|") }
-            if let (record, count) = request(body) {
-                if var chart = records(record, count), chart.source != nil {
-                    if let title = body.compactMap({ field($0.trimmingCharacters(in: .whitespaces), "başlık", "baslik") }).first, !title.isEmpty { chart.title = String(title.prefix(maxNode)) }
-                    out.append("```grafik"); out += Self.lines(chart); out.append("```")
-                } else { out.append(noRecords) }
-            } else {
-                out.append(lines[i]); out += body; out.append(lines[end])
-            }
-            i = end + 1
-        }
-        return out.joined(separator: "\n")
-    }
+    public static let noRecords = "(Bu grafik için o ana ait kayıt görüntüsü yok.)"
 
 
     public static let instruction = """

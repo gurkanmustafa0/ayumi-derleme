@@ -61,19 +61,6 @@ public enum WeekTrend {
     static func shares(_ f: Finding) -> String { f.weeks.map { "%\($0.share)" }.joined(separator: ", ") }
 
 
-    public static func line(_ f: Finding) -> String {
-        switch f.direction {
-        case .falling: return "Son üç haftada ders hedefine ulaşma oranı düştü: \(shares(f)). Program mı ağır geliyor, yoksa başka bir şey mi var?"
-        case .rising: return "Son üç haftada ders hedefine ulaşma oranı yükseldi: \(shares(f))."
-        }
-    }
-
-
-    public static func answers(_ f: Finding) -> [String] {
-        f.direction == .falling ? ["Program ağır geliyor, konuşalım", "Başka bir şey var, konuşalım"] : []
-    }
-
-
     public static func coachLine(_ f: Finding) -> String {
         let load = f.weeks.map { TodayText.duration($0.goal) }.joined(separator: ", ")
         let days = f.weeks.map { "\($0.days)" }.joined(separator: ", ")

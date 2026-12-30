@@ -253,6 +253,13 @@ extension CoachMemory {
         public var mine: Bool?
     }
     static let lessonLimit = 80, textLimit = 200
+
+    mutating func hush(_ ids: [String]) {
+        var all = hushed ?? []
+
+        for id in ids where CoachPilotState.mayBeObserved(id) && !all.contains(id) { all.append(id) }
+        hushed = all.isEmpty ? nil : Array(all.suffix(Self.hushedLimit))
+    }
 }
 
 
@@ -344,6 +351,8 @@ extension CoachPilotState {
         var m = memory ?? CoachMemory()
         var all = (m.lessons ?? []).filter { $0.id != lesson.id }
         all.append(.init(id: lesson.id, text: words ?? lesson.text, value: value ?? lesson.value, accepted: accepted, day: day.description, mine: changed || keep || his ? true : nil))
+
+        m.hush(all.dropLast(CoachMemory.lessonLimit).map(\.id))
         m.lessons = Array(all.suffix(CoachMemory.lessonLimit))
         memory = m
         remember(operationID)
@@ -355,6 +364,7 @@ extension CoachPilotState {
     public mutating func deleteLesson(_ id: String, operationID: OperationID) -> Bool {
         guard !appliedOperations.contains(operationID.rawValue), memory?.lessons?.contains(where: { $0.id == id }) == true else { return false }
         memory?.lessons?.removeAll { $0.id == id }
+        memory?.hush([id])
         if memory?.lessons?.isEmpty == true { memory?.lessons = nil }
         if memory?.isEmpty == true { memory = nil }
         remember(operationID)
@@ -384,18 +394,36 @@ extension CoachPilotState {
 
 
 
+    public var learnsFromRecords: Bool { memory?.learning?.off != true }
+
+    @discardableResult
+    public mutating func setLearnsFromRecords(_ on: Bool, operationID: OperationID) -> Bool {
+        guard !appliedOperations.contains(operationID.rawValue), learnsFromRecords != on else { return false }
+        var m = memory ?? CoachMemory()
+        m.learning = .init(off: !on, turn: (m.learning?.turn ?? 0) + 1)
+        memory = m
+        remember(operationID)
+        return true
+    }
+
+
+
+    static func mayBeObserved(_ id: String) -> Bool {
+        id == "hours" || id == "reason" || ["time.", "wake.", "late."].contains { id.hasPrefix($0) }
+    }
 
 
 
 
-    public func observationLines(_ result: CoachLearning.Result?, on: Bool = true) -> [String] {
-        guard on, let result else { return [] }
-        let answered = Set((memory?.lessons ?? []).map(\.id))
-        let open = result.lessons.filter { l in
-            !answered.contains(l.id) && !["plan", "undone", "recovery"].contains(l.id) && !l.id.hasPrefix("study.")
-        }
+
+
+
+    public func observationLines(_ result: CoachLearning.Result?) -> [String] {
+        guard learnsFromRecords, let result else { return [] }
+        let answered = Set((memory?.lessons ?? []).map(\.id)).union(memory?.hushed ?? [])
+        let open = result.lessons.filter { !answered.contains($0.id) && Self.mayBeObserved($0.id) }
         guard !open.isEmpty else { return [] }
-        return ["Kayıtlardan gözlemler (Kişi henüz doğrulamadı; kesin tercih ya da neden değil, ilişkiyi neden gibi sunma. Plan önerirken gözetebilirsin, gözettiğinde kısaca neye dayandığını söyle. Açık isteği, kuralları ve doğruladıkları bunlardan önce gelir; hedef ya da ders süresini bunlarla kısaltma): "
+        return ["Kayıtlardan gözlemler (Kişi henüz doğrulamadı; kesin tercih ya da neden değil, ilişkiyi neden gibi sunma. Plan önerirken gözetebilirsin, gözettiğinde kısaca neye dayandığını söyle. Açık isteği, kuralları ve doğruladıkları bunlardan önce gelir; hedefi, ders süresini ya da bir işin süresini bunlarla değiştirme): "
                 + open.prefix(8).map { $0.text + " [" + $0.basis + "]" }.joined(separator: " ")]
     }
 

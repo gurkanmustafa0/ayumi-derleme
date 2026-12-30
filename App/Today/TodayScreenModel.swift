@@ -2211,6 +2211,10 @@ final class TodayScreenModel {
         perform { s, day in s.answerLesson(lesson, accepted: accepted, text: text, value: value, keep: keep, on: day, operationID: Self.newOperation()) }
     }
 
+    func setLearnsFromRecords(_ on: Bool) {
+        perform { s, _ in s.setLearnsFromRecords(on, operationID: Self.newOperation()) }
+    }
+
     func deleteLesson(_ id: String) {
         perform { s, _ in s.deleteLesson(id, operationID: Self.newOperation()) }
     }

@@ -97,6 +97,7 @@ struct NotificationSettingsView: View {
     @AppStorage(NotificationCoordinator.quietEndKey) private var quietEnd = NotificationCoordinator.defaultQuietEnd
     @AppStorage(DailyNotifier.detailsKey) private var eveningDetails = DailyNotifier.detailsDefault
     @AppStorage(DailyNotifier.followUpKey) private var followUp = false
+    @AppStorage("coach.checkIn.on") private var coachWritesFirst = true
     @AppStorage(DailyNotifier.motivationKey) private var motivation = true
     @AppStorage(DailyNotifier.nightQuizKey) private var nightQuiz = true
     @State private var status: String?
@@ -145,8 +146,11 @@ struct NotificationSettingsView: View {
                         Toggle("Plan gecikirse Koç hatırlatsın", isOn: $followUp)
                             .onChange(of: followUp) { _, _ in resync() }
                     }
+                    Toggle("Koç'u açınca fark ettiğini ilk o yazsın", isOn: $coachWritesFirst)
                     Toggle("Gece soruları (23:00)", isOn: $nightQuiz)
                         .onChange(of: nightQuiz) { _, _ in resync() }
+                } footer: {
+                    Text("“İlk o yazsın” açıkken Koç ekranını açtığında, plandan belirgin geride kaldıysan ya da son haftalarda gidişatın değiştiyse Koç bunu kendi cümlesiyle yazar. Günde en çok 2 kez; her biri ücretli bir Koç mesajıdır. Bildirim göndermez.")
                 }
                 Section {
                     Toggle("Akşam bildiriminde günün rakamlarını göster", isOn: $eveningDetails)

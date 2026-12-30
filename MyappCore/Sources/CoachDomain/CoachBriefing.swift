@@ -24,13 +24,11 @@ public enum CoachBriefing {
         public var refusedSport: Bool
         public var unavailableLater: Int
 
-        public var trend: WeekTrend.Finding?
-
         public init(nowMinute: Int, goal: Int? = nil, studied: Int? = nil, plannedByNow: Int? = nil, workoutDone: Bool = false,
                     weekWorkouts: Int? = nil, weekTarget: Int = 4, drumsMinutes: Int? = nil, openTitles: [String] = [],
                     fixedLines: [String] = [], next: String? = nil, isoWeekday: Int = 1, refusedSport: Bool = false,
-                    unavailableLater: Int = 0, trend: WeekTrend.Finding? = nil) {
-            self.unavailableLater = unavailableLater; self.trend = trend
+                    unavailableLater: Int = 0) {
+            self.unavailableLater = unavailableLater
             self.nowMinute = nowMinute; self.goal = goal; self.studied = studied; self.plannedByNow = plannedByNow
             self.workoutDone = workoutDone; self.weekWorkouts = weekWorkouts; self.weekTarget = weekTarget
             self.drumsMinutes = drumsMinutes; self.openTitles = openTitles; self.fixedLines = fixedLines
@@ -44,13 +42,7 @@ public enum CoachBriefing {
         public let moment: Moment
         public let title: String
         public let lines: [String]
-
-
-        public var answers: [String] = []
     }
-
-
-    public static let behindAnswers = ["Çalışıyorum, kaydetmedim", "Birazdan başlarım", "Günün kalanını yeniden kur"]
 
     public static func moment(_ minute: Int) -> Moment { minute < 12 * 60 ? .morning : minute < 21 * 60 ? .midday : .evening }
 
@@ -72,7 +64,6 @@ public enum CoachBriefing {
             return "\(d(minutes)) / \(d(goal)) · %\(percent)"
         }
         var lines: [String] = []
-        var answers: [String] = []
         switch moment {
         case .morning:
             if !f.fixedLines.isEmpty { lines.append("Sabit: " + f.fixedLines.prefix(3).map { $0.hasPrefix("Sabit: ") ? String($0.dropFirst(7)) : $0 }.joined(separator: ", ")) }
@@ -81,10 +72,6 @@ public enum CoachBriefing {
         case .midday:
             if let goal = f.goal, let studied = f.studied {
                 lines.append("Ders \(progress(studied, goal)).")
-                if let planned = f.plannedByNow, min(planned, goal) - studied >= 45 {
-                    lines.append("Kayıtlara göre plandan \(d(min(planned, goal) - studied)) geridesin. Kaydetmediğin çalışma var mı, kalan zamanı mı düzenleyelim?")
-                    answers = behindAnswers
-                }
             } else if f.goal == nil {
                 lines.append("Bugün için ders süresi belirlenmedi.")
             } else { lines.append("Bugünkü ders süresinin tamamı bilinmiyor.") }
@@ -101,17 +88,13 @@ public enum CoachBriefing {
             }
         }
         if let week = weekLine(f) { lines.append(week) }
-        if let trend = f.trend, f.isoWeekday <= 2, moment != .evening {
-            lines.append(WeekTrend.line(trend))
-            if answers.isEmpty { answers = WeekTrend.answers(trend) }
-        }
         let title: String
         switch moment {
         case .morning: title = "Sabah brifingi"
         case .midday: title = "Günün gidişatı"
         case .evening: title = "Akşam özeti"
         }
-        return Brief(moment: moment, title: title, lines: lines, answers: answers)
+        return Brief(moment: moment, title: title, lines: lines)
     }
 
 

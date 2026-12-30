@@ -23,7 +23,7 @@ struct CoachView: View {
 
     let context: () -> CoachContext
 
-    var chartRecords: (CoachVisual.Record, Int) -> CoachVisual.Chart? = { _, _ in nil }
+    var chartRecords: (CoachVisual.Request) -> CoachVisual.Chart? = { _ in nil }
 
     let accept: (CoachSuggestion, UUID, Date) -> Bool
 
@@ -66,6 +66,9 @@ struct CoachView: View {
     @State private var showWeekly = false
 
     var brief: () -> (day: String, brief: CoachBriefing.Brief)? = { nil }
+
+
+    var checkIn: () -> (noticed: String, sent: () -> Void)? = { nil }
     var eventQuestion: () -> AnyView = { AnyView(EmptyView()) }
 
     @State private var tapID = UUID()
@@ -157,6 +160,7 @@ struct CoachView: View {
         if !model.isRehearsal { model.undo = undo }
         model.bringBackKeptReplies()
         if model.isRehearsal { model.sendNextQueued() }
+        else if let due = checkIn(), model.startCheckIn(noticed: due.noticed) { due.sent() }
     }
 
 
@@ -326,7 +330,7 @@ struct CoachView: View {
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }.buttonStyle(.plain).foregroundStyle(Theme.text)
         }
-        if let brief = brief() { CoachBriefCard(brief: brief.brief, day: brief.day) { model.submit($0, id: UUID()) } }
+        if let brief = brief() { CoachBriefCard(brief: brief.brief, day: brief.day) }
         if model.bubbles.isEmpty { quickActions }
     }
 
@@ -489,7 +493,9 @@ struct CoachView: View {
                 Divider()
                 CoachText(text: words)
             } else if fromCoach && bubble.note == nil {
-                CoachText(text: bubble.text)
+                CoachText(text: bubble.text, charts: bubble.charts)
+            } else if CoachSelfStart.isOne(bubble.text) {
+                Label(CoachSelfStart.caption, systemImage: "sparkles").font(.footnote).foregroundStyle(Theme.onAccent)
             } else {
                 Text(bubble.text).foregroundStyle(bubble.note != nil ? Theme.muted : Theme.onAccent).textSelection(.enabled)
             }

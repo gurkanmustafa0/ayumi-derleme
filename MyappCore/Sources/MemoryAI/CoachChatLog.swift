@@ -86,6 +86,11 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
         public var answers: UUID?
 
 
+
+
+        public var charts: [String: [String]]?
+
+
         public var excludedStudyDate: String?
         public var excludedActivities: ActivityExclusion?
 
@@ -431,6 +436,7 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
     }
 
     static func title(from text: String) -> String {
+        if CoachSelfStart.isOne(text) { return "Koç yazdı" }
         let line = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text
         let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return untitled }
@@ -561,6 +567,8 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
         var m = a
         if preferringSecond { m.text = b.text }
         m.answers = a.answers ?? b.answers
+
+        m.charts = a.charts ?? b.charts
         m.excludedStudyDate = a.excludedStudyDate ?? b.excludedStudyDate
         m.excludedActivities = a.excludedActivities ?? b.excludedActivities
         m.exclusionOrigin = [a.exclusionOrigin, b.exclusionOrigin].compactMap { $0 }.min()

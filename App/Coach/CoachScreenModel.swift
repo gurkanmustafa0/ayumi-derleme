@@ -104,6 +104,9 @@ final class CoachScreenModel {
         var answers: UUID? = nil
 
 
+        var charts: [String: [String]] = [:]
+
+
 
         private static let interruption = "\n\n(Cevabın alınabilen kısmı. Ücret doğrulanamadı; hiçbir plan veya işlem uygulanmadı. Yeniden yazmak yeni bir ücretli istek olur.)"
 
@@ -347,7 +350,7 @@ final class CoachScreenModel {
 
     @ObservationIgnored var liveContext: (() -> CoachContext)?
 
-    @ObservationIgnored var chartRecords: ((CoachVisual.Record, Int) -> CoachVisual.Chart?)?
+    @ObservationIgnored var chartRecords: ((CoachVisual.Request) -> CoachVisual.Chart?)?
     @ObservationIgnored var chatLearningAllowed: () -> Bool = { true }
 
 
@@ -410,6 +413,17 @@ final class CoachScreenModel {
         return outbox.items.first { $0.id == leavingID }?.planDay
     }
 
+
+
+
+
+    func startCheckIn(noticed: String) -> Bool {
+        guard !isRehearsal, gate.isOpen, ledger != nil, liveContext != nil, !isSending, pending == nil, !lessonMode, !readOnlySession,
+              !unreadableOutbox, !peerIsSending, outbox.items.isEmpty, visibleDraft == nil,
+              bubbles.last.map({ Date().timeIntervalSince($0.receivedAt) >= 30 * 60 }) ?? true else { return false }
+        return submit(CoachSelfStart.message(noticed: noticed), id: UUID())
+    }
+
     func submit(_ text: String, id: UUID, planDay: LocalDay? = nil) -> Bool {
         guard chatSnapshotIsCurrent() else { return false }
         guard gate.isOpen, ledger != nil else { notice(Self.describe(gate.isOpen ? .ledgerUnavailable : .gateClosed(gate.missing))); return false }
@@ -424,11 +438,13 @@ final class CoachScreenModel {
 
         let previous = outbox.items.last { $0.chat == chats.currentID && $0.delivery != .webLesson && $0.modeSuperseded != true }
         let protected = previous?.readOnlyAtEnqueue ?? readOnlySession
-        let trial = CoachReadOnlySession.next(current: protected, ownerText: text)
-        let delivery: CoachOutbox.Delivery = planDay == nil ? queuedDelivery(for: text.trimmingCharacters(in: .whitespacesAndNewlines)) : .chat
+
+        let own = CoachSelfStart.isOne(text)
+        let trial = own ? protected : CoachReadOnlySession.next(current: protected, ownerText: text)
+        let delivery: CoachOutbox.Delivery = planDay == nil && !own ? queuedDelivery(for: text.trimmingCharacters(in: .whitespacesAndNewlines)) : .chat
         guard outbox.add(text, id: id, chat: chats.currentID, readOnly: trial, delivery: delivery,
                          exitsTrial: protected && !trial && delivery != .webLesson,
-                         learningPaused: planDay != nil || (!isRehearsal && !chatLearningAllowed()), planDay: planDay?.description) else {
+                         learningPaused: planDay != nil || own || (!isRehearsal && !chatLearningAllowed()), planDay: planDay?.description) else {
             if outbox.items.count >= CoachOutbox.limit { notice("Sırada \(CoachOutbox.limit) mesaj var; biri gidince yaz.") }
             return false
         }
@@ -1848,6 +1864,8 @@ final class CoachScreenModel {
             && (meaning.refusesChanges || (meaning.conversationOnly && decision != .plan))
         let wordsOnly = decision?.textOnly != false || mealAdvice || chatOnly || (!isRehearsal && turn.chat == nil) || answered.truncated || answered.answer.hasIncompleteWarning
             || !stance.allowsPlan
+
+            || CoachSelfStart.isOne(turn.ownerWords) || CoachSelfStart.isOne(turn.shownWords)
         let now = Date()
         var conflictingDay = false
         var scopedDay: DayIntent?
@@ -1952,9 +1970,16 @@ final class CoachScreenModel {
         } else {
             display = call.answer.shownReply
         }
-
-        var bubble = Bubble(fromCoach: true, text: CoachVisual.resolved(display) { [chartRecords] in chartRecords?($0, $1) }, suggestions: call.answer.suggestions)
+        var bubble = Bubble(fromCoach: true, text: display, suggestions: call.answer.suggestions)
         bubble.id = id
+
+
+
+
+        if isFresh, !isRehearsal, !turn.web, !answered.usedWeb, !turn.readOnly, !answered.truncated, turn.chat == chats.currentID,
+           !answered.answer.hasIncompleteWarning, stance.allowsPlan {
+            bubble.charts = CoachVisual.snapshot(of: display) { [chartRecords] in chartRecords?($0) }
+        }
         bubble.meals = call.answer.meals
         bubble.ownerText = turn.ownerWords
         bubble.answers = turn.queueID
@@ -2185,8 +2210,7 @@ final class CoachScreenModel {
         let info = "Bu yanıttaki plan ve işlem kartları, sohbet veya notlar doğrulanamadığı için gösterilmiyor."
         let hasCards = result.answer.day != nil || !result.answer.commands.isEmpty ||
             !result.answer.meals.isEmpty || !result.answer.suggestions.isEmpty
-
-        let text = body.isEmpty ? "Gösterilebilecek yanıt metni yok." : CoachVisual.resolved(result.answer.shownReply) { _, _ in nil }
+        let text = body.isEmpty ? "Gösterilebilecek yanıt metni yok." : result.answer.shownReply
         return hasCards ? text + "\n\n" + info : text
     }
 
@@ -3003,6 +3027,7 @@ final class CoachScreenModel {
             commandResults: b.legacy?.commandResults, commandsDismissed: b.legacy?.commandsDismissed ?? false)
         m.setCards(b.cards)
         m.answers = b.answers
+        m.charts = b.charts.isEmpty ? nil : b.charts
         m.excludedStudyDate = b.excludedStudyDate
         m.excludedActivities = b.excludedActivities
         m.exclusionOrigin = b.exclusionOrigin
@@ -3022,6 +3047,7 @@ final class CoachScreenModel {
         b.receivedAt = m.createdAt
         b.ownerText = m.ownerText
         b.answers = m.answers
+        b.charts = m.charts ?? [:]
         b.excludedStudyDate = m.excludedStudyDate
         b.excludedActivities = m.excludedActivities
         b.exclusionOrigin = m.exclusionOrigin

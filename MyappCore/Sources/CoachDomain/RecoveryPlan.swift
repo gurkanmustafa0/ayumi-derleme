@@ -193,14 +193,41 @@ public struct CoachMemory: Codable, Equatable, Sendable {
     public var lessons: [Lesson]?
     public var thoughts: [Thought]?
 
-    public init() {}
-    static let recoveryLimit = 24
 
-    var isEmpty: Bool { (recoveries ?? []).isEmpty && (lessons ?? []).isEmpty && (thoughts ?? []).isEmpty }
+
+    public var hushed: [String]?
+
+
+    public struct Learning: Codable, Equatable, Sendable {
+        public var off: Bool
+        public var turn: Int
+    }
+    public var learning: Learning?
+
+    public init() {}
+    static let recoveryLimit = 24, hushedLimit = 300
+
+    var isEmpty: Bool { (recoveries ?? []).isEmpty && (lessons ?? []).isEmpty && (thoughts ?? []).isEmpty && (hushed ?? []).isEmpty && learning == nil }
+
 
 
 
     static func merged(base: CoachMemory?, _ l: CoachMemory?, _ r: CoachMemory?) -> CoachMemory? {
+        var out = mergedItems(base: base, l, r)
+        var hushed: [String] = []
+        for id in (base?.hushed ?? []) + (l?.hushed ?? []) + (r?.hushed ?? []) where !hushed.contains(id) { hushed.append(id) }
+        let learning = [base?.learning, l?.learning, r?.learning].compactMap { $0 }.max { a, b in (a.turn, a.off ? 1 : 0) < (b.turn, b.off ? 1 : 0) }
+        guard !hushed.isEmpty || learning != nil else { return out }
+        var m = out ?? CoachMemory()
+        m.hushed = hushed.isEmpty ? nil : Array(hushed.suffix(hushedLimit))
+        m.learning = learning
+        out = m
+        return out
+    }
+
+
+
+    static func mergedItems(base: CoachMemory?, _ l: CoachMemory?, _ r: CoachMemory?) -> CoachMemory? {
         if l == r || r == base { return l }
         if l == base { return r }
         var out = CoachMemory()
