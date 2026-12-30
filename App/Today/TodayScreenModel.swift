@@ -2376,6 +2376,8 @@ final class TodayScreenModel {
             message = "Gün değişti. Yeni önizleme hazırlandı; kontrol edip yeniden kabul et."
         } catch CoachPilotError.undoConflicts {
             message = "Önceki plan artık uymuyor (yeni sabit saat, takvim etkinliği, yapılan iş, süre ya da yarına alınan iş değişti). Hiçbir şey geri alınmadı. Yeni önizleme yapıp onu kabul et."
+        } catch CoachPilotError.undoUnknownMove {
+            message = "Bu plan eski sürümde kaydedildi; yarına iş taşıyıp taşımadığı bilinmiyor. Hiçbir şey geri alınmadı. Yarın listesindeki işi oradan kendin değiştirebilirsin."
         } catch CoachPilotError.nothingToUndo {
             message = "Geri alınacak plan yok."
         } catch let problem as AheadPlan.Problem {

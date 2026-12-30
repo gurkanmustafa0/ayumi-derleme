@@ -628,6 +628,18 @@ extension DayIntent {
                            facts: CoachDayFacts, studyTimerRunning: Bool = false, calendar: CalendarBusy = .none,
                            nextCalendar: CalendarBusy = .none, planningAhead: Bool = false,
                            makeID: () -> UUID = { UUID() }) throws -> CoachedDay {
+        let made = try builtDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, facts: facts,
+                                studyTimerRunning: studyTimerRunning, calendar: calendar, nextCalendar: nextCalendar,
+                                planningAhead: planningAhead, makeID: makeID)
+
+        let ahead = planningAhead || tomorrow == true || (forDate != nil && nowMinute == CoachPilotState.aheadNowMinute)
+        return try withinHisLimits(made, on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, ahead: ahead,
+                                   calendar: calendar, makeID: makeID)
+    }
+
+    private func builtDay(on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,
+                          facts: CoachDayFacts, studyTimerRunning: Bool, calendar: CalendarBusy,
+                          nextCalendar: CalendarBusy, planningAhead: Bool, makeID: () -> UUID) throws -> CoachedDay {
 
         if isWhole {
             return try writtenDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, facts: facts,
@@ -647,8 +659,10 @@ extension DayIntent {
         }
 
 
-        let onlyMoves = !postpone.isEmpty && tasks.isEmpty && fixed.isEmpty && resize.isEmpty && studyMinutes == nil
-            && !Self.asksForPlan(ownerText, ahead: ahead)
+
+        let asksPlan = Self.asksForPlan(ownerText, ahead: ahead)
+        let quiet = !asksPlan && Self.keepsRest(ownerText, among: r.tasks.map(\.title), ahead: ahead)
+        let onlyMoves = quiet || (!postpone.isEmpty && tasks.isEmpty && fixed.isEmpty && resize.isEmpty && studyMinutes == nil && !asksPlan)
 
 
         let asIs = r
@@ -826,7 +840,7 @@ extension DayIntent {
         let needsDecision = sport == .write(forced: true) || sport == .ask(behind: true)
         let lightFatigueAtHome = place == "ev" && energy == "yorgun"
             && TaskShaping.words(ownerText ?? "").joined(separator: " ").contains("biraz yorgunum")
-        if !onlyMoves, !sick, !tired || lightFatigueAtHome || requestedWorkout || needsDecision, !wants(.workout), !openHas(.workout), !fixedHas(.workout) {
+        if !onlyMoves || (quiet && requestedWorkout), !sick, !tired || lightFatigueAtHome || requestedWorkout || needsDecision, !wants(.workout), !openHas(.workout), !fixedHas(.workout) {
             switch sport {
             case .write:
                 wanted.append(Task(title: Self.workoutTitle, minutes: 60, area: "yasam"))
@@ -847,7 +861,7 @@ extension DayIntent {
             wanted.append(Task(title: facts.smoothie.map { "Duş ve " + $0 } ?? "Duş", minutes: Self.showerMinutes, area: "yasam", must: false))
         }
         let atHome = place == "ev" || cameBack || (place == nil && patch.outing == nil)
-        let addedDrums = !onlyMoves && !sick && !pauseDrums && (place == "ev" || (atHome && requestedDrums)) && !drumsDone && !refuses(.drums) && !wants(.drums) && !openHas(.drums) && !fixedHas(.drums)
+        let addedDrums = (!onlyMoves || (quiet && requestedDrums)) && !sick && !pauseDrums && (place == "ev" || (atHome && requestedDrums)) && !drumsDone && !refuses(.drums) && !wants(.drums) && !openHas(.drums) && !fixedHas(.drums)
         if addedDrums {
             wanted.append(Task(title: CoachPilotState.drumsTitle, minutes: 45, area: "yasam"))
         }
@@ -930,7 +944,7 @@ extension DayIntent {
 
         patch.studyBefore = goal != nil ? nightLoose + own.beside : ownLessons && nightLoose > 0 ? nightLoose : nil
         patch.studyNight = (goal != nil || ownLessons) && facts.runs != nil ? nightLoose : nil
-        if onlyMoves, !skipStudy { patch.studyAsked = r.studyAsked; patch.studyBefore = r.studyBefore; patch.studyNight = r.studyNight }
+        if onlyMoves, !skipStudy, goal == nil { patch.studyAsked = r.studyAsked; patch.studyBefore = r.studyBefore; patch.studyNight = r.studyNight }
 
 
         var out = self
