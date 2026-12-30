@@ -1617,13 +1617,11 @@ struct MyappPilotApp: App {
         ThoughtsView(today: today, life: life, study: study, askCoach: { prepareCoachDraft($0) }).tint(Theme.accent)
     }
 
-    var body: some Scene {
-        WindowGroup { watched(shell) }
-    }
 
-    /// The screens and their sheets. Apart from `watched`: together they are
-    /// more than the compiler can check in one expression.
-    private var shell: some View {
+
+
+
+    private var rootShell: some View {
         AdaptiveShell {
 
 
@@ -1665,6 +1663,11 @@ struct MyappPilotApp: App {
                     swipeableScreen(selectedTab).softAppear()
                 }
         }
+    }
+
+
+    private var rootWithSheets: some View {
+        rootShell
 
         .environment(\.waitingApprovals, link.awaitingApproval.count)
         .environment(\.appSettings, AppSettingsAction(isPresented: showAppSettings, open: { route in
@@ -1685,6 +1688,11 @@ struct MyappPilotApp: App {
             if study.finishAfterFocus { study.finishAfterFocus = false; study.finishOpen = true }
         }) { StudyFocusView(study: study).tint(Theme.accent) }
         .background(rootSheets)
+    }
+
+
+    private var rootWithLinks: some View {
+        rootWithSheets
         .onChange(of: today.state?.theme) { _, theme in if let theme { ThemeStore.shared.show(theme) } }
         .environment(deviceSync)
         #if canImport(EventKit)
@@ -1696,96 +1704,111 @@ struct MyappPilotApp: App {
         #if AYUMI_SHOTS
         .task { openShot() }
         #endif
+        .task {
+            today.gymAccess = { [weak coach] day in
+                coach?.chats.gymAccess(in: day, now: Date(), zone: .current)
+            }
+            syncDailyNotifications(askPermission: false)
+        }
+        .task { refreshCalendar() }
     }
 
-    /// What the app follows while it is open, on whatever screen.
-    private func watched(_ screens: some View) -> some View {
-        screens
-            .task {
-                today.gymAccess = { [weak coach] day in
-                    coach?.chats.gymAccess(in: day, now: Date(), zone: .current)
-                }
-                syncDailyNotifications(askPermission: false)
+
+    private var rootWithRecords: some View {
+        rootWithLinks
+
+
+
+        .onChange(of: selectedTab) { _, tab in
+            if PilotTab.main.contains(tab) { lastMainTab = tab }
+            if tab != .life { life.pageRequests.cancel() }
+        }
+        .onChange(of: recordedWork, initial: true) { _, work in
+            tickPlan(work)
+            if DailyNotifier.followUpOn { syncDailyNotifications(askPermission: false) }
+        }
+        .onChange(of: lastCoachInput) { _, _ in
+            if DailyNotifier.followUpOn { syncDailyNotifications(askPermission: false) }
+        }
+        .onChange(of: activeStudyTimer != nil) { _, _ in
+            if DailyNotifier.followUpOn { syncDailyNotifications(askPermission: false) }
+        }
+        .onChange(of: widgetSnapshot, initial: true) { _, snapshot in WidgetBridge.publish(snapshot) }
+    }
+
+
+    private var rootWithMessages: some View {
+        rootWithRecords
+        .onOpenURL { url in if url == WidgetSnapshot.route { showToday() } }
+        .onReceive(NotificationCenter.default.publisher(for: .coachSettingsChanged)) { note in
+            coachChangedNotificationSettings(note.userInfo?["keys"] as? [String] ?? [])
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+            WidgetBridge.invalidate()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
+            WidgetBridge.publish(widgetSnapshot)
+        }
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            rootWithMessages
+                .onChange(of: life.workTakenBack) { _, _ in tickPlan(recordedWork, takeBack: true) }
+                .task { HomeQuickActions.install() }
+                .onChange(of: quickActions.revision, initial: true) { _, _ in runQuickActions() }
+                .task { await syncClaude(force: true) }
+                .task { await syncDevices(); await HealthLink.shared.refresh() }
+                .task { await runClock() }
+                .onChange(of: scenePhase) { _, phase in scenePhaseChanged(phase) }
+        }
+    }
+
+    private func runClock() async {
+
+
+        var tick = 0
+        while !Task.isCancelled {
+
+
+
+
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
+
+            guard !Task.isCancelled else { break }
+            today.refreshClock(); life.refreshClock()
+            today.followStudyTimer()
+            tick += 1
+            if tick % 20 == 0 {
+                syncDailyNotifications(askPermission: false); refreshCalendar()
+                if scenePhase == .active { WidgetBridge.publish(widgetSnapshot) }
             }
-            .task { refreshCalendar() }
+            if tick % 4 == 0 { tickPlan(recordedWork) }
 
 
+            await syncDevices()
+            if tick % 4 == 0 { await syncClaude() }
+        }
+    }
 
-            .onChange(of: selectedTab) { _, tab in
-                if PilotTab.main.contains(tab) { lastMainTab = tab }
-                if tab != .life { life.pageRequests.cancel() }
-            }
-            .onChange(of: recordedWork, initial: true) { _, work in
-                tickPlan(work)
-                if DailyNotifier.followUpOn { syncDailyNotifications(askPermission: false) }
-            }
-            .onChange(of: lastCoachInput) { _, _ in
-                if DailyNotifier.followUpOn { syncDailyNotifications(askPermission: false) }
-            }
-            .onChange(of: activeStudyTimer != nil) { _, _ in
-                if DailyNotifier.followUpOn { syncDailyNotifications(askPermission: false) }
-            }
-            .onChange(of: widgetSnapshot, initial: true) { _, snapshot in WidgetBridge.publish(snapshot) }
-            .onOpenURL { url in if url == WidgetSnapshot.route { showToday() } }
-            .onReceive(NotificationCenter.default.publisher(for: .coachSettingsChanged)) { note in
-                coachChangedNotificationSettings(note.userInfo?["keys"] as? [String] ?? [])
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
-                WidgetBridge.invalidate()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
-                WidgetBridge.publish(widgetSnapshot)
-            }
-            .onChange(of: life.workTakenBack) { _, _ in tickPlan(recordedWork, takeBack: true) }
-            .task { HomeQuickActions.install() }
-            .onChange(of: quickActions.revision, initial: true) { _, _ in runQuickActions() }
-            .task { await syncClaude(force: true) }
-            .task { await syncDevices(); await HealthLink.shared.refresh() }
-            .task {
+    private func scenePhaseChanged(_ phase: ScenePhase) {
+        if phase == .active {
+            deviceSync.cameToFront()
+            today.refreshClock(); life.refreshClock()
+            today.followStudyTimer()
+            refreshCalendar()
+            tickPlan(recordedWork)
+
+            replanNotifications()
 
 
-                var tick = 0
-                while !Task.isCancelled {
+            WidgetBridge.publish(widgetSnapshot)
+            Task { await syncDevices(); await syncClaude(); await HealthLink.shared.refresh() }
+        } else if phase == .background {
 
-
-
-
-                    try? await Task.sleep(nanoseconds: 15_000_000_000)
-
-                    guard !Task.isCancelled else { break }
-                    today.refreshClock(); life.refreshClock()
-                    today.followStudyTimer()
-                    tick += 1
-                    if tick % 20 == 0 {
-                        syncDailyNotifications(askPermission: false); refreshCalendar()
-                        if scenePhase == .active { WidgetBridge.publish(widgetSnapshot) }
-                    }
-                    if tick % 4 == 0 { tickPlan(recordedWork) }
-
-
-                    await syncDevices()
-                    if tick % 4 == 0 { await syncClaude() }
-                }
-            }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active {
-                    deviceSync.cameToFront()
-                    today.refreshClock(); life.refreshClock()
-                    today.followStudyTimer()
-                    refreshCalendar()
-                    tickPlan(recordedWork)
-
-                    replanNotifications()
-
-
-                    WidgetBridge.publish(widgetSnapshot)
-                    Task { await syncDevices(); await syncClaude(); await HealthLink.shared.refresh() }
-                } else if phase == .background {
-
-                    syncDailyNotifications(askPermission: false)
-                    Task { await syncDevices() }
-                }
-            }
+            syncDailyNotifications(askPermission: false)
+            Task { await syncDevices() }
+        }
     }
 
 

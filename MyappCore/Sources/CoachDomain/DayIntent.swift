@@ -1254,6 +1254,8 @@ extension CoachPilotState {
         }
         if let nowMinute, let made = draft.writtenAt {
             try checkWrittenHours(draft, on: today, madeAt: made, nowMinute: nowMinute, studyTimerRunning: studyTimerRunning)
+        } else if let nowMinute, draft.replacesEarlierPlan {
+            try checkBegunWork(draft, on: today, nowMinute: nowMinute, studyTimerRunning: studyTimerRunning)
         }
         var copy = self
         try checkCarried(draft, from: today, nextCalendar: nextCalendar)
@@ -1282,6 +1284,13 @@ extension CoachPilotState {
         }
         guard !draft.pins.contains(where: { ($0.start < nowMinute - DayIntent.startGrace || $0.end <= nowMinute) && !stands($0) })
         else { throw CoachPilotError.stalePreview }
+        try checkBegunWork(draft, on: day, nowMinute: nowMinute, studyTimerRunning: studyTimerRunning)
+    }
+
+
+
+    private func checkBegunWork(_ draft: DayDraft, on day: LocalDay, nowMinute: Int, studyTimerRunning: Bool) throws {
+        let accepted = (try? acceptedPlan(for: day))?.items ?? []
         let r = record(for: day), done = Set(r.completed.map(\.taskID))
         let gone = Set(draft.moving + draft.skipping + draft.replacing + draft.dropping + draft.untiming + Array(draft.resizing.keys))
         for item in accepted where item.range.start <= nowMinute && nowMinute < item.range.end {
