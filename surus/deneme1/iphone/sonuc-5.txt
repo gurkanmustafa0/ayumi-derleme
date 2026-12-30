@@ -1,0 +1,75 @@
+durum 4 · ekran (440.0, 956.0)
+yeniden açıldı ["AYUMI_SHOT": "bugun"]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	144,77	Önceki gün
+düğme	220,77	30 Aralık Çarşamba
+düğme	296,77	Sonraki gün
+yazı	67,124	Bugün
+düğme	210,124	Planı geri al
+düğme	258,124	Aklıma geldi
+düğme	306,124	Takvim
+düğme	354,124	Bugün menüsü
+43	354,124	Daha Fazla
+düğme	402,124	Ayarlar
+düğme	119,173	Aklıma geldi: 1 not bekliyor
+43	23,173	lightbulb
+yazı	119,173	Aklıma geldi: 1 not bekliyor
+yazı	186,238	Hatırlatmalar kapalı. Tekrar ve plan bildirimleri için aç.
+düğme	118,295	Bildirimleri aç
+43	60,295	bell.badge
+yazı	118,295	Bildirimleri aç
+düğme	265,294	Gösterme
+düğme	114,398	Atanmamış çalışma
+yazı	105,397	Atanmamış çalışma
+43	187,397	Aşağı Git
+düğme	382,395	Odak modu
+yazı	220,477	00:04:14, Sürüyor, Bugün 01:04:14
+yazı	154,466	00:04:14
+yazı	62,511	Sürüyor
+yazı	348,511	Bugün 01:04:14
+düğme	125,559	Duraklat
+43	87,560	Duraklat
+yazı	125,559	Duraklat
+düğme	315,559	Bitir
+43	294,560	Durdur
+yazı	315,559	Bitir
+yazı	220,648	Bugün, %31
+yazı	55,648	Bugün
+yazı	389,648	%31
+düğme	90,735	TUS: 1 sa / 2 sa 15 dk
+düğme	90,735	%44, TUS, 1 sa / 2 sa 15 dk
+yazı	90,710	%44
+yazı	90,765	TUS
+yazı	90,790	1 sa / 2 sa 15 dk
+düğme	219,735	Bateri: 30 / 60 dk
+düğme	219,735	%50, Bateri, 30 / 60 dk
+yazı	220,710	%50
+yazı	220,765	Bateri
+yazı	220,790	30 / 60 dk
+düğme	349,735	Antrenman: Bugün planda
+düğme	349,735	%0, Antrenman, Bugün planda
+yazı	349,710	%0
+yazı	349,765	Antrenman
+yazı	349,790	Bugün planda
+yazı	83,844	Bugünün planı
+yazı	36,896	15:15
+yazı	135,896	Evde bateri, 1 sa
+yazı	135,886	Evde bateri
+yazı	105,907	1 sa
+düğme	404,896	Tamamla: Evde bateri
+yazı	36,956	16:15
+yazı	135,956	Bateri dersi, 2 sa 45 dk
+yazı	135,946	Bateri dersi
+düğme	404,956	Tamamla: Bateri dersi
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %0
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+43	43,891	parlaklık en yüksek
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
