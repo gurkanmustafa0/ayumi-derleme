@@ -1,0 +1,19 @@
+Test Case '-[MyappUITests.JourneyUITests testABrokenAnswerWritesNothing]' passed (204.188 seconds).
+Test Case '-[MyappUITests.JourneyUITests testADoubleTapSendsOnce]' passed (43.292 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAMessageBecomesThePlanAndStays]' passed (90.885 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventOnAcceptedWorkIsSaid]' passed (110.263 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (153.172 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:53: error: -[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel] : XCTAssertTrue failed - Başlangıç yok
+Test Case '-[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel]' failed (135.960 seconds).
+Test Case '-[MyappUITests.JourneyUITests testATickedLessonTakesHisTime]' passed (95.824 seconds).
+Test Case '-[MyappUITests.JourneyUITests testNoSportAndACorrection]' passed (66.249 seconds).
+Test Case '-[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen]' passed (36.520 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheAppliedPlanIsTakenBack]' passed (52.675 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheDayIsWrittenByHand]' passed (60.057 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:344: error: -[MyappUITests.JourneyUITests testTheStopwatchIsSaved] : XCTAssertTrue failed
+Test Case '-[MyappUITests.JourneyUITests testTheStopwatchIsSaved]' failed (62.563 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTomorrowsPlanIsNotToday]' passed (42.158 seconds).
+	 Executed 13 tests, with 2 failures (0 unexpected) in 1153.804 (1153.825) seconds
+	 Executed 13 tests, with 2 failures (0 unexpected) in 1153.804 (1153.826) seconds
+	 Executed 13 tests, with 2 failures (0 unexpected) in 1153.804 (1153.828) seconds
+** TEST EXECUTE FAILED **
