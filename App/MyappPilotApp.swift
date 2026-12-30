@@ -2150,7 +2150,8 @@ struct MyappPilotApp: App {
                dayMessage: { today.message }, learn: { profile.learn($0, from: $1, id: $2, at: $3) }, forget: { profile.remove($0) },
                runner: coachLineRunner, undo: coachUndo, link: link,
                weeklyReport: { weeklyReport }, weeklySections: { weeklyReviewSections(lastWeek: $0) }, recovery: { recoveryCard(asked: $0) }, learned: { AnyView(LearnedView(model: today) { learnedNow }) },
-               newLessons: { newLessonCount }, brief: { coachBrief }, checkIn: { coachCheckIn }, learnedMarks: { learnedMarks }, eventQuestion: {
+               newLessons: { newLessonCount }, brief: { coachBrief }, checkIn: { coachCheckIn }, learnedSent: { today.state.map { ($0.lessonLines + $0.observationLines(learnedNow)).joined(separator: "\n") } },
+               learnedWithdrawn: { today.state.map { $0.withdrawnLearning ?? CoachScreenModel.noWithdrawal } }, eventQuestion: {
                    guard let day = today.day, let entry = life.events(inPlanningDay: day).first(where: { $0.event.needsTiming })
                    else { return AnyView(EmptyView()) }
                    return AnyView(VStack(alignment: .leading, spacing: 2) {
@@ -2289,15 +2290,13 @@ struct MyappPilotApp: App {
             plannedByNow: !rang && state.planForm(on: day).showsTimes && board != nil ? byNow : nil, trend: weekTrend), day: day, sent: log) else { return nil }
         return .init(id: due.id, noticed: due.noticed) {
 
-            let kept = CoachCheckIn.adding(.init(day: day.description, minute: minute, id: due.id), to: Self.checkInLog ?? log)
-            if let data = try? JSONEncoder().encode(kept) { defaults.set(data, forKey: Self.checkInLogKey) }
+
+            guard let now = Self.checkInLog, !now.contains(where: { $0.id == due.id && ($0.day == day.description || due.id.hasPrefix("trend.")) }),
+                  now.filter({ $0.day == day.description }).count < CoachCheckIn.dailyLimit,
+                  let data = try? JSONEncoder().encode(CoachCheckIn.adding(.init(day: day.description, minute: minute, id: due.id), to: now)) else { return false }
+            defaults.set(data, forKey: Self.checkInLogKey)
+            return true
         }
-    }
-
-
-    private var learnedMarks: CoachScreenModel.LearnedMarks? {
-        guard let state = today.state else { return nil }
-        return .init(sent: (state.lessonLines + state.observationLines(learnedNow)).joined(separator: "\n"), withdrawn: state.withdrawnLearning)
     }
 
 

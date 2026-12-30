@@ -70,7 +70,8 @@ struct CoachView: View {
 
     var checkIn: () -> CoachScreenModel.CheckIn? = { nil }
 
-    var learnedMarks: () -> CoachScreenModel.LearnedMarks? = { nil }
+    var learnedSent: () -> String? = { nil }
+    var learnedWithdrawn: () -> String? = { nil }
     var eventQuestion: () -> AnyView = { AnyView(EmptyView()) }
 
     @State private var tapID = UUID()
@@ -157,7 +158,8 @@ struct CoachView: View {
         model.liveContext = context
         model.chartRecords = chartRecords
         model.checkIn = checkIn
-        model.learnedMarks = learnedMarks
+        model.learnedSent = learnedSent
+        model.learnedWithdrawn = learnedWithdrawn
         model.learn = learn
         model.runner = runner
         undo?.bindLive(coach: model, link: link)
@@ -829,6 +831,7 @@ struct CoachView: View {
             HStack(alignment: .bottom, spacing: 4) {
                 toolsMenu
                 TextField("Koça yaz…", text: chatDraft, axis: .vertical)
+                    .onChange(of: chatDraft.wrappedValue) { _, new in model.ownerIsTyping = !new.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                     .lineLimit(1...6)
                     .focused($typing)
                     .padding(10)

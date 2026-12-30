@@ -450,8 +450,13 @@ extension CoachPilotState {
     public var withdrawnLearning: String? {
         let gone = (memory?.hushed ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }
         let refused = (memory?.lessons ?? []).filter { !$0.accepted }.map(\.id).sorted()
-        guard !gone.isEmpty || !refused.isEmpty || !learnsFromRecords else { return nil }
-        return "öğrenme|" + gone.joined(separator: ",") + "|" + refused.joined(separator: ",") + (learnsFromRecords ? "" : "|kapalı")
+
+        let reworded = (memory?.lessons ?? []).filter { $0.accepted && $0.mine == true }.sorted { $0.id < $1.id }.map { "\($0.id)=\($0.text)#\($0.value ?? -1)" }
+
+        let turn = memory?.learning?.turn ?? 0
+        guard !gone.isEmpty || !refused.isEmpty || !reworded.isEmpty || turn > 0 else { return nil }
+        let parts: [String] = ["öğrenme", gone.joined(separator: ","), refused.joined(separator: ","), reworded.joined(separator: ","), String(turn)]
+        return parts.joined(separator: "|") + (learnsFromRecords ? "" : "|kapalı")
     }
 
 
