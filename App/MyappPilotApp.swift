@@ -2151,7 +2151,7 @@ struct MyappPilotApp: App {
                runner: coachLineRunner, undo: coachUndo, link: link,
                weeklyReport: { weeklyReport }, weeklySections: { weeklyReviewSections(lastWeek: $0) }, recovery: { recoveryCard(asked: $0) }, learned: { AnyView(LearnedView(model: today) { learnedNow }) },
                newLessons: { newLessonCount }, brief: { coachBrief }, checkIn: { coachCheckIn }, learnedSent: { today.state.map { ($0.lessonLines + $0.observationLines(learnedNow)).joined(separator: "\n") } },
-               learnedWithdrawn: { today.state.map { $0.withdrawnLearning ?? CoachScreenModel.noWithdrawal } }, eventQuestion: {
+               learnedWithdrawn: { today.localConflict != nil ? nil : today.state.map { $0.withdrawnLearning ?? CoachScreenModel.noWithdrawal } }, eventQuestion: {
                    guard let day = today.day, let entry = life.events(inPlanningDay: day).first(where: { $0.event.needsTiming })
                    else { return AnyView(EmptyView()) }
                    return AnyView(VStack(alignment: .leading, spacing: 2) {
@@ -2296,6 +2296,11 @@ struct MyappPilotApp: App {
                   let data = try? JSONEncoder().encode(CoachCheckIn.adding(.init(day: day.description, minute: minute, id: due.id), to: now)) else { return false }
             defaults.set(data, forKey: Self.checkInLogKey)
             return true
+        } back: {
+
+            guard var now = Self.checkInLog, let i = now.lastIndex(where: { $0.id == due.id && $0.day == day.description && $0.minute == minute }) else { return }
+            now.remove(at: i)
+            if let data = try? JSONEncoder().encode(now) { defaults.set(data, forKey: Self.checkInLogKey) }
         }
     }
 

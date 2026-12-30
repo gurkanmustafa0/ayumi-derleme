@@ -412,11 +412,21 @@ final class CoachScreenModel {
 
 
 
+
+
         if let row = leavingID.flatMap({ id in outbox.items.first { $0.id == id } }), row.selfStart == true {
-            guard let due = checkIn?(), !askBeforeSend, !ownerIsTyping,
-                  row.enqueuedAt.map({ abs(Date().timeIntervalSince($0)) < 60 }) == true,
-                  CoachSelfStart.message(noticed: due.noticed) == row.text, due.left() else { return false }
+            if countedCheckIn?.row == row.id {
+                guard !askBeforeSend, !ownerIsTyping else { return false }
+            } else {
+                guard let due = checkIn?(), !askBeforeSend, !ownerIsTyping,
+                      row.enqueuedAt.map({ abs(Date().timeIntervalSince($0)) < 60 }) == true,
+                      CoachSelfStart.message(noticed: due.noticed) == row.text, due.left() else { return false }
+                countedCheckIn = (row.id, due.back)
+            }
         }
+
+
+
         return isRehearsal || CoachReplyStore.claim(replyID)
     }
 
@@ -446,7 +456,11 @@ final class CoachScreenModel {
 
 
 
-    struct CheckIn { let id: String; let noticed: String; let left: () -> Bool }
+
+
+    struct CheckIn { let id: String; let noticed: String; let left: () -> Bool; let back: () -> Void }
+
+    @ObservationIgnored private var countedCheckIn: (row: UUID, back: () -> Void)?
 
 
 
@@ -696,6 +710,10 @@ final class CoachScreenModel {
         leavingID = nil
         if let row = outbox.items.first(where: { $0.id == id }) { removeAttemptCopy(row) }
         outbox.fail(id, reason: reason, mayHaveArrived: mayHaveArrived)
+        if let counted = countedCheckIn, counted.row == id {
+            if !mayHaveArrived, outbox.items.first(where: { $0.id == id })?.mayHaveArrived != true { counted.back() }
+            countedCheckIn = nil
+        }
         dropWaitingSelfStarts()
     }
 
@@ -1822,7 +1840,10 @@ final class CoachScreenModel {
         let live = LiveReply(isPlain: item.request.outputConfig.format == nil) { [weak self] text, _ in
             guard let self, self.isSending, generation == self.notesGeneration else { return }
 
-            if let now = self.learnedWithdrawn, now() != item.withdrawnAtPreparation { return }
+            if let now = self.learnedWithdrawn, now() != item.withdrawnAtPreparation {
+                self.liveReply = ""
+                return
+            }
             self.liveReply = text
             if self.firstTextAt == nil, !CoachMarkdown.liveText(text).isEmpty {
                 self.firstTextAt = Date()
@@ -2322,7 +2343,7 @@ final class CoachScreenModel {
     private func keepsLearning(_ turn: CoachKeptReply.Turn) -> Bool {
         guard !isRehearsal, let learnedWithdrawn else { return true }
         guard let now = learnedWithdrawn() else { return false }
-        return now == (turn.learnedMark ?? Self.noWithdrawal)
+        return turn.keepsLearning(now, none: Self.noWithdrawal)
     }
 
     func detachedText(_ id: UUID) -> DetachedText? {
@@ -2411,12 +2432,19 @@ final class CoachScreenModel {
                     broughtBack = false
                     return
                 }
-                guard reply.turn.retainsProfile(lines), keepsLearning(reply.turn) else {
+                guard reply.turn.retainsProfile(lines) else {
                     if let q = reply.turn.queueID { outbox.finish(q) }
                     if outboxSaved { CoachReplyStore.change { $0.remove(reply.id) } }
                     notice("Eski yanıtın notları doğrulanamadı. Yanıt uygulanmadı ve istek tekrarlanmadı.")
                     continue
                 }
+            }
+
+            guard keepsLearning(reply.turn) else {
+                if let q = reply.turn.queueID { outbox.finish(q) }
+                if outboxSaved { CoachReplyStore.change { $0.remove(reply.id) } }
+                notice("Bu yanıt, sonradan geri aldığın bir öğrenmeyle sorulmuştu. Yanıt gösterilmedi, uygulanmadı ve istek tekrarlanmadı.")
+                continue
             }
             if chat != chats.currentID {
                 guard chats.open(chat) else { continue }

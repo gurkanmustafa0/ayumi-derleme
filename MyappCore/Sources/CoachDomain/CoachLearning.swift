@@ -455,8 +455,15 @@ extension CoachPilotState {
 
         let turn = memory?.learning?.turn ?? 0
         guard !gone.isEmpty || !refused.isEmpty || !reworded.isEmpty || turn > 0 else { return nil }
-        let parts: [String] = ["öğrenme", gone.joined(separator: ","), refused.joined(separator: ","), reworded.joined(separator: ","), String(turn)]
-        return parts.joined(separator: "|") + (learnsFromRecords ? "" : "|kapalı")
+
+
+
+        let parts: [String] = gone + ["|"] + refused + ["|"] + reworded + ["|", String(turn), learnsFromRecords ? "açık" : "kapalı"]
+        var h: UInt64 = 0xcbf29ce484222325
+        for part in parts {
+            for b in "\(part.utf8.count):".utf8 + Array(part.utf8) { h ^= UInt64(b); h = h &* 0x100000001b3 }
+        }
+        return "öğrenme-" + String(h, radix: 16)
     }
 
 
