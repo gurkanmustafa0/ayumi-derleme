@@ -54,6 +54,12 @@ final class JourneyUITests: XCTestCase {
     }
     private func closeKeyboard() {
         guard app.keyboards.firstMatch.exists else { return }
+
+        let done = app.toolbars.buttons["Tamam"]
+        if done.exists, done.isHittable {
+            done.tap()
+            if app.keyboards.firstMatch.waitForNonExistence(timeout: 2) { return }
+        }
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.3))
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.98)))
 

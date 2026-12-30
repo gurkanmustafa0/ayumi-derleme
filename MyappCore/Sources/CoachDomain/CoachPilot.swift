@@ -1006,7 +1006,9 @@ extension CoachPilotState {
 
 
         let opens = min(settings.windowStart, r.locks.map(\.start).min() ?? settings.windowStart)
-        let busy = (try? MinuteRange(start: opens, end: windowEnd(on: day))).map { calendar.blocks(in: $0) } ?? []
+        let finished = Set(r.completed.map(\.taskID))
+        let standing = r.locks.filter { !finished.contains($0.taskID) }.compactMap { try? MinuteRange(start: $0.start, end: $0.end) }
+        let busy = (try? MinuteRange(start: opens, end: windowEnd(on: day))).map { calendar.blocks(in: $0, standing: standing) } ?? []
 
         let outing = r.outing?.blocks ?? []
 

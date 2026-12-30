@@ -66,7 +66,7 @@ struct TodayView: View {
 
 
     @State private var earlyTick: EarlyTick?
-    private struct EarlyTick { let id: RecordID; let title: String; let clock: String; let day: LocalDay; let start: Int; let end: Int }
+    private struct EarlyTick { let block: CoachPilotState.BlockRecord; let clock: String; let day: LocalDay; var title: String { block.title } }
     @State private var doneTarget: DoneTarget?
 
     @State private var postponing: [UUID]?
@@ -355,7 +355,7 @@ struct TodayView: View {
         .alert(earlyTick.map { "“\($0.title)” şimdiden yapıldı mı?" } ?? "", isPresented: Binding(
             get: { earlyTick != nil }, set: { if !$0 { earlyTick = nil } }), presenting: earlyTick) { tick in
             Button("Evet, yapıldı") {
-                withAnimation(Theme.spring) { _ = model.confirmEarlyFixed(tick.id, askedOn: tick.day, start: tick.start, end: tick.end) }
+                withAnimation(Theme.spring) { _ = model.confirmEarlyFixed(tick.block, askedOn: tick.day) }
             }
             Button("Vazgeç", role: .cancel) {}
         } message: { tick in
@@ -520,9 +520,8 @@ struct TodayView: View {
             if let id {
                 rowButton(mark == .done ? "checkmark.circle.fill" : "circle", (mark == nil ? "Tamamla: " : "Geri al: ") + entry.title,
                           mark == .done ? .food : slot) {
-                    if mark == nil, entry.start > model.nowMinute, let day = model.day {
-                        earlyTick = EarlyTick(id: id, title: entry.title, clock: TodayText.clock(entry.start),
-                                              day: day, start: entry.start, end: entry.end)
+                    if mark == nil, entry.start > model.nowMinute, let day = model.day, let block = model.fixedBlock(id)?.block {
+                        earlyTick = EarlyTick(block: block, clock: TodayText.clock(entry.start), day: day)
                     } else {
                         withAnimation(Theme.spring) { _ = model.markFixed(id, mark == nil ? .done : nil) }
                     }
@@ -919,6 +918,14 @@ private struct MorningCheckInView: View {
             .navigationTitle(shown != nil ? "Plan önizlemesi" : writing ? "Günümü planla" : "Plan ayarları")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+
+
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Tamam") {
+                        _ = UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button(shown != nil ? "Düzenle" : writing ? "Kapat" : "Geri") {
                         if shown != nil { shown = nil; error = nil }

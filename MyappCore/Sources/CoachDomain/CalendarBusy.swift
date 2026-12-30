@@ -159,10 +159,27 @@ public struct CalendarBusy: Equatable, Sendable {
     }
 
 
-    public func ranges(in window: MinuteRange) -> [MinuteRange] {
-        var merged: [MinuteRange] = []
+
+
+
+
+    public func ranges(in window: MinuteRange, standing: [MinuteRange] = []) -> [MinuteRange] {
+        var pieces: [(Int, Int)] = []
         for e in entries {
-            let s = max(e.start, window.start), t = min(e.end, window.end)
+            var parts = [(e.start, e.end)]
+            if e.openEnded {
+                for lock in standing where lock.start > e.start {
+                    parts = parts.flatMap { p -> [(Int, Int)] in
+                        guard lock.start < p.1, lock.end > p.0 else { return [p] }
+                        return [(p.0, lock.start), (lock.end, p.1)].filter { $0.0 < $0.1 }
+                    }
+                }
+            }
+            pieces += parts
+        }
+        var merged: [MinuteRange] = []
+        for e in pieces.sorted(by: { ($0.0, $0.1) < ($1.0, $1.1) }) {
+            let s = max(e.0, window.start), t = min(e.1, window.end)
             guard s < t else { continue }
             if let last = merged.last, s <= last.end {
                 merged[merged.count - 1] = MinuteRange(checkedStart: last.start, end: max(last.end, t))
@@ -176,8 +193,8 @@ public struct CalendarBusy: Equatable, Sendable {
 
 
 
-    public func blocks(in window: MinuteRange) -> [CoachPilotState.BlockRecord] {
-        ranges(in: window).map {
+    public func blocks(in window: MinuteRange, standing: [MinuteRange] = []) -> [CoachPilotState.BlockRecord] {
+        ranges(in: window, standing: standing).map {
             CoachPilotState.BlockRecord(id: Self.blockID(start: $0.start, end: $0.end), title: Self.blockTitle,
                                         kind: .fixedObligation, start: $0.start, end: $0.end)
         }

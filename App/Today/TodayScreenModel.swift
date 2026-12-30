@@ -645,13 +645,20 @@ final class TodayScreenModel {
 
 
     @discardableResult
-    func confirmEarlyFixed(_ id: RecordID, askedOn: LocalDay, start: Int, end: Int) -> Bool {
+    func confirmEarlyFixed(_ asked: CoachPilotState.BlockRecord, askedOn: LocalDay) -> Bool {
 
 
-        markFixed(id, .done, shownOn: askedOn) { s, today in
-            s.fixedMark(id.rawValue, on: today) == nil
-                && (s.settings.fixed(on: today) + s.record(for: today).fixed)
-                    .contains { $0.id == id.rawValue && $0.start == start && $0.end == end }
+        guard confirmed() else {
+            message = "Kayıt okunamadı, işaretlenmedi. Tekrar dene."
+            return false
+        }
+
+
+
+
+        return markFixed(RecordID(asked.id), .done, shownOn: askedOn) { s, today in
+            s.fixedMark(asked.id, on: today) == nil
+                && (s.settings.everyDay.filter { $0.isOn(today) } + s.record(for: today).fixed).contains(asked)
         }
     }
 
@@ -664,11 +671,15 @@ final class TodayScreenModel {
         guard let shownDay = shownOn ?? day else { return false }
         let wasDone = fixedMark(id) == .done
         let block = fixedBlock(id)?.block
+
+
+        var written = false
         let saved = perform { s, today in
             guard today == shownDay else { throw CoachPilotError.dayChanged }
             if let still, !still(s, today) { throw CoachPilotError.invalidRecord("earlyTick") }
-            return try s.markFixed(id.rawValue, mark, shownDay: shownDay, on: today, operationID: Self.newOperation())
-        }
+            written = try s.markFixed(id.rawValue, mark, shownDay: shownDay, on: today, operationID: Self.newOperation())
+            return written
+        } && written
         if saved, wasDone != (mark == .done), let block { fixedDoneChanged(block, mark == .done, shownDay) }
         if saved { syncPlanNotifications(askPermission: false) }
         return saved
