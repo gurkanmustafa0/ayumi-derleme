@@ -1,0 +1,27 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Planı gör
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	55,100	Düzenle
+düğme	55,100	Düzenle
+yazı	220,99	Plan önizlemesi
+yazı	220,147	SAAT SAAT
+yazı	82,188	Evde bateri
+yazı	220,188	Evde bateri, 15:15–16:15
+yazı	83,232	Bateri dersi
+yazı	220,232	Bateri dersi, 16:15–19:00
+yazı	95,276	Akşam yemeği
+yazı	220,276	Akşam yemeği, acıkınca · 1 sa 30 dk
+yazı	220,335	TUS SÜRESİ
+yazı	89,377	Seçtiğin süre
+yazı	220,377	Seçtiğin süre, 1 sa
+yazı	82,421	Plana giren
+yazı	220,421	Plana giren, 0 dk
+yazı	220,479	NELER DEĞİŞECEK?
+yazı	220,531	Spor 0/4. Bu antrenmanı atlarsan kalan uygun günlerin hepsine gitmen gerekir. Bence git.
+yazı	220,585	Eklenecek: Akşam yemeği (1 sa 30 dk)
+düğme	220,664	Planı uygula
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
