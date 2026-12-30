@@ -982,7 +982,10 @@ extension DayIntent {
 
 
 
-        for t in listed where t.untimed != true && !night.contains(t.id) && !r.locks.contains(where: { $0.taskID == t.id }) {
+
+
+
+        for t in listed where !night.contains(t.id) && (t.untimed != true || r.locks.contains { $0.taskID == t.id }) {
             out.untiming.append(t.id)
             changes.append("\(t.title) planda yok; listende saatsiz duruyor.")
         }

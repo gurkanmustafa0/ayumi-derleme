@@ -376,6 +376,13 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
 
         public var previewOnly: Bool?
         public var attemptID: UUID?
+
+
+
+        public var safetyHold: Bool?
+
+
+        public var isHeld: Bool { safetyHold ?? (attemptID != nil || mayHaveArrived == true || phase == .failed) }
     }
 
     public private(set) var items: [Item] = []
@@ -400,15 +407,28 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
 
 
     @discardableResult
-    public mutating func add(_ text: String, id: UUID, chat: UUID?, readOnly: Bool = false, delivery: Delivery = .chat, exitsTrial: Bool = false, learningPaused: Bool = false, planDay: String? = nil, now: Date = Date()) -> Bool {
+    public mutating func add(_ text: String, id: UUID, chat: UUID?, readOnly: Bool = false, delivery: Delivery = .chat, exitsTrial: Bool = false, learningPaused: Bool = false, planDay: String? = nil, safetyHold: Bool = false, now: Date = Date()) -> Bool {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, items.count < Self.limit, !handled.contains(id), !items.contains(where: { $0.id == id }) else { return false }
         if let planDay {
             guard delivery == .chat, let day = try? LocalDay(planningDayContaining: now, in: .current),
                   day.description == planDay else { return false }
         }
-        items.append(Item(id: id, text: clean, chat: chat, phase: .waiting, enqueuedAt: now, readOnlyAtEnqueue: readOnly, learningPaused: learningPaused ? true : nil, exitsTrial: exitsTrial ? true : nil, delivery: delivery, planDay: planDay))
+        items.append(Item(id: id, text: clean, chat: chat, phase: .waiting, enqueuedAt: now, readOnlyAtEnqueue: readOnly, learningPaused: learningPaused ? true : nil, exitsTrial: exitsTrial ? true : nil, delivery: delivery, planDay: planDay, safetyHold: safetyHold))
         return true
+    }
+
+
+
+
+    private mutating func settleHold(_ i: Int) {
+        if items[i].safetyHold == nil { items[i].safetyHold = items[i].isHeld }
+    }
+
+
+    public mutating func hold(_ id: UUID) {
+        guard let i = items.firstIndex(where: { $0.id == id }), items[i].safetyHold != true else { return }
+        items[i].safetyHold = true
     }
 
 
@@ -435,6 +455,7 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
             items[i].reason = "Eski mesajın gönderim modu bilinmiyor. Modu kontrol edip tekrar dene."
             return nil
         }
+        settleHold(i)
         guard let queued = items[i].enqueuedAt, now >= queued,
               now.timeIntervalSince(queued) <= 900,
               let start = try? LocalDay(planningDayContaining: queued, in: .current),
@@ -522,6 +543,7 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
             }
         }
         if items[i].delivery == nil { items[i].delivery = legacyDelivery }
+        settleHold(i)
         items[i].enqueuedAt = now
         items[i].previewOnly = nil
         items[i].attemptID = nil

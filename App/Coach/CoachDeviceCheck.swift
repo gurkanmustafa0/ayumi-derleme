@@ -32,12 +32,9 @@ struct CoachDeviceCheckRow: View {
     }
 
     private func check() async {
-        guard !model.isRehearsal, !model.rehearsalPassed, !running else { return }
+        guard !running else { return }
         running = true
         defer { running = false }
-        let steps = await AIRehearsal.run(model: model.coachModel, exchange: model.exchange,
-                                          liveGate: model.gate, store: CoachVault.RehearsalStore())
-        failed = steps.first { $0.outcome != .passed }
-        if !steps.isEmpty, failed == nil { model.markRehearsalPassed() }
+        failed = await model.checkDevice(store: CoachVault.RehearsalStore())
     }
 }

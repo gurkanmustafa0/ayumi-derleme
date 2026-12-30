@@ -125,6 +125,44 @@ public struct DayIntent: Codable, Equatable, Sendable {
 
 
 
+
+
+    public static func openEndQuestion(_ day: Data?, ownerText: String?, today: LocalDay?) -> String? {
+        guard let day, let today, var o = (try? JSONSerialization.jsonObject(with: day)) as? [String: Any],
+              var fixed = o["fixed"] as? [[String: Any]] else { return nil }
+        let text = TaskShaping.fold(ownerText ?? ""), said = TaskShaping.words(text)
+        let off = ["iptal", "vazgec", "degil", "yok", "olmayacak", "gitmeyecegim", "gitmiyorum", "ertelendi"]
+        guard !said.contains(where: { w in off.contains { w.hasPrefix($0) } || ["mayacag", "meyeceg", "miyor", "muyor"].contains { w.contains($0) } }) else { return nil }
+
+        var hours: Set<Int> = []
+        if let clock = try? NSRegularExpression(pattern: #"(?<![0-9:.])([0-9]{1,2})(?:[:.]([0-9]{2}))?(?![0-9])"#) {
+            let line = text as NSString
+            for m in clock.matches(in: text, range: NSRange(location: 0, length: line.length)) {
+                let h = Int(line.substring(with: m.range(at: 1))) ?? 99
+                let minutes = m.range(at: 2).location == NSNotFound ? 0 : Int(line.substring(with: m.range(at: 2))) ?? 99
+                if h < 24, minutes < 60 { hours.insert(h * 60 + minutes) }
+            }
+        }
+        var open: [String] = []
+        for i in fixed.indices {
+            guard let title = fixed[i]["title"] as? String, let start = fixed[i]["start"] as? String, let end = fixed[i]["end"] as? String,
+                  end.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
+            guard let at = try? minute(start), hours.contains(at % (24 * 60)) else { return nil }
+            fixed[i]["end"] = String(format: "%02d:%02d", ((at + 1) / 60) % 24, (at + 1) % 60)
+            let name = TaskShaping.words(TaskShaping.fold(title)).filter { $0.count > 3 }
+            guard name.contains(where: { n in said.contains { $0.hasPrefix(String(n.prefix(5))) } }) else { return nil }
+            open.append(title.trimmingCharacters(in: .whitespaces))
+        }
+        o["fixed"] = fixed
+        guard open.count == 1, let data = try? JSONSerialization.data(withJSONObject: o),
+              let whole = try? JSONDecoder().decode(DayIntent.self, from: data), (try? whole.validate()) != nil,
+              whole.whole == true, whole.tomorrow != true, whole.forDate == nil || whole.forDate == today.description else { return nil }
+        return "\(open[0]) kaçta biter, eve kaçta dönersin? Yol sürüyorsa onu da yaz. Bitişini bilmeden planı kaydetmedim, hiçbir şey değişmedi."
+    }
+
+
+
+
     public func matchesCommandDay(_ target: LocalDay) -> Bool {
         forDate == nil || forDate == target.description
     }

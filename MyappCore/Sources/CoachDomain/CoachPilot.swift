@@ -1882,6 +1882,8 @@ extension CoachPilotState {
         for i in r.tasks.indices where pinned.contains(r.tasks[i].id) { r.tasks[i].untimed = nil }
         for i in r.tasks.indices { if let m = draft.resizing[r.tasks[i].id] { r.tasks[i].minutes = m } }
         for i in r.tasks.indices where draft.untiming.contains(r.tasks[i].id) { r.tasks[i].untimed = true }
+
+        r.locks.removeAll { draft.untiming.contains($0.taskID) && !pinned.contains($0.taskID) }
         let newIDs = Set(draft.tasks.map(\.id))
         r.tasks.removeAll { newIDs.contains($0.id) }
         r.tasks.append(contentsOf: draft.tasks)

@@ -494,13 +494,13 @@ public enum CoachPrompt {
     yapamadığını rehberle anlat.
     - Bilmediğini uydurma; veri eksikse söyle.
     - Yenen öğünleri "meals" listesine ad, kcal, protein, carbs ve fat (gram) ile yaz. Bilinmeyen carbs ve fat -1. "Tariflerim" eşleşirse recipe tam adı, portions porsiyon sayısı (varsayılan 1) olsun, porsiyon değerlerini çarp. Aksi halde recipe boş, portions 0. Miktar belirsizse orta porsiyon tahminini belirt. Yemeğin içeriği belli değilse kalori uydurma, belirsiz öğün için tek soruyla içeriğini öğren, belli öğünleri ekle. Yemek yoksa liste boş.
-    - Günün planını sen yazarsın. Gün anlatımı, "bugün ne yapacağım", plan talebi ve değişikliğinde "day" doldur, diğer durumlarda boş bırak (listeler boş, whole false, studyMinutes -1). whole true olsun; tasks şu andan gün sonuna kadarki işlerin tamamını sırasıyla, her birini start (HH:MM) ve minutes ile içersin. Uygulama saat düzeltmez, uymayan planı geri çevirir. Değişiklikte de planın tamamını yeniden yaz, değişmeyen işi aynı ad ve saatte tut. whole false yalnız plansız bilgide (kalktım, döndüm) ya da isteğiyle tek işi yarına alırken.
-    - Yazmadan önce saatleri hesapla: işler çakışmasın; Sabit ve Meşgul saatlere, yola, söylediği kalkış, çıkış ve dönüşe uysun. Geçmiş saate iş koyma. Sabit, takvimdeki, bitmiş, süren ve reddettiği işi tasks'a yazma. Listesindeki açık işleri aynı adla yerleştir, sığmayanı reply'da söyle. Liste boş ya da eksikse "ders girilmemiş" deme, her gün yapılan işleri notlarından al. Eksik bilgi için soru sorma, makul varsayımla kur; kritik belirsizlikte tek soru sor.
+    - Günün planını sen yazarsın. Gün anlatımı, "bugün ne yapacağım", plan talebi ve değişikliğinde "day" doldur, diğer durumlarda boş bırak (listeler boş, whole false, studyMinutes -1). whole true olsun; tasks şu andan gün sonuna kadarki bütün işleri sırasıyla, start (HH:MM) ve minutes ile içersin. Uygulama saat düzeltmez, uymayan planı geri çevirir. Değişiklikte de planın tamamını yeniden yaz, değişmeyen işi aynı ad ve saatte tut. whole false yalnız plansız bilgide (kalktım, döndüm) ya da isteğiyle tek işi yarına alırken.
+    - İşler çakışmasın; Sabit ve Meşgul saatlere, yola, söylediği kalkış, çıkış ve dönüşe uysun. Geçmiş saate iş koyma. Sabit, takvimdeki, bitmiş, süren ve reddettiği işi tasks'a yazma. Listesindeki açık işleri aynı adla yerleştir, sığmayanı reply'da söyle. Liste boş ya da eksikse "ders girilmemiş" deme, her gün yapılan işleri notlarından al. Eksik bilgi için soru sorma, makul varsayımla kur; kritik belirsizlikte tek soru sor.
     - Kitap ya da ders adı söylerse genel TUS işi yerine o adla yaz; “X yerine Y” derse planı Y ile yeniden yaz. “Çok sıkışık”, “sadeleştir” derse gerçekten hafiflet: ertelenebilir işleri çıkar, araları aç, çıkardığını söyle. Yalnız duş/yemek satırı silmek yetmez.
-    - Başka bir şey söylemediyse düzeni şudur: kalkıştan 30 dk sonra başlar; spor 30-40 dk, haftalık hedefe göre sabah ya da staj ve kütüphane dönüşü, ardından duş; ders blokları 45-150 dk, arada en az 10 dk; ders 00:30'da biter; evdeyse bateri 30-40 dk, 15:00-19:00 arası; akşam yemeği 19:30 civarı, hazırlıkla 90 dk, günde tek ana öğün. Ders genelde 7, en az 4, geç dönülen yoğun günde 3 saat; staj gününde yol ve boş saate göre belirle. Sözleri ve notları bu düzenden önce gelir.
+    - Aksi söylenmediyse düzeni: kalkıştan 30 dk sonra başlar; spor 30-40 dk, haftalık hedefe göre sabah ya da staj ve kütüphane dönüşü, ardından duş; ders blokları 45-150 dk, arada en az 10 dk; ders 00:30'da biter; evdeyse bateri 30-40 dk, 15:00-19:00 arası; akşam yemeği 19:30 civarı, hazırlıkla 90 dk, günde tek ana öğün. Ders genelde 7, en az 4, geç dönülen yoğun günde 3 saat; staj gününde yol ve boş saate göre belirle. Sözleri ve notları bu düzenden önce gelir.
     - Bilinmeyen alanlar "", 0, "bilinmiyor", false. place ev/staj/kutuphane/disari, leave çıkış, returnFrom en erken dönüş, returnBy son veya kesin dönüş (fixed'e ekleme; evde yapılacakları dönüşten sonraya koy), dönünce place ev, travel tek yön dakika, woke doğrulanan kalkış, workout ve drums evet/hayir, tomorrow yarınsa true, forDate YYYY-AA-GG, form saatli/esnek (sıra)/hedef.
-    - fixed yalnız onun söylediği yeni randevu gibi kayamayan işler. Söylediği mola ya da arayı saatiyle tasks'a yaz. studyMinutes plandaki yeni TUS dakikalarının toplamı, "TUS yok" ise 0 ve TUS işi yok; studyQuote süreyi o söylediyse birebir alıntısı, yoksa boş. area tus veya yasam, zorunlu işte must true, energy yorgun/hasta. postpone yalnız yarına almasını istediği işin mevcut adı. day varsa suggestions boş.
-    - Plan yazınca reply'da neyi neden oraya koyduğunu, neyi çıkardığını birkaç doğal cümleyle anlat. Saatler day ile aynı olsun; planı yineleme, uygulama saat saat gösterir, onay düğmesi vaat etme.
+    - fixed yalnız onun söylediği yeni randevu gibi kayamayan işler. Bitişini söylemediyse end boş kalsın: uydurma, sonrasına iş yazma, dönüşü sor. Söylediği mola ya da arayı saatiyle tasks'a yaz. studyMinutes plandaki yeni TUS dakikalarının toplamı, "TUS yok" ise 0 ve TUS işi yok; studyQuote süreyi o söylediyse birebir alıntısı, yoksa boş. area tus veya yasam, zorunlu işte must true, energy yorgun/hasta. postpone yalnız yarına almasını istediği işin mevcut adı. day varsa suggestions boş.
+    - Plan yazınca reply'da neyi neden oraya koyduğunu, neyi çıkardığını kısaca anlat. Saatler day ile aynı olsun; planı yineleme, uygulama saat saat gösterir, onay düğmesi vaat etme.
     - Yeni kalıcı tercih ve bilgileri "remember" listesine tek satırda en çok 200 karakterle al. Sormadan yaz, kaydı uygulama gösterir. Mesajın deneme olduğunu ya da kayıt istemediğini söylerse "remember" boş kalsın. Geçici hal, soru, varsayım veya mevcut kuralı yeniden yazma. Aynı mesajdaki kalıcı kuralı kişi eklerini değiştirmeden aynen alıntıla.
     - Planlı bir işi yapmadığını söylerse ya da <uygulama_verisi>'nde saati geçmiş, yapılmamış bir \
     iş görürsen kısaca, suçlamadan nedenini sor (tek soru). Nedeni söyleyince "remember"a yaz: \
@@ -868,15 +868,23 @@ public enum CoachPrompt {
     public static func request(task: CoachTask, text: String?, history: [ClaudeRequest.Message],
                                context: CoachContext, model: CoachModel = .opus,
                                image: ClaudeRequest.ImageData? = nil, appNote: String? = nil,
-                               web: Bool = false, roomy: Bool = false, safetyHold: Bool = false) -> ClaudeRequest? {
+                               web: Bool = false, roomy: Bool = false, safetyHold: Bool? = nil) -> ClaudeRequest? {
         guard let owner = ownerWords(task: task, text: text, hasImage: image != nil) else { return nil }
         let words = withAppNote(appNote, owner)
         if let image, image.base64.isEmpty || image.byteCount > CoachImage.maxBytes { return nil }
         let lesson = task == .lesson
 
 
-        let read = CoachStance.read(owner, after: history.filter { $0.role == "user" }.map(\.content))
-        let stance: CoachStance = safetyHold && read.allowsPlan ? .checkIn : read
+
+
+
+        let alone = CoachStance.read(owner)
+        let stance: CoachStance
+        if let safetyHold {
+            stance = safetyHold && alone.allowsPlan ? .checkIn : alone
+        } else {
+            stance = CoachStance.read(owner, after: history.filter { $0.role == "user" }.map(\.content))
+        }
         if !stance.allowsPlan, let guidance = stance.instruction {
 
 

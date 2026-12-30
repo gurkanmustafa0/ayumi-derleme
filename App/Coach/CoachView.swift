@@ -123,6 +123,9 @@ struct CoachView: View {
         NavigationStack {
             chatPresentation
                 .onAppear { prepareChat() }
+
+
+                .task { _ = await model.checkDevice(store: CoachVault.RehearsalStore()) }
                 .task(id: coachPhase) { await observeQueuePath() }
                 .onDisappear { model.updateQueuePath(.checking) }
                 .onChange(of: model.chats.deletedConversations) { _, deleted in drafts.discard(deleted) }

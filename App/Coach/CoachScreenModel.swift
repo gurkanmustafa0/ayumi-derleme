@@ -427,9 +427,12 @@ final class CoachScreenModel {
         let protected = previous?.readOnlyAtEnqueue ?? readOnlySession
         let trial = CoachReadOnlySession.next(current: protected, ownerText: text)
         let delivery: CoachOutbox.Delivery = planDay == nil ? queuedDelivery(for: text.trimmingCharacters(in: .whitespacesAndNewlines)) : .chat
+        let saidBefore: [String] = bubbles.filter { !$0.fromCoach && $0.note == nil }.map(\.text)
+            + outbox.items.filter { $0.chat == chats.currentID }.map(\.text)
         guard outbox.add(text, id: id, chat: chats.currentID, readOnly: trial, delivery: delivery,
                          exitsTrial: protected && !trial && delivery != .webLesson,
-                         learningPaused: planDay != nil || (!isRehearsal && !chatLearningAllowed()), planDay: planDay?.description) else {
+                         learningPaused: planDay != nil || (!isRehearsal && !chatLearningAllowed()), planDay: planDay?.description,
+                         safetyHold: !CoachStance.read(text, after: saidBefore).allowsPlan) else {
             if outbox.items.count >= CoachOutbox.limit { notice("Sırada \(CoachOutbox.limit) mesaj var; biri gidince yaz.") }
             return false
         }
@@ -653,6 +656,9 @@ final class CoachScreenModel {
     static let prepaidKey = "coach.prepaidConfirmed"
     static let balanceKey = "coach.balanceWithinLimit"
     static let rehearsalPassedKey = "coach.rehearsalPassed"
+    static let rehearsalSpecKey = "coach.rehearsalSpec"
+
+    static let rehearsalSpec = 2
     static let rateKey = "coach.kurusPerDollar"
     static let taxKey = "coach.taxPercent"
     static let modelKey = "coach.model"
@@ -1016,11 +1022,54 @@ final class CoachScreenModel {
     }
 
 
+
+
+
     private(set) var rehearsalPassed: Bool = UserDefaults.standard.bool(forKey: CoachScreenModel.rehearsalPassedKey)
+        && UserDefaults.standard.integer(forKey: CoachScreenModel.rehearsalSpecKey) == CoachScreenModel.rehearsalSpec
 
     func markRehearsalPassed() {
         UserDefaults.standard.set(true, forKey: Self.rehearsalPassedKey)
+        UserDefaults.standard.set(Self.rehearsalSpec, forKey: Self.rehearsalSpecKey)
         rehearsalPassed = true
+    }
+
+
+    @ObservationIgnored private static var deviceCheckRunning = false
+
+
+    private func rereadDeviceCheck() {
+        rehearsalPassed = UserDefaults.standard.bool(forKey: Self.rehearsalPassedKey)
+            && UserDefaults.standard.integer(forKey: Self.rehearsalSpecKey) == Self.rehearsalSpec
+    }
+
+
+
+
+
+
+
+
+    func checkDevice(store: AIRehearsalStore?) async -> AIRehearsalStep? {
+        guard !isRehearsal else { return nil }
+        while Self.deviceCheckRunning { try? await Task.sleep(nanoseconds: 20_000_000) }
+        rereadDeviceCheck()
+        guard !rehearsalPassed else { queuedAfterDeviceCheck(); return nil }
+        Self.deviceCheckRunning = true
+        defer { Self.deviceCheckRunning = false }
+        let steps = await AIRehearsal.run(model: coachModel, exchange: exchange, liveGate: gate, store: store)
+        let failed = steps.first { $0.outcome != .passed }
+        if !steps.isEmpty, failed == nil {
+            markRehearsalPassed()
+            queuedAfterDeviceCheck()
+        }
+        return failed
+    }
+
+
+
+    private func queuedAfterDeviceCheck() {
+        if !isSending, outbox.items.contains(where: { $0.phase == .waiting && $0.chat == chats.currentID }) { sendNextQueued() }
     }
 
 
@@ -1479,8 +1528,16 @@ final class CoachScreenModel {
 
 
         let said: [String] = bubbles.filter { !$0.fromCoach && $0.note == nil }.map(\.text)
-        let hold: Bool = CoachPrompt.ownerWords(task: task, text: text, hasImage: image != nil)
-            .map { !CoachStance.read($0, after: said).allowsPlan } ?? false
+
+
+        let row = leavingID.flatMap { id in outbox.items.first { $0.id == id } }
+        let hold: Bool = row?.isHeld == true || (CoachPrompt.ownerWords(task: task, text: text, hasImage: image != nil)
+            .map { !CoachStance.read($0, after: said).allowsPlan } ?? false)
+        if hold, let id = leavingID {
+            outbox.hold(id)
+
+            guard outboxSaved else { notice("Mesaj kaydedilemedi, gönderilmedi. Kuyruğu kontrol et."); return }
+        }
         guard let words = CoachPrompt.ownerWords(task: task, text: text, hasImage: image != nil),
               var request = CoachPrompt.request(task: task, text: text, history: history, context: turnContext,
                                                 model: selected, image: image, appNote: note, web: web, roomy: true, safetyHold: hold) else {
@@ -1952,9 +2009,17 @@ final class CoachScreenModel {
             close(); drop()
             return
         }
+
+
+
+        let openEnd: String? = malformedPlan && isFresh && !conflictingDay && !turn.readOnly && !turn.web && !turn.photo && !call.truncated
+            && (try? LocalDay(planningDayContaining: Date(), in: .current)) == turn.planningDay
+            ? DayIntent.openEndQuestion(answered.answer.day.flatMap { try? JSONEncoder().encode($0) }, ownerText: turn.ownerWords, today: turn.planningDay) : nil
         let display: String
         if !isRehearsal && turn.chat == nil {
             display = Self.detachedBody(answered)
+        } else if let openEnd {
+            display = openEnd
         } else if suppressActions && answered.answer.reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             display = "Yanıtta gösterilebilecek metin yok. Hiçbir işlem uygulanmadı."
         } else {
@@ -2122,6 +2187,7 @@ final class CoachScreenModel {
         }
         if conflictingDay { notice("Planın günü mesajınla uyuşmadı. Hiçbir işlem yapmadım. Hangi gün için planlayalım?") }
         else if unreadableDay && !sameDay { notice("Yanıt gelene kadar gün değişti. Eski plan bugüne taşınmadı.") }
+        else if unreadableDay, openEnd != nil {}
         else if unreadableDay { notice("Plan okunamadı. Bu yanıttaki işlemler uygulanmadı. Gününü yeniden yazar mısın?") }
         if planOnly && (withheldEntries || call.answer.webSearch != nil) {
             notice("Yalnızca plan istedin. Ek kayıt veya arama yapmadım.")
