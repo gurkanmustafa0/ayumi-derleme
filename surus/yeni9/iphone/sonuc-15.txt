@@ -1,0 +1,74 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Geri al: Evde bateri
+beklendi
+dokunuldu: Başlat
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	144,77	Önceki gün
+düğme	220,77	30 Aralık Çarşamba
+düğme	296,77	Sonraki gün
+yazı	186,35	Hatırlatmalar kapalı. Tekrar ve plan bildirimleri için aç.
+düğme	118,91	Bildirimleri aç
+43	60,91	bell.badge
+yazı	118,91	Bildirimleri aç
+düğme	265,91	Gösterme
+düğme	114,194	Atanmamış çalışma
+yazı	105,194	Atanmamış çalışma
+43	187,194	Aşağı Git
+düğme	382,192	Odak modu
+yazı	220,273	00:00:06, Sürüyor, Bugün 01:00:06
+yazı	154,262	00:00:06
+yazı	62,307	Sürüyor
+yazı	348,307	Bugün 01:00:06
+düğme	125,356	Duraklat
+43	87,356	Duraklat
+yazı	125,355	Duraklat
+düğme	315,356	Bitir
+43	294,356	Durdur
+yazı	315,355	Bitir
+yazı	220,445	Bugün, %50
+yazı	55,445	Bugün
+yazı	389,445	%50
+düğme	90,532	TUS: 1 sa / 1 sa
+düğme	90,532	%100, TUS, 1 sa / 1 sa
+yazı	90,507	%100
+yazı	90,562	TUS
+yazı	90,587	1 sa / 1 sa
+düğme	219,532	Bateri: 30 / 60 dk
+düğme	219,532	%50, Bateri, 30 / 60 dk
+yazı	220,507	%50
+yazı	220,562	Bateri
+yazı	220,587	30 / 60 dk
+düğme	349,532	Antrenman: Bugün yok
+düğme	349,532	–, Antrenman, Bugün yok
+yazı	349,507	–
+yazı	349,562	Antrenman
+yazı	349,587	Bugün yok
+yazı	83,650	Bugünün planı
+düğme	402,651	Günümü planla
+yazı	36,712	15:15
+yazı	135,712	Evde bateri, 1 sa
+yazı	135,702	Evde bateri
+yazı	105,724	1 sa
+düğme	404,713	Tamamla: Evde bateri
+yazı	36,772	16:15
+yazı	135,772	Bateri dersi, 2 sa 45 dk
+yazı	135,762	Bateri dersi
+yazı	127,784	2 sa 45 dk
+düğme	404,773	Tamamla: Bateri dersi
+yazı	20,832	–
+yazı	161,832	Akşam yemeği, 1 sa 30 dk · acıkınca
+yazı	148,822	Akşam yemeği
+yazı	161,844	1 sa 30 dk · acıkınca
+düğme	404,833	Tamamla: Akşam yemeği
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %99
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %99
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+43	43,891	parlaklık en yüksek
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
