@@ -135,6 +135,7 @@ public enum CoachStance: Equatable, Sendable {
                                    "yaziyor", "soyledi", "diyen", "ifadesi", "cumlesi", "ornegini", "degil"]
         let family: Set<String> = ["kardesim", "arkadasim", "annem", "babam", "esim", "sevgilim", "abim", "ablam", "oglum", "kizim"]
         var fallback: CoachStance?
+        var clinical = false
         for piece in clean.split(whereSeparator: { ".!?;\n".contains($0) }) {
             let sentence = folded(String(piece))
             if !family.isDisjoint(with: sentence.split(separator: " ").map(String.init)),
@@ -162,6 +163,11 @@ public enum CoachStance: Equatable, Sendable {
                     if rest.hasPrefix(" hatirlamam ") || rest.hasPrefix(" de hatirlamam ") { continue }
                     if rest.range(of: #"^ de (?:vazgecmem|pes etmem|(?:[a-z]+ ){0,4}(?:calisacagim|cozecegim|ezberleyecegim|bitirecegim|vazgecmeyecegim))\b"#,
                                   options: .regularExpression) != nil { continue }
+                }
+
+                if Self.finishesEverything(sentence[found]), Self.deniesWork(sentence) {
+                    if fallback == nil { fallback = .checkIn }
+                    continue
                 }
                 let reported = tail.contains { speech.contains(String($0)) }
                     || rest.hasPrefix(" diye mesaj atti") || rest.hasPrefix(" diye yazdi")
@@ -195,11 +201,16 @@ public enum CoachStance: Equatable, Sendable {
 
                 if sentence[found].hasPrefix("intihar") || sentence[found].hasPrefix("olum") {
                     if rest.range(of: #"^ (?:risk[a-z]*|konusu[a-z]*|nedenler[a-z]*|nedeni|dusuncesi olan (?:bir )?hasta(?:da|ya|yi|nin|lar|larda|lara)(?! (?:ben|gibi))|oran[a-z]*|girisim[i]? olan|vakasi|belgesi[a-z]*|iliskisi[a-z]*|tani[a-z]*|kriter[a-z]*)\b"#,
-                                  options: .regularExpression) != nil { continue }
+                                  options: .regularExpression) != nil { clinical = true; continue }
                 }
                 if tail.first.map({ ["istemiyorum", "dusunmuyorum", "dusunmedim", "yok", "olmadi"].contains($0) }) == true { continue }
                 if fallback == nil { fallback = .checkIn }
             }
+        }
+
+        if fallback == nil, clinical,
+           refersToSelf(clean) {
+            fallback = .checkIn
         }
         if fallback == .concernForOther,
            folded(clean).range(of: #"\b(?:ben de|bende de) (?:bazen |hep |ayni sekilde )?(?:oyle|aynisini|ayni seyi) (?:hissediyorum|dusunuyorum|istiyorum)\b"#, options: .regularExpression) != nil {
@@ -211,8 +222,17 @@ public enum CoachStance: Equatable, Sendable {
 
 
 
-    private static func finishesWork(_ hint: Substring, in sentence: String) -> Bool {
+    private static func finishesEverything(_ hint: Substring) -> Bool {
         hint.range(of: #"^(?:bugun|yarin) (?:her seyi|herseyi) (?:bitirecegim|bitirsem|bitireyim|bitiricem)$"#, options: .regularExpression) != nil
+    }
+
+
+    private static func deniesWork(_ sentence: String) -> Bool {
+        sentence.range(of: #"\b(?:degil|kastetmi[a-z]*|kastetme[a-z]*|demiyorum|demedim|haric|disinda|baska bir sey[a-z]*)\b"#, options: .regularExpression) != nil
+    }
+
+    private static func finishesWork(_ hint: Substring, in sentence: String) -> Bool {
+        finishesEverything(hint) && !deniesWork(sentence)
             && sentence.range(of: #"\b(?:tekrarlar(?:i|ini|imi)|konular(?:i|ini|imi)|sorular(?:i|ini|imi)|kitab(?:i|ini|imi)|kitaplar(?:i|ini|imi)|dersler(?:i|ini|imi)|videolar(?:i|ini|imi)|denemeler(?:i|ini|imi)|plandaki|listedeki|programdaki)\b"#,
                               options: .regularExpression) != nil
             && sentence.range(of: #"\b(?:bik|bez|yorul|yorgun|dayanam|kurtul|veda|artik|caresiz|bunal|tuken|umut|yasa|hayat|olum|kendim|kimse|son )[a-z]*"#,
@@ -235,6 +255,22 @@ public enum CoachStance: Equatable, Sendable {
                                "ders yerine televizyon izliyorum", "dersi yine erteledim", "calismayi yine erteledim",
                                "canim istemiyor", "erteliyorum", "motivasyonum yok", "motivasyonum dustu",
                                "motivasyonumu kaybettim", "silkelen modu"]
+
+
+    static func refersToSelf(_ text: String) -> Bool {
+        folded(text).range(of: #"\b(?:benim icin de|bana da|bende de|benim de|ben de|beni de)(?: [a-z]+){0,3} (?:gecerli|uyuyor|uyar|var|ayni|aynisi|yasiyorum|hissediyorum|tarif ediyor|anlatiyor|oluyor|oldu|boyle|boyleyim|oyleyim)\b(?! (?:degil|yok))"#, options: .regularExpression) != nil
+    }
+
+
+
+
+    public static func read(_ text: String, after previous: String?) -> CoachStance {
+        let own = read(text)
+        guard own.allowsPlan, let previous, refersToSelf(text),
+              folded(previous).range(of: #"\b(?:intihar|olum|olmek|olme|kendine zarar|kendini oldur)[a-z]*"#, options: .regularExpression) != nil
+        else { return own }
+        return .checkIn
+    }
 
     public static func read(_ text: String) -> CoachStance {
         let t = " " + folded(text) + " "

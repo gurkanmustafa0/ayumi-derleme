@@ -1679,7 +1679,8 @@ final class CoachScreenModel {
                                        day: requestDay.description, readOnly: readOnlyTurn, web: item.request.web != nil,
                                        photo: item.request.messages.contains { !$0.images.isEmpty }, startedAt: started,
                                        profileLines: item.profileAtPreparation,
-                                       learningPaused: item.learningPaused || (!isRehearsal && !chatLearningAllowed()), planOnly: queuedPlanDay != nil)
+                                       learningPaused: item.learningPaused || (!isRehearsal && !chatLearningAllowed()), planOnly: queuedPlanDay != nil,
+                                       safetyHold: !CoachStance.read(item.ownerWords, after: item.request.messages.filter { $0.role == "user" }.dropLast().last?.content).allowsPlan)
         let replyID = UUID(), keeps = !isRehearsal
         let live = LiveReply(isPlain: item.request.outputConfig.format == nil) { [weak self] text, _ in
             guard let self, self.isSending, generation == self.notesGeneration else { return }
@@ -1845,7 +1846,7 @@ final class CoachScreenModel {
         let chatOnly = turn.planOnly != true && !turn.web && !turn.photo
             && (meaning.refusesChanges || (meaning.conversationOnly && decision != .plan))
         let wordsOnly = decision?.textOnly != false || mealAdvice || chatOnly || (!isRehearsal && turn.chat == nil) || answered.truncated || answered.answer.hasIncompleteWarning
-            || !stance.allowsPlan
+            || !stance.allowsPlan || turn.safetyHold == true
         let now = Date()
         var conflictingDay = false
         var scopedDay: DayIntent?

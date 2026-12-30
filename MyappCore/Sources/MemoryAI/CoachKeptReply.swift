@@ -42,6 +42,9 @@ public struct CoachKeptReply: Codable, Equatable, Sendable, Identifiable {
         public var startedAt: Date
 
 
+        public var safetyHold: Bool?
+
+
         private var profileMarks: [String]?
 
         public var hasProfileSnapshot: Bool { profileMarks != nil }
@@ -60,8 +63,9 @@ public struct CoachKeptReply: Codable, Equatable, Sendable, Identifiable {
 
         public init(queueID: UUID?, chat: UUID?, ownerWords: String, shownWords: String, day: String?, readOnly: Bool,
                     web: Bool, photo: Bool, startedAt: Date, profileLines: [String]? = nil, learningPaused: Bool = false,
-                    planOnly: Bool = false) {
+                    planOnly: Bool = false, safetyHold: Bool = false) {
             self.planOnly = planOnly ? true : nil
+            self.safetyHold = safetyHold ? true : nil
             self.learningPaused = learningPaused ? true : nil
             profileMarks = profileLines?.map { CoachChatLog.digest([$0]) }
             self.queueID = queueID; self.chat = chat; self.ownerWords = ownerWords; self.shownWords = shownWords
@@ -87,7 +91,7 @@ public struct CoachKeptReply: Codable, Equatable, Sendable, Identifiable {
         self.id = id; self.turn = turn
 
         let textOnly = result.isPlain || result.truncated || result.answer.hasIncompleteWarning
-            || result.answer.decision?.textOnly != false || !CoachStance.read(turn.ownerWords).allowsPlan
+            || result.answer.decision?.textOnly != false || !CoachStance.read(turn.ownerWords).allowsPlan || turn.safetyHold == true
         if textOnly && !result.isPlain {
             let words = result.answer.reply
             raw = words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

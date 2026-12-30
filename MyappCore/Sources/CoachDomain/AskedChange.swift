@@ -51,7 +51,12 @@ struct AskedChange: Equatable {
         length = l
     }
 
+
+    static let largest = 1440
+
     private mutating func read(_ w: [String], from: Int?) {
+
+        guard !w.contains(where: { x in !x.isEmpty && x.allSatisfy(\.isNumber) && (Int(x).map { $0 > Self.largest } ?? true) }) else { isUnclear = true; return }
 
         func number(_ i: Int) -> (Int, Int)? {
             guard i < w.count else { return nil }
@@ -91,7 +96,8 @@ struct AskedChange: Equatable {
             joined = false
             var minute = half ? 30 : 0, exact = false
             if !half, j < w.count, w[j].count == 2, let m = Int(w[j]), m < 60, !hasUnit(j + 1) { minute = m; exact = true; j += 1 }
-            clocks.append((n, minute, exact)); i = j
+
+            clocks.append((n, minute, exact || w[i].hasPrefix("0"))); i = j
         }
         let lengthens = Self.has(w, ["uzat"]), shortens = Self.has(w, ["kisalt", "dusur", "indir"])
         let back = w.contains(where: Self.earlier.contains)
@@ -131,7 +137,7 @@ struct AskedChange: Equatable {
 
     private static func minutes(_ c: (hour: Int, minute: Int, exact: Bool), part: ClosedRange<Int>?, from: Int?) -> Set<Int> {
         let early = (c.hour % 24) * 60 + c.minute
-        guard (1...12).contains(c.hour) else { return [early] }
+        guard (1...12).contains(c.hour), !c.exact else { return [early] }
         let noon = c.hour == 12 ? 720 + c.minute : early + 720
         let both: Set<Int> = c.hour == 12 ? [noon, c.minute] : [early, noon]
         if let part { let fit = both.filter(part.contains); return fit.isEmpty ? both : fit }
@@ -162,6 +168,9 @@ struct AskedChange: Equatable {
         default: return true
         }
     }
+
+
+    var isSpecific: Bool { isUnclear || (start != .unsaid && start != .free) || length != .unsaid }
 
 
     func contradicts(start new: Int?, minutes: Int) -> Bool {

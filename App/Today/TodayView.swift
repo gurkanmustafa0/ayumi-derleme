@@ -865,8 +865,6 @@ private struct MorningCheckInView: View {
         var must = false
 
         var fixedStart: Int? = nil
-
-        var timingEvidence: RoutineTimingEvidence? = nil
     }
 
     init(model: TodayScreenModel, events: [LifePilotState.PlanningDayEvent],

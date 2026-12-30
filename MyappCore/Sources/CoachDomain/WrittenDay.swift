@@ -109,7 +109,7 @@ extension DayIntent {
         "calismasi", "kral", "hadi", "abi", "ben", "bence", "artik", "tamam", "sadece", "bari", "misin", "misiniz", "sen",
     ]
 
-    private static func isPlain(_ w: String) -> Bool { w.count <= 2 || Int(w) != nil || fillers.contains(w) }
+    private static func isPlain(_ w: String) -> Bool { w.count <= 2 || w.allSatisfy(\.isNumber) || fillers.contains(w) }
     private static func isActivity(_ w: String) -> Bool { DayRefusal.allCases.contains { names($0, in: [w]) } }
 
 
@@ -194,6 +194,14 @@ extension DayIntent {
 
     private static func asksToChange(_ title: String, among titles: [String], from: (start: Int?, minutes: Int),
                                      to: (start: Int?, minutes: Int)?, in said: [(words: [String], asks: Bool)]) -> Bool {
+        let asked = askedChange(title, among: titles, from: from.start, in: said)
+        guard let to else { return asked.removes }
+        return !asked.removes && (asked.change?.allows(from: from, to: to) ?? false)
+    }
+
+
+    private static func askedChange(_ title: String, among titles: [String], from: Int?,
+                                    in said: [(words: [String], asks: Bool)]) -> (change: AskedChange?, removes: Bool, acts: Bool) {
         let own = TaskShaping.words(title)
         let times: Set<String> = ["yerini", "yerlerini", "saate", "dakikaya", "eski", "saatine", "saatini", "one", "ileri", "ileriye", "erken", "erkene", "gec", "gece", "daha", "sonraya", "aksama", "sabaha", "ogleye", "ogleden", "sonra", "ikindiye"]
 
@@ -208,9 +216,11 @@ extension DayIntent {
             }
         }
         func removes(_ w: [String]) -> Bool { w.contains { isOrder($0, offStems, in: w) } }
-        guard let to else { return wishes.contains(where: removes) }
-        guard !wishes.isEmpty, !wishes.contains(where: removes) else { return false }
-        return AskedChange(wishes.flatMap { $0 }, from: from.start).allows(from: from, to: to)
+        if wishes.contains(where: removes) { return (nil, true, true) }
+
+        let verbs: Set<String> = ["al", "yap", "koy", "alalim", "koyalim", "yapalim", "olsun", "edelim", "edilsin", "alir", "yapar", "koyar"]
+        let acts = wishes.contains { w in w.contains { verbs.contains($0) || isOrder($0, moveStems, in: w) } }
+        return (wishes.isEmpty ? nil : AskedChange(wishes.flatMap { $0 }, from: from), false, acts)
     }
 
 
@@ -394,6 +404,11 @@ extension DayIntent {
             DayIntent.asksToChange(title, among: titles, from: from, to: to, in: said)
         }
 
+        func isSpecific(_ title: String, from: Int?) -> Bool {
+            let asked = DayIntent.askedChange(title, among: titles, from: from, in: said)
+            return asked.acts && (asked.change?.isSpecific ?? false)
+        }
+
         func contradicts(_ title: String, start: Int?, minutes: Int) -> Bool {
             let w = words(of: title).flatMap { $0 }
             return !w.isEmpty && AskedChange(w, from: start).contradicts(start: start, minutes: minutes)
@@ -423,6 +438,15 @@ extension DayIntent {
             }
             if otherDay, !w.contains(where: isChange) { continue }
             if w.contains(where: { ["sadece", "yalniz", "yalnizca"].contains($0) }), w.contains(where: isChange), titles.contains(where: { speaks(of: $0, in: w) }) { out.limited = true }
+
+
+            let units: Set<String> = ["dk", "dakika", "dakikalik", "sa", "saat", "saatlik", "ve", "yap", "yapalim", "olsun", "sursun"]
+            if let last = out.said.last, last.asks == c.asks, !w.isEmpty, w.contains(where: { $0.allSatisfy(\.isNumber) || AskedChange.numberWords.contains($0) }),
+               w.allSatisfy({ $0.allSatisfy(\.isNumber) || AskedChange.numberWords.contains($0) || units.contains($0) }),
+               Set(parts(last.words, titles: titles).flatMap(\.titles)).subtracting([rest]).count == 1, parts(last.words, titles: titles).count == 1 {
+                out.said[out.said.count - 1].words += w
+                continue
+            }
             if !w.isEmpty { out.said.append((w, c.asks)) }
         }
         return out
@@ -463,9 +487,21 @@ extension DayIntent {
         let limits = Self.limits(ownerText, among: Array(Set((open + made.draft.tasks).map(\.title) + standing.map(\.title))), ahead: ahead,
                                  lesson: lessons.count == 1 && open.filter({ $0.module == study }).count == 1 ? lessons.first : nil)
         func isHeld(_ title: String) -> Bool { limits.limited ? !limits.wants(title) && !limits.drops(title) : limits.protects(title) }
-        guard made.draft.blockingConflict == nil, limits.limited || (open.map(\.title) + standing.map(\.title)).contains(where: isHeld) else { return made }
+
+
+
+        func once(_ title: String) -> Bool {
+            let key = TaskShaping.matchKey(title)
+            return (open.map(\.title) + standing.map(\.title)).filter { TaskShaping.matchKey($0) == key }.count == 1
+        }
+        func isNamed(_ title: String, from: Int?) -> Bool { once(title) && limits.isSpecific(title, from: from) }
+        func starts(_ t: CoachPilotState.TaskRecord) -> Int? { r.locks.first { $0.taskID == t.id }?.start }
+        let named = open.contains { isNamed($0.title, from: starts($0)) } || standing.contains { isNamed($0.title, from: $0.start) }
+        guard made.draft.blockingConflict == nil, limits.limited || named || (open.map(\.title) + standing.map(\.title)).contains(where: isHeld) else { return made }
         let mayAdd = !limits.limited || Self.asksForPlan(ownerText, ahead: ahead)
-        var draft = Self.keepingRecords(made.draft, r) { limits.limited || isHeld($0) }
+        var draft = Self.keepingRecords(made.draft, r) { title in
+            limits.limited || isHeld(title) || open.contains { $0.title == title && isNamed(title, from: starts($0)) }
+        }
         if limits.limited {
 
             let words = Self.clauses(Self.spoken(ownerText) ?? "").flatMap(\.words)
@@ -493,10 +529,13 @@ extension DayIntent {
             var after = rows(copy, shown.plan), out: [String] = []
             let leaving = Set(draft.moving + draft.skipping)
             for b in before {
-                let title = b.task.title, held = isHeld(title)
-                guard held || limits.limited else { continue }
+                let title = b.task.title, held = isHeld(title), named = isNamed(title, from: b.start)
+                guard held || limits.limited || named else { continue }
                 guard let i = after.firstIndex(where: { $0.task.id == b.task.id }) else {
                     if held { out.append("\(title) plandan çıkıyor; ona dokunma dedin.") }
+                    else if !limits.limited {
+                        if !leaving.contains(b.task.id), !limits.drops(title) { out.append("\(title) söylediğin saate ya da süreye yazılmamış.") }
+                    }
                     else if !leaving.contains(b.task.id), !limits.drops(title) { out.append("\(title) yarına yazılmamış; listeden düşüyor.") }
                     continue
                 }
@@ -507,7 +546,9 @@ extension DayIntent {
                 var task = a.task
                 if free { task.untimed = b.task.untimed }
                 if held, task != b.task || !still { out.append("\(title) değişiyor; ona dokunma dedin.") }
-                if !held, a.task.minutes != b.task.minutes || !still || limits.contradicts(title, start: a.start, minutes: a.task.minutes),
+                let changed = a.task.minutes != b.task.minutes || !still
+
+                if !held, (limits.limited && changed) || named,
                    !limits.allows(title, from: (b.start, b.task.minutes), to: (a.start, a.task.minutes)) {
                     out.append("\(title) söylediğinden başka bir saate ya da süreye yazılmış.")
                 }
@@ -529,12 +570,16 @@ extension DayIntent {
                 let i = new.firstIndex { $0.title == b.title }
                 let to = i.map { new.remove(at: $0) }
                 if isHeld(title) { out.append("\(title) değişiyor; ona dokunma dedin."); continue }
-                guard limits.limited else { continue }
+                guard limits.limited || isNamed(title, from: b.start) else { continue }
                 if let to {
                     if !limits.allows(title, from: (b.start, b.end - b.start), to: (to.start, to.end - to.start)) {
                         out.append("\(title) söylediğinden başka bir saate ya da süreye yazılmış.")
                     }
                 } else if !limits.drops(title) { out.append("\(title) kalkıyor; bunu istemedin.") }
+            }
+            for b in had.intersection(has).sorted(by: { ($0.start, $0.title) < ($1.start, $1.title) }) where !isHeld(name(b)) && isNamed(name(b), from: b.start) {
+                let place = (start: Optional(b.start), minutes: b.end - b.start)
+                if !limits.allows(name(b), from: place, to: place) { out.append("\(name(b)) söylediğin saate ya da süreye yazılmamış.") }
             }
             if !mayAdd { out += new.filter { !limits.wants(name($0)) }.map { "\(name($0)) ekleniyor; bunu istemedin." } }
             out += new.filter { limits.wants(name($0)) && limits.contradicts(name($0), start: $0.start, minutes: $0.end - $0.start) }

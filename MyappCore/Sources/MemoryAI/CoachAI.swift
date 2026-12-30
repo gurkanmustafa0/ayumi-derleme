@@ -873,7 +873,7 @@ public enum CoachPrompt {
         let words = withAppNote(appNote, owner)
         if let image, image.base64.isEmpty || image.byteCount > CoachImage.maxBytes { return nil }
         let lesson = task == .lesson
-        let stance = CoachStance.read(owner)
+        let stance = CoachStance.read(owner, after: history.last { $0.role == "user" }?.content)
         if !stance.allowsPlan, let guidance = stance.instruction {
 
 

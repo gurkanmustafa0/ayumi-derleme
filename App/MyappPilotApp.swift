@@ -173,7 +173,7 @@ struct MyappPilotApp: App {
         lifeModel.eventsChanged = { [weak todayModel] dates in todayModel?.eventsChanged(dates) }
         todayModel.localReservations = { day in
             lifeModel.state?.reservations(on: day).map {
-                CalendarBusy.Entry(title: $0.event.title, start: $0.start, end: $0.end)
+                CalendarBusy.Entry(title: $0.event.title, start: $0.start, end: $0.end, openEnded: $0.openEnded)
             } ?? []
         }
         todayModel.confirmEventSource = { lifeModel.confirmed() }
