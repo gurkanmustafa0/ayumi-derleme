@@ -1,0 +1,85 @@
+durum 4 · ekran (1210.0, 834.0)
+bakıldı
+---
+2	605,417	Ayumi
+düğme	39,57	Kenar Çubuğunu Gizle
+yazı	73,108	Ayumi
+32	65,417	Kenar Çubuğu
+43	38,161	Parlaklık En Yüksek
+yazı	115,161	Bugün
+43	38,205	books.vertical
+yazı	115,205	TUS
+43	38,249	heart.text.square
+yazı	115,249	Yaşam
+43	38,293	chart.bar.xaxis
+yazı	115,293	İlerleme
+43	38,337	bubble.left.and.text.bubble.right
+yazı	115,337	Koç
+yazı	115,391	Ayarlar
+43	38,435	bell.badge
+yazı	115,435	Bildirimler
+43	38,479	externaldrive
+yazı	115,479	Veri ve yedek
+düğme	115,523	Tüm ayarlar
+43	38,523	Düzenle
+yazı	89,523	Tüm ayarlar
+1	212,244	Düşey sarma çubuğu, 2 sayfa = %0
+1	212,244	Düşey sarma çubuğu, 2 sayfa = %0
+yazı	720,57	Koç
+düğme	1064,57	[kapalı] Yeni sohbet
+düğme	1120,57	Sohbetler
+düğme	1175,57	Daha Fazla
+düğme	427,120	Yapay zekâ kapalı · aç
+43	361,120	Kilitle
+yazı	427,120	Yapay zekâ kapalı · aç
+düğme	702,179	Günün gidişatı. Ders 1 sa / 2 sa 15 dk.
+43	373,180	İleri
+yazı	459,179	Ders 1 sa / 2 sa 15 dk.
+düğme	1062,180	Günün gidişatını gizle
+düğme	422,235	Bugünü planla
+düğme	573,235	Haftamı yorumla
+1	1192,210	Düşey sarma çubuğu, 1 sayfa = %0
+1	1192,210	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	268,376	Ekle ve seçenekler
+43	268,376	Ekle
+alan	720,376	 = Haftamı yorumla
+1	720,378	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	1172,376	Gönder
+1	230,417	 = %100
+düğme	400,35	geri al
+düğme	400,80	[kapalı] Yinele
+düğme	400,125	[kapalı] Yapıştır
+1	400,605	Yazım Tahminleri
+1	400,349	“H”
+1	400,605	Have
+1	400,860	He
+düğme	320,71	Tab
+20	320,179	Q
+20	320,274	W
+20	320,370	E
+20	320,465	R
+20	320,561	T
+20	320,656	Y
+20	320,752	U
+20	320,847	I
+20	234,86	Büyük Harf Kilidi
+20	234,207	A
+20	234,303	S
+20	234,398	D
+20	234,494	F
+20	234,589	G
+20	234,685	H
+20	234,780	J
+20	234,876	K
+düğme	148,107	shift
+20	148,250	Z
+20	148,346	X
+20	148,441	C
+20	148,537	V
+20	148,632	B
+20	148,728	N
+20	148,823	M
+düğme	62,59	Sonraki klavye = Türkçe
+20	62,155	numbers
+düğme	62,251	Dictate
+20	62,616	 
