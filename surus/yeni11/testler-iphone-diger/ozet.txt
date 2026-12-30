@@ -1,0 +1,34 @@
+Test Case '-[MyappUITests.List26UITests testADayTakesHisColour]' passed (60.113 seconds).
+Test Case '-[MyappUITests.List26UITests testALaterDaysPlanIsChanged]' passed (22.812 seconds).
+Test Case '-[MyappUITests.List26UITests testAWeeklyTimeIsLeftOutOnOneDay]' passed (14.195 seconds).
+Test Case '-[MyappUITests.List26UITests testCardsGoOnPastTheDailyLimit]' passed (106.904 seconds).
+Test Case '-[MyappUITests.List26UITests testNoHelperBoxOnToday]' passed (17.173 seconds).
+Test Case '-[MyappUITests.List26UITests testStartingWorkUnderTheStopwatchSaysWhy]' passed (29.942 seconds).
+Test Case '-[MyappUITests.List26UITests testTheDateOpensACalendar]' passed (16.469 seconds).
+Test Case '-[MyappUITests.List26UITests testTheDaysEventsAreOnToday]' passed (22.406 seconds).
+Test Case '-[MyappUITests.List26UITests testTheMealHasNoHourAndWorkStartsNow]' passed (20.882 seconds).
+Test Case '-[MyappUITests.List26UITests testTheRunningSessionGetsABook]' passed (32.479 seconds).
+Test Case '-[MyappUITests.List26UITests testTheTUSPromptIsCopied]' passed (29.871 seconds).
+Test Case '-[MyappUITests.List26UITests testWaitingReviewsAreOneTapAway]' passed (14.174 seconds).
+Test Case '-[MyappUITests.List26UITests testWorkThatDoesNotFitIsRemovedInPlace]' passed (21.680 seconds).
+Test Case '-[MyappUITests.List26UITests testWorkWithoutATimeIsTicked]' passed (17.514 seconds).
+	 Executed 14 tests, with 0 failures (0 unexpected) in 426.614 (426.634) seconds
+/Users/runner/work/_temp/xc/AppUITests/NavigationUITests.swift:39: error: -[MyappUITests.NavigationUITests testARingOpensItsPageEveryTime] : XCTAssertTrue failed - 6. tur: Antrenman açılmadı
+Test Case '-[MyappUITests.NavigationUITests testARingOpensItsPageEveryTime]' failed (84.912 seconds).
+Test Case '-[MyappUITests.NavigationUITests testChangingTabsAtOnce]' passed (69.988 seconds).
+Test Case '-[MyappUITests.NavigationUITests testGoingBackAtOnceIsKept]' passed (52.657 seconds).
+Test Case '-[MyappUITests.NavigationUITests testPagesOneAfterAnother]' passed (35.559 seconds).
+/Users/runner/work/_temp/xc/AppUITests/NavigationUITests.swift:122: error: -[MyappUITests.NavigationUITests testRetryAsksFirst] : XCTAssertTrue failed
+Test Case '-[MyappUITests.NavigationUITests testRetryAsksFirst]' failed (31.449 seconds).
+Test Case '-[MyappUITests.NavigationUITests testTheStudyMenuOpensItsPageEveryTime]' passed (178.930 seconds).
+Test Case '-[MyappUITests.NavigationUITests testTheTalkHasRoomWithTheKeyboard]' passed (49.393 seconds).
+	 Executed 7 tests, with 2 failures (0 unexpected) in 502.887 (502.893) seconds
+Test Case '-[MyappUITests.Stage26UITests testAnOldNoteFormAsksBeforeANewRecord]' passed (33.093 seconds).
+Test Case '-[MyappUITests.Stage26UITests testANoteBecomesWork]' passed (22.444 seconds).
+Test Case '-[MyappUITests.Stage26UITests testATempoIsKept]' passed (17.097 seconds).
+Test Case '-[MyappUITests.Stage26UITests testTheRecoveryPlanIsWritten]' passed (24.542 seconds).
+Test Case '-[MyappUITests.Stage26UITests testTheSimulationAnswers]' passed (10.431 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 107.608 (107.612) seconds
+	 Executed 26 tests, with 2 failures (0 unexpected) in 1037.109 (1037.148) seconds
+	 Executed 26 tests, with 2 failures (0 unexpected) in 1037.109 (1037.150) seconds
+** TEST EXECUTE FAILED **
