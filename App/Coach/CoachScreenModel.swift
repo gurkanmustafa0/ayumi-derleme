@@ -415,8 +415,14 @@ final class CoachScreenModel {
 
 
         if let row = leavingID.flatMap({ id in outbox.items.first { $0.id == id } }), row.selfStart == true {
+
+
+
+
+
+
             if countedCheckIn?.row == row.id {
-                guard !askBeforeSend, !ownerIsTyping else { return false }
+                return false
             } else {
                 guard let due = checkIn?(), !askBeforeSend, !ownerIsTyping,
                       row.enqueuedAt.map({ abs(Date().timeIntervalSince($0)) < 60 }) == true,
@@ -1842,6 +1848,7 @@ final class CoachScreenModel {
 
             if let now = self.learnedWithdrawn, now() != item.withdrawnAtPreparation {
                 self.liveReply = ""
+                self.visibleStreamID = nil
                 return
             }
             self.liveReply = text

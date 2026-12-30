@@ -943,14 +943,16 @@ struct MyappPilotApp: App {
         guard let day = today.day ?? life.day,
               !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty) else { return nil }
         let back = request.record == .studyDaily ? request.count : request.count * 7
-        var studied: [LocalDay: Int] = [:]
+        var reading: [LocalDay: Int] = [:]
         if request.record != .sportWeekly {
             for offset in 0..<back {
                 guard let d = try? day.adding(days: -offset), studyReading(d) != .noRecords,
                       let minutes = studyToday(d).exactMinutes else { continue }
-                studied[d] = minutes
+                reading[d] = minutes
             }
         }
+
+        let studied = reading
         let goals: [String: Int] = today.studyGoals(days: back + 1)
         let done: Set<LocalDay> = Set((life.state?.workouts ?? []).compactMap { Self.localDay($0.day) })
         let records = CoachVisual.Records(studied: { studied[$0] }, goal: { goals[$0.description] }, workout: { done.contains($0) },
@@ -1134,6 +1136,24 @@ struct MyappPilotApp: App {
     }
 
 
+
+
+
+    private var togetherLines: [String] {
+        guard let day = today.day, let coach = today.state, coach.learnsFromRecords, let state = life.state,
+              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty),
+              let last = try? day.adding(days: -1) else { return [] }
+        var days: [LocalDay: PlanCorrelation.Day] = [:]
+        for back in 0...PlanCorrelation.coachWindow {
+            guard let d = try? last.adding(days: -back) else { continue }
+            let night = state.sleep(on: d)
+            days[d] = coach.correlationDay(d, sleepMinutes: night?.minutes, bedMinute: night?.bed, workoutRecorded: state.workout(on: d) != nil,
+                                           drumsMinutes: state.practice(.drums, on: d)?.minutes)
+        }
+        return PlanCorrelation.coachLines(through: last, days: days)
+    }
+
+
     private var newLessonCount: Int {
         guard let state = today.state, let now = learnedNow else { return 0 }
         return state.learned(now).filter { $0.state != .accepted }.count
@@ -1256,6 +1276,7 @@ struct MyappPilotApp: App {
         }
         lines += today.state?.lessonLines ?? []
         lines += today.state?.observationLines(learnedNow) ?? []
+        lines += togetherLines
         lines += today.state?.thoughtLines ?? []
         lines += life.state?.pieceLines ?? []
         if let stage = context.stage {
@@ -2150,7 +2171,7 @@ struct MyappPilotApp: App {
                dayMessage: { today.message }, learn: { profile.learn($0, from: $1, id: $2, at: $3) }, forget: { profile.remove($0) },
                runner: coachLineRunner, undo: coachUndo, link: link,
                weeklyReport: { weeklyReport }, weeklySections: { weeklyReviewSections(lastWeek: $0) }, recovery: { recoveryCard(asked: $0) }, learned: { AnyView(LearnedView(model: today) { learnedNow }) },
-               newLessons: { newLessonCount }, brief: { coachBrief }, checkIn: { coachCheckIn }, learnedSent: { today.state.map { ($0.lessonLines + $0.observationLines(learnedNow)).joined(separator: "\n") } },
+               newLessons: { newLessonCount }, brief: { coachBrief }, checkIn: { coachCheckIn }, learnedSent: { today.state.map { ($0.lessonLines + $0.observationLines(learnedNow) + togetherLines).joined(separator: "\n") } },
                learnedWithdrawn: { today.localConflict != nil ? nil : today.state.map { $0.withdrawnLearning ?? CoachScreenModel.noWithdrawal } }, eventQuestion: {
                    guard let day = today.day, let entry = life.events(inPlanningDay: day).first(where: { $0.event.needsTiming })
                    else { return AnyView(EmptyView()) }
@@ -2283,11 +2304,16 @@ struct MyappPilotApp: App {
         let night = Set(state.carriedStudy(on: day).map(\.id))
         let lessons = (board?.items ?? []).filter { today.isStudyTask($0.taskID) && ($0.state == .done || !night.contains($0.taskID.rawValue)) }
         let byNow = lessons.reduce(0) { $0 + max(0, min($1.range.end, minute) - $1.range.start) }
+        let later = lessons.filter { $0.state != .done }.reduce(0) { $0 + max(0, $1.range.end - max($1.range.start, minute)) }
+
+        let lastEnd = studyReadings.stretches(study.workspace, on: [day])?[day]?.map(\.upperBound).filter { $0 <= minute }.max()
+        let timed = state.planForm(on: day).showsTimes && board != nil
 
         let rang = DailyNotifier.followUpOn && [840, 930, 1080].contains { (0..<45).contains(minute - $0) }
         guard let due = CoachCheckIn.due(.init(
             nowMinute: minute, goal: today.dailyStudyGoal.minutes, studied: today.coachFacts(day).studiedMinutes,
-            plannedByNow: !rang && state.planForm(on: day).showsTimes && board != nil ? byNow : nil, trend: weekTrend), day: day, sent: log) else { return nil }
+            plannedByNow: !rang && timed ? byNow : nil, trend: weekTrend, lastStudyEnd: lastEnd, plannedLater: timed ? later : nil),
+                                         day: day, sent: log) else { return nil }
         return .init(id: due.id, noticed: due.noticed) {
 
 

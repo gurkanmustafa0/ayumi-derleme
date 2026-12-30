@@ -448,17 +448,18 @@ extension CoachPilotState {
 
 
     public var withdrawnLearning: String? {
-        let gone = (memory?.hushed ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }
+        let gone = (memory?.hushed ?? [:]).sorted { $0.key < $1.key }.flatMap { [$0.key, String($0.value)] }
         let refused = (memory?.lessons ?? []).filter { !$0.accepted }.map(\.id).sorted()
 
-        let reworded = (memory?.lessons ?? []).filter { $0.accepted && $0.mine == true }.sorted { $0.id < $1.id }.map { "\($0.id)=\($0.text)#\($0.value ?? -1)" }
+        let reworded = (memory?.lessons ?? []).filter { $0.accepted && $0.mine == true }.sorted { $0.id < $1.id }.flatMap { [$0.id, $0.text, $0.value.map(String.init) ?? ""] }
 
         let turn = memory?.learning?.turn ?? 0
         guard !gone.isEmpty || !refused.isEmpty || !reworded.isEmpty || turn > 0 else { return nil }
 
 
 
-        let parts: [String] = gone + ["|"] + refused + ["|"] + reworded + ["|", String(turn), learnsFromRecords ? "açık" : "kapalı"]
+
+        let parts: [String] = [String(gone.count)] + gone + [String(refused.count)] + refused + [String(reworded.count)] + reworded + [String(turn), learnsFromRecords ? "açık" : "kapalı"]
         var h: UInt64 = 0xcbf29ce484222325
         for part in parts {
             for b in "\(part.utf8.count):".utf8 + Array(part.utf8) { h ^= UInt64(b); h = h &* 0x100000001b3 }

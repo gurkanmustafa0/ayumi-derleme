@@ -93,6 +93,43 @@ public enum PlanCorrelation {
     }
 }
 
+extension PlanCorrelation {
+
+    public static let coachWindow = 30, coachLeast = 0.3
+
+
+
+
+
+
+
+    public static func coachLines(through last: LocalDay, days: [LocalDay: Day]) -> [String] {
+        var seen: [String] = [], thin: [String] = []
+        for factor in Factor.allCases {
+            var any = false
+            for lag in Lag.allCases {
+                let outcome = outcome(factor, lag: lag, window: coachWindow, through: last, days: days)
+                if case .measured(let r, _) = outcome {
+                    any = true
+                    if abs(r) >= coachLeast { seen.append(outcome.text(factor, lag)) }
+                }
+            }
+            if !any {
+                let most = Lag.allCases.map { outcome(factor, lag: $0, window: coachWindow, through: last, days: days).matched }.max() ?? 0
+                thin.append("\(factor.title) (\(most)/\(enough) gün)")
+            }
+        }
+        var lines: [String] = []
+        if !seen.isEmpty {
+            lines.append("Kayıtlarda birlikte görülenler, son \(coachWindow) kapanmış gün (\(disclaimer) Kesin bilgi gibi sunma; yalnız konu açılırsa ya da plan önerirken gözet ve neye dayandığını söyle. Bunlara dayanarak uykusunu, yemeğini ya da hedefini değiştirmesini isteme): " + seen.joined(separator: " "))
+        }
+        if !thin.isEmpty {
+            lines.append("Şunlar için yeterli eşleşen kayıt yok, bir örüntü söyleme: " + thin.joined(separator: ", ") + ". Öğünlerin saati kayıtlı değil; yemek sonrası verim için kayıt yok.")
+        }
+        return lines
+    }
+}
+
 extension CoachPilotState {
 
 
