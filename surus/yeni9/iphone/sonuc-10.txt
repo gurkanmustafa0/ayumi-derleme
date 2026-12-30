@@ -1,0 +1,31 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Plan ayarları
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	39,100	Geri
+düğme	39,100	Geri
+yazı	220,99	Plan ayarları
+yazı	220,147	BUGÜNKÜ DERS SÜRESİ
+yazı	220,203	Referans: staj/ders günü genelde 4 sa · Referans: boş gün genelde 7 sa. Bugünün koşullarına göre sen seç; bu bir hedef değil.
+düğme	220,262	Süreyi seç
+düğme	220,306	Bugün TUS yok (0)
+yazı	220,365	BUGÜN ZATEN BELLİ OLANLAR
+yazı	82,406	Evde bateri
+yazı	220,406	Evde bateri, 15:15–16:15
+yazı	83,450	Bateri dersi
+yazı	220,450	Bateri dersi, 16:15–19:00
+yazı	220,509	HAZIRLIK
+anahtar	220,550	Bugün yorgunum = 0
+yazı	105,550	Bugün yorgunum
+anahtar	376,550	 = 0
+düğme	68,594	0 dk
+düğme	138,594	15 dk
+düğme	212,594	30 dk
+düğme	220,638	Derse kadar, 30 dk = 30 dk
+yazı	86,638	Derse kadar
+yazı	368,638	30 dk
+düğme	220,717	[kapalı] Planı gör
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
