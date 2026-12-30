@@ -168,8 +168,13 @@ extension CoachPilotState {
         func line(_ t: TaskRecord) -> Int { min(max(t.createdAt ?? 0, 0), starts[t.id] ?? Int.max) }
 
 
+        let pieces = recorded.pieces.map { p -> ActivityRecorded.Piece in
+            guard recorded.kind == .study, p.at == nil, let id = p.session, let before = r.typedBefore?[id.uuidString] else { return p }
+            return .init(minutes: p.minutes, at: before, session: id)
+        }
 
-        var pool = recorded.pieces.enumerated().sorted { a, b in
+
+        var pool = pieces.enumerated().sorted { a, b in
             switch (a.element.at, b.element.at) {
             case let (x?, y?): return x != y ? x < y : a.offset < b.offset
             case (_?, nil): return true
@@ -319,6 +324,18 @@ extension CoachPilotState {
             end = start
         }
         return tasks.compactMap { result[$0.id] }
+    }
+
+
+
+
+
+    public mutating func noteTypedRecords(_ typed: [UUID], before: Set<UUID>, on day: LocalDay) {
+        guard !typed.isEmpty, var r = days[day.description],
+              let came = r.tasks.filter({ !before.contains($0.id) && Self.activityKind(of: $0) == .study }).compactMap(\.createdAt).min(), came > 0
+        else { return }
+        for id in typed where r.typedBefore?[id.uuidString] == nil { r.typedBefore = (r.typedBefore ?? [:]).merging([id.uuidString: came - 1]) { old, _ in old } }
+        days[day.description] = r
     }
 
 

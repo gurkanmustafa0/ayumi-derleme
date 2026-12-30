@@ -2342,7 +2342,13 @@ final class TodayScreenModel {
         refreshClock()
         guard var session, let day else { return false }
         do {
-            try session.apply { try change(&$0, day) }
+            let typed = studyRuns(day).filter(\.ranges.isEmpty).compactMap(\.session)
+            try session.apply { s in
+                let before = Set(s.record(for: day).tasks.map(\.id))
+                guard try change(&s, day) else { return false }
+                s.noteTypedRecords(typed, before: before, on: day)
+                return true
+            }
             self.session = session
             message = nil
             return true

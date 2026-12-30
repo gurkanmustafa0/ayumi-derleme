@@ -92,6 +92,8 @@ extension CoachPilotState.DayRecord {
                   records.allSatisfy({ UUID(uuidString: $0.key) != nil && (0...MinuteRange.maxEnd).contains($0.value) })
             else { throw CoachPilotError.invalidRecord("tickedBy") }
         }
+        guard (typedBefore ?? [:]).allSatisfy({ UUID(uuidString: $0.key) != nil && (0...MinuteRange.maxEnd).contains($0.value) })
+        else { throw CoachPilotError.invalidRecord("typedBefore") }
         if let woke, !(0..<MinuteRange.maxEnd).contains(woke) { throw CoachPilotError.invalidRecord("woke") }
         try outing?.validate()
         for m in [studyAsked, studyBefore, studyNight] { if let m, !(0...1440).contains(m) { throw CoachPilotError.invalidRecord("studyAsked") } }

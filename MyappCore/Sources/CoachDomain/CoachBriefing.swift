@@ -66,7 +66,7 @@ public enum CoachBriefing {
         var lines: [String] = []
         switch moment {
         case .morning:
-            if !f.fixedLines.isEmpty { lines.append("Sabit: " + f.fixedLines.prefix(3).joined(separator: ", ")) }
+            if !f.fixedLines.isEmpty { lines.append("Sabit: " + f.fixedLines.prefix(3).map { $0.hasPrefix("Sabit: ") ? String($0.dropFirst(7)) : $0 }.joined(separator: ", ")) }
             lines.append(f.goal.map { "Ders hedefi \(d($0))." } ?? "Bugün için ders süresi belirlenmedi.")
             if let next = f.next { lines.append("İlk iş: \(next)") }
         case .midday:

@@ -129,12 +129,15 @@ extension CoachPilotState {
               common.contains(where: { WorkCode.partIDs(count, origin: $0) == ids }) else { return nil }
         var stripped = left
         stripped.tasks.removeLast(count)
+
+        stripped.typedBefore = base.typedBefore
         guard stripped == base else { return nil }
         var adjusted = right
         for i in start..<left.tasks.count {
             guard left.tasks[i].createdAt == first, right.tasks[i].createdAt == second else { return nil }
             adjusted.tasks[i].createdAt = first
         }
+        adjusted.typedBefore = left.typedBefore
         guard adjusted == left else { return nil }
         return first < second ? left : right
     }
