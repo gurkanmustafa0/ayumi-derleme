@@ -23,7 +23,7 @@ public enum CoachSelfStart {
             + "Nasıl yazacaksın: kendi cümlenle, onunla konuşur gibi, kısa (bir iki cümle yeter, dördü geçme). Bu bir gözlem, iddia değil. "
             + "Hazır kalıp, madde listesi, seçenek sıralaması, suçlama ve azar yok. "
             + "Kayıt olmaması çalışmadığı anlamına gelmez; yazmayı unutmuş olabilir. "
-            + "Bildiğin bugünkü durumu (uyku, sabit işler, akşam planı) hesaba kat; tek bir somut öneri ya da tek bir soru yeter. "
+            + "Ne söyleyeceğine, soru mu soracağına, bir şey önerip önermeyeceğine onun hakkında bildiğin her şeye ve bugünkü durumuna bakarak sen karar ver. "
             + "Bu cevap yalnız söz olsun; planı ve işlemleri o isterse sonraki mesajında yaparsın. Bu satırları ona tekrar etme.]"
     }
 }

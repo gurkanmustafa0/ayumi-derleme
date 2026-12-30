@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 
 
 
@@ -256,14 +257,80 @@ public enum CoachVisual: Equatable, Sendable {
 
 
     public static func sanitized(_ charts: [String: [String]]?, text: String, ofCoachAnswer: Bool) -> [String: [String]] {
-        guard ofCoachAnswer, let charts, !charts.isEmpty else { return [:] }
-        var out: [String: [String]] = [:]
+        kept(charts, conflicts: nil, text: text, ofCoachAnswer: ofCoachAnswer).charts
+    }
+
+
+
+
+
+    public struct Kept: Equatable, Sendable {
+        public var charts: [String: [String]] = [:]
+        public var conflicts: [String] = []
+    }
+
+    public static func kept(_ charts: [String: [String]]?, conflicts: [String]?, text: String, ofCoachAnswer: Bool) -> Kept {
+        guard ofCoachAnswer else { return Kept() }
+        var out = Kept()
+        let marked = Set(conflicts ?? [])
         for r in requests(in: text).prefix(maxRequests) {
-            guard let lines = charts[r.key], lines.count <= maxRows + 4, lines.allSatisfy({ $0.count <= 200 }),
-                  let chart = frozen(lines), chart.labels.count <= r.count else { continue }
-            out[r.key] = lines
+            if marked.contains(r.key) { out.conflicts.append(r.key); continue }
+            guard let lines = charts?[r.key], lines.count <= maxRows + 4, lines.allSatisfy({ $0.count <= 200 }),
+                  let chart = frozen(lines), isOfRecords(chart, r), lines == self.lines(chart) else { continue }
+            out.charts[r.key] = lines
         }
         return out
+    }
+
+
+
+
+
+    public static func joined(_ a: Kept, text aText: String, _ b: Kept, text bText: String, chosen text: String, ofCoachAnswer: Bool) -> Kept {
+        let a = kept(a.charts, conflicts: a.conflicts, text: aText, ofCoachAnswer: ofCoachAnswer)
+        let b = kept(b.charts, conflicts: b.conflicts, text: bText, ofCoachAnswer: ofCoachAnswer)
+        guard aText == bText else { return text == aText ? a : text == bText ? b : Kept() }
+        var marked = Set(a.conflicts).union(b.conflicts)
+        for (key, lines) in a.charts { if let other = b.charts[key], other != lines { marked.insert(key) } }
+        return kept(a.charts.merging(b.charts) { first, _ in first }, conflicts: Array(marked), text: text, ofCoachAnswer: ofCoachAnswer)
+    }
+
+
+
+
+
+    static func isOfRecords(_ chart: Chart, _ r: Request) -> Bool {
+        let n = chart.labels.count
+        guard n >= 1, n <= r.count, let source = chart.source, source.hasPrefix("kayıt · ") else { return false }
+        let parts = source.dropFirst("kayıt · ".count).components(separatedBy: " · ")
+        let span = parts[0].components(separatedBy: "–")
+        func day(_ s: String) -> LocalDay? {
+            let f = s.split(separator: ".").compactMap { Int($0) }
+            return f.count == 3 && s.count == 10 ? try? LocalDay(year: f[2], month: f[1], day: f[0]) : nil
+        }
+        guard span.count == 2, let first = day(span[0]), let last = day(span[1]) else { return false }
+        let study = r.record != .sportWeekly
+        guard chart.series.map(\.name) == (study ? ["Gerçekleşen"] : [""]) || (study && chart.series.map(\.name) == ["Gerçekleşen", "Hedef"]),
+              chart.unit == (study ? "sa" : "kayıtlı antrenman") else { return false }
+        let most: Double = r.record == .studyDaily ? 24 : study ? 168 : 7
+        guard chart.series.allSatisfy({ $0.values.allSatisfy { $0.map { $0 >= 0 && $0 <= most } ?? true } }) else { return false }
+        switch r.record {
+        case .studyDaily:
+            guard parts.count == 1, chart.title == "TUS, son \(n) gün", (try? first.adding(days: n - 1)) == last else { return false }
+            return chart.labels.enumerated().allSatisfy { i, label in
+                (try? first.adding(days: i)).map { "\(weekdays[$0.isoWeekday - 1]) \(short($0))" } == label
+            }
+        case .studyWeekly, .sportWeekly:
+            guard first.isoWeekday == 1, let lastStart = try? first.adding(days: 7 * (n - 1)), let lastEnd = try? lastStart.adding(days: 6),
+                  last >= lastStart, last <= lastEnd else { return false }
+            guard chart.title == (study ? "TUS, son \(n) hafta" : "Kayıtlı antrenman, son \(n) hafta"),
+                  study ? parts.count == 2 && parts[1] == "hafta başı, parantezde kayıtlı gün sayısı" : parts.count == 1 else { return false }
+            return chart.labels.enumerated().allSatisfy { i, label in
+                guard let start = try? first.adding(days: 7 * i) else { return false }
+                if !study { return label == short(start) + " haftası" }
+                return (0...7).contains { label == short(start) + " (\($0) gün)" }
+            }
+        }
     }
 
 

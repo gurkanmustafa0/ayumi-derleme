@@ -5,6 +5,9 @@ import SharedKernel
 
 
 
+
+
+
 public enum CoachCheckIn {
     public struct Facts: Equatable, Sendable {
         public var nowMinute: Int
@@ -63,7 +66,7 @@ public enum CoachCheckIn {
         func said(_ id: String) -> Bool { today.contains { $0.id == id } }
 
         if let goal = f.goal, goal > 0, let studied = f.studied, studied >= goal, !said("done") {
-            return Due(id: "done", noticed: "Bugünkü kabul edilen TUS hedefi tamam: kayıtlı \(d(studied)), hedef \(d(goal)). Kısaca söyle; yeni iş ya da ek hedef önerme.")
+            return Due(id: "done", noticed: "Bugünkü kabul edilen TUS hedefi tamam: kayıtlı \(d(studied)), hedef \(d(goal)).")
         }
         if let goal = f.goal, goal > 0, let studied = f.studied, let planned = f.plannedByNow {
             let gap = min(planned, goal) - studied
@@ -71,7 +74,7 @@ public enum CoachCheckIn {
             if studied > 0, let end = f.lastStudyEnd, f.nowMinute - end >= longBreak, gap >= breakLeast,
                let since = f.plannedSinceLastStudy, since >= breakLeast, !said("break"), !said("behind") {
                 return Due(id: "break", noticed: "Son kayıtlı çalışma \(clock(end)) civarı bitti, \(d(f.nowMinute - end)) önce; zamanlı planda bu arada \(d(since)) ders vardı "
-                    + "(bugün kayıtlı \(d(studied)), plana göre şimdiye kadar \(d(min(planned, goal)))). Bu yalnız plandan sapma: dinlendiğinin ya da çalışmadığının kanıtı değil, sayaç açmadan çalışmış olabilir. Sakin tek bir soru yeter.")
+                    + "(bugün kayıtlı \(d(studied)), plana göre şimdiye kadar \(d(min(planned, goal)))). Bu yalnız plandan sapma: dinlendiğinin ya da çalışmadığının kanıtı değil, sayaç açmadan çalışmış olabilir.")
             }
             if gap >= behindLeast {
                 let id = studied == 0 ? "notStarted" : "behind"
@@ -88,12 +91,12 @@ public enum CoachCheckIn {
 
             if f.nowMinute >= riskFrom, f.nowMinute < eveningFrom, let later = f.plannedLater, left - later >= riskLeast, !said("risk") {
                 return Due(id: "risk", noticed: "Günün hedefinden \(d(left)) kaldı (kayıtlı \(d(studied)) / \(d(goal))); zamanlı planda bugün için kalan ders \(d(later)). "
-                    + "Bu gidişle hedef \(d(left - later)) eksik kalır. Hedefi sen düşürme; kalan günü nasıl kullanmak istediğini sor ya da tek bir öneri ver.")
+                    + "Plan böyle kalırsa hedeften \(d(left - later)) eksik kalır.")
             }
 
             if f.nowMinute >= eveningFrom, !said("evening"), !said("risk") {
-                return Due(id: "evening", noticed: "Gün kapanıyor: kayıtlı TUS \(d(studied)), hedef \(d(goal)), kalan \(d(left)). Yarına borç yazma, suçlama; "
-                    + "kaydetmediği çalışma var mı diye sorabilir ya da günü nasıl kapatmak istediğini sorabilirsin.")
+                return Due(id: "evening", noticed: "Gün kapanıyor: kayıtlı TUS \(d(studied)), hedef \(d(goal)), kalan \(d(left)). "
+                    + "Kayıt olmayan çalışma bu sayılarda yok.")
             }
         }
         if let trend = f.trend {

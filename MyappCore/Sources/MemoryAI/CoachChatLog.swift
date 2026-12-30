@@ -92,6 +92,10 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
 
 
 
+        public var chartConflicts: [String]?
+
+
+
         public var selfStart: Bool?
 
 
@@ -573,9 +577,11 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
 
 
 
-        let charts: [String: [String]]? = a.charts == nil ? b.charts : b.charts == nil || a.charts == b.charts ? a.charts : nil
-        let kept = CoachVisual.sanitized(charts, text: m.text, ofCoachAnswer: m.fromCoach && !m.isNote && a.selfStart != true && b.selfStart != true)
-        m.charts = kept.isEmpty ? nil : kept
+        let kept = CoachVisual.joined(.init(charts: a.charts ?? [:], conflicts: a.chartConflicts ?? []), text: a.text,
+                                      .init(charts: b.charts ?? [:], conflicts: b.chartConflicts ?? []), text: b.text, chosen: m.text,
+                                      ofCoachAnswer: m.fromCoach && !m.isNote && a.selfStart != true && b.selfStart != true)
+        m.charts = kept.charts.isEmpty ? nil : kept.charts
+        m.chartConflicts = kept.conflicts.isEmpty ? nil : kept.conflicts
 
         m.selfStart = a.selfStart == true || b.selfStart == true ? true : nil
         m.excludedStudyDate = a.excludedStudyDate ?? b.excludedStudyDate

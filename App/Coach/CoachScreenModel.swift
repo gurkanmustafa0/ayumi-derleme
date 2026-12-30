@@ -108,6 +108,8 @@ final class CoachScreenModel {
 
         var charts: [String: [String]] = [:]
 
+        var chartConflicts: [String] = []
+
 
 
         private static let interruption = "\n\n(Cevabın alınabilen kısmı. Ücret doğrulanamadı; hiçbir plan veya işlem uygulanmadı. Yeniden yazmak yeni bir ücretli istek olur.)"
@@ -3199,6 +3201,7 @@ final class CoachScreenModel {
         m.setCards(b.cards)
         m.answers = b.answers
         m.charts = b.charts.isEmpty ? nil : b.charts
+        m.chartConflicts = b.chartConflicts.isEmpty ? nil : b.chartConflicts
         m.selfStart = b.selfStart ? true : nil
         m.excludedStudyDate = b.excludedStudyDate
         m.excludedActivities = b.excludedActivities
@@ -3220,7 +3223,9 @@ final class CoachScreenModel {
         b.ownerText = m.ownerText
         b.answers = m.answers
         b.selfStart = m.selfStart == true
-        b.charts = CoachVisual.sanitized(m.charts, text: m.text, ofCoachAnswer: m.fromCoach && !m.isNote && m.selfStart != true)
+        let kept = CoachVisual.kept(m.charts, conflicts: m.chartConflicts, text: m.text, ofCoachAnswer: m.fromCoach && !m.isNote && m.selfStart != true)
+        b.charts = kept.charts
+        b.chartConflicts = kept.conflicts
         b.excludedStudyDate = m.excludedStudyDate
         b.excludedActivities = m.excludedActivities
         b.exclusionOrigin = m.exclusionOrigin

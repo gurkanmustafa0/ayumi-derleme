@@ -66,7 +66,7 @@ public enum WeekTrend {
         let days = f.weeks.map { "\($0.days)" }.joined(separator: ", ")
         return "Son üç kapanmış hafta, hedefe ulaşma oranı \(f.direction == .falling ? "düşüyor" : "yükseliyor"): \(shares(f)) "
             + "(sayılan günlerin toplam hedefi \(load); sayılan gün \(days); kaydı ya da hedefi olmayan ve yoldaki günler sayılmadı). "
-            + (f.direction == .falling ? "Neden belli değil: önce nedenini sor, yük artmış olabilir; nedeni anlamadan hedef değiştirme. Bunu her mesajda yineleme."
-                                       : "İyileşmeyi bir kez, abartmadan söyle.")
+            + (f.direction == .falling ? "Nedeni kayıtlarda yok; yük artmış da olabilir. " : "")
+            + "Bu satır sana her mesajda gelir; konu her mesajın konusu değildir."
     }
 }
