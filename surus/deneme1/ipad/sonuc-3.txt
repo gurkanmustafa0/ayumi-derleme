@@ -1,0 +1,49 @@
+durum 4 · ekran (1210.0, 834.0)
+dokunuldu: Koç
+beklendi
+bakıldı
+---
+2	605,417	Ayumi
+düğme	39,57	Kenar Çubuğunu Gizle
+yazı	73,108	Ayumi
+32	65,417	Kenar Çubuğu
+43	38,161	Parlaklık En Yüksek
+yazı	115,161	Bugün
+43	38,205	books.vertical
+yazı	115,205	TUS
+43	38,249	heart.text.square
+yazı	115,249	Yaşam
+43	38,293	chart.bar.xaxis
+yazı	115,293	İlerleme
+43	38,337	bubble.left.and.text.bubble.right
+yazı	115,337	Koç
+yazı	115,391	Ayarlar
+43	38,435	bell.badge
+yazı	115,435	Bildirimler
+43	38,479	externaldrive
+yazı	115,479	Veri ve yedek
+düğme	115,523	Tüm ayarlar
+43	38,523	Düzenle
+yazı	89,523	Tüm ayarlar
+1	212,445	Düşey sarma çubuğu, 1 sayfa = %0
+1	212,445	Düşey sarma çubuğu, 1 sayfa = %0
+yazı	720,57	Koç
+düğme	1064,57	[kapalı] Yeni sohbet
+düğme	1120,57	Sohbetler
+düğme	1175,57	Daha Fazla
+düğme	427,120	Yapay zekâ kapalı · aç
+43	361,120	Kilitle
+yazı	427,120	Yapay zekâ kapalı · aç
+düğme	702,179	Günün gidişatı. Ders 1 sa / 2 sa 15 dk.
+43	373,180	İleri
+yazı	459,179	Ders 1 sa / 2 sa 15 dk.
+düğme	1062,180	Günün gidişatını gizle
+düğme	422,235	Bugünü planla
+düğme	573,235	Haftamı yorumla
+1	1192,411	Düşey sarma çubuğu, 1 sayfa = %0
+1	1192,411	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	268,779	Ekle ve seçenekler
+43	268,779	Ekle
+1	720,781	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	1172,779	[kapalı] Gönder
+1	230,417	 = %100
