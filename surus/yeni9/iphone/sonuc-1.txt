@@ -1,0 +1,39 @@
+durum 4 · ekran (440.0, 956.0)
+yeniden açıldı ["AYUMI_SHOT": "bugun-ileri", "TZ": "Etc/GMT+11", "AYUMI_FRESH": "1"]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	149,77	Önceki gün
+düğme	220,77	6 Ocak Çarşamba
+düğme	290,77	Sonraki gün
+düğme	220,118	Bugüne dön
+43	173,117	Geri Al
+yazı	220,118	Bugüne dön
+yazı	72,158	Günün planı
+yazı	196,197	15:15 itibarıyla “Randevu” ve “Evde bateri” çakışıyor. Hangisini değiştirelim?
+yazı	36,252	15:15
+yazı	142,252	Evde bateri, 1 sa · her hafta
+yazı	135,242	Evde bateri
+yazı	142,263	1 sa · her hafta
+düğme	402,252	İşlemler: Evde bateri
+43	402,252	Daha Fazla
+yazı	36,316	16:15
+yazı	164,316	Bateri dersi, 2 sa 45 dk · her hafta
+yazı	135,306	Bateri dersi
+yazı	164,327	2 sa 45 dk · her hafta
+düğme	402,316	İşlemler: Bateri dersi
+43	402,316	Daha Fazla
+düğme	220,374	İş ekle
+43	25,375	Ekle
+yazı	220,374	İş ekle
+yazı	212,411	Bütün günü yazdırmak için Koç'a “6 Ocak Çarşamba için plan yaz” de.
+1	410,509	Düşey sarma çubuğu, 1 sayfa = %0
+1	410,509	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+43	43,891	parlaklık en yüksek
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
