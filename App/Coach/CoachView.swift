@@ -68,7 +68,9 @@ struct CoachView: View {
     var brief: () -> (day: String, brief: CoachBriefing.Brief)? = { nil }
 
 
-    var checkIn: () -> (noticed: String, sent: () -> Void)? = { nil }
+    var checkIn: () -> CoachScreenModel.CheckIn? = { nil }
+
+    var learnedMarks: () -> CoachScreenModel.LearnedMarks? = { nil }
     var eventQuestion: () -> AnyView = { AnyView(EmptyView()) }
 
     @State private var tapID = UUID()
@@ -154,13 +156,15 @@ struct CoachView: View {
         configureProfileAccess()
         model.liveContext = context
         model.chartRecords = chartRecords
+        model.checkIn = checkIn
+        model.learnedMarks = learnedMarks
         model.learn = learn
         model.runner = runner
         undo?.bindLive(coach: model, link: link)
         if !model.isRehearsal { model.undo = undo }
         model.bringBackKeptReplies()
         if model.isRehearsal { model.sendNextQueued() }
-        else if let due = checkIn(), model.startCheckIn(noticed: due.noticed) { due.sent() }
+        else { model.startCheckIn(typing: !chatDraft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
     }
 
 
@@ -494,7 +498,7 @@ struct CoachView: View {
                 CoachText(text: words)
             } else if fromCoach && bubble.note == nil {
                 CoachText(text: bubble.text, charts: bubble.charts)
-            } else if CoachSelfStart.isOne(bubble.text) {
+            } else if bubble.selfStart {
                 Label(CoachSelfStart.caption, systemImage: "sparkles").font(.footnote).foregroundStyle(Theme.onAccent)
             } else {
                 Text(bubble.text).foregroundStyle(bubble.note != nil ? Theme.muted : Theme.onAccent).textSelection(.enabled)

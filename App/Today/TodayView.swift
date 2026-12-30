@@ -260,7 +260,8 @@ struct TodayView: View {
             Button(action: openThoughts) { Label("Aklıma geldi: \(n) not bekliyor", systemImage: "lightbulb").font(.subheadline).foregroundStyle(Theme.muted) }
                 .buttonStyle(.plain)
         }
-        if let message = model.message { Card(tint: Theme.warning) { Text(message) } }
+
+        if let message = model.message, message != model.localConflict { Card(tint: Theme.warning) { Text(message) } }
 
         if let offer = model.lessonOffer {
             Card(tint: Theme.accent) {
@@ -864,8 +865,6 @@ private struct MorningCheckInView: View {
         var must = false
 
         var fixedStart: Int? = nil
-
-        var timingEvidence: RoutineTimingEvidence? = nil
     }
 
     init(model: TodayScreenModel, events: [LifePilotState.PlanningDayEvent],
@@ -993,7 +992,7 @@ private struct MorningCheckInView: View {
         } catch let conflict as TodayScreenModel.WrittenReservationConflict {
             self.error = conflict.reason
         } catch WrittenPlan.Problem.line(let n) {
-            self.error = "\(n). satırı 09:00–10:00 TUS gibi yaz. TUS bloğu 5–150 dk olabilir."
+            self.error = "\(n). satır okunamadı. Her satır saatle başlasın, örneğin: 09:00–10:00 TUS. Bir TUS bloğu 5–150 dk olabilir."
         } catch WrittenPlan.Problem.overlap(let n) {
             self.error = "\(n). satır başka bir işle çakışıyor."
         } catch WrittenPlan.Problem.past(let n) {
@@ -1155,6 +1154,11 @@ private struct MorningCheckInView: View {
         return (tasks + fixed).sorted { ($0.start, $0.id) < ($1.start, $1.id) }
     }
 
+    private var recordedStudy: Int? {
+        guard let day = model.day, let minutes = model.studyTickRecords(day)?.minutes, minutes > 0 else { return nil }
+        return minutes
+    }
+
     @ViewBuilder private func preview(_ p: TodayScreenModel.DayProposal) -> some View {
         Section("Saat saat") {
             ForEach(timeline(p)) { line in
@@ -1164,6 +1168,11 @@ private struct MorningCheckInView: View {
         Section("TUS süresi") {
             if !writing { LabeledContent("Seçtiğin süre", value: noStudy ? "0 · bugün TUS yok" : TodayText.duration(studyMinutes)) }
             LabeledContent("Plana giren", value: TodayText.duration(p.fittedStudy ?? p.studyMinutes))
+
+            if !writing, !noStudy, let done = recordedStudy, (p.fittedStudy ?? p.studyMinutes) < studyMinutes {
+                Text("Bugün \(TodayText.duration(done)) çalıştın, seçtiğin süreden düşüldü. Kalan: \(TodayText.duration(max(0, studyMinutes - done))).")
+                    .font(.footnote).foregroundStyle(Theme.muted)
+            }
             if let line = p.shortfallLine {
                 Text(line).font(.footnote).foregroundStyle(Theme.muted)
             }

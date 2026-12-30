@@ -36,6 +36,8 @@ final class CoachScreenModel {
         var mealIDs: [UUID] = []
         var mealsAdded: Set<Int> = []
 
+        var selfStart = false
+
         var day: DayIntent? = nil
         var dayApplied = false
 
@@ -247,10 +249,14 @@ final class CoachScreenModel {
         let webLine: String?
 
         var readOnly = false
+        var learnedAtPreparation: LearnedMarks?
         var learningPaused = false
         var requiresApproval = false
         var hasPhoto = false
         var profileAtPreparation: [String] = []
+
+
+        var safetyHold = false
         var sourceDraftID: UUID?
         var queueSeconds: Double?
         var preparationSeconds: Double = 0
@@ -358,8 +364,16 @@ final class CoachScreenModel {
     @ObservationIgnored var currentProfile: (() -> [String]?)?
 
     private(set) var awaitingProfile = false
-    private func profileStatus(_ item: PendingSend) -> Bool? {
+    private func profileStatus(_ item: PendingSend, arrived: Bool = false) -> Bool? {
         guard !isRehearsal, let currentProfile else { return true }
+
+
+
+
+        if let learnedMarks {
+            let now = learnedMarks()
+            if arrived ? now?.withdrawn != item.learnedAtPreparation?.withdrawn : now != item.learnedAtPreparation { return false }
+        }
         guard let lines = currentProfile() else { return nil }
         if item.request.web != nil {
             return Set(item.profileAtPreparation).isSubset(of: Set(lines))
@@ -415,16 +429,50 @@ final class CoachScreenModel {
 
 
 
+    struct CheckIn { let id: String; let noticed: String; let left: () -> Void }
 
 
-    func startCheckIn(noticed: String) -> Bool {
-        guard !isRehearsal, gate.isOpen, ledger != nil, liveContext != nil, !isSending, pending == nil, !lessonMode, !readOnlySession,
-              !unreadableOutbox, !peerIsSending, outbox.items.isEmpty, visibleDraft == nil,
-              bubbles.last.map({ Date().timeIntervalSince($0.receivedAt) >= 30 * 60 }) ?? true else { return false }
-        return submit(CoachSelfStart.message(noticed: noticed), id: UUID())
+
+    @ObservationIgnored var checkIn: (() -> CheckIn?)?
+
+
+    struct LearnedMarks: Equatable { let sent: String; let withdrawn: String? }
+    @ObservationIgnored var learnedMarks: (() -> LearnedMarks?)?
+
+    private var queuedSelfStart: Bool {
+        guard let leavingID else { return false }
+        return outbox.items.first { $0.id == leavingID }?.selfStart == true
     }
 
-    func submit(_ text: String, id: UUID, planDay: LocalDay? = nil) -> Bool {
+
+
+
+    private func dropWaitingSelfStarts() {
+        let stale = outbox.items.filter { $0.selfStart == true && $0.phase != .sending && $0.mayHaveArrived != true }
+        guard !stale.isEmpty, !peerIsSending else { return }
+        let before = outbox
+        for row in stale { _ = outbox.cancel(row.id) }
+        if !outboxSaved { outbox = before }
+    }
+
+
+
+
+
+
+
+    func startCheckIn(typing: Bool) {
+        dropWaitingSelfStarts()
+        guard !isRehearsal, !typing, !askBeforeSend, queuePath == .available, !awaitingProfile, unknownEntries.isEmpty,
+              draftHandoff.waitingFor == nil, gate.isOpen, ledger != nil, liveContext != nil, !isSending, pending == nil,
+              !lessonMode, !readOnlySession, !unreadableOutbox, !peerIsSending, outbox.items.isEmpty, visibleDraft == nil,
+              bubbles.last.map({ Date().timeIntervalSince($0.receivedAt) >= 30 * 60 }) ?? true,
+              let due = checkIn?() else { return }
+        _ = submit(CoachSelfStart.message(noticed: due.noticed), id: UUID(), selfStart: true)
+        dropWaitingSelfStarts()
+    }
+
+    func submit(_ text: String, id: UUID, planDay: LocalDay? = nil, selfStart: Bool = false) -> Bool {
         guard chatSnapshotIsCurrent() else { return false }
         guard gate.isOpen, ledger != nil else { notice(Self.describe(gate.isOpen ? .ledgerUnavailable : .gateClosed(gate.missing))); return false }
         guard !unreadableOutbox else { return false }
@@ -439,12 +487,16 @@ final class CoachScreenModel {
         let previous = outbox.items.last { $0.chat == chats.currentID && $0.delivery != .webLesson && $0.modeSuperseded != true }
         let protected = previous?.readOnlyAtEnqueue ?? readOnlySession
 
-        let own = CoachSelfStart.isOne(text)
+        let own = selfStart
         let trial = own ? protected : CoachReadOnlySession.next(current: protected, ownerText: text)
         let delivery: CoachOutbox.Delivery = planDay == nil && !own ? queuedDelivery(for: text.trimmingCharacters(in: .whitespacesAndNewlines)) : .chat
+        let saidBefore: [String] = bubbles.filter { !$0.fromCoach && $0.note == nil }.map(\.text)
+            + outbox.items.filter { $0.chat == chats.currentID }.map(\.text)
         guard outbox.add(text, id: id, chat: chats.currentID, readOnly: trial, delivery: delivery,
                          exitsTrial: protected && !trial && delivery != .webLesson,
-                         learningPaused: planDay != nil || own || (!isRehearsal && !chatLearningAllowed()), planDay: planDay?.description) else {
+                         learningPaused: planDay != nil || own || (!isRehearsal && !chatLearningAllowed()), planDay: planDay?.description,
+                         safetyHold: !own && !CoachStance.read(text, after: saidBefore).allowsPlan, selfStart: own) else {
+            if own { return false }
             if outbox.items.count >= CoachOutbox.limit { notice("Sırada \(CoachOutbox.limit) mesaj var; biri gidince yaz.") }
             return false
         }
@@ -581,8 +633,20 @@ final class CoachScreenModel {
             outbox.fail(first.id, reason: Self.cancellationWarning, mayHaveArrived: false)
             return
         }
+
+
+        var leaving: CheckIn?
+        if first.selfStart == true {
+            leaving = checkIn?()
+            guard let due = leaving, !askBeforeSend, !isSending, pending == nil, draftHandoff.waitingFor == nil,
+                  first.enqueuedAt.map({ abs(Date().timeIntervalSince($0)) < 60 }) == true,
+                  CoachSelfStart.message(noticed: due.noticed) == first.text else {
+                dropWaitingSelfStarts()
+                return
+            }
+        }
         guard draftHandoff.waitingFor == nil, gate.isOpen, ledger != nil, liveContext != nil, chatSnapshotIsCurrent() else { return }
-        if !isSending, pending == nil, !isRehearsal, !readOnlySession,
+        if !isSending, pending == nil, !isRehearsal, !readOnlySession, first.selfStart != true,
            let current = recentCard(at: Date()), visibleDraft?.id != current.id, unavailableDraftID != current.id {
             awaitCardIfQueued(current.id)
             if draftHandoff.waitingFor != nil { return }
@@ -594,6 +658,8 @@ final class CoachScreenModel {
             return
         }
         leavingID = next.id
+
+        if next.selfStart == true { leaving?.left() }
         let contextStarted = Date()
         let task: CoachTask = next.delivery == .chat ? .chat : .lesson
         send(task, text: next.text, context: liveContext(), web: next.delivery == .webLesson,
@@ -609,6 +675,7 @@ final class CoachScreenModel {
         leavingID = nil
         if let row = outbox.items.first(where: { $0.id == id }) { removeAttemptCopy(row) }
         outbox.fail(id, reason: reason, mayHaveArrived: mayHaveArrived)
+        dropWaitingSelfStarts()
     }
 
 
@@ -616,7 +683,7 @@ final class CoachScreenModel {
     private func removeAttemptCopy(_ row: CoachOutbox.Item) {
         guard row.chat == chats.currentID, let attempt = row.attemptID,
               let index = bubbles.firstIndex(where: {
-                  $0.id == attempt && !$0.fromCoach && $0.note == nil && $0.text == row.text
+                  $0.id == attempt && !$0.fromCoach && $0.note == nil && ($0.text == row.text || (row.selfStart == true && $0.selfStart))
               }) else { return }
 
         restoringChats = true
@@ -1462,7 +1529,7 @@ final class CoachScreenModel {
         if !isRehearsal && chats.current == nil {
             historyStart = bubbles.count
             visibleDraft = nil
-        } else if chats.checkNotes(context.profileLines) {
+        } else if chats.checkNotes(context.profileLines + (learnedMarks?()?.withdrawn.map { [$0] } ?? [])) {
             historyStart = bubbles.count
             notice(unchecked ? "Güvenlik için koç bu sohbetin önceki kısmını görmeyecek."
                              : "Notların bu sohbetten sonra değişmiş; koç önceki konuşmayı artık görmeyecek.")
@@ -1474,7 +1541,10 @@ final class CoachScreenModel {
 
         var history: [ClaudeRequest.Message] = []
         var note: String?
-        for b in Self.historyWindow(bubbles, startingAt: historyStart, task: task, web: web) where b.note == nil {
+
+
+        let guarded = web || omitDraft
+        for b in Self.historyWindow(bubbles, startingAt: historyStart, task: task, web: web) where b.note == nil && !(guarded && b.selfStart) {
             if b.fromCoach {
                 history.append(.init(role: "assistant", content: CoachAnswer.historyText(b.text)))
                 note = Self.appNote(b)
@@ -1491,9 +1561,22 @@ final class CoachScreenModel {
         let selected = CoachRouting.select(task: task, text: text, automatic: routesDefault && queuedPlanDay == nil,
                                            fallback: coachModel, override: chatModelOverride,
                                            hasDraft: turnContext.lastPreview != nil, hasImage: image != nil, web: web)
+
+
+        let said: [String] = bubbles.filter { !$0.fromCoach && $0.note == nil }.map(\.text)
+
+
+        let row = leavingID.flatMap { id in outbox.items.first { $0.id == id } }
+        let hold: Bool = row?.isHeld == true || (CoachPrompt.ownerWords(task: task, text: text, hasImage: image != nil)
+            .map { !CoachStance.read($0, after: said).allowsPlan } ?? false)
+        if hold, let id = leavingID {
+            outbox.hold(id)
+
+            guard outboxSaved else { notice("Mesaj kaydedilemedi, gönderilmedi. Kuyruğu kontrol et."); return }
+        }
         guard let words = CoachPrompt.ownerWords(task: task, text: text, hasImage: image != nil),
               var request = CoachPrompt.request(task: task, text: text, history: history, context: turnContext,
-                                                model: selected, image: image, appNote: note, web: web, roomy: true) else {
+                                                model: selected, image: image, appNote: note, web: web, roomy: true, safetyHold: hold) else {
             if image != nil { notice("Fotoğraf gönderilemedi (çok büyük ya da okunamadı).") }
             return
         }
@@ -1508,7 +1591,7 @@ final class CoachScreenModel {
         if request.web == nil, task != .lesson,
            !CoachCall.fits(request, exchange: exchange, ledger: book, now: Date()) {
             guard let compact = CoachPrompt.request(task: task, text: text, history: history, context: turnContext,
-                                                    model: selected, image: image, appNote: note, web: web) else { return }
+                                                    model: selected, image: image, appNote: note, web: web, safetyHold: hold) else { return }
             request = compact
         }
 
@@ -1542,8 +1625,10 @@ final class CoachScreenModel {
         if let id = leavingID, let queued = outbox.items.first(where: { $0.id == id })?.enqueuedAt,
            preparingAt >= queued { item.queueSeconds = preparingAt.timeIntervalSince(queued) }
         item.requiresApproval = needsPreview
+        item.safetyHold = hold
         item.hasPhoto = image != nil
         item.profileAtPreparation = context.profileLines
+        item.learnedAtPreparation = isRehearsal ? nil : learnedMarks?()
         if turnContext.lastPreview != nil { item.sourceDraftID = visibleDraft?.id }
 
         let sameInput = initialSession == readOnlySession && text == words
@@ -1670,7 +1755,10 @@ final class CoachScreenModel {
             m.role == "user"
         })
         let attempt = leavingID.flatMap { id in outbox.items.first(where: { $0.id == id })?.attemptID }
-        let outgoing = Bubble(id: attempt ?? UUID(), fromCoach: false, text: (owner?.images.isEmpty == false ? "📷 " : "") + item.ownerWords)
+
+        let selfStart = queuedSelfStart
+        var outgoing = Bubble(id: attempt ?? UUID(), fromCoach: false, text: selfStart ? CoachSelfStart.historyLine : (owner?.images.isEmpty == false ? "📷 " : "") + item.ownerWords)
+        outgoing.selfStart = selfStart
 
 
         if let attempt { Self.liveAttempts.insert(attempt) }
@@ -1693,11 +1781,12 @@ final class CoachScreenModel {
         let key: String? = isRehearsal ? AIRehearsal.syntheticKey : CoachVault.apiKey()
         let started = Date()
         let shownWords = outgoing.text
-        let turn = CoachKeptReply.Turn(queueID: leavingID, chat: chats.currentID, ownerWords: item.ownerWords, shownWords: shownWords,
+        let turn = CoachKeptReply.Turn(queueID: leavingID, chat: chats.currentID, ownerWords: selfStart ? CoachSelfStart.historyLine : item.ownerWords, shownWords: shownWords,
                                        day: requestDay.description, readOnly: readOnlyTurn, web: item.request.web != nil,
                                        photo: item.request.messages.contains { !$0.images.isEmpty }, startedAt: started,
                                        profileLines: item.profileAtPreparation,
-                                       learningPaused: item.learningPaused || (!isRehearsal && !chatLearningAllowed()), planOnly: queuedPlanDay != nil)
+                                       learningPaused: item.learningPaused || (!isRehearsal && !chatLearningAllowed()), planOnly: queuedPlanDay != nil,
+                                       safetyHold: item.safetyHold, selfStart: selfStart)
         let replyID = UUID(), keeps = !isRehearsal
         let live = LiveReply(isPlain: item.request.outputConfig.format == nil) { [weak self] text, _ in
             guard let self, self.isSending, generation == self.notesGeneration else { return }
@@ -1733,7 +1822,7 @@ final class CoachScreenModel {
             if self.ledger == nil { self.ledgerStart = .unavailable }
             let mayHaveArrived = ledger.mayHaveBilled(since: before)
             let arrived = Date(), firstText = self.firstTextAt
-            let status = self.profileStatus(item)
+            let status = self.profileStatus(item, arrived: true)
             let profileValid = generation == self.notesGeneration && status == true
             if pendingExit, case .success = result, turn.chat == self.chats.currentID {
                 self.updateReadOnlySession(item.ownerWords)
@@ -1863,9 +1952,9 @@ final class CoachScreenModel {
         let chatOnly = turn.planOnly != true && !turn.web && !turn.photo
             && (meaning.refusesChanges || (meaning.conversationOnly && decision != .plan))
         let wordsOnly = decision?.textOnly != false || mealAdvice || chatOnly || (!isRehearsal && turn.chat == nil) || answered.truncated || answered.answer.hasIncompleteWarning
-            || !stance.allowsPlan
+            || !stance.allowsPlan || turn.isHeld
 
-            || CoachSelfStart.isOne(turn.ownerWords) || CoachSelfStart.isOne(turn.shownWords)
+            || turn.selfStart == true
         let now = Date()
         var conflictingDay = false
         var scopedDay: DayIntent?
@@ -1972,12 +2061,13 @@ final class CoachScreenModel {
         }
         var bubble = Bubble(fromCoach: true, text: display, suggestions: call.answer.suggestions)
         bubble.id = id
+        bubble.selfStart = turn.selfStart == true
 
 
 
 
         if isFresh, !isRehearsal, !turn.web, !answered.usedWeb, !turn.readOnly, !answered.truncated, turn.chat == chats.currentID,
-           !answered.answer.hasIncompleteWarning, stance.allowsPlan {
+           !answered.answer.hasIncompleteWarning, stance.allowsPlan, !turn.isHeld, turn.selfStart != true {
             bubble.charts = CoachVisual.snapshot(of: display) { [chartRecords] in chartRecords?($0) }
         }
         bubble.meals = call.answer.meals
@@ -2140,6 +2230,7 @@ final class CoachScreenModel {
         }
         if conflictingDay { notice("Planın günü mesajınla uyuşmadı. Hiçbir işlem yapmadım. Hangi gün için planlayalım?") }
         else if unreadableDay && !sameDay { notice("Yanıt gelene kadar gün değişti. Eski plan bugüne taşınmadı.") }
+        else if unreadableDay, let ask = CoachPrompt.openEndQuestion(call.answer.day) { notice(ask) }
         else if unreadableDay { notice("Plan okunamadı. Bu yanıttaki işlemler uygulanmadı. Gününü yeniden yazar mısın?") }
         if planOnly && (withheldEntries || call.answer.webSearch != nil) {
             notice("Yalnızca plan istedin. Ek kayıt veya arama yapmadım.")
@@ -2291,7 +2382,9 @@ final class CoachScreenModel {
             if !bubbles.contains(where: { $0.id == reply.id }) {
 
                 if let last = bubbles.last(where: { $0.note == nil }), !last.fromCoach, last.text == reply.turn.shownWords {} else {
-                    bubbles.append(Bubble(fromCoach: false, text: reply.turn.shownWords))
+                    var words = Bubble(fromCoach: false, text: reply.turn.shownWords)
+                    words.selfStart = reply.turn.selfStart == true
+                    bubbles.append(words)
                 }
                 notice("Uygulama kapanırken gelen cevap geri getirildi; yeniden gönderilmedi.")
             }
@@ -3028,6 +3121,7 @@ final class CoachScreenModel {
         m.setCards(b.cards)
         m.answers = b.answers
         m.charts = b.charts.isEmpty ? nil : b.charts
+        m.selfStart = b.selfStart ? true : nil
         m.excludedStudyDate = b.excludedStudyDate
         m.excludedActivities = b.excludedActivities
         m.exclusionOrigin = b.exclusionOrigin
@@ -3048,6 +3142,7 @@ final class CoachScreenModel {
         b.ownerText = m.ownerText
         b.answers = m.answers
         b.charts = m.charts ?? [:]
+        b.selfStart = m.selfStart == true
         b.excludedStudyDate = m.excludedStudyDate
         b.excludedActivities = m.excludedActivities
         b.exclusionOrigin = m.exclusionOrigin
@@ -3081,7 +3176,8 @@ final class CoachScreenModel {
         case .notSent: return "İstek gönderilmedi. Bağlantıyı ve güncel notlarını kontrol et. Bu deneme ücretlendirilmedi."
         case .lost: return "Bağlantı koptu. Ücretlendirilmiş olabilir; tutar ayrılmış olarak duruyor."
         case .refused: return "Koç bu isteğe cevap vermedi. Farklı sorabilirsin."
-        case .rejected(let status, _):
+        case .rejected(let status, let kind):
+            if let limit = ProviderLimit.notice(kind) { return limit }
             return status == 401 ? "Anahtar geçersiz görünüyor; ücret yok." : "İstek kabul edilmedi (\(status)); ücret yok."
         case .uncertain(let status):
             return "Sunucu meşgul ya da hata verdi (\(status)). Ücret belirsiz; tutar ayrılmış duruyor, ayarlardan kontrol et."

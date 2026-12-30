@@ -91,6 +91,10 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
         public var charts: [String: [String]]?
 
 
+
+        public var selfStart: Bool?
+
+
         public var excludedStudyDate: String?
         public var excludedActivities: ActivityExclusion?
 
@@ -354,7 +358,7 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
         conversations[i].historyStart = start
         if conversations[i].title == Self.untitled,
            let first = kept.first(where: { !$0.fromCoach && !$0.isNote && !$0.text.isEmpty }) {
-            conversations[i].title = Self.title(from: first.text)
+            conversations[i].title = first.selfStart == true ? "Koç yazdı" : Self.title(from: first.text)
         }
     }
 
@@ -436,7 +440,6 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
     }
 
     static func title(from text: String) -> String {
-        if CoachSelfStart.isOne(text) { return "Koç yazdı" }
         let line = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text
         let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return untitled }
@@ -569,6 +572,7 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
         m.answers = a.answers ?? b.answers
 
         m.charts = a.charts ?? b.charts
+        m.selfStart = a.selfStart ?? b.selfStart
         m.excludedStudyDate = a.excludedStudyDate ?? b.excludedStudyDate
         m.excludedActivities = a.excludedActivities ?? b.excludedActivities
         m.exclusionOrigin = [a.exclusionOrigin, b.exclusionOrigin].compactMap { $0 }.min()

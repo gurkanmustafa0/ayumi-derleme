@@ -173,7 +173,7 @@ struct MyappPilotApp: App {
         lifeModel.eventsChanged = { [weak todayModel] dates in todayModel?.eventsChanged(dates) }
         todayModel.localReservations = { day in
             lifeModel.state?.reservations(on: day).map {
-                CalendarBusy.Entry(title: $0.event.title, start: $0.start, end: $0.end)
+                CalendarBusy.Entry(title: $0.event.title, start: $0.start, end: $0.end, openEnded: $0.openEnded)
             } ?? []
         }
         todayModel.confirmEventSource = { lifeModel.confirmed() }
@@ -2150,7 +2150,7 @@ struct MyappPilotApp: App {
                dayMessage: { today.message }, learn: { profile.learn($0, from: $1, id: $2, at: $3) }, forget: { profile.remove($0) },
                runner: coachLineRunner, undo: coachUndo, link: link,
                weeklyReport: { weeklyReport }, weeklySections: { weeklyReviewSections(lastWeek: $0) }, recovery: { recoveryCard(asked: $0) }, learned: { AnyView(LearnedView(model: today) { learnedNow }) },
-               newLessons: { newLessonCount }, brief: { coachBrief }, checkIn: { coachCheckIn }, eventQuestion: {
+               newLessons: { newLessonCount }, brief: { coachBrief }, checkIn: { coachCheckIn }, learnedMarks: { learnedMarks }, eventQuestion: {
                    guard let day = today.day, let entry = life.events(inPlanningDay: day).first(where: { $0.event.needsTiming })
                    else { return AnyView(EmptyView()) }
                    return AnyView(VStack(alignment: .leading, spacing: 2) {
@@ -2253,24 +2253,51 @@ struct MyappPilotApp: App {
 
 
 
-    private var coachCheckIn: (noticed: String, sent: () -> Void)? {
+    private static var checkInLog: [CoachCheckIn.Sent]? {
+        guard let data = UserDefaults.standard.data(forKey: checkInLogKey) else { return [] }
+        return try? JSONDecoder().decode([CoachCheckIn.Sent].self, from: data)
+    }
+
+
+
+
+
+
+
+
+    private var coachCheckIn: CoachScreenModel.CheckIn? {
         let defaults = UserDefaults.standard
-        guard defaults.object(forKey: Self.checkInKey) as? Bool ?? true,
-              let day = today.day, let state = today.state, today.awayToday == nil,
-              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty) else { return nil }
-        let log = (defaults.data(forKey: Self.checkInLogKey)).flatMap { try? JSONDecoder().decode([CoachCheckIn.Sent].self, from: $0) } ?? []
-        let board = today.board()
-        let night = Set(state.carriedStudy(on: day).map(\.id))
-        let study = (board?.items ?? []).filter { today.isStudyTask($0.taskID) && ($0.state == .done || !night.contains($0.taskID.rawValue)) }
-        let byNow = study.reduce(0) { $0 + max(0, min($1.range.end, today.nowMinute) - $1.range.start) }
+        guard UIDevice.current.userInterfaceIdiom == .phone, defaults.object(forKey: Self.checkInKey) as? Bool ?? true,
+              let day = today.day, let state = today.state, today.awayToday == nil, today.localConflict == nil,
+              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty),
+              study.syncHoldReason == nil, studyReading(day) != .unavailable, activeStudyTimer == nil,
+              let log = Self.checkInLog else { return nil }
         let minute = today.nowMinute
+        if NotificationCoordinator.quietHours?.contains(minuteOfDay: minute % 1440) == true { return nil }
+        let board = today.board()
+        var busy = today.calendarBusy.entries.map { $0.start..<$0.end }
+        busy += state.fixedBlocks(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
+        busy += (board?.items ?? []).filter { !today.isStudyTask($0.taskID) && $0.state != .done }.map { $0.range.start..<$0.range.end }
+        guard !busy.contains(where: { $0.contains(minute) }) else { return nil }
+        let night = Set(state.carriedStudy(on: day).map(\.id))
+        let lessons = (board?.items ?? []).filter { today.isStudyTask($0.taskID) && ($0.state == .done || !night.contains($0.taskID.rawValue)) }
+        let byNow = lessons.reduce(0) { $0 + max(0, min($1.range.end, minute) - $1.range.start) }
+
+        let rang = DailyNotifier.followUpOn && [840, 930, 1080].contains { (0..<45).contains(minute - $0) }
         guard let due = CoachCheckIn.due(.init(
             nowMinute: minute, goal: today.dailyStudyGoal.minutes, studied: today.coachFacts(day).studiedMinutes,
-            plannedByNow: state.planForm(on: day).showsTimes && board != nil ? byNow : nil, trend: weekTrend), day: day, sent: log) else { return nil }
-        return (due.noticed, {
-            let kept = CoachCheckIn.adding(.init(day: day.description, minute: minute, id: due.id), to: log)
+            plannedByNow: !rang && state.planForm(on: day).showsTimes && board != nil ? byNow : nil, trend: weekTrend), day: day, sent: log) else { return nil }
+        return .init(id: due.id, noticed: due.noticed) {
+
+            let kept = CoachCheckIn.adding(.init(day: day.description, minute: minute, id: due.id), to: Self.checkInLog ?? log)
             if let data = try? JSONEncoder().encode(kept) { defaults.set(data, forKey: Self.checkInLogKey) }
-        })
+        }
+    }
+
+
+    private var learnedMarks: CoachScreenModel.LearnedMarks? {
+        guard let state = today.state else { return nil }
+        return .init(sent: (state.lessonLines + state.observationLines(learnedNow)).joined(separator: "\n"), withdrawn: state.withdrawnLearning)
     }
 
 

@@ -105,6 +105,26 @@ public struct DayIntent: Codable, Equatable, Sendable {
 
 
 
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func text(_ k: CodingKeys) throws -> String? { try c.decodeIfPresent(String.self, forKey: k) }
+        func flag(_ k: CodingKeys) throws -> Bool? { try c.decodeIfPresent(Bool.self, forKey: k) }
+        func number(_ k: CodingKeys) throws -> Int? { try c.decodeIfPresent(Int.self, forKey: k) }
+        start = try text(.start); studyMinutes = try number(.studyMinutes); studyQuote = try text(.studyQuote); energy = try text(.energy)
+        fixed = try c.decode([Fixed].self, forKey: .fixed)
+        tasks = try c.decode([Task].self, forKey: .tasks)
+        postpone = try c.decode([String].self, forKey: .postpone)
+
+        resize = c.contains(.resize) ? try c.decode([Resize].self, forKey: .resize) : []
+        place = try text(.place); leave = try text(.leave); returnFrom = try text(.returnFrom); returnBy = try text(.returnBy)
+        back = try flag(.back); breakFrom = try text(.breakFrom); breakTo = try text(.breakTo); travel = try number(.travel)
+        woke = try text(.woke); form = try text(.form); workout = try text(.workout); drums = try text(.drums)
+        transfer = try number(.transfer); tomorrow = try flag(.tomorrow); forDate = try text(.forDate); whole = try flag(.whole)
+    }
+
+
+
+
     public func matchesCommandDay(_ target: LocalDay) -> Bool {
         forDate == nil || forDate == target.description
     }

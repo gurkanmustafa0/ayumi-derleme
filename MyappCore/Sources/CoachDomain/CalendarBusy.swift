@@ -34,10 +34,14 @@ public struct CalendarBusy: Equatable, Sendable {
         public let start: Int
         public let end: Int
 
-        public init(title: String, start: Int, end: Int) {
+
+        public let openEnded: Bool
+
+        public init(title: String, start: Int, end: Int, openEnded: Bool = false) {
             self.title = title
             self.start = start
             self.end = end
+            self.openEnded = openEnded
         }
     }
 
@@ -75,7 +79,8 @@ public struct CalendarBusy: Equatable, Sendable {
 
 
         let pending = reservations.filter { $0.end > input.notBefore }.sorted { $0.start < $1.start }
-        for (left, right) in zip(pending, pending.dropFirst()) where max(right.start, input.notBefore) < min(left.end, right.end) {
+        for (left, right) in zip(pending, pending.dropFirst()) where max(right.start, input.notBefore) < min(left.end, right.end)
+            && !(left.openEnded && right.start > left.start) {
             let time = TodayText.clock(right.start)
             return "\(time) için iki etkinlik çakışıyor. Hangisinin saatini değiştirelim?"
         }

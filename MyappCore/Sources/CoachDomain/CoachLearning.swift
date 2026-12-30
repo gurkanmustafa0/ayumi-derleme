@@ -251,15 +251,25 @@ extension CoachMemory {
         public var day: String
 
         public var mine: Bool?
+
+        public var turn: Int?
     }
     static let lessonLimit = 80, textLimit = 200
 
-    mutating func hush(_ ids: [String]) {
-        var all = hushed ?? []
 
-        for id in ids where CoachPilotState.mayBeObserved(id) && !all.contains(id) { all.append(id) }
-        hushed = all.isEmpty ? nil : Array(all.suffix(Self.hushedLimit))
+
+
+
+    mutating func hush(_ lesson: Lesson) { hush(lesson.id, after: lesson.turn) }
+
+    mutating func hush(_ id: String, after turn: Int?) {
+        var all = hushed ?? [:]
+        guard !id.isEmpty, id.count <= Self.idLimit, all[id] != nil || all.count < Self.hushedLimit else { return }
+        all[id] = min(max(all[id] ?? 0, max(turn ?? 0, 0) + 1), Self.turnLimit)
+        hushed = all
     }
+
+    var hushIsFull: Bool { (hushed ?? [:]).count >= Self.hushedLimit }
 }
 
 
@@ -350,9 +360,11 @@ extension CoachPilotState {
         let his = accepted && was?.mine == true && was?.text == (words ?? lesson.text) && was?.value == (value ?? lesson.value)
         var m = memory ?? CoachMemory()
         var all = (m.lessons ?? []).filter { $0.id != lesson.id }
-        all.append(.init(id: lesson.id, text: words ?? lesson.text, value: value ?? lesson.value, accepted: accepted, day: day.description, mine: changed || keep || his ? true : nil))
+        all.append(.init(id: lesson.id, text: words ?? lesson.text, value: value ?? lesson.value, accepted: accepted, day: day.description, mine: changed || keep || his ? true : nil,
 
-        m.hush(all.dropLast(CoachMemory.lessonLimit).map(\.id))
+                         turn: m.hushed?[lesson.id]))
+
+        for dropped in all.dropLast(CoachMemory.lessonLimit) { m.hush(dropped) }
         m.lessons = Array(all.suffix(CoachMemory.lessonLimit))
         memory = m
         remember(operationID)
@@ -363,8 +375,8 @@ extension CoachPilotState {
     @discardableResult
     public mutating func deleteLesson(_ id: String, operationID: OperationID) -> Bool {
         guard !appliedOperations.contains(operationID.rawValue), memory?.lessons?.contains(where: { $0.id == id }) == true else { return false }
+        if let lesson = memory?.lessons?.first(where: { $0.id == id }) { memory?.hush(lesson) }
         memory?.lessons?.removeAll { $0.id == id }
-        memory?.hush([id])
         if memory?.lessons?.isEmpty == true { memory?.lessons = nil }
         if memory?.isEmpty == true { memory = nil }
         remember(operationID)
@@ -372,7 +384,10 @@ extension CoachPilotState {
     }
 
 
-    public func lesson(_ id: String) -> CoachMemory.Lesson? { memory?.lessons?.first { $0.id == id && $0.accepted } }
+    public func lesson(_ id: String) -> CoachMemory.Lesson? {
+        guard let memory else { return nil }
+        return memory.lessons?.first { $0.id == id && $0.accepted && memory.lives($0) }
+    }
 
 
 
@@ -400,7 +415,8 @@ extension CoachPilotState {
     public mutating func setLearnsFromRecords(_ on: Bool, operationID: OperationID) -> Bool {
         guard !appliedOperations.contains(operationID.rawValue), learnsFromRecords != on else { return false }
         var m = memory ?? CoachMemory()
-        m.learning = .init(off: !on, turn: (m.learning?.turn ?? 0) + 1)
+
+        m.learning = .init(off: !on, turn: min(max(m.learning?.turn ?? 0, 0), CoachMemory.turnLimit - 1) + 1)
         memory = m
         remember(operationID)
         return true
@@ -419,8 +435,8 @@ extension CoachPilotState {
 
 
     public func observationLines(_ result: CoachLearning.Result?) -> [String] {
-        guard learnsFromRecords, let result else { return [] }
-        let answered = Set((memory?.lessons ?? []).map(\.id)).union(memory?.hushed ?? [])
+        guard learnsFromRecords, memory?.hushIsFull != true, let result else { return [] }
+        let answered = Set((memory?.lessons ?? []).map(\.id)).union((memory?.hushed ?? [:]).keys)
         let open = result.lessons.filter { !answered.contains($0.id) && Self.mayBeObserved($0.id) }
         guard !open.isEmpty else { return [] }
         return ["Kayıtlardan gözlemler (Kişi henüz doğrulamadı; kesin tercih ya da neden değil, ilişkiyi neden gibi sunma. Plan önerirken gözetebilirsin, gözettiğinde kısaca neye dayandığını söyle. Açık isteği, kuralları ve doğruladıkları bunlardan önce gelir; hedefi, ders süresini ya da bir işin süresini bunlarla değiştirme): "
@@ -428,8 +444,19 @@ extension CoachPilotState {
     }
 
 
+
+
+
+    public var withdrawnLearning: String? {
+        let gone = (memory?.hushed ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }
+        let refused = (memory?.lessons ?? []).filter { !$0.accepted }.map(\.id).sorted()
+        guard !gone.isEmpty || !refused.isEmpty || !learnsFromRecords else { return nil }
+        return "öğrenme|" + gone.joined(separator: ",") + "|" + refused.joined(separator: ",") + (learnsFromRecords ? "" : "|kapalı")
+    }
+
+
     public var lessonLines: [String] {
-        let all = (memory?.lessons ?? []).filter(\.accepted)
+        let all = (memory?.lessons ?? []).filter { $0.accepted && memory?.lives($0) == true }
         guard !all.isEmpty else { return [] }
         return ["Kişi hakkında öğrenilenler (kendisi doğruladı; açık isteği ve kuralları bunlardan önce gelir): " + all.prefix(20).map { l in l.text + (l.mine == true && !CoachLearning.isReworded(l.text) && l.id != "plan" && l.id != "recovery" ? l.value.map { " (planda: \(TodayText.duration($0)))" } ?? "" : "") }.joined(separator: " ")]
     }

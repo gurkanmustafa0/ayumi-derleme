@@ -293,7 +293,7 @@ struct CoachOutboxRows: View {
     var body: some View {
         ForEach(model.outbox.items.filter { $0.phase != .sending && $0.chat == model.chats.currentID }) { item in
             VStack(alignment: .trailing, spacing: 4) {
-                Text(CoachSelfStart.isOne(item.text) ? CoachSelfStart.caption : item.text).foregroundStyle(Theme.text)
+                Text(item.selfStart == true ? CoachSelfStart.caption : item.text).foregroundStyle(Theme.text)
                     .padding(.vertical, 10).padding(.horizontal, 14)
                     .background(Theme.current, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 if item.delivery == nil {

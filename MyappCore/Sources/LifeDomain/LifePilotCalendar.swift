@@ -242,6 +242,9 @@ extension LifePilotState {
         public let start: Int
         public let end: Int
         public let eventStart: Int
+
+
+        public var openEnded: Bool { event.durationMinutes == nil }
     }
 
     public func reservations(on day: LocalDay) -> [EventReservation] {

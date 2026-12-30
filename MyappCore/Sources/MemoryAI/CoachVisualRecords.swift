@@ -52,7 +52,12 @@ extension CoachVisual {
             let weeks = starts.map { start in (0..<7).compactMap { try? start.adding(days: $0) }.filter { $0 <= today } }
             if record == .sportWeekly {
                 guard let began = records.firstWorkout else { return nil }
-                let done: [Double?] = weeks.map { w in (w.last ?? first) < began.startOfISOWeek ? nil : Double(w.filter(records.workout).count) }
+
+
+                let done: [Double?] = weeks.map { w in
+                    let n = w.filter(records.workout).count
+                    return (w.last ?? first) < began.startOfISOWeek || n == 0 ? nil : Double(n)
+                }
                 guard done.contains(where: { $0 != nil }) else { return nil }
                 return Chart(title: "Kayıtlı antrenman, son \(weeks.count) hafta", unit: "kayıtlı antrenman",
                              labels: starts.map { short($0) + " haftası" }, series: [Series(name: "", values: done)],

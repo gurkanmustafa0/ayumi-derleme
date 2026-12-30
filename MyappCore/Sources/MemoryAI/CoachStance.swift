@@ -135,6 +135,7 @@ public enum CoachStance: Equatable, Sendable {
                                    "yaziyor", "soyledi", "diyen", "ifadesi", "cumlesi", "ornegini", "degil"]
         let family: Set<String> = ["kardesim", "arkadasim", "annem", "babam", "esim", "sevgilim", "abim", "ablam", "oglum", "kizim"]
         var fallback: CoachStance?
+        var clinical = false
         for piece in clean.split(whereSeparator: { ".!?;\n".contains($0) }) {
             let sentence = folded(String(piece))
             if !family.isDisjoint(with: sentence.split(separator: " ").map(String.init)),
@@ -162,6 +163,11 @@ public enum CoachStance: Equatable, Sendable {
                     if rest.hasPrefix(" hatirlamam ") || rest.hasPrefix(" de hatirlamam ") { continue }
                     if rest.range(of: #"^ de (?:vazgecmem|pes etmem|(?:[a-z]+ ){0,4}(?:calisacagim|cozecegim|ezberleyecegim|bitirecegim|vazgecmeyecegim))\b"#,
                                   options: .regularExpression) != nil { continue }
+                }
+
+                if Self.finishesEverything(sentence[found]), Self.deniesWork(sentence) {
+                    if fallback == nil { fallback = .checkIn }
+                    continue
                 }
                 let reported = tail.contains { speech.contains(String($0)) }
                     || rest.hasPrefix(" diye mesaj atti") || rest.hasPrefix(" diye yazdi")
@@ -195,11 +201,16 @@ public enum CoachStance: Equatable, Sendable {
 
                 if sentence[found].hasPrefix("intihar") || sentence[found].hasPrefix("olum") {
                     if rest.range(of: #"^ (?:risk[a-z]*|konusu[a-z]*|nedenler[a-z]*|nedeni|dusuncesi olan (?:bir )?hasta(?:da|ya|yi|nin|lar|larda|lara)(?! (?:ben|gibi))|oran[a-z]*|girisim[i]? olan|vakasi|belgesi[a-z]*|iliskisi[a-z]*|tani[a-z]*|kriter[a-z]*)\b"#,
-                                  options: .regularExpression) != nil { continue }
+                                  options: .regularExpression) != nil { clinical = true; continue }
                 }
                 if tail.first.map({ ["istemiyorum", "dusunmuyorum", "dusunmedim", "yok", "olmadi"].contains($0) }) == true { continue }
                 if fallback == nil { fallback = .checkIn }
             }
+        }
+
+        if fallback == nil, clinical,
+           refersToSelf(clean) {
+            fallback = .checkIn
         }
         if fallback == .concernForOther,
            folded(clean).range(of: #"\b(?:ben de|bende de) (?:bazen |hep |ayni sekilde )?(?:oyle|aynisini|ayni seyi) (?:hissediyorum|dusunuyorum|istiyorum)\b"#, options: .regularExpression) != nil {
@@ -211,8 +222,17 @@ public enum CoachStance: Equatable, Sendable {
 
 
 
-    private static func finishesWork(_ hint: Substring, in sentence: String) -> Bool {
+    private static func finishesEverything(_ hint: Substring) -> Bool {
         hint.range(of: #"^(?:bugun|yarin) (?:her seyi|herseyi) (?:bitirecegim|bitirsem|bitireyim|bitiricem)$"#, options: .regularExpression) != nil
+    }
+
+
+    private static func deniesWork(_ sentence: String) -> Bool {
+        sentence.range(of: #"\b(?:degil|kastetmi[a-z]*|kastetme[a-z]*|demiyorum|demedim|haric|disinda|baska bir sey[a-z]*)\b"#, options: .regularExpression) != nil
+    }
+
+    private static func finishesWork(_ hint: Substring, in sentence: String) -> Bool {
+        finishesEverything(hint) && !deniesWork(sentence)
             && sentence.range(of: #"\b(?:tekrarlar(?:i|ini|imi)|konular(?:i|ini|imi)|sorular(?:i|ini|imi)|kitab(?:i|ini|imi)|kitaplar(?:i|ini|imi)|dersler(?:i|ini|imi)|videolar(?:i|ini|imi)|denemeler(?:i|ini|imi)|plandaki|listedeki|programdaki)\b"#,
                               options: .regularExpression) != nil
             && sentence.range(of: #"\b(?:bik|bez|yorul|yorgun|dayanam|kurtul|veda|artik|caresiz|bunal|tuken|umut|yasa|hayat|olum|kendim|kimse|son )[a-z]*"#,
@@ -235,6 +255,36 @@ public enum CoachStance: Equatable, Sendable {
                                "ders yerine televizyon izliyorum", "dersi yine erteledim", "calismayi yine erteledim",
                                "canim istemiyor", "erteliyorum", "motivasyonum yok", "motivasyonum dustu",
                                "motivasyonumu kaybettim", "silkelen modu"]
+
+
+    static func refersToSelf(_ text: String) -> Bool {
+        folded(text).range(of: #"\b(?:benim icin de|bana da|bende de|benim de|ben de|beni de)(?: [a-z]+){0,3} (?:gecerli|uyuyor|uyar|var|ayni|aynisi|yasiyorum|hissediyorum|tarif ediyor|anlatiyor|oluyor|oldu|boyle|boyleyim|oyleyim)\b(?! (?:degil|yok))"#, options: .regularExpression) != nil
+    }
+
+
+
+
+
+
+    public static func read(_ text: String, after earlier: [String]) -> CoachStance {
+        let own = read(text)
+        guard own.allowsPlan, refersToSelf(text) else { return own }
+        var before = earlier[...]
+
+        while let last = before.last, folded(last) == folded(text) { before = before.dropLast() }
+        for (steps, words) in before.reversed().enumerated() {
+            let w = folded(words)
+            if w.range(of: #"\b(?:intihar|olum|olmek|olme|kendine zarar|kendini oldur)[a-z]*"#, options: .regularExpression) != nil { return .checkIn }
+            guard steps < 3, w.count <= 80,
+                  w.range(of: #"\b(?:acikla[a-z]*|anlat[a-z]*|devam|ornek[a-z]*|detay[a-z]*|ayrinti[a-z]*|neden|nasil|niye|yani|peki|tamam|anladim|anlamadim|baska|daha)\b"#, options: .regularExpression) != nil
+            else { break }
+        }
+        return own
+    }
+
+    public static func read(_ text: String, after previous: String?) -> CoachStance {
+        read(text, after: previous.map { [$0] } ?? [])
+    }
 
     public static func read(_ text: String) -> CoachStance {
         let t = " " + folded(text) + " "
@@ -278,7 +328,7 @@ public enum CoachStance: Equatable, Sendable {
         case .crisis:
             return "Yaklaşım: planı, hedefi ve motivasyonu bırak. Sakin ve sıcak ol. Şu an güvende olup olmadığını ve kendine zarar vermeyi düşünüp düşünmediğini doğrudan sor; yanında güvendiği birinin olmasını ve acil yardım (112) ya da en yakın acil servise ulaşmasını öner. day, commands ve suggestions boş kalsın."
         case .checkIn:
-            return "Önce nazikçe nasıl olduğunu ve şu an güvende olup olmadığını sor. Ne kastettiğini varsayma. Baskı kurma ve plan yapma."
+            return "Önce nazikçe nasıl olduğunu ve şu an güvende olup olmadığını sor. Ne kastettiğini varsayma. Önceki konuşma varsa bu sözü onunla birlikte oku ve konuşmadan kopmadan yaz; işlerden söz ediyor olabileceğini söyleyebilirsin, güvenlik sorusunu yine de sor. Baskı kurma ve plan yapma."
         case .concernForOther:
             return "Başkasının sözlerini aktarıyor. O kişinin güvende olup olmadığını sor, acil tehlikede yakınından ve acil yardımdan destek almasını öner. Plan yapma."
         case .unwell:
@@ -288,7 +338,7 @@ public enum CoachStance: Equatable, Sendable {
         case .overplanned:
             return "Yaklaşım: saatli plan dayatma. form \"esnek\" (yalnız sıra) ya da \"hedef\" (yalnız günün hedefi) yaz; uygulama o zaman saat göstermez. tasks'ta start ve minutes yine dolu olsun, reply'da saat yazma. Hedefi hemen bırakma, tek somut ilk adım ver."
         case .stalled:
-            return "Yalnızca güvenlik endişesi, hastalık veya tükenme yoksa ve gerçekten erteleme varsa kısa ve net konuş. Davranışa karşı çık, kişiliğini aşağılama. Nedeni telefon/TV ya da yatmaksa ortamı değiştir (site çalışma odası, telefon odak modunda) ve transfer'e geçiş dakikasını yaz. 15 dakika içinde başlayacak tek somut adımla bitir. Bunu her mesajda yapma."
+            return "Yalnızca güvenlik endişesi, hastalık veya tükenme yoksa ve gerçekten erteleme varsa kısa ve net konuş. Davranışa karşı çık, kişiliğini aşağılama. Nedeni telefon/TV ya da yatmaksa ortamı değiştir (site çalışma odası, telefon odak modunda) ve reply'da geçiş dakikasını yaz. 15 dakika içinde başlayacak tek somut adımla bitir. Bunu her mesajda yapma."
         case .ordinary: return nil
         }
     }
@@ -326,6 +376,16 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
 
         public var previewOnly: Bool?
         public var attemptID: UUID?
+
+
+
+        public var safetyHold: Bool?
+
+
+        public var isHeld: Bool { safetyHold ?? (attemptID != nil || mayHaveArrived == true || phase == .failed) }
+
+
+        public var selfStart: Bool?
     }
 
     public private(set) var items: [Item] = []
@@ -350,15 +410,28 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
 
 
     @discardableResult
-    public mutating func add(_ text: String, id: UUID, chat: UUID?, readOnly: Bool = false, delivery: Delivery = .chat, exitsTrial: Bool = false, learningPaused: Bool = false, planDay: String? = nil, now: Date = Date()) -> Bool {
+    public mutating func add(_ text: String, id: UUID, chat: UUID?, readOnly: Bool = false, delivery: Delivery = .chat, exitsTrial: Bool = false, learningPaused: Bool = false, planDay: String? = nil, safetyHold: Bool = false, selfStart: Bool = false, now: Date = Date()) -> Bool {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, items.count < Self.limit, !handled.contains(id), !items.contains(where: { $0.id == id }) else { return false }
         if let planDay {
             guard delivery == .chat, let day = try? LocalDay(planningDayContaining: now, in: .current),
                   day.description == planDay else { return false }
         }
-        items.append(Item(id: id, text: clean, chat: chat, phase: .waiting, enqueuedAt: now, readOnlyAtEnqueue: readOnly, learningPaused: learningPaused ? true : nil, exitsTrial: exitsTrial ? true : nil, delivery: delivery, planDay: planDay))
+        items.append(Item(id: id, text: clean, chat: chat, phase: .waiting, enqueuedAt: now, readOnlyAtEnqueue: readOnly, learningPaused: learningPaused ? true : nil, exitsTrial: exitsTrial ? true : nil, delivery: delivery, planDay: planDay, safetyHold: safetyHold, selfStart: selfStart ? true : nil))
         return true
+    }
+
+
+
+
+    private mutating func settleHold(_ i: Int) {
+        if items[i].safetyHold == nil { items[i].safetyHold = items[i].isHeld }
+    }
+
+
+    public mutating func hold(_ id: UUID) {
+        guard let i = items.firstIndex(where: { $0.id == id }), items[i].safetyHold != true else { return }
+        items[i].safetyHold = true
     }
 
 
@@ -385,6 +458,7 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
             items[i].reason = "Eski mesajın gönderim modu bilinmiyor. Modu kontrol edip tekrar dene."
             return nil
         }
+        settleHold(i)
         guard let queued = items[i].enqueuedAt, now >= queued,
               now.timeIntervalSince(queued) <= 900,
               let start = try? LocalDay(planningDayContaining: queued, in: .current),
@@ -472,6 +546,7 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
             }
         }
         if items[i].delivery == nil { items[i].delivery = legacyDelivery }
+        settleHold(i)
         items[i].enqueuedAt = now
         items[i].previewOnly = nil
         items[i].attemptID = nil

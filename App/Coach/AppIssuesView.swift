@@ -6,17 +6,6 @@ import UIKit
 import MemoryAI
 #endif
 
-#if canImport(UIKit)
-
-
-
-enum CoachPhoto {
-    static func prepare(_ data: Data) -> (image: ClaudeRequest.ImageData, thumbnail: UIImage)? {
-        guard let jpeg = CoachPhotoJPEG.prepare(data), let small = UIImage(data: jpeg) else { return nil }
-        return (ClaudeRequest.ImageData(jpeg: jpeg), small)
-    }
-}
-#endif
 
 
 

@@ -141,6 +141,9 @@ enum ShotRoute {
         life.lastQuick = nil
 
         if ShotCoach.isOn {
+
+
+            for block in CoachPilotState.wednesdayDrumsBlocks { _ = today.removeFixed(block.id, everyDay: true) }
             var intent = DayIntent(tasks: [.init(title: "Antrenman", minutes: 75, area: "yasam", start: "16:00")])
             intent.whole = true
             if let p = today.propose(intent, madeAt: Date(), ownerText: "") { _ = today.confirm(p) }
@@ -168,8 +171,9 @@ enum ShotRoute {
         }
         if let preview = today.makePreview() { _ = today.accept(preview) }
 
+
         if name == "bugun-ileri", let later = try? day.adding(days: (9 - day.isoWeekday) % 7 + 1) {
-            let intent = DayIntent(fixed: [.init(title: "Randevu", start: "15:00", end: "16:00")],
+            let intent = DayIntent(fixed: [.init(title: "Randevu", start: "11:00", end: "12:00")],
                                    tasks: [.init(title: "TUS", minutes: 240, area: "tus"), .init(title: "Market", minutes: 30, area: "yasam")])
             if let p = today.propose(intent, madeAt: Date(), ownerText: "", expectedDay: later, replacingEarlierPlan: true, fromClaude: true) { _ = today.confirm(p) }
             today.historyDay = later
