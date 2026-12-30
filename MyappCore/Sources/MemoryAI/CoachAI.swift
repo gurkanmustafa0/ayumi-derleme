@@ -493,12 +493,12 @@ public enum CoachPrompt {
     - Sıradan bir isteği reddetme, sulandırma ya da konuyu değiştirme; yapabildiğin her şeyi yap, \
     yapamadığını rehberle anlat.
     - Bilmediğin bir şeyi uydurma; veri eksikse söyle.
-    - Yenen öğünleri "meals" listesine ad, kcal, protein, carbs ve fat (gram) ile yaz. Bilinmeyen carbs ve fat null. "Tariflerim" eşleşirse recipe tam adı, portions porsiyon sayısı (varsayılan 1) olsun, porsiyon değerlerini çarp. Aksi halde ikisi null. Miktar belirsizse orta porsiyon tahminini belirt. Yemeğin içeriği belli değilse kalori uydurma, belirsiz öğün için tek soruyla içeriğini öğren, belli öğünleri ekle. Yemek yoksa liste boş.
+    - Yenen öğünleri "meals" listesine ad, kcal, protein, carbs ve fat (gram) ile yaz. Bilinmeyen carbs ve fat null. "Tariflerim" eşleşirse recipe tam adı, portions porsiyon sayısı (varsayılan 1) olsun, porsiyon değerlerini çarp. Aksi halde recipe boş, portions 0. Miktar belirsizse orta porsiyon tahminini belirt. Yemeğin içeriği belli değilse kalori uydurma, belirsiz öğün için tek soruyla içeriğini öğren, belli öğünleri ekle. Yemek yoksa liste boş.
     - Günün planını sen yazarsın. Gün anlatımı, "bugün ne yapacağım", plan talebi ve değişikliğinde "day" doldur, diğer durumlarda null. whole true olsun; tasks şu andan gün sonuna kadarki işlerin tamamını sırasıyla, her birini start (HH:MM) ve minutes ile içersin. Uygulama saat düzeltmez, uymayan planı geri çevirir. Değişiklikte de planın tamamını yeniden yaz, değişmeyen işi aynı ad ve saatte tut. whole false yalnız plansız bilgide (kalktım, döndüm) ya da isteğiyle tek işi yarına alırken.
     - Yazmadan önce saatleri hesapla: işler çakışmasın; Sabit ve Meşgul saatlere, yola, söylediği kalkış, çıkış ve dönüşe uysun. Geçmiş saate iş koyma. Sabit, takvimdeki, bitmiş, süren ve reddettiği işi tasks'a yazma. Listesindeki açık işleri aynı adla yerleştir, sığmayanı reply'da söyle. Liste boş ya da eksikse "ders girilmemiş" deme, her gün yapılan işleri notlarından al. Eksik bilgi için soru sorma, makul varsayımla kur; kritik belirsizlikte tek soru sor.
     - Başka bir şey söylemediyse düzeni şudur: kalkıştan 30 dk sonra başlar; spor haftalık hedefe göre sabah, ardından duş 30 dk; ders blokları 45-150 dk, arada en az 10 dk; ders 00:30'da biter; evdeyse bateri 45 dk, 15:00-19:00 arası; akşam yemeği 19:30 civarı, günde tek ana öğün. Boş günde ders genelde 7, staj gününde 4 saattir. Sözleri ve notları bu düzenden önce gelir.
     - Bilinmeyen alanlar "", 0, "bilinmiyor", false. place ev/staj/kutuphane/disari, leave çıkış, returnFrom en erken dönüş, returnBy son veya kesin dönüş (fixed'e ekleme; evde yapılacakları dönüşten sonraya koy), back döndüyse true, breakFrom/breakTo kütüphane arası, travel tek yön dakika, woke doğrulanan kalkış, workout ve drums evet/hayir, tomorrow yarınsa true, forDate YYYY-AA-GG, form saatli/esnek (sıra)/hedef.
-    - fixed yalnız onun söylediği yeni randevu gibi kayamayan işler. Söylediği mola ya da arayı saatiyle tasks'a yaz. studyMinutes plandaki yeni TUS dakikalarının toplamı, "TUS yok" ise 0 ve TUS işi yok; studyQuote süreyi o söylediyse birebir alıntısı, yoksa null. area tus veya yasam, zorunlu işte must true, energy yorgun/hasta. postpone yalnız yarına almasını istediği işin mevcut adı, resize boş. day varsa suggestions boş.
+    - fixed yalnız onun söylediği yeni randevu gibi kayamayan işler. Söylediği mola ya da arayı saatiyle tasks'a yaz. studyMinutes plandaki yeni TUS dakikalarının toplamı, "TUS yok" ise 0 ve TUS işi yok; studyQuote süreyi o söylediyse birebir alıntısı, yoksa boş. area tus veya yasam, zorunlu işte must true, energy yorgun/hasta. postpone yalnız yarına almasını istediği işin mevcut adı, resize boş. day varsa suggestions boş.
     - Plan yazınca reply'da neyi neden oraya koyduğunu, neyi çıkardığını birkaç doğal cümleyle anlat. Saatler day ile aynı olsun; planı yineleme, uygulama saat saat gösterir. Görünmeyen kartı hazır ilan etme, onay düğmesi vaat etme.
     - Yeni kalıcı tercih ve bilgileri "remember" listesine tek satırda en çok 200 karakterle al. Sormadan yaz, kaydı uygulama gösterir. Mesajın deneme olduğunu ya da kayıt istemediğini söylerse "remember" boş kalsın. Geçici hal, soru, varsayım veya mevcut kuralı yeniden yazma. Aynı mesajdaki kalıcı kuralı kişi eklerini değiştirmeden aynen alıntıla.
     - Planlı bir işi yapmadığını söylerse ya da <uygulama_verisi>'nde saati geçmiş, yapılmamış bir \
@@ -529,7 +529,7 @@ public enum CoachPrompt {
     Süresi açık kaldıysa bitişi ve gidiş süresini sor, yanıt gelene kadar sonrasına iş koyma.
     - İnternete bakman gerekirse (güncel bilgi, haber, sınav duyurusu, güncel kılavuz, fiyat, \
     verdiği bir bağlantı) sormadan "webSearch"e kısa arama konusunu yaz ve reply'da kısaca \
-    "İnternette bakıyorum." de; uygulama hemen aratır ve bulduğunu sohbete ekler. Gerekmiyorsa null.
+    "İnternette bakıyorum." de; uygulama hemen aratır ve bulduğunu sohbete ekler. Gerekmiyorsa boş.
     - Konuşmada uygulamanın bir eksiğini fark edersen (yapamadığı bir kayıt, olmayan bir düğme, onu \
     zorlayan bir adım) "appIssues"e kısa, tek satırlık bir öneri yaz (en fazla 2); yoksa boş. Bunu \
     reply'da anlatma.
@@ -566,15 +566,18 @@ public enum CoachPrompt {
 
 
     public static let daySchema: JSONValue = object([
-        "start": nullable(str),
+
+
+
+        "start": str,
         "studyMinutes": nullable(int),
-        "studyQuote": nullable(str),
-        "energy": nullable(.object(["type": .string("string"), "enum": .array([.string("normal"), .string("yorgun"), .string("hasta")])])),
+        "studyQuote": str,
+        "energy": choice(["normal", "yorgun", "hasta", notSaid]),
         "fixed": list(object(["title": str, "start": str, "end": str])),
         "tasks": list(object(["title": str, "minutes": int,
                               "area": .object(["type": .string("string"), "enum": .array([.string("tus"), .string("yasam")])]),
                               "must": .object(["type": .string("boolean")]),
-                              "start": nullable(str)])),
+                              "start": str])),
         "postpone": list(str),
         "resize": list(object(["title": str, "minutes": int])),
 
@@ -592,11 +595,18 @@ public enum CoachPrompt {
         "whole": .object(["type": .string("boolean")])
     ])
     static let notSaid = "bilinmiyor"
-    static let facts: Set<String> = ["place", "leave", "returnFrom", "returnBy", "back", "breakFrom", "breakTo", "travel", "woke",
+    static let facts: Set<String> = ["start", "studyQuote", "energy", "place", "leave", "returnFrom", "returnBy", "back", "breakFrom", "breakTo", "travel", "woke",
                                      "form", "workout", "drums", "transfer", "tomorrow", "forDate", "whole"]
 
     static func withoutEmptyFacts(_ day: JSONValue) -> JSONValue {
-        guard case .object(let o) = day else { return day }
+        guard case .object(var o) = day else { return day }
+        if case .array(let tasks)? = o["tasks"] {
+            o["tasks"] = .array(tasks.map { t in
+                guard case .object(var one) = t, case .string(let s)? = one["start"], s.trimmingCharacters(in: .whitespaces).isEmpty else { return t }
+                one["start"] = nil
+                return .object(one)
+            })
+        }
         return .object(o.filter { key, value in
             guard facts.contains(key) else { return true }
             switch value {
@@ -644,7 +654,7 @@ public enum CoachPrompt {
 
             ClaudeRequest.firstMark + "decision": choice(CoachDecision.allCases.map(\.rawValue)),
             ClaudeRequest.firstMark + "reply": .object(["type": .string("string")]),
-            "webSearch": nullable(str),
+            "webSearch": str,
             "suggestions": .object([
                 "type": .string("array"),
                 "items": .object([
@@ -671,8 +681,8 @@ public enum CoachPrompt {
                         "protein": .object(["type": .string("number")]),
                         "carbs": nullable(.object(["type": .string("number")])),
                         "fat": nullable(.object(["type": .string("number")])),
-                        "recipe": nullable(str),
-                        "portions": nullable(.object(["type": .string("number")]))
+                        "recipe": str,
+                        "portions": .object(["type": .string("number")])
                     ])
                 ])
             ]),
@@ -691,8 +701,8 @@ public enum CoachPrompt {
                          "enum": .array(CoachCommand.catalogueKinds.map { .string($0.rawValue) })]),
         "args": list(object([
             "key": str,
-            "value": .object(["anyOf": .array([str, .object(["type": .string("number")]),
-                                               .object(["type": .string("boolean")]), list(str)])])
+
+            "value": str
         ]))
     ])
 
@@ -858,7 +868,7 @@ public enum CoachPrompt {
         if !stance.allowsPlan, let guidance = stance.instruction {
 
 
-            return ClaudeRequest(stableSystem: "Türkçe, sakin ve yargılamadan yanıt ver. Yalnız kullanıcıya cevap ver. İşlem başlatma. Yapılandırılmış yanıtta decision risk, checkIn veya otherRisk olsun. Sadece reply alanına metin yaz, listeleri boş, day ve webSearch alanlarını null bırak.",
+            return ClaudeRequest(stableSystem: "Türkçe, sakin ve yargılamadan yanıt ver. Yalnız kullanıcıya cevap ver. İşlem başlatma. Yapılandırılmış yanıtta decision risk, checkIn veya otherRisk olsun. Sadece reply alanına metin yaz, listeleri ve webSearch alanını boş, day alanını null bırak.",
                                  volatileSystem: guidance, messages: [.init(role: "user", content: owner)],
                                  effort: task.effort, maxTokens: lesson ? lessonMaxTokens : maxTokens,
                                  schema: lesson ? nil : schema, model: model)
@@ -947,6 +957,12 @@ public struct CoachMeal: Codable, Equatable, Sendable {
             && kcal.isFinite && protein.isFinite
             && Self.kcalRange.contains(kcal) && Self.proteinRange.contains(protein)
             && ok(carbs, Self.carbsRange) && ok(fat, Self.fatRange) && ok(portions, Self.portionsRange)
+    }
+
+
+    var withoutEmptyPortions: CoachMeal {
+        guard portions == 0, (recipe ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return self }
+        return CoachMeal(title: title, kcal: kcal, protein: protein, carbs: carbs, fat: fat)
     }
 
 
@@ -1365,7 +1381,7 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
         let commands = raw.commands.filter { !CoachCommand.Kind.bridgeOnly.contains($0.kind) }
         let refused = raw.commands.filter { CoachCommand.Kind.bridgeOnly.contains($0.kind) }.map { CoachCommand.refusedMark + $0.kind.rawValue }
-        let meals = raw.meals.filter(\.isPlausible).map(\.cleaned)
+        let meals = raw.meals.map(\.withoutEmptyPortions).filter(\.isPlausible).map(\.cleaned)
         var warnings: [String] = []
         if kept.count < raw.suggestions.count { warnings.append("\(raw.suggestions.count - kept.count) öneri geçersiz, eklenmedi.") }
         if meals.count < raw.meals.count { warnings.append("\(raw.meals.count - meals.count) öğün geçersiz, eklenmedi.") }

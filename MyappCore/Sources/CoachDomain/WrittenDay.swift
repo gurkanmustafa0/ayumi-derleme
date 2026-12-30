@@ -171,11 +171,16 @@ extension DayIntent {
 
     private static func asksToChange(_ title: String, among titles: [String], from: (start: Int, minutes: Int),
                                      to: (start: Int, minutes: Int)?, _ text: String?) -> Bool {
+        asksToChange(title, among: titles, from: from, to: to, in: clauses(text ?? ""))
+    }
+
+    private static func asksToChange(_ title: String, among titles: [String], from: (start: Int, minutes: Int),
+                                     to: (start: Int, minutes: Int)?, in said: [(words: [String], asks: Bool)]) -> Bool {
         let own = TaskShaping.words(title), off = ["cikar", "cikart", "kaldir", "sil", "iptal"]
-        let moves = ["cek", "tasi", "kaydir", "ertele", "otele", "degistir", "uzat", "kisalt"]
-        let times: Set<String> = ["eski", "saatine", "saatini", "one", "ileri", "erken", "erkene", "gec", "gece", "daha", "sonraya", "aksama", "sabaha", "ogleye", "ogleden", "ikindiye"]
+        let moves = ["cek", "tasi", "kaydir", "ertele", "otele", "degistir", "uzat", "kisalt", "dusur", "indir"]
+        let times: Set<String> = ["yerini", "yerlerini", "saate", "dakikaya", "eski", "saatine", "saatini", "one", "ileri", "erken", "erkene", "gec", "gece", "daha", "sonraya", "aksama", "sabaha", "ogleye", "ogleden", "ikindiye"]
         let spelled = ["bire": 1, "ikiye": 2, "uce": 3, "dorde": 4, "bese": 5, "altiya": 6, "yediye": 7, "sekize": 8, "dokuza": 9]
-        return clauses(text ?? "").contains { c in
+        return said.contains { c in
             guard !c.asks, !keeps(c.words) else { return false }
             return parts(c.words, titles: titles).contains { part in
                 guard part.titles.contains(title) else { return false }
@@ -220,11 +225,12 @@ extension DayIntent {
         return clauses(text).contains { c in
 
             var words = c.words
-            if let at = leavesRest(words) { words.removeSubrange(at) }
-            guard !c.asks, !forbidsChange(words), !words.contains(where: isNo) else { return false }
+            while let at = leavesRest(words) { words.removeSubrange(at) }
+            guard !c.asks else { return false }
             return parts(words, titles: titles + [title]).contains { part in
                 guard part.titles.contains(title) || part.titles == [rest] else { return false }
                 let w = part.words
+                guard !forbidsChange(w), !w.contains(where: isNo) else { return false }
                 func isDay(_ x: String) -> Bool { ahead ? ["ertesi", "sonraki", "gune", "gun"].contains(x) : ["yarin", "yarina", "yarinki"].contains(x) }
                 return w.contains(where: isDay) && (w.contains(where: moves) || w.last == "yarina" || w.last == "gune")
                     && !(ahead && !w.contains { ["ertesi", "sonraki"].contains($0) })
@@ -272,54 +278,131 @@ extension DayIntent {
     }
 
 
+    private static func saysWhen(_ w: String) -> Bool {
+        ["yarin", "aksam", "sabah", "ogle", "ikindi", "gece", "hafta", "sonra", "ertesi"].contains { w.hasPrefix($0) }
+    }
+
+
+
+    private static func keepWords(_ w: [String]) -> [Int] {
+        let stems = ["dokun", "degistir", "degis", "oyna", "oynat", "boz", "bozul", "elle", "kaydir", "kay", "tasi", "cikar", "cikart", "kaldir",
+                     "sil", "silin", "ertele", "ertelen", "otele", "atla", "kisalt", "uzat"]
+        let ends = ["ma", "me", "mayin", "meyin", "mayalim", "meyelim", "masin", "mesin", "madan", "meden", "mani", "meni", "maz", "mez", "mazsan", "mezsen", "mayacak", "meyecek"]
+        return w.indices.filter { i in
+            let x = w[i], last = i > 0 ? w[i - 1] : "", next = i + 1 < w.count ? w[i + 1] : ""
+
+            if x == "ayni" { return next.isEmpty || ["kals", "kala", "dur", "olsun", "saat", "sekil", "birak", "tut", "yer"].contains { next.hasPrefix($0) } }
+            if x == "yok", last.hasPrefix("degisiklik") { return true }
+            return stems.contains { s in ends.contains { s + $0 == x } }
+                || ["aynen", "yerinde", "koru", "koruyarak", "korunsun", "sabit"].contains(x)
+                || (x == "gibi" && ["oldugu", "su", "bu"].contains(last))
+                || (last == "iptal" && ["etme", "etmeyin", "etmeyelim", "edilmesin"].contains(x))
+                || (["kalsin", "dursun"].contains(x) && !saysWhen(last))
+        }
+    }
+
+
 
     private static func leavesRest(_ w: [String]) -> ClosedRange<Int>? {
         func isRest(_ i: Int) -> Bool {
             let x = w[i], next = i + 1 < w.count ? w[i + 1] : ""
             if ["diger", "gerisi", "kalan", "oteki", "obur", "hicbir", "hepsi", "gunum"].contains(where: { x.hasPrefix($0) }) || x == "baska" { return true }
             if x == "her", next.hasPrefix("sey") { return true }
+
+            guard !["da", "de", "dan", "den"].contains(where: { x.hasSuffix($0) }) else { return false }
             return (x.hasPrefix("plan") && !x.hasPrefix("planla")) || (x.hasPrefix("program") && !x.hasPrefix("programla"))
         }
-        guard let rest = w.indices.first(where: isRest) else { return nil }
-        let stems = ["dokun", "degistir", "degis", "oyna", "oynat", "boz", "bozul", "elle", "kaydir", "kay", "tasi"]
-        let ends = ["ma", "me", "mayin", "meyin", "mayalim", "meyelim", "masin", "mesin", "madan", "meden", "mani", "meni", "maz", "mez", "mazsan", "mezsen", "mayacak", "meyecek"]
-        let only = w[rest] == "baska" || w[rest] == "hicbir"
+        let keeps = Set(keepWords(w))
 
-        let away = w.contains { x in ["yarin", "aksam", "sabah", "ogle", "gece", "hafta", "sonra", "ertesi"].contains { x.hasPrefix($0) } }
-        let keep = w.indices.last { i in
-            let x = w[i]
-            if stems.contains(where: { s in ends.contains { s + $0 == x } }) { return true }
-            if ["ayni", "aynen", "yerinde", "koru", "koruyarak", "korunsun"].contains(x) { return true }
-            if x == "gibi", i > 0, ["oldugu", "su", "bu"].contains(w[i - 1]) { return true }
-            if ["kalsin", "dursun"].contains(x), !away { return true }
-            return only && isNo(x)
+        var best: ClosedRange<Int>?
+        for rest in w.indices where isRest(rest) {
+            let only = w[rest] == "baska" || w[rest] == "hicbir"
+            for keep in w.indices where keeps.contains(keep) || (only && keep > rest && isNo(w[keep]) && w[keep] != "yok") {
+
+
+                if keep < rest, rest - keep > 1 || !["ma", "me"].contains(where: { w[keep].hasSuffix($0) })
+                    || ["gunum", "plan", "program"].contains(where: { w[rest].hasPrefix($0) }) || w[rest...].contains(where: { $0.hasPrefix("planla") || $0 == "yap" }) { continue }
+
+                if keep > rest, w[rest..<keep].contains(where: { $0.hasPrefix("planla") || isChange($0) }) { continue }
+                let pair = min(rest, keep)...max(rest, keep)
+                if best.map({ pair.count < $0.count }) ?? true { best = pair }
+            }
         }
-        return keep.map { min(rest, $0)...max(rest, $0) }
+
+        guard var out = best else { return nil }
+        while out.upperBound + 1 < w.count, ["kalsin", "dursun", "kalacak", "sekilde", "birak", "tut"].contains(w[out.upperBound + 1]) { out = out.lowerBound...(out.upperBound + 1) }
+        while out.lowerBound > 0, ["geri", "planin", "programin", "ve"].contains(w[out.lowerBound - 1]) { out = (out.lowerBound - 1)...out.upperBound }
+        return out
     }
 
     private static func isChange(_ w: String) -> Bool {
         if isNo(w) && !["cikar", "kaldir", "iptal", "atla"].contains(where: { w.hasPrefix($0) }) || forbidsChange([w]) { return false }
-        return ["al", "alalim", "alir", "alsana", "at", "atalim", "atar", "cek", "ceker", "cekelim", "koy", "koyar", "koyalim", "yap", "yapalim", "yarina", "gune", "haric", "disinda"].contains(w)
-            || ["ertele", "otele", "tasi", "kaydir", "cikar", "kaldir", "sil", "iptal", "ekle", "degistir", "uzat", "kisalt", "birak"].contains { w.hasPrefix($0) }
+        return ["al", "alalim", "alir", "alsana", "at", "atalim", "atar", "cek", "ceker", "cekelim", "koy", "koyar", "koyalim", "yap", "yapalim", "olsun", "yarina", "gune", "haric", "disinda"].contains(w)
+            || ["ertele", "otele", "tasi", "kaydir", "cikar", "kaldir", "sil", "iptal", "ekle", "degistir", "uzat", "kisalt", "dusur", "indir", "birak"].contains { w.hasPrefix($0) }
     }
 
 
 
-    private static func limits(_ text: String?, among titles: [String], ahead: Bool) -> (limited: Bool, asked: [[String]]) {
-        var limited = false, asked: [[String]] = []
-        for c in clauses(spoken(text) ?? "") where (saysTomorrow(c.words) ?? ahead) == ahead || c.words.contains(where: isChange) {
-            var w = c.words
-            if !c.asks, let at = leavesRest(w) {
-                limited = true
-                w.removeSubrange(at)
-                if w.contains(where: isChange) { asked.append(w) }
-                continue
+    struct Limits {
+        var limited = false
+
+        var said: [(words: [String], asks: Bool)] = []
+        var titles: [String] = []
+
+
+        private func words(of title: String) -> [[String]] {
+            said.flatMap { c in
+                DayIntent.parts(c.words, titles: titles + [title]).filter { $0.titles.contains(title) || $0.titles == [DayIntent.rest] }.map(\.words)
             }
-            if forbidsChange(w) { continue }
-            if w.contains(where: { ["sadece", "yalniz", "yalnizca"].contains($0) }), w.contains(where: isChange), titles.contains(where: { speaks(of: $0, in: w) }) { limited = true }
-            asked.append(w)
         }
-        return (limited, asked)
+
+        func wants(_ title: String) -> Bool {
+            words(of: title).contains { DayIntent.keepWords($0).isEmpty && $0.contains(where: DayIntent.isChange) }
+        }
+        func drops(_ title: String) -> Bool {
+            words(of: title).contains { w in
+                DayIntent.keepWords(w).isEmpty && !DayIntent.forbidsChange(w)
+                    && w.contains { x in DayIntent.isNo(x) || ["sil", "iptal"].contains { x.hasPrefix($0) } }
+            }
+        }
+
+        func protects(_ title: String) -> Bool {
+            words(of: title).contains { !DayIntent.keepWords($0).isEmpty }
+        }
+
+        func allows(_ title: String, from: (start: Int?, minutes: Int), to: (start: Int?, minutes: Int)) -> Bool {
+            func asks(_ a: (start: Int, minutes: Int), _ b: (start: Int, minutes: Int)) -> Bool {
+                DayIntent.asksToChange(title, among: titles, from: a, to: b, in: said)
+            }
+            if let old = from.start, old != to.start {
+                guard let new = to.start, asks((old, from.minutes), (new, from.minutes)) else { return false }
+            }
+            guard from.minutes != to.minutes else { return true }
+            let length = words(of: title).contains { w in
+                w.contains { x in
+                    ["uzat", "kisalt", "dusur", "indir"].contains { x.hasPrefix($0) } || ["yarim", "bucuk", "saatlik", "dakika", "dakikalik"].contains(x)
+                        || Int(x) == to.minutes || Int(x).map { $0 * 60 } == to.minutes
+                }
+            }
+            return length && (from.start != to.start || asks((from.start ?? 0, from.minutes), (from.start ?? 0, to.minutes)))
+        }
+    }
+
+    static func limits(_ text: String?, among titles: [String], ahead: Bool) -> Limits {
+        var out = Limits(titles: titles)
+        for c in clauses(spoken(text) ?? "") {
+            var w = c.words
+            let otherDay = (saysTomorrow(w) ?? ahead) != ahead
+            while !c.asks, let at = leavesRest(w) {
+
+                if !w[max(at.lowerBound - 1, 0)...at.upperBound].contains(where: { $0.hasPrefix("yarinki") || $0.hasPrefix("yarinin") }) || ahead { out.limited = true }
+                w.removeSubrange(at)
+            }
+            if otherDay, !w.contains(where: isChange) { continue }
+            if w.contains(where: { ["sadece", "yalniz", "yalnizca"].contains($0) }), w.contains(where: isChange), titles.contains(where: { speaks(of: $0, in: w) }) { out.limited = true }
+            if !w.isEmpty { out.said.append((w, c.asks)) }
+        }
+        return out
     }
 
 
@@ -330,65 +413,117 @@ extension DayIntent {
 
 
 
+    private static func keepingRecords(_ draft: DayDraft, _ r: CoachPilotState.DayRecord, of keeps: (String) -> Bool) -> DayDraft {
+        var out = draft
+        for old in r.tasks where out.replacing.contains(old.id) && keeps(old.title) {
+            let start = r.locks.first { $0.taskID == old.id }?.start
+            let same = out.tasks.filter { $0.module == old.module && TaskShaping.matchKey($0.title) == TaskShaping.matchKey(old.title) && ($0.untimed == true) == (old.untimed == true) }
+            func at(_ t: CoachPilotState.TaskRecord) -> Int? { out.pins.first { $0.taskID == t.id }?.start }
+            guard let new = same.first(where: { $0.minutes == old.minutes && at($0) == start }) ?? same.first else { continue }
+            out.tasks.removeAll { $0.id == new.id }
+            out.replacing.removeAll { $0 == old.id }
+            if new.minutes != old.minutes { out.resizing[old.id] = new.minutes }
+            out.pins = out.pins.map { $0.taskID == new.id ? .init(taskID: old.id, start: $0.start, end: $0.end) : $0 }
+        }
+        return out
+    }
+
+
+
+
+
     func withinHisLimits(_ made: CoachedDay, on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,
                          ahead: Bool, calendar: CalendarBusy, makeID: () -> UUID) throws -> CoachedDay {
-        let r = state.record(for: day)
-        let limits = Self.limits(ownerText, among: r.tasks.map(\.title), ahead: ahead)
-        guard limits.limited, made.draft.blockingConflict == nil else { return made }
-        let mayAdd = Self.asksForPlan(ownerText, ahead: ahead), done = Set(r.completed.map(\.taskID))
-        func named(_ title: String) -> Bool { limits.asked.contains { Self.speaks(of: title, in: $0) } }
-        struct Row { let id: UUID; let title: String; let key: String; let minutes: Int; let start: Int?; let untimed: Bool }
+        let r = state.record(for: day), done = Set(r.completed.map(\.taskID)), study = Codes.module(.study)
+        let open = r.tasks.filter { !done.contains($0.id) }, standing = state.fixedBlocks(on: day)
+        let limits = Self.limits(ownerText, among: Array(Set((open + made.draft.tasks).map(\.title) + standing.map(\.title))), ahead: ahead)
+        func isHeld(_ title: String) -> Bool { limits.limited ? !limits.wants(title) && !limits.drops(title) : limits.protects(title) }
+        guard made.draft.blockingConflict == nil, limits.limited || (open.map(\.title) + standing.map(\.title)).contains(where: isHeld) else { return made }
+        let mayAdd = !limits.limited || Self.asksForPlan(ownerText, ahead: ahead)
+        var draft = Self.keepingRecords(made.draft, r) { limits.limited || isHeld($0) }
+        if limits.limited {
+
+            let words = Self.clauses(Self.spoken(ownerText) ?? "").flatMap(\.words)
+            func says(_ stems: [String]) -> Bool { words.contains { w in stems.contains { w.hasPrefix($0) } } }
+            if !says(["saatsiz", "saatli", "esnek", "hedef", "robot"]) { draft.patch?.form = r.form.flatMap(PlanForm.init(rawValue:)) ?? .timed }
+            if !says(["yorgun", "hasta", "enerji", "bitkin", "uykusuz", "nobet"]) { draft.dayType = nil }
+            if !says(["kadar", "uyu", "yat", "gece", "gec"]) { draft.until = nil }
+        }
+
+        struct Row { let task: CoachPilotState.TaskRecord; let start: Int? }
         func rows(_ s: CoachPilotState, _ plan: DailyPlan?) -> [Row] {
             let now = s.record(for: day)
             let slots = Dictionary((plan?.items ?? []).map { ($0.taskID.rawValue, $0.range.start) }, uniquingKeysWith: { a, _ in a })
             return now.tasks.filter { !done.contains($0.id) }.map { t in
-                Row(id: t.id, title: t.title, key: "\(t.module) \(TaskShaping.matchKey(t.title))", minutes: t.minutes,
-                    start: slots[t.id] ?? now.locks.first { $0.taskID == t.id }?.start, untimed: t.untimed == true)
+                Row(task: t, start: slots[t.id] ?? now.locks.first { $0.taskID == t.id }?.start)
             }
         }
-        let accepted = try? state.acceptedPlan(for: day), before = rows(state, accepted ?? nil)
+        let accepted = (try? state.acceptedPlan(for: day)) ?? nil, before = rows(state, accepted)
         func problems(_ draft: DayDraft) -> [String]? {
             var copy = state
             guard (try? copy.apply(draft, on: day, operationID: OperationID(UUID()))) != nil,
                   let shown = try? state.previewing(draft, on: day, nowMinute: nowMinute, calendar: calendar) else { return nil }
             var after = rows(copy, shown.plan), out: [String] = []
-            for b in before where !named(b.title) {
-                func same(_ a: Row) -> Bool {
-                    a.key == b.key && a.minutes == b.minutes && a.untimed == b.untimed && (a.start == b.start || (b.start == nil && !b.untimed))
-                }
-                if let i = after.firstIndex(where: { $0.id == b.id && same($0) }) ?? after.firstIndex(where: same) { after.remove(at: i); continue }
-                out.append(after.contains { $0.key == b.key } ? "\(b.title) değişiyor; ona dokunma dedin." : "\(b.title) plandan çıkıyor; ona dokunma dedin.")
-                if let i = after.firstIndex(where: { $0.key == b.key }) { after.remove(at: i) }
-            }
-            if !mayAdd { out += after.filter { !named($0.title) }.map { "\($0.title) ekleniyor; bunu istemedin." } }
             let leaving = Set(draft.moving + draft.skipping)
-            for b in before where !leaving.contains(b.id) && !after.contains(where: { $0.key == b.key })
-                && Self.postpones(b.title, among: before.map(\.title), Self.spoken(ownerText), ahead: ahead) && named(b.title) {
-                out.append("\(b.title) yarına yazılmamış; listeden düşüyor.")
+            for b in before {
+                let title = b.task.title, held = isHeld(title)
+                guard held || limits.limited else { continue }
+                guard let i = after.firstIndex(where: { $0.task.id == b.task.id }) else {
+                    if held { out.append("\(title) plandan çıkıyor; ona dokunma dedin.") }
+                    else if !leaving.contains(b.task.id), !limits.drops(title) { out.append("\(title) yarına yazılmamış; listeden düşüyor.") }
+                    continue
+                }
+                let a = after.remove(at: i)
+
+
+                let free = b.start == nil && b.task.untimed != true, still = a.start == b.start || free
+                var task = a.task
+                if free { task.untimed = b.task.untimed }
+                if held, task != b.task || !still { out.append("\(title) değişiyor; ona dokunma dedin.") }
+                if !held, a.task.minutes != b.task.minutes || !still,
+                   !limits.allows(title, from: (b.start, b.task.minutes), to: (a.start, a.task.minutes)) {
+                    out.append("\(title) söylediğinden başka bir saate ya da süreye yazılmış.")
+                }
             }
+            if !mayAdd { out += after.filter { !limits.wants($0.task.title) }.map { "\($0.task.title) ekleniyor; bunu istemedin." } }
             func blocks(_ s: CoachPilotState) -> [String: String] {
                 Dictionary(s.fixedBlocks(on: day).filter { s.fixedMark($0.id, on: day) == nil }.map { ("\(TaskShaping.matchKey($0.title)) \($0.start) \($0.end)", $0.title) },
                            uniquingKeysWith: { a, _ in a })
             }
             let had = blocks(state), has = blocks(copy)
-            out += had.filter { has[$0.key] == nil && !named($0.value) }.map { "\($0.value) değişiyor; ona dokunma dedin." }.sorted()
-            if !mayAdd { out += has.filter { h in had[h.key] == nil && !named(h.value) && !had.values.contains(h.value) }.map { "\($0.value) ekleniyor; bunu istemedin." }.sorted() }
+            out += had.filter { has[$0.key] == nil && isHeld($0.value) }.map { "\($0.value) değişiyor; ona dokunma dedin." }.sorted()
+            if !mayAdd { out += has.filter { h in had[h.key] == nil && !limits.wants(h.value) && !had.values.contains(h.value) }.map { "\($0.value) ekleniyor; bunu istemedin." }.sorted() }
             return out
         }
-        guard let wrong = problems(made.draft), !wrong.isEmpty else { return made }
+
+        func keepingGoal(_ draft: DayDraft) -> DayDraft {
+            var out = draft, copy = state
+            guard limits.limited, out.patch != nil, (try? copy.apply(draft, on: day, operationID: OperationID(UUID()))) != nil else { return out }
+            func lessons(_ s: CoachPilotState) -> Set<String> { Set(s.record(for: day).tasks.filter { $0.module == study }.map { "\($0.id) \($0.minutes)" }) }
+            if lessons(copy) == lessons(state), !out.patch!.refused.contains(DayRefusal.study.rawValue) {
+                out.patch!.studyAsked = r.studyAsked; out.patch!.studyBefore = r.studyBefore; out.patch!.studyNight = r.studyNight
+            }
+            return out
+        }
+        func result(_ draft: DayDraft) -> CoachedDay {
+            CoachedDay(draft: draft, goal: made.goal, studied: made.studied, placed: made.placed, unplaced: made.unplaced,
+                       earlyPlaced: made.earlyPlaced, question: made.question)
+        }
+        draft = keepingGoal(draft)
+        guard let wrong = problems(draft) else {
+            return try refused(["Bu değişiklik gerisine dokunmadan yapılamadı."], nil, on: day, in: state, nowMinute: nowMinute, studied: made.studied, makeID: makeID)
+        }
+        if wrong.isEmpty { return result(draft) }
 
 
-        var held = made.draft
-        let pinned = Set(held.pins.map(\.taskID) + r.locks.map(\.taskID)), gone = Set(held.moving + held.skipping + held.replacing + held.dropping)
-        held.pins += (accepted ?? nil)?.items.compactMap { item in
+        var still = draft
+        let pinned = Set(still.pins.map(\.taskID) + r.locks.map(\.taskID)), gone = Set(still.moving + still.skipping + still.replacing + still.dropping)
+        still.pins += accepted?.items.compactMap { item in
             let id = item.taskID.rawValue
-            guard before.contains(where: { $0.id == id && !named($0.title) }), !pinned.contains(id), !gone.contains(id) else { return nil }
+            guard before.contains(where: { $0.task.id == id && isHeld($0.task.title) }), !pinned.contains(id), !gone.contains(id) else { return nil }
             return .init(taskID: id, start: item.range.start, end: item.range.end)
         } ?? []
-        if held.pins.count > made.draft.pins.count, problems(held) == [] {
-            return CoachedDay(draft: held, goal: made.goal, studied: made.studied, placed: made.placed, unplaced: made.unplaced,
-                              earlyPlaced: made.earlyPlaced, question: made.question)
-        }
+        if still.pins.count > draft.pins.count, problems(still) == [] { return result(still) }
         return try refused(wrong, nil, on: day, in: state, nowMinute: nowMinute, studied: made.studied, makeID: makeID)
     }
 

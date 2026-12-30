@@ -139,7 +139,15 @@ extension CoachPilotState {
         }
         adjusted.typedBefore = left.typedBefore
         guard adjusted == left else { return nil }
-        return first < second ? left : right
+        var out = first < second ? left : right
+
+
+
+        let earliest = max(min(first, second) - 1, 0)
+        for (id, minute) in (left.typedBefore ?? [:]).merging(right.typedBefore ?? [:], uniquingKeysWith: min) {
+            out.typedBefore = (out.typedBefore ?? [:]).merging([id: base.typedBefore?[id] ?? min(minute, earliest)]) { _, new in new }
+        }
+        return out
     }
 
 

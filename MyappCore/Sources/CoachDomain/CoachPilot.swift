@@ -1371,7 +1371,8 @@ extension CoachPilotState {
         }
         var target = r.accepted[position - 1]
         let listChange = undoListChange(of: r.accepted[position], back: target, on: day, nowMinute: nowMinute)
-        guard !mayHaveSentWork(r.accepted[position], on: day) else { throw CoachPilotError.undoUnknownMove }
+
+        guard r.accepted[position].left != nil || r.accepted[position].started != nil else { throw CoachPilotError.undoUnknownMove }
         let left = r.accepted[position].left ?? [], dropped = listChange.dropped
 
         let restored = listChange.restored.filter { t in !left.contains { $0.was.id == t.id } }
@@ -1431,15 +1432,6 @@ extension CoachPilotState {
         if changed { try copy.undoLate(of: undone, back: back, on: day, nextCalendar: nextCalendar) }
         self = copy
         return changed
-    }
-
-
-
-    private func mayHaveSentWork(_ undone: AcceptedRecord, on day: LocalDay) -> Bool {
-        guard undone.left == nil, let next = try? day.adding(days: 1) else { return false }
-        let n = record(for: next)
-        let known = Set((undone.late ?? []).map(\.task.id) + n.accepted.flatMap { $0.added ?? [] })
-        return n.tasks.contains { $0.routine != true && !known.contains($0.id) }
     }
 
 
