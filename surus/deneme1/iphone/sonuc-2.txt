@@ -1,0 +1,80 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Bugün
+beklendi
+dokunuldu: Başlat
+beklendi
+kaydırıldı [220.0, 800.0, 220.0, 300.0]
+---
+2	220,478	Ayumi
+düğme	144,77	Önceki gün
+düğme	220,77	30 Aralık Çarşamba
+düğme	296,77	Sonraki gün
+düğme	114,54	Atanmamış çalışma
+yazı	105,54	Atanmamış çalışma
+43	187,54	Aşağı Git
+düğme	382,52	Odak modu
+yazı	220,133	00:00:06, Sürüyor, Bugün 01:00:06
+yazı	154,122	00:00:06
+yazı	62,167	Sürüyor
+yazı	348,167	Bugün 01:00:06
+düğme	125,215	Duraklat
+43	87,216	Duraklat
+yazı	125,215	Duraklat
+düğme	315,215	Bitir
+43	294,216	Durdur
+yazı	315,215	Bitir
+yazı	220,305	Bugün, %31
+yazı	55,305	Bugün
+yazı	389,305	%31
+düğme	90,392	TUS: 1 sa / 2 sa 15 dk
+düğme	90,392	%44, TUS, 1 sa / 2 sa 15 dk
+yazı	90,367	%44
+yazı	90,422	TUS
+yazı	90,447	1 sa / 2 sa 15 dk
+düğme	219,392	Bateri: 30 / 60 dk
+düğme	219,392	%50, Bateri, 30 / 60 dk
+yazı	220,367	%50
+yazı	220,422	Bateri
+yazı	220,447	30 / 60 dk
+düğme	349,392	Antrenman: Bugün planda
+düğme	349,392	%0, Antrenman, Bugün planda
+yazı	349,367	%0
+yazı	349,422	Antrenman
+yazı	349,447	Bugün planda
+yazı	83,500	Bugünün planı
+yazı	36,552	15:15
+yazı	135,552	Evde bateri, 1 sa
+yazı	135,542	Evde bateri
+yazı	105,564	1 sa
+düğme	404,553	Tamamla: Evde bateri
+yazı	36,612	16:15
+yazı	135,612	Bateri dersi, 2 sa 45 dk
+yazı	135,602	Bateri dersi
+yazı	127,624	2 sa 45 dk
+düğme	404,613	Tamamla: Bateri dersi
+yazı	48,672	20:00
+yazı	197,672	Antrenman, 1 sa 15 dk · 1 sa 15 dk kaldı
+yazı	146,662	Antrenman
+yazı	197,684	1 sa 15 dk · 1 sa 15 dk kaldı
+düğme	394,673	Tamamla: Antrenman
+yazı	36,732	21:25
+yazı	145,732	TUS çalışması, 2 sa 15 dk
+yazı	145,722	TUS çalışması
+yazı	127,744	2 sa 15 dk
+düğme	404,733	Tamamla: TUS çalışması
+yazı	79,787	Bugüne sığmayan
+yazı	87,830	TUS çalışması, 45 dk
+yazı	87,820	TUS çalışması
+yazı	52,842	45 dk
+düğme	350,831	Başlat: TUS çalışması
+düğme	402,830	İşlemler: TUS çalışması
+43	402,830	Daha Fazla
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %100
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %100
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+43	43,891	parlaklık en yüksek
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
