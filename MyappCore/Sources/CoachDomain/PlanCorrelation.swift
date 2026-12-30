@@ -104,7 +104,7 @@ extension PlanCorrelation {
 
 
 
-    public static func coachLines(through last: LocalDay, days: [LocalDay: Day]) -> [String] {
+    public static func coachLines(through last: LocalDay, days: [LocalDay: Day], timedMeals: Int = 0) -> [String] {
 
 
         var seen: [String] = [], thin: [String] = [], flat: [String] = []
@@ -130,7 +130,8 @@ extension PlanCorrelation {
             lines.append("Şunlarda eşleşen günlerin değeri hep aynı, karşılaştırılamıyor; bir örüntü söyleme: " + flat.joined(separator: ", ") + ".")
         }
 
-        lines.append(noMealTimes)
+        lines.append(timedMeals == 0 ? noMealTimes
+            : "Öğün saati kaydı yeni: son \(coachWindow) günde \(timedMeals) öğünün saati var. Yemek saati ile verim arasında uygulama bir ölçüm yapmıyor; bu konuda kayıttan örüntü ya da ilişki söyleme.")
         return lines
     }
 }

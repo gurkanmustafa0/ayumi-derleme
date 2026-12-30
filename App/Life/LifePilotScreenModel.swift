@@ -377,12 +377,31 @@ final class LifePilotScreenModel {
 
     @discardableResult
     func saveMeal(id: UUID?, title: String, protein: Double?, kcal: Double?, carbs: Double? = nil, fat: Double? = nil,
-                  estimate: Bool) -> Bool {
+                  estimate: Bool, byHand: Bool = false, ownTime: Int?? = nil) -> Bool {
         perform { s, day in
-            let meal = LifePilotState.MealRecord(id: id ?? UUID(), day: day, title: title, proteinGrams: protein,
+            var meal = LifePilotState.MealRecord(id: id ?? UUID(), day: day, title: title, proteinGrams: protein,
                                                  kilocalories: kcal, carbsGrams: carbs, fatGrams: fat, isEstimate: estimate)
-            return try s.saveMeal(meal, operationID: Self.newOperation())
+
+            if let ownTime { meal.eatenMinute = ownTime; meal.timeByOwner = true }
+            return try s.saveMeal(meal, operationID: Self.newOperation(), loggedAt: byHand ? nowMinute : nil)
         }
+    }
+
+
+    var nowMinute: Int { minute(of: Date()) }
+
+    func minute(of date: Date) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let c = calendar.dateComponents([.hour, .minute], from: date)
+        let m = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        return m < LocalDay.planningRolloverMinutes ? m + 24 * 60 : m
+    }
+
+    func date(atMinute minute: Int) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.date(bySettingHour: (minute / 60) % 24, minute: minute % 60, second: 0, of: Date()) ?? Date()
     }
 
 
@@ -436,7 +455,7 @@ final class LifePilotScreenModel {
         let id = UUID()
         guard let d = day,
               perform({ s, day in try s.addMeal(fromRecipe: recipe.id, portions: portions, on: day, mealID: id,
-                                                operationID: Self.newOperation()) })
+                                                operationID: Self.newOperation(), loggedAt: nowMinute) })
         else { return false }
         let title = (try? LifePilotState.recipeMeal(recipe, portions: portions, day: d).title) ?? recipe.name
         return remember("\(title) eklendi", d) { $0.removeMeal(id) }
@@ -447,7 +466,7 @@ final class LifePilotScreenModel {
     func addRecipeMeal(_ recipe: LifePilotState.RecipeRecord, grams: Double) -> Bool {
         let id = UUID()
         guard let d = day,
-              perform({ s, day in try s.addMeal(fromRecipe: recipe.id, grams: grams, on: day, mealID: id, operationID: Self.newOperation()) })
+              perform({ s, day in try s.addMeal(fromRecipe: recipe.id, grams: grams, on: day, mealID: id, operationID: Self.newOperation(), loggedAt: nowMinute) })
         else { return false }
         return remember("\(recipe.name) \(Int(grams.rounded())) g eklendi", d) { $0.removeMeal(id) }
     }
@@ -665,7 +684,7 @@ final class LifePilotScreenModel {
     func quickMeal(_ t: MealTemplate) -> Bool {
         let id = UUID()
         guard let d = day, saveMeal(id: id, title: t.title, protein: t.protein, kcal: t.kcal, carbs: t.carbs, fat: t.fat,
-                                    estimate: t.estimate)
+                                    estimate: t.estimate, byHand: true)
         else { return false }
         return remember("\(t.title) eklendi", d) { $0.removeMeal(id) }
     }

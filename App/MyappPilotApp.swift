@@ -1152,7 +1152,8 @@ struct MyappPilotApp: App {
             days[d] = coach.correlationDay(d, sleepMinutes: night?.minutes, bedMinute: night?.bed, workoutRecorded: state.workout(on: d) != nil,
                                            drumsMinutes: state.practice(.drums, on: d)?.minutes)
         }
-        return PlanCorrelation.coachLines(through: last, days: days)
+        return PlanCorrelation.coachLines(through: last, days: days, timedMeals: state.timedMealCount(through: day, days: PlanCorrelation.coachWindow))
+            + state.mealTimeLines(on: day)
     }
 
 
