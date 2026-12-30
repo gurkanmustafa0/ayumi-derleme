@@ -1618,79 +1618,89 @@ struct MyappPilotApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
-            AdaptiveShell {
+        WindowGroup { watched(shell) }
+    }
+
+    /// The screens and their sheets. Apart from `watched`: together they are
+    /// more than the compiler can check in one expression.
+    private var shell: some View {
+        AdaptiveShell {
 
 
 
-                    TabView(selection: $selectedTab) {
-                        ForEach(PilotTab.main, id: \.self) { tab in
-                            swipeableScreen(tab)
-                                .softAppear()
-                                .tag(tab)
-                                .tabItem { Label(tab.title, systemImage: tab.symbol) }
-                        }
+                TabView(selection: $selectedTab) {
+                    ForEach(PilotTab.main, id: \.self) { tab in
+                        swipeableScreen(tab)
+                            .softAppear()
+                            .tag(tab)
+                            .tabItem { Label(tab.title, systemImage: tab.symbol) }
                     }
-                    .onChange(of: selectedTab, initial: true) { _, tab in openSettingsTabAsSheet(tab) }
-            } regular: {
+                }
+                .onChange(of: selectedTab, initial: true) { _, tab in openSettingsTabAsSheet(tab) }
+        } regular: {
 
-                    NavigationSplitView {
-                        List(selection: Binding<PilotTab?>(get: { selectedTab },
-                                                           set: { if let t = $0 { selectedTab = t } })) {
-                            Section {
-                                ForEach(PilotTab.main, id: \.self) { tab in
-                                    Label(tab.title, systemImage: tab.symbol).tag(tab)
-                                }
-                            }
-                            Section("Ayarlar") {
-                                Label(PilotTab.notifications.title, systemImage: PilotTab.notifications.symbol)
-                                    .tag(PilotTab.notifications)
-                                Label(PilotTab.data.title, systemImage: PilotTab.data.symbol).tag(PilotTab.data)
-
-
-                                Button { openAppSettings(at: nil) } label: {
-                                    Label("Tüm ayarlar", systemImage: "slider.horizontal.3")
-                                }
-                                .foregroundStyle(Theme.text)
+                NavigationSplitView {
+                    List(selection: Binding<PilotTab?>(get: { selectedTab },
+                                                       set: { if let t = $0 { selectedTab = t } })) {
+                        Section {
+                            ForEach(PilotTab.main, id: \.self) { tab in
+                                Label(tab.title, systemImage: tab.symbol).tag(tab)
                             }
                         }
-                        .navigationTitle("Ayumi")
-                        .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
-                    } detail: {
-                        swipeableScreen(selectedTab).softAppear()
+                        Section("Ayarlar") {
+                            Label(PilotTab.notifications.title, systemImage: PilotTab.notifications.symbol)
+                                .tag(PilotTab.notifications)
+                            Label(PilotTab.data.title, systemImage: PilotTab.data.symbol).tag(PilotTab.data)
+
+
+                            Button { openAppSettings(at: nil) } label: {
+                                Label("Tüm ayarlar", systemImage: "slider.horizontal.3")
+                            }
+                            .foregroundStyle(Theme.text)
+                        }
                     }
-            }
+                    .navigationTitle("Ayumi")
+                    .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
+                } detail: {
+                    swipeableScreen(selectedTab).softAppear()
+                }
+        }
 
-            .environment(\.waitingApprovals, link.awaitingApproval.count)
-            .environment(\.appSettings, AppSettingsAction(isPresented: showAppSettings, open: { route in
-                openAppSettings(at: route)
-            }))
-            .sheet(isPresented: $showAppSettings, onDismiss: { settingsPath = [] }) {
-                AppSettingsSheet(path: $settingsPath,
-                                 planSettings: { AnyView(CoachSettingsView(model: today)) },
-                                 notifications: { AnyView(notificationsScreen) },
-                                 data: { AnyView(dataScreen) },
-                                 saveTheme: { today.saveTheme($0) },
-                                 coachSettings: { AnyView(CoachSettingsSheet(model: coach, link: link)) })
-            }
-            .tint(Theme.accent)
-            .preferredColorScheme(Theme.scheme)
+        .environment(\.waitingApprovals, link.awaitingApproval.count)
+        .environment(\.appSettings, AppSettingsAction(isPresented: showAppSettings, open: { route in
+            openAppSettings(at: route)
+        }))
+        .sheet(isPresented: $showAppSettings, onDismiss: { settingsPath = [] }) {
+            AppSettingsSheet(path: $settingsPath,
+                             planSettings: { AnyView(CoachSettingsView(model: today)) },
+                             notifications: { AnyView(notificationsScreen) },
+                             data: { AnyView(dataScreen) },
+                             saveTheme: { today.saveTheme($0) },
+                             coachSettings: { AnyView(CoachSettingsSheet(model: coach, link: link)) })
+        }
+        .tint(Theme.accent)
+        .preferredColorScheme(Theme.scheme)
 
-            .fullScreenCover(isPresented: $study.focusOpen, onDismiss: {
-                if study.finishAfterFocus { study.finishAfterFocus = false; study.finishOpen = true }
-            }) { StudyFocusView(study: study).tint(Theme.accent) }
-            .background(rootSheets)
-            .onChange(of: today.state?.theme) { _, theme in if let theme { ThemeStore.shared.show(theme) } }
-            .environment(deviceSync)
-            #if canImport(EventKit)
+        .fullScreenCover(isPresented: $study.focusOpen, onDismiss: {
+            if study.finishAfterFocus { study.finishAfterFocus = false; study.finishOpen = true }
+        }) { StudyFocusView(study: study).tint(Theme.accent) }
+        .background(rootSheets)
+        .onChange(of: today.state?.theme) { _, theme in if let theme { ThemeStore.shared.show(theme) } }
+        .environment(deviceSync)
+        #if canImport(EventKit)
 
-            .environment(calendarLink)
-            .modifier(CalendarAdoptionAlert(link: calendarLink))
-            #endif
-            .environment(\.locale, Locale(identifier: "tr_TR"))
-            #if AYUMI_SHOTS
-            .task { openShot() }
-            #endif
+        .environment(calendarLink)
+        .modifier(CalendarAdoptionAlert(link: calendarLink))
+        #endif
+        .environment(\.locale, Locale(identifier: "tr_TR"))
+        #if AYUMI_SHOTS
+        .task { openShot() }
+        #endif
+    }
+
+    /// What the app follows while it is open, on whatever screen.
+    private func watched(_ screens: some View) -> some View {
+        screens
             .task {
                 today.gymAccess = { [weak coach] day in
                     coach?.chats.gymAccess(in: day, now: Date(), zone: .current)
@@ -1776,7 +1786,6 @@ struct MyappPilotApp: App {
                     Task { await syncDevices() }
                 }
             }
-        }
     }
 
 
