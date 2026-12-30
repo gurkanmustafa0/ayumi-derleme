@@ -1,0 +1,30 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Koç
+---
+2	220,478	Ayumi
+yazı	220,78	Koç
+düğme	294,78	[kapalı] Yeni sohbet
+düğme	350,78	Sohbetler
+düğme	405,78	Daha Fazla
+düğme	87,138	Yapay zekâ kapalı · aç
+43	21,137	Kilitle
+yazı	87,138	Yapay zekâ kapalı · aç
+düğme	202,197	Günün gidişatı. Ders 1 sa / 2 sa 15 dk.
+43	33,198	İleri
+yazı	119,197	Ders 1 sa / 2 sa 15 dk.
+düğme	402,198	Günün gidişatını gizle
+düğme	82,253	Bugünü planla
+düğme	232,253	Haftamı yorumla
+1	422,452	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,452	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	38,843	Ekle ve seçenekler
+43	38,843	Ekle
+1	220,845	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	402,843	[kapalı] Gönder
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
+43	395,892	bubble.left.and.text.bubble.right.fill
