@@ -1,0 +1,31 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: TUS
+beklendi
+bakıldı
+dokunuldu: Bugün
+dokunuldu: Sonraki gün
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	145,77	Önceki gün
+düğme	219,77	31 Aralık Perşembe
+düğme	294,77	Sonraki gün
+düğme	220,118	Bugüne dön
+43	173,117	Geri Al
+yazı	220,118	Bugüne dön
+yazı	72,158	Günün planı
+yazı	119,188	Bu gün için henüz plan yok.
+düğme	220,228	İş ekle
+43	25,228	Ekle
+yazı	220,228	İş ekle
+yazı	216,265	Bütün günü yazdırmak için Koç'a “31 Aralık Perşembe için plan yaz” de.
+1	410,509	Düşey sarma çubuğu, 1 sayfa = %0
+1	410,509	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+43	43,891	parlaklık en yüksek
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
