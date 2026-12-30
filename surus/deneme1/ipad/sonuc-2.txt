@@ -1,0 +1,54 @@
+durum 4 · ekran (1210.0, 834.0)
+dokunuldu: TUS
+beklendi
+kaydırıldı [800.0, 700.0, 800.0, 250.0]
+---
+2	605,417	Ayumi
+düğme	39,57	Kenar Çubuğunu Gizle
+yazı	73,106	Ayumi
+32	65,417	Kenar Çubuğu
+43	38,156	Parlaklık En Yüksek
+yazı	115,156	Bugün
+43	38,200	books.vertical
+yazı	115,200	TUS
+43	38,244	heart.text.square
+yazı	115,244	Yaşam
+43	38,288	chart.bar.xaxis
+yazı	115,288	İlerleme
+43	38,332	bubble.left.and.text.bubble.right
+yazı	115,332	Koç
+yazı	115,386	Ayarlar
+43	38,430	bell.badge
+yazı	115,430	Bildirimler
+43	38,474	externaldrive
+yazı	115,474	Veri ve yedek
+düğme	115,518	Tüm ayarlar
+43	38,518	Düzenle
+yazı	89,518	Tüm ayarlar
+1	212,445	Düşey sarma çubuğu, 1 sayfa = %0
+1	212,445	Düşey sarma çubuğu, 1 sayfa = %0
+yazı	432,55	TUS'A ~580 GÜN
+yazı	409,83	TUS
+düğme	994,77	TUS menüsü
+43	994,77	Daha Fazla
+düğme	1042,77	Ayarlar
+yazı	438,163	Kronometre
+yazı	720,242	00:00:00, Hazır, Bugün 01:00:00
+yazı	514,231	00:00:00
+yazı	414,277	Hazır
+yazı	988,277	Bugün 01:00:00
+düğme	720,325	Başlat
+43	692,325	Oynat
+yazı	721,325	Başlat
+düğme	720,412	Bugün 1 tekrar · 1 gecikmiş tekrar
+43	404,412	Tarih Ve Saat
+yazı	720,412	Bugün 1 tekrar · 1 gecikmiş tekrar
+43	1044,412	İleri
+düğme	720,492	Kartlar, Hazır deste ekle ya da Anki'den kart yükle
+43	414,492	Çalışma Kartları
+yazı	475,483	Kartlar
+yazı	566,503	Hazır deste ekle ya da Anki'den kart yükle
+43	1044,492	İleri
+1	1192,422	Düşey sarma çubuğu, 1 sayfa = %0
+1	1192,422	Düşey sarma çubuğu, 1 sayfa = %0
+1	230,417	 = %100
