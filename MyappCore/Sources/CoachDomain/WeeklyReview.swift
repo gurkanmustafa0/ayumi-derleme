@@ -44,6 +44,41 @@ public enum WeeklyReview {
     public static let good = "Neyi iyi yaptın?", slipped = "Nerede aksadın?", why = "Neden aksadın?", change = "Geçen haftaya göre", plan = "Koç'un planı ne kadar tuttu?", next = "Önümüzdeki hafta"
 
 
+
+    static func goalPercent(studied: Int, goal: Int) -> Int? {
+        guard goal > 0, studied >= 0 else { return nil }
+        return Int(exactly: (Double(studied) * 100 / Double(goal)).rounded())
+    }
+
+    private static func goalLine(_ label: String, _ rows: [Day]) -> String? {
+        let eligible = rows.filter { $0.closed && !$0.away && ($0.goal ?? 0) > 0 }
+        let known = eligible.filter { ($0.studied ?? -1) >= 0 }
+        guard known.count >= enough else { return nil }
+        let actual = known.reduce(0) { $0 + ($1.studied ?? 0) }
+        let target = known.reduce(0) { $0 + ($1.goal ?? 0) }
+        guard let pct = goalPercent(studied: actual, goal: target) else { return nil }
+        let coverage = known.count == eligible.count ? "\(known.count) gün" : "\(known.count)/\(eligible.count) gün ölçüldü"
+        let ward = known.filter { $0.kind == .ward }.count
+        let load = ward == 0 ? "" : " · \(ward) staj/ders günü"
+        return "\(label) · TUS \(TodayText.duration(actual)) / \(TodayText.duration(target)) · %\(pct) · \(coverage)\(load)"
+    }
+
+
+
+    public static func coachComparison(_ pairs: [(Day, Day)]) -> [String] {
+        func known(_ d: Day) -> Bool {
+            d.closed && !d.away && (d.studied ?? -1) >= 0 && (d.goal ?? 0) > 0
+        }
+        let comparable = pairs.filter { known($0.0) && known($0.1) && $0.0.day.days(since: $0.1.day) == 7 }
+        guard !comparable.isEmpty else { return [] }
+        let now = comparable.map(\.0), before = comparable.map(\.1)
+        let difference = now.compactMap(\.studied).reduce(0, +) - before.compactMap(\.studied).reduce(0, +)
+        let direction = difference == 0 ? "süre eşit" : "\(TodayText.duration(abs(difference))) \(difference > 0 ? "fazla" : "az")"
+        return [goalLine("Bu hafta", now), goalLine("Önceki hafta", before),
+                "Karşılaştırılabilir \(now.count)/\(pairs.count) tamamlanmış günde \(direction)."].compactMap { $0 }
+    }
+
+
     static let enough = 3
 
 
@@ -94,11 +129,24 @@ public enum WeeklyReview {
 
 
 
-        let weekdays = Set(over.map(\.day.isoWeekday)), was7 = before.filter { weekdays.contains($0.day.isoWeekday) }
+        let pairs: [(Day, Day)] = over.compactMap { current in
+            guard let previous = before.first(where: { $0.closed && current.day.days(since: $0.day) == 7 }) else { return nil }
+            return (current, previous)
+        }
+        let matched = pairs.map { $0.0 }, was7 = pairs.map { $0.1 }
         var changes: [String] = []
+        if !syncUnsettled {
+            if let line = goalLine("Seçili hafta", over) { changes.append(line) }
+            if let line = goalLine("Önceki hafta", was7) { changes.append(line) }
+        }
         func beside(_ name: String, _ value: (Day) -> Int?, _ text: (Int) -> String, step: Int) {
-            let a = over.compactMap(value), b = was7.compactMap(value)
-            guard a.count >= enough, b.count >= enough else { return }
+            guard !syncUnsettled else { return }
+            let known: [(Int, Int)] = pairs.compactMap { pair in
+                guard let a = value(pair.0), let b = value(pair.1) else { return nil }
+                return (a, b)
+            }
+            guard known.count >= enough else { return }
+            let a = known.map { $0.0 }, b = known.map { $0.1 }
             let x = mean(a), y = mean(b)
             changes.append("\(name): \(text(x)) " + (abs(x - y) < step ? "(geçen haftayla aynı)." : x > y ? "(geçen hafta \(text(y)), arttı)." : "(geçen hafta \(text(y)), azaldı)."))
         }
@@ -106,21 +154,27 @@ public enum WeeklyReview {
         beside("Uyku", \.sleep, { TodayText.duration($0) }, step: 15)
         beside("Protein", \.protein, { "\($0) g" }, step: 5)
         beside("Su", \.water, { "\($0) ml" }, step: 150)
-        let sport = (over.filter(\.workout).count, was7.filter(\.workout).count), drums = (over.filter { ($0.drums ?? 0) > 0 }.count, was7.filter { ($0.drums ?? 0) > 0 }.count)
+        let sport = (matched.filter(\.workout).count, was7.filter(\.workout).count), drums = (matched.filter { ($0.drums ?? 0) > 0 }.count, was7.filter { ($0.drums ?? 0) > 0 }.count)
         if sport.0 + sport.1 > 0 { changes.append("Spor: \(sport.0) gün (geçen hafta aynı günlerde \(sport.1)).") }
         if drums.0 + drums.1 > 0 { changes.append("Bateri: \(drums.0) gün (geçen hafta aynı günlerde \(drums.1)).") }
+        if syncUnsettled { changes = [WeeklyEvaluation.syncWait] }
         if changes.isEmpty { changes = ["Karşılaştırmak için iki haftada da en az \(enough) günlük kayıt gerekiyor."] }
 
 
         var own: [String] = []
-        let now = share(this), was = share(last), undone = days.reduce(0) { $0 + $1.undone }
-        if let now {
+        let comparable = pairs.filter { $0.0.done > 0 && $0.1.done > 0 && $0.0.planned > 0 && $0.1.planned > 0 }
+        let now = syncUnsettled ? nil : share(this)
+        let was = comparable.count == over.filter({ $0.done > 0 && $0.planned > 0 }).count
+            ? share(comparable.map { $0.1 }) : nil
+        let undone = days.reduce(0) { $0 + $1.undone }
+        if syncUnsettled { own.append(WeeklyEvaluation.syncWait) }
+        else if let now {
             own.append("Kabul ettiğin planların süre olarak %\(now) kadarı yapıldı" + (was.map { " (geçen hafta %\($0))" } ?? "") + ".")
             if now < 70 { own.append(was.map { $0 < 70 } == true ? "İki haftadır planın altında kalıyor; planlarım fazla dolu olabilir." : "Planın altında kaldı; fazla dolu olmuş olabilir.") }
             else if now >= 90 { own.append("Planlar gününe uydu.") }
         } else { own.append("Değerlendirmek için işaretlenmiş en az \(enough) planlı gün gerekiyor.") }
         let blank = over.filter { $0.planned > 0 && $0.done == 0 }.count
-        if blank > 0 { own.append("\(blank) planlı günde hiç işaret yok; hesaba katmadım.") }
+        if !syncUnsettled && blank > 0 { own.append("\(blank) planlı günde hiç işaret yok; hesaba katmadım.") }
         if undone > 0 { own.append("\(undone) planı geri aldın.") }
 
         var ahead = [base.priority]

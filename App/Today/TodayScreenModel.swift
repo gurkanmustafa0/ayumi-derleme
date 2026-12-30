@@ -34,8 +34,6 @@ final class TodayScreenModel {
 
     var historyDay: LocalDay? = nil
 
-    var wantsTaskList = false
-
     private let store: PilotFileStore
 
     init(store: PilotFileStore) {
@@ -231,6 +229,16 @@ final class TodayScreenModel {
         }
     }
 
+    func addSuggestion(title: String, minutes: Int, module: OwnerModule, origin: UUID, madeAt: Date) -> Bool {
+        let records = taskRecords(title: title, minutes: minutes, tier: .normal, module: module, origin: origin)
+        return perform { state, day in
+            guard (try? LocalDay(planningDayContaining: madeAt, in: .current)) == day else {
+                throw CoachPilotError.dayChanged
+            }
+            return try state.addSuggestedTasks(records, on: day, origin: origin)
+        }
+    }
+
     private func taskRecords(title: String, minutes: Int, priority: Int? = nil, tier: TaskTier, module: OwnerModule? = nil, origin: UUID = UUID()) -> [CoachPilotState.TaskRecord] {
 
 
@@ -324,7 +332,6 @@ final class TodayScreenModel {
 
 
     static let routineKey = LegacyRoutineMove.routineKey
-    static let routineSkippedKey = LegacyRoutineMove.skippedKey
 
 
 
@@ -931,8 +938,20 @@ final class TodayScreenModel {
         (try? day.adding(days: 1)).map { calendarBusy(on: $0) } ?? .none
     }
 
+    @ObservationIgnored var localReservations: (LocalDay) -> [CalendarBusy.Entry] = { _ in [] }
+    @ObservationIgnored var confirmEventSource: () -> Bool = { true }
+    @ObservationIgnored var eventQuestions: (LocalDay, Bool) -> [String] = { _, _ in [] }
+
+    var appleCalendar: CalendarBusy {
+        guard let day else { return .none }
+        return appleCalendar(on: day)
+    }
 
     func calendarBusy(on day: LocalDay) -> CalendarBusy {
+        appleCalendar(on: day).reserving(localReservations(day))
+    }
+
+    func appleCalendar(on day: LocalDay) -> CalendarBusy {
         if let today = self.day, let tomorrow = try? today.adding(days: 1), day > tomorrow {
             return CalendarBusy(events: laterEvents?(day) ?? [], day: day, timeZone: timeZone)
         }
@@ -946,7 +965,8 @@ final class TodayScreenModel {
         let busy = calendarBusy
         guard !busy.isEmpty, let s = state?.settings,
               let window = try? MinuteRange(start: s.windowStart, end: s.windowEnd) else { return [] }
-        return busy.coachLines(in: window, showTitles: showTitles)
+        let questions = day.map { eventQuestions($0, showTitles) } ?? []
+        return questions + busy.coachLines(in: window, showTitles: showTitles)
     }
 
 
@@ -1095,7 +1115,53 @@ final class TodayScreenModel {
 
 
 
+
+
+    func eventsChanged(_ dates: [LocalDay]) -> String? {
+        refreshClock()
+        guard let today = day, confirmed(), confirmEventSource() else {
+            return "Etkinlik değişti. Güncel plan okunamadığı için saatler yenilenemedi."
+        }
+        let affected = dates.filter { $0 >= today }
+        guard !affected.isEmpty else { return nil }
+        let running = studyTimerRunning()
+        let now = nowMinute
+        let calendars = affected.map { ($0, calendarBusy(on: $0)) }
+        var warnings: [String] = []
+        let ok = perform { state, current in
+            guard today == current else { throw CoachPilotError.dayChanged }
+            var changed = false
+            for (target, busy) in calendars {
+                let result = try state.replanForEvent(on: target,
+                    nowMinute: target == today ? now : CoachPilotState.aheadNowMinute,
+                    calendar: busy, timerRunning: running && target == today,
+                    operationID: Self.newOperation(), revisionID: RevisionID(UUID()))
+                switch result {
+                case .unchanged: break
+                case .decision(let reason): warnings.append(TodayText.recordDay(target.description) + " · " + reason)
+                case .changed(let count):
+                    changed = true
+                    if count > 0 { warnings.append("\(TodayText.recordDay(target.description)) · \(count) iş sığmadı. Listede korudum.") }
+                }
+            }
+            return changed
+        }
+        guard ok else { return "Etkinlik değişti ama plan güncellenemedi. Bugün ekranından planı kontrol et." }
+        syncPlanNotifications(askPermission: false)
+        return warnings.isEmpty ? nil : warnings.joined(separator: "\n")
+    }
+
+    var localConflict: String? {
+        guard let day, let state else { return nil }
+        let busy = calendarBusy
+        guard !busy.reservations.isEmpty,
+              let input = try? state.previewInput(for: day, nowMinute: nowMinute, calendar: busy) else { return nil }
+        return busy.reservationConflict(in: input, fixed: state.fixedBlocks(on: day).filter { state.fixedMark($0.id, on: day) == nil })
+    }
+
     func accept(_ shown: ShownPreview) -> Bool {
+        guard confirmEventSource() else { message = "Etkinlikler okunamadı. Planı yeniden aç."; return false }
+        if let conflict = localConflict { message = conflict; return false }
 
 
         let busy = calendarBusy
@@ -1115,7 +1181,7 @@ final class TodayScreenModel {
     struct DayProposal: Identifiable {
         let id = UUID()
         let day: LocalDay
-        let draft: DayDraft
+        var draft: DayDraft
         let input: CoachPilotState.InputRecord
         let plan: DailyPlan
         let diff: PlanDiff?
@@ -1175,12 +1241,23 @@ final class TodayScreenModel {
         refreshClock()
         guard let day, let state else { message = "Plan şu an hazırlanamıyor."; return nil }
         let said: LocalDay?
-        do { said = try intent.laterDay(saidOn: planningDay(of: madeAt) ?? day) } catch {
-            message = "Planın günü okunamadı. Hangi gün için olduğunu yazar mısın?"
+        do {
+            said = try intent.laterDay(saidOn: planningDay(of: madeAt) ?? day,
+                                       ownerText: fromClaude ? "" : ownerText)
+        } catch {
+            message = intent.unresolvedDateWarning(today: day)
+            return nil
+        }
+        if let expectedDay, !intent.matchesCommandDay(expectedDay) {
+            message = "Plan ile komut farklı günleri gösteriyor. Plan uygulanmadı."
             return nil
         }
         let expectedDay = expectedDay ?? said
-        if let expectedDay, expectedDay != day, CoachPilotState.canPlanAhead(expectedDay, today: day) {
+        if let expectedDay, expectedDay != day {
+            if let warning = CoachPilotState.planDateWarning(for: expectedDay, today: day) {
+                message = warning
+                return nil
+            }
             do {
                 let proposal = try buildAhead(intent, day: expectedDay, state: state, ownerText: ownerText,
                                               replacingEarlierPlan: replacingEarlierPlan,
@@ -1192,10 +1269,6 @@ final class TodayScreenModel {
             } catch {
                 message = "O günün planı hazırlanamadı. Bir daha gönderir misin?"
             }
-            return nil
-        }
-        if let expectedDay, expectedDay != day {
-            message = "Gün değişti; bu plan önceki gün içindi, bugüne uygulanmadı."
             return nil
         }
         guard planningDay(of: madeAt) == day else {
@@ -1217,6 +1290,45 @@ final class TodayScreenModel {
     }
 
 
+    struct WrittenReservationConflict: Error { let reason: String }
+
+    func previewWritten(_ text: String, for date: LocalDay) throws -> DayProposal? {
+        refreshClock()
+        guard day == date, let state else { return nil }
+        let intent = try WrittenPlan.parse(text, nowMinute: nowMinute)
+        let busy = calendarBusy
+        let draft = try intent.draft(on: date, in: state, nowMinute: nowMinute, ownerText: text,
+                                     studyTimerRunning: studyTimerRunning(), calendar: busy)
+        guard draft.unmet.isEmpty, draft.blockingConflict == nil, draft.removingBlocks.isEmpty,
+              draft.skippingFixed.isEmpty, draft.replacing.isEmpty, draft.dropping.isEmpty else { return nil }
+        let shown = try state.previewing(draft, on: date, nowMinute: nowMinute, calendar: busy)
+        let active = state.fixedBlocks(on: date).filter { state.fixedMark($0.id, on: date) == nil }
+        if let reason = busy.reservationConflict(in: shown.input, fixed: active) {
+            throw WrittenReservationConflict(reason: reason)
+        }
+        guard shown.plan.conflicts.isEmpty else { return nil }
+        let names = Dictionary(shown.input.tasks.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
+        let study = Set(shown.input.tasks.filter { $0.module == "study" }.map(\.id))
+        for task in intent.tasks {
+            guard let start = task.start, let minute = try? DayIntent.minute(start),
+                  shown.plan.items.contains(where: { item in
+                      let id = item.taskID.rawValue
+                      return study.contains(id) && names[id] == task.title && item.range.start == minute
+                          && item.range.duration == task.minutes
+                  }) else { return nil }
+        }
+        for block in intent.fixed {
+            let start = try DayIntent.minute(block.start), end = try DayIntent.minute(block.end)
+            guard shown.input.fixed.contains(where: { $0.title == block.title && $0.start == start && $0.end == end }),
+                  !busy.entries.contains(where: { $0.start < end && start < $0.end }),
+                  !state.fixedBlocks(on: date).contains(where: { $0.start < end && start < $0.end
+                      && !($0.start == start && $0.end == end && $0.title == block.title) }) else { return nil }
+        }
+        return DayProposal(day: date, draft: draft, input: shown.input, plan: shown.plan,
+                           diff: shown.diff, titles: names, studyIDs: study)
+    }
+
+
 
 
 
@@ -1225,7 +1337,7 @@ final class TodayScreenModel {
                     morningRoutineChoices: [MorningRoutineTimingChoice] = []) -> DayProposal? {
         guard let day, let state, planningDay(of: madeAt) == day else { return nil }
         let later: LocalDay?
-        do { later = try intent.laterDay(saidOn: day) } catch { return nil }
+        do { later = try intent.laterDay(saidOn: day, ownerText: ownerText) } catch { return nil }
         if let later {
             return CoachPilotState.canPlanAhead(later, today: day)
                 ? try? buildAhead(intent, day: later, state: state, ownerText: ownerText) : nil
@@ -1236,6 +1348,7 @@ final class TodayScreenModel {
 
 
 
+    @ObservationIgnored var gymAccess: (LocalDay) -> Int? = { _ in nil }
     @ObservationIgnored var coachFacts: (LocalDay) -> CoachDayFacts = { _ in CoachDayFacts() }
 
     private func buildProposal(_ intent: DayIntent, day: LocalDay, state: CoachPilotState,
@@ -1277,6 +1390,12 @@ final class TodayScreenModel {
         var proposal = DayProposal(day: day, draft: draft, input: shown.input, plan: shown.plan, diff: shown.diff,
                                    titles: titles, studyIDs: study, morningRoutineChoices: morningRoutineChoices,
                                    fittedStudy: fitted)
+        if let conflict = calendarBusy.reservationConflict(in: shown.input, fixed: state.fixedBlocks(on: day).filter {
+            state.fixedMark($0.id, on: day) == nil && !draft.removingBlocks.contains($0.id) && !draft.skippingFixed.contains($0.id)
+        }) {
+            proposal.draft.blockingConflict = conflict
+            question = conflict
+        }
         proposal.question = question
         return proposal
     }
@@ -1295,11 +1414,17 @@ final class TodayScreenModel {
 
 
         let busy = calendarBusy(on: day)
-        let made = fromClaude
-            ? try intent.draft(on: day, in: base, nowMinute: start, ownerText: ownerText, studyTimerRunning: false,
-                               replacingEarlierPlan: replacingEarlierPlan, fromClaude: true, calendar: busy)
-            : try intent.coachedDay(on: day, in: base, nowMinute: start, ownerText: ownerText, facts: coachFacts(day),
-                                    calendar: busy, nextCalendar: calendarBusy(after: day)).draft
+        let made: DayDraft
+        var question: String?
+        if fromClaude {
+            made = try intent.draft(on: day, in: base, nowMinute: start, ownerText: ownerText, studyTimerRunning: false,
+                                    replacingEarlierPlan: replacingEarlierPlan, fromClaude: true, calendar: busy)
+        } else {
+            let coached = try intent.coachedDay(on: day, in: base, nowMinute: start, ownerText: ownerText, facts: coachFacts(day),
+                                                calendar: busy, nextCalendar: calendarBusy(after: day), planningAhead: true)
+            made = coached.draft
+            question = coached.aheadQuestion
+        }
         var given = made
 
         if fromClaude { given.studyParts = base.claudeStudyParts(made, facts: coachFacts(day), on: day) }
@@ -1310,10 +1435,17 @@ final class TodayScreenModel {
         var titles: [UUID: String] = [:]
         for t in all { titles[t.id] = t.title }
         let study = Set(all.filter { $0.module == "study" }.map(\.id))
-        let fitted = base.fittedStudyMinutes(draft, on: day, plan: shown.plan)
-        return DayProposal(day: day, draft: draft, input: shown.input, plan: shown.plan, diff: shown.diff,
+        let fitted = fromClaude ? base.fittedStudyMinutes(draft, on: day, plan: shown.plan) : nil
+        var checked = draft
+        if let conflict = busy.reservationConflict(in: shown.input, fixed: base.fixedBlocks(on: day).filter {
+            base.fixedMark($0.id, on: day) == nil && !draft.removingBlocks.contains($0.id) && !draft.skippingFixed.contains($0.id)
+        }) {
+            checked.blockingConflict = conflict
+            question = conflict
+        }
+        return DayProposal(day: day, draft: checked, input: shown.input, plan: shown.plan, diff: shown.diff,
                            titles: titles, studyIDs: study, ahead: true, routineCopies: copies,
-                           fittedStudy: fitted)
+                           fittedStudy: fitted, question: question)
     }
 
 
@@ -1327,6 +1459,8 @@ final class TodayScreenModel {
 
 
     func confirm(_ p: DayProposal) -> Bool {
+        guard confirmEventSource() else { message = "Etkinlikler okunamadı. Planı yeniden aç."; return false }
+        if let conflict = p.draft.blockingConflict { message = conflict; return false }
         if p.ahead { return confirmAhead(p) }
 
         let busy = calendarBusy
@@ -1375,14 +1509,14 @@ final class TodayScreenModel {
 
     var plannedStudyMinutes: Int? {
         guard let day, let state else { return nil }
-        return state.plannedStudyMinutes(on: day)
+        return state.plannedStudyMinutes(on: day, runs: studyRuns(day))
     }
 
 
 
     var dailyStudyGoal: DailyStudyGoal {
         guard let day, let state else { return .notSet }
-        return state.dailyStudyGoal(on: day)
+        return state.dailyStudyGoal(on: day, runs: studyRuns(day))
     }
 
 
@@ -1415,21 +1549,6 @@ final class TodayScreenModel {
 
 
 
-    var dayTargetLine: String {
-        let s = day.flatMap { state?.study(on: $0) }
-        return TodayText.dayTarget(hasPlan: acceptedPlan != nil, plannedStudy: s?.todayGoal, unplaced: s?.unplaced ?? 0)
-    }
-
-
-
-    var listedStudyMinutes: Int? {
-        guard let day, let state else { return nil }
-        return state.study(on: day)?.listed
-    }
-
-
-
-
     var unplacedStudyMinutes: Int {
         guard let day, let state else { return 0 }
         return state.study(on: day)?.unplaced ?? 0
@@ -1445,7 +1564,7 @@ final class TodayScreenModel {
         var goals: [String: Int] = [:]
         for back in 0..<max(0, days) {
             guard let d = try? day.adding(days: -back), state.hasOwnPlan(on: d),
-                  let s = state.study(on: d) else { continue }
+                  let s = state.study(on: d, runs: studyRuns(d)) else { continue }
             goals[d.description] = (back == 0 ? s.todayGoal : s.pastGoal) + (state.record(for: d).studyBefore ?? 0)
         }
         return goals
@@ -1554,8 +1673,9 @@ final class TodayScreenModel {
     }
 
     private func markDoneTimed(_ id: RecordID, start: Int, end: Int, actual: Bool) -> Bool {
+        let before = completedTaskIDs.contains(id.rawValue)
         let done = perform { s, day in try s.markDone(id, start: start, end: end, on: day, operationID: Self.newOperation()) }
-        if done { aheadDone(id, actual: actual ? end - start : nil, hint: end - start) }
+        if done { ticked(id, actual: actual ? end - start : nil, hint: end - start, again: before) }
         syncPlanNotifications(askPermission: false)
         return done
     }
@@ -1564,8 +1684,9 @@ final class TodayScreenModel {
 
     @discardableResult
     func markDoneSaid(_ id: RecordID, minutes: Int) -> Bool {
+        let before = completedTaskIDs.contains(id.rawValue)
         let done = perform { s, day in try s.markDoneSaid(id, minutes: minutes, on: day, operationID: Self.newOperation()) }
-        if done { aheadDone(id, actual: minutes, hint: minutes) }
+        if done { ticked(id, actual: minutes, hint: minutes, again: before) }
         syncPlanNotifications(askPermission: false)
         return done
     }
@@ -1581,7 +1702,7 @@ final class TodayScreenModel {
             return ticked
         }
 
-        if done, ticked { aheadDone(id, actual: nil, hint: minutes) }
+        if done, ticked { self.ticked(id, actual: nil, hint: minutes) }
         syncPlanNotifications(askPermission: false)
         return done
     }
@@ -1611,14 +1732,85 @@ final class TodayScreenModel {
     var aheadTimeAsk: AheadTimeAsk?
 
 
-    var aheadStudyOffer: String?
+
+
+
+
+    struct StudyTimeAsk: Identifiable, Equatable {
+
+        var pieces: [Piece]
+        var id: UUID { pieces[0].id }
+        struct Piece: Equatable { let id: UUID; let minutes: Int }
+        let title: String
+        let day: LocalDay
+
+        var minutes: Int
+        let said: Bool
+
+        let recorded: Int
+    }
+
+    var studyTimeAsk: StudyTimeAsk?
+    @ObservationIgnored private var waitingStudyAsks: [StudyTimeAsk] = []
+
+
+
+    @ObservationIgnored var studyTickRecords: (LocalDay) -> (runs: [StudyRun], minutes: Int)? = { _ in nil }
+
+    @ObservationIgnored var studyRuns: (LocalDay) -> [StudyRun] = { _ in [] }
+
+    @ObservationIgnored var saveStudyTick: (_ records: [(id: UUID, minutes: Int)], _ day: LocalDay, _ title: String) -> String? = { _, _, _ in "TUS verisi okunamadı." }
+
+
+
+
+    private func ticked(_ id: RecordID, actual: Int?, hint: Int, again: Bool = false, fromSheet: Bool = false) {
+        if !again { askStudyTime(id, said: actual, hint: hint, fromSheet: fromSheet) }
+        aheadDone(id, actual: actual, hint: hint)
+    }
+
+    private func askStudyTime(_ id: RecordID, said: Int?, hint: Int, fromSheet: Bool) {
+        guard let day, let state, let tus = studyTickRecords(day),
+              state.studyTickAsks(id.rawValue, on: day, runs: tus.runs) else { return }
+        let title = state.title(of: id, on: day) ?? "TUS"
+        if let shown = studyTimeAsk, shown.day == day, shown.title == title, !shown.said, said == nil {
+            studyTimeAsk?.minutes += hint
+            studyTimeAsk?.pieces.append(.init(id: id.rawValue, minutes: hint))
+            return
+        }
+        let ask = StudyTimeAsk(pieces: [.init(id: id.rawValue, minutes: hint)], title: title, day: day, minutes: said ?? hint, said: said != nil, recorded: tus.minutes)
+        if studyTimeAsk == nil, waitingStudyAsks.isEmpty, !fromSheet { studyTimeAsk = ask; return }
+        waitingStudyAsks.append(ask)
+        if studyTimeAsk == nil { nextStudyAsk() }
+    }
+
+
+    private func nextStudyAsk() {
+        guard !waitingStudyAsks.isEmpty else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
+            if studyTimeAsk == nil, !waitingStudyAsks.isEmpty { studyTimeAsk = waitingStudyAsks.removeFirst() }
+        }
+    }
+
+
+    func answerStudyTime(_ ask: StudyTimeAsk, minutes: Int?, typed: Bool = false) {
+        studyTimeAsk = nil
+        defer { nextStudyAsk() }
+        guard typed || minutes != nil else { return }
+        guard let minutes, StudyTick.minuteRange.contains(minutes) else {
+            message = "Süre yazılmadı: 1 ile 600 dakika arasında olmalı. TUS › Kayıtlar'dan ekleyebilirsin."
+            return
+        }
+        let records = StudyTick.divided(minutes, over: ask.pieces.map { ($0.id, $0.minutes) })
+            .map { (id: StudyTick.recordID($0.id, on: ask.day), minutes: $0.minutes) }
+        if let problem = saveStudyTick(records, ask.day, ask.title) {
+            message = "Süre yazılmadı. " + problem
+        }
+    }
 
     private func aheadDone(_ id: RecordID, actual: Int?, hint: Int) {
         guard let day, let state else { return }
-        if state.isAheadStudy(id.rawValue, on: day) {
-            aheadStudyOffer = state.title(of: id, on: day) ?? "TUS"
-            return
-        }
         guard let kind = state.aheadLifeRecord(id.rawValue, on: day) else { return }
 
         if kind == .workout {
@@ -1677,7 +1869,7 @@ final class TodayScreenModel {
                 nowMinute: actualNow, on: day, timeZone: self.timeZone, operationID: Self.newOperation())
         }
 
-        if done { aheadDone(item.taskID, actual: end - start, hint: end - start) }
+        if done { ticked(item.taskID, actual: end - start, hint: end - start, fromSheet: true) }
         syncPlanNotifications(askPermission: false)
         return done
     }
@@ -1693,7 +1885,7 @@ final class TodayScreenModel {
                 on: day, operationID: Self.newOperation())
         }
 
-        if done { aheadDone(item.taskID, actual: nil, hint: end - start) }
+        if done { ticked(item.taskID, actual: nil, hint: end - start, fromSheet: true) }
         syncPlanNotifications(askPermission: false)
         return done
     }
@@ -1823,7 +2015,7 @@ final class TodayScreenModel {
             return ticked
         }
 
-        if done, ticked { aheadDone(item.taskID, actual: nil, hint: item.range.duration) }
+        if done, ticked { self.ticked(item.taskID, actual: nil, hint: item.range.duration) }
         syncPlanNotifications(askPermission: false)
     }
 
@@ -2160,6 +2352,8 @@ final class TodayScreenModel {
             message = what == "title" ? "İşin adı boş olamaz." : "Süre 1 dakika ile 24 saat arasında olmalı."
         } catch CoachPilotError.invalidRecord(let what) where what == "move" || what == "lock" {
             message = "Bu saate taşınamadı: başka bir işle, sabit zamanla ya da günün sınırıyla çakışıyor. Başka bir saat seç."
+        } catch CoachPilotError.invalidRecord("suggestion") {
+            message = "Bu öneri daha önce işlenmiş veya değiştirilmiş. Bugün listesini kontrol et."
         } catch CoachPilotError.invalidRecord(let what) where what == "capacity" {
             message = "Süreler Hafif ≤ Normal ≤ Dolu olmalı."
         } catch CoachPilotError.invalidRecord(let what) where what == "periodNote" {

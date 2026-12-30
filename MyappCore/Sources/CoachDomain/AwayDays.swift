@@ -43,6 +43,29 @@ extension CoachPilotState {
 
 
 
+
+    public func workoutDayTarget(_ target: Int, weekOf day: LocalDay) -> Int {
+        guard (1...7).contains(target), let away, !away.isEmpty else { return target }
+        let monday = day.startOfISOWeek
+        guard let sunday = try? monday.adding(days: 6) else { return target }
+        let intervals = away.filter { $0.start <= sunday.description && $0.end >= monday.description }
+        guard !intervals.isEmpty else { return target }
+        let off = (0..<7).filter { index in
+            guard let key = (try? monday.adding(days: index))?.description else { return false }
+            return intervals.contains { $0.start <= key && key <= $0.end }
+        }.count
+        return min(target, 7 - off)
+    }
+
+
+    public static func workoutWeekText(done: Int, target: Int) -> String {
+        guard target > 0, (0...7).contains(done) else { return "\(done) antrenman" }
+        let percent = Int((Double(done) * 100 / Double(target)).rounded())
+        return "\(done)/\(target) · %\(percent)"
+    }
+
+
+
     public func daysNotAway(since last: LocalDay, through today: LocalDay) -> Int {
         guard today > last else { return 0 }
         var count = 0, d = last

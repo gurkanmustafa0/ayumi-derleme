@@ -204,14 +204,6 @@ struct RemindersCard: View {
         }
     }
 
-    static func repeatChoiceText(_ months: Int) -> String {
-        switch months {
-        case 1: return "Her ay"
-        case 12: return "Her yıl"
-        default: return "\(months) ayda bir"
-        }
-    }
-
     static func dueText(_ day: String) -> String {
         guard let date = ReminderDraft.date(day) else { return day }
         return date.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "tr_TR")))

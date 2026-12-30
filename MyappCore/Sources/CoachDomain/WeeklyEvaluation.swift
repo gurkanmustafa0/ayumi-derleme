@@ -126,7 +126,7 @@ public enum WeeklyEvaluation {
         let workouts: Int = days.filter(\.workout).count
         if workouts > 0 {
             if let target, target > 0 {
-                lines.append("Spor: \(workouts)/\(target) antrenman.")
+                lines.append("Spor: " + CoachPilotState.workoutWeekText(done: workouts, target: target) + ".")
             } else {
                 lines.append("Spor: \(workouts) antrenman.")
             }

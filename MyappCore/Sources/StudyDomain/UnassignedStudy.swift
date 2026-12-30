@@ -251,6 +251,16 @@ extension PilotStudyWorkspace {
     }
 
 
+
+
+    public mutating func saveUnassignedTime(record: UUID, day: LocalDay, minutes: Int, note: String, operation: UUID) throws {
+        if try journal.projection().records.contains(where: { $0.id.rawValue == record }) { return }
+        let value = try StudyWorkRecord(id: RecordID(record), day: day, sourceID: RecordID(UnassignedStudy.sourceID),
+                                        secondsByPhase: [UnassignedStudy.phase.domain: TimeInterval(minutes * 60)], note: note)
+        try appendStudy(PilotStudyEvent(operation: operation, mutation: .save(record: PilotStudyRecord(value), fromTimer: false)))
+    }
+
+
     public mutating func assignRecord(_ id: RecordID, source: UUID, topic: UUID?, operation: UUID) throws {
         guard let old = try journal.projection().records.first(where: { $0.id == id }) else {
             throw UnassignedStudyError.unknownRecord

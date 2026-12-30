@@ -22,10 +22,13 @@ public enum CoachBriefing {
         public var next: String?
         public var isoWeekday: Int
         public var refusedSport: Bool
+        public var unavailableLater: Int
 
         public init(nowMinute: Int, goal: Int? = nil, studied: Int? = nil, plannedByNow: Int? = nil, workoutDone: Bool = false,
                     weekWorkouts: Int? = nil, weekTarget: Int = 4, drumsMinutes: Int? = nil, openTitles: [String] = [],
-                    fixedLines: [String] = [], next: String? = nil, isoWeekday: Int = 1, refusedSport: Bool = false) {
+                    fixedLines: [String] = [], next: String? = nil, isoWeekday: Int = 1, refusedSport: Bool = false,
+                    unavailableLater: Int = 0) {
+            self.unavailableLater = unavailableLater
             self.nowMinute = nowMinute; self.goal = goal; self.studied = studied; self.plannedByNow = plannedByNow
             self.workoutDone = workoutDone; self.weekWorkouts = weekWorkouts; self.weekTarget = weekTarget
             self.drumsMinutes = drumsMinutes; self.openTitles = openTitles; self.fixedLines = fixedLines
@@ -43,9 +46,23 @@ public enum CoachBriefing {
 
     public static func moment(_ minute: Int) -> Moment { minute < 12 * 60 ? .morning : minute < 21 * 60 ? .midday : .evening }
 
+
+
+    public static func progressLine(measured: Int?, goal: Int?, pendingSync: Bool) -> String? {
+        if pendingSync { return "Eşitleme bekliyor. Bu cihazdaki kayıtlar eksik olabilir. İki cihazın toplamını doğrulama." }
+        guard let measured, let goal, let percent = WeeklyReview.goalPercent(studied: measured, goal: goal) else { return nil }
+        let delta = goal - measured
+        let rest = delta == 0 ? "hedef tamam" : delta > 0 ? "kalan \(TodayText.duration(delta))" : "hedefin \(TodayText.duration(-delta)) üzerinde"
+        return "Kabul edilen TUS hedefi \(TodayText.duration(goal)) · %\(percent) · \(rest)."
+    }
+
     public static func make(_ f: Facts) -> Brief {
         let moment = moment(f.nowMinute)
         func d(_ m: Int) -> String { TodayText.duration(m) }
+        func progress(_ minutes: Int, _ goal: Int?) -> String {
+            guard let goal, let percent = WeeklyReview.goalPercent(studied: minutes, goal: goal) else { return d(minutes) }
+            return "\(d(minutes)) / \(d(goal)) · %\(percent)"
+        }
         var lines: [String] = []
         switch moment {
         case .morning:
@@ -54,9 +71,9 @@ public enum CoachBriefing {
             if let next = f.next { lines.append("İlk iş: \(next)") }
         case .midday:
             if let goal = f.goal, let studied = f.studied {
-                lines.append("Ders \(d(studied)) / \(d(goal)).")
-                if let planned = f.plannedByNow, planned - studied >= 45 {
-                    lines.append("Bu saate kadar planda \(d(planned)) vardı; \(d(planned - studied)) geridesin. İstersen günü şimdiden kuralım.")
+                lines.append("Ders \(progress(studied, goal)).")
+                if let planned = f.plannedByNow, min(planned, goal) - studied >= 45 {
+                    lines.append("Kayıtlara göre plandan \(d(min(planned, goal) - studied)) geridesin. Kaydetmediğin çalışma var mı, kalan zamanı mı düzenleyelim?")
                 }
             } else if f.goal == nil {
                 lines.append("Bugün için ders süresi belirlenmedi.")
@@ -64,7 +81,7 @@ public enum CoachBriefing {
             if let next = f.next { lines.append("Sıradaki: \(next)") }
         case .evening:
             var parts: [String] = []
-            if let studied = f.studied { parts.append(studied > 0 ? "ders \(d(studied))" + (f.goal.map { " / \(d($0))" } ?? "") : "ders kaydı yok") }
+            if let studied = f.studied { parts.append(studied > 0 ? "ders \(progress(studied, f.goal))" : "ders kaydı yok") }
             else { parts.append("ders süresi tam bilinmiyor") }
             parts.append(f.workoutDone ? "spor yapıldı" : "spor kaydı yok")
             parts.append((f.drumsMinutes ?? 0) > 0 ? "bateri \(d(f.drumsMinutes ?? 0))" : "bateri kaydı yok")
@@ -87,7 +104,9 @@ public enum CoachBriefing {
 
     static func weekLine(_ f: Facts) -> String? {
         guard let done = f.weekWorkouts, !f.workoutDone, !f.refusedSport else { return nil }
-        let need = f.weekTarget - done, left = 8 - f.isoWeekday
+        let remaining = 8 - min(max(f.isoWeekday, 1), 7)
+        let left = remaining - min(max(0, f.unavailableLater), remaining - 1)
+        let need = f.weekTarget - done
         guard need > 0, need >= left - 1 else { return nil }
         if need > left { return "Spor \(done)/\(f.weekTarget); kalan \(left) günün hepsine gitsen \(done + left)/\(f.weekTarget) olur." }
         return need == left ? "Spor \(done)/\(f.weekTarget); hedef için kalan \(left) günün hepsi gerekli."

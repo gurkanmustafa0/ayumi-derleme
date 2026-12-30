@@ -53,16 +53,68 @@ public struct CalendarBusy: Equatable, Sendable {
 
     public let allDay: [String]
 
+
+    public private(set) var reservations: [Entry] = []
+
+    private init(apple: CalendarBusy, local: [Entry]) {
+        allDay = apple.allDay
+        let filtered = local.filter { $0.start >= MinuteRange.rolloverMinute && $0.end <= MinuteRange.maxEnd && $0.start < $0.end }
+        reservations = apple.reservations + filtered
+        entries = (apple.entries + filtered).sorted { ($0.start, $0.end, $0.title) < ($1.start, $1.end, $1.title) }
+    }
+
+    public func reserving(_ local: [Entry]) -> CalendarBusy {
+        local.isEmpty ? self : CalendarBusy(apple: self, local: local)
+    }
+
+
+
+    public func reservationConflict(in input: CoachPilotState.InputRecord, fixed: [CoachPilotState.BlockRecord]) -> String? {
+        guard !reservations.isEmpty else { return nil }
+        let done = Set(input.completed.map(\.taskID))
+
+
+        let pending = reservations.filter { $0.end > input.notBefore }.sorted { $0.start < $1.start }
+        for (left, right) in zip(pending, pending.dropFirst()) where max(right.start, input.notBefore) < min(left.end, right.end) {
+            let time = TodayText.clock(right.start)
+            return "\(time) için iki etkinlik çakışıyor. Hangisinin saatini değiştirelim?"
+        }
+        for reservation in pending {
+            func overlaps(_ start: Int, _ end: Int) -> Bool {
+                start < reservation.end && end > max(input.notBefore, reservation.start)
+            }
+            let locked = input.locks.first { !done.contains($0.taskID) && overlaps($0.start, $0.end) }
+            let block = fixed.first { overlaps($0.start, $0.end)
+                && !($0.start == reservation.start && $0.end == reservation.end && $0.title == reservation.title) }
+            if let start = locked?.start ?? block?.start {
+                let time = TodayText.clock(max(start, reservation.start))
+                return "\(time) için takvimle çakışan \(locked == nil ? "sabit" : "kilitli") bir iş var. Hangi saati değiştirelim?"
+            }
+        }
+        return nil
+    }
+
     public static let none = CalendarBusy(entries: [], allDay: [])
 
     public var isEmpty: Bool { entries.isEmpty && allDay.isEmpty }
 
 
 
-    public func holds(title: String, minute: Int?) -> Bool {
-        let name = Self.clean(title)
-        guard let minute else { return allDay.contains(name) }
-        return entries.contains { $0.title == name && $0.start == minute }
+
+
+    public func missing<E>(_ events: [E], title: (E) -> String, minute: (E) -> Int?) -> [E] {
+        var names = allDay, timed = entries
+        return events.filter { event in
+            let name = Self.clean(title(event))
+            if let start = minute(event) {
+                guard let i = timed.firstIndex(where: { $0.title == name && $0.start == start }) else { return true }
+                timed.remove(at: i)
+            } else {
+                guard let i = names.firstIndex(of: name) else { return true }
+                names.remove(at: i)
+            }
+            return false
+        }
     }
 
 

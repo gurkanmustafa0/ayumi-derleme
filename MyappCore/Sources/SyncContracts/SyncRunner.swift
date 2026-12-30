@@ -272,7 +272,6 @@ public struct SyncRunReport: Equatable, Sendable {
 
     public var reviews: [SyncModule] = []
     public var blockedEpoch: UInt64?
-    public var changedLocally: Bool { !applied.isEmpty }
 }
 
 public enum SyncRunnerError: Error, Equatable, Sendable {

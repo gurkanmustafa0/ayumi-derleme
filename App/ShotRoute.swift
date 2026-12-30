@@ -44,9 +44,8 @@ enum ShotRoute {
         case "tus-yanlis": return [.wrong]
         case "tus-kayitlar": return [.history]
         case "tus-kayit-ekle": return [.history, .record]
-        case "tus-yol": return [.route]
-        case "tus-turlar": return [.route, .roadmap]
-        case "tus-hedef": return [.route, .progress]
+        case "tus-turlar": return [.library, .roadmap]
+        case "tus-hedef": return [.library, .progress]
         case "tus-kartlar": return [.cards]
         case "tus-kart-deste": return [.cards, .cardDeck(deck)]
         case "tus-kart-serbest": return [.cards, .cardFree(deck: deck, topic: nil)]
@@ -106,6 +105,11 @@ enum ShotRoute {
                                             questions: back == 2 ? QuestionResult(correct: 30, incorrect: 8, blank: 2) : nil)
                 try ws.appendStudy(PilotStudyEvent(operation: UUID(), mutation: .save(record: PilotStudyRecord(r), fromTimer: false)))
             }
+            if name == "tus-prompt" {
+                let r = try StudyWorkRecord(id: RecordID(UUID()), day: day, sourceID: RecordID(bookA), topicID: RecordID(topic),
+                                            pages: PageSpan(first: 10, last: 14), secondsByPhase: [.firstLearning: 1800], note: "Örnek özel not")
+                try ws.appendStudy(PilotStudyEvent(operation: UUID(), mutation: .save(record: PilotStudyRecord(r), fromTimer: false)))
+            }
             for (offset, first) in [(-3, 42), (0, 60), (1, 80)] {
                 let a = PilotReviewApproval(id: UUID(), subject: .pages(source: bookA, first: first, last: first + 7), due: PilotStudyDay(try day.adding(days: offset)))
                 try ws.appendNotebook(.init(operation: UUID(), mutation: .approve(a)))
@@ -135,11 +139,22 @@ enum ShotRoute {
         _ = life.markPiece(piece, bpm: 95)
         _ = today.addThought("Örnek kavramı akşam araştır")
         life.lastQuick = nil
+
+        if ShotCoach.isOn {
+            var intent = DayIntent(tasks: [.init(title: "Antrenman", minutes: 75, area: "yasam", start: "16:00")])
+            intent.whole = true
+            if let p = today.propose(intent, madeAt: Date(), ownerText: "") { _ = today.confirm(p) }
+            return
+        }
         today.addTask(title: "Antrenman", minutes: 75, tier: .minimum, module: .life)
         today.addTask(title: "TUS çalışması", minutes: 180, tier: .minimum, module: .study)
         if name.hasPrefix("bugun-etkinlik"), let today = life.day {
             life.saveEvent(.init(day: today, minute: 20 * 60, title: "Toplantı"))
             life.saveEvent(.init(day: today, minute: nil, title: "Araç bakımı"))
+            if let next = try? today.adding(days: 1) {
+                life.saveEvent(.init(day: next, minute: 150, title: "Gece randevusu"))
+                life.saveEvent(.init(day: next, minute: 600, title: "Sabah randevusu"))
+            }
         }
         if name == "bugun-sigmayan" {
             today.addTask(title: "Uzun iş", minutes: 700, tier: .normal, module: .life)

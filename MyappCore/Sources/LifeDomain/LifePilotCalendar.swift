@@ -25,6 +25,34 @@ extension LifePilotState {
 
         public var remindEveningBefore: Bool
 
+        public var durationMinutes: Int?
+        public var travelMinutes: Int?
+        public var localDay: LocalDay? { try? LifePilotState.day(day) }
+        public var needsTiming: Bool { minute != nil && durationMinutes == nil }
+
+
+        public static func length(start: Int, end: Int, overnight: Bool) -> Int? {
+            guard (0..<1440).contains(start), (0..<1440).contains(end), start != end,
+                  overnight == (end < start) else { return nil }
+            return end - start + (overnight ? 1440 : 0)
+        }
+
+        @discardableResult
+        public mutating func applyHours(start: Int?, end: Int?, overnight: Bool, travel: Int) -> Bool {
+            guard (0...360).contains(travel), start.map({ (0..<1440).contains($0) }) ?? true else { return false }
+            if let end {
+                guard let start, let length = Self.length(start: start, end: end, overnight: overnight) else { return false }
+                durationMinutes = length
+                travelMinutes = travel
+            } else {
+                guard !overnight, travel == 0 else { return false }
+                durationMinutes = nil
+                travelMinutes = nil
+            }
+            minute = start
+            return true
+        }
+
         public init(id: UUID = UUID(), day: LocalDay, minute: Int? = nil, title: String, remindEveningBefore: Bool = true) {
             self.id = id
             self.day = day.description
@@ -41,6 +69,12 @@ extension LifePilotState {
         guard try cleanText(e.title, allowEmpty: false) == e.title else { throw LifePilotError.invalidInput("eventTitle") }
         _ = try day(e.day)
         if let m = e.minute { guard (0..<1440).contains(m) else { throw LifePilotError.invalidInput("eventTime") } }
+        if e.durationMinutes != nil || e.travelMinutes != nil {
+            guard e.minute != nil, let length = e.durationMinutes, (1...1440).contains(length),
+                  let travel = e.travelMinutes, (0...360).contains(travel) else {
+                throw LifePilotError.invalidInput("eventTiming")
+            }
+        }
     }
 
 
@@ -177,6 +211,71 @@ extension LifePilotState {
 
     public func events(on day: LocalDay) -> [EventRecord] {
         events.filter { $0.day == day.description }.sorted { ($0.minute ?? -1, $0.title) < ($1.minute ?? -1, $1.title) }
+    }
+
+
+    public struct PlanningDayEvent: Equatable, Sendable, Identifiable {
+        public let event: EventRecord
+
+        public let minute: Int?
+
+        public var isNextDate: Bool { (minute ?? 0) >= 24 * 60 }
+        public var id: UUID { event.id }
+        public var title: String { event.title }
+    }
+
+
+
+
+
+    public func events(inPlanningDay day: LocalDay) -> [PlanningDayEvent] {
+        let night = LocalDay.planningRolloverMinutes
+        let own = events(on: day).filter { ($0.minute ?? night) >= night }.map { PlanningDayEvent(event: $0, minute: $0.minute) }
+        let next = (try? day.adding(days: 1)).map { events(on: $0) } ?? []
+        return own + next.compactMap { e in e.minute.flatMap { $0 < night ? PlanningDayEvent(event: e, minute: $0 + 24 * 60) : nil } }
+    }
+
+
+
+    public struct EventReservation: Equatable, Sendable {
+        public let event: EventRecord
+        public let start: Int
+        public let end: Int
+        public let eventStart: Int
+    }
+
+    public func reservations(on day: LocalDay) -> [EventReservation] {
+        let lower = LocalDay.planningRolloverMinutes
+        let upper = 1440 + lower
+        var result: [EventReservation] = []
+        for offset in -1...1 {
+            guard let date = try? day.adding(days: offset) else { continue }
+            for entry in events(inPlanningDay: date) {
+                guard let minute = entry.minute else { continue }
+                let at = minute + offset * 1440
+                let start = max(lower, at - (entry.event.travelMinutes ?? 0))
+                let end = min(upper, entry.event.durationMinutes.map { at + $0 } ?? (upper + offset * 1440))
+                if start < end {
+                    result.append(.init(event: entry.event, start: start, end: end, eventStart: at))
+                }
+            }
+        }
+        return result.sorted { ($0.start, $0.end, $0.event.id.uuidString) < ($1.start, $1.end, $1.event.id.uuidString) }
+    }
+
+
+    @discardableResult
+    public mutating func setTiming(for original: EventRecord, endMinute: Int, travel: Int,
+                                   operationID: OperationID) throws -> Bool {
+        guard let start = original.minute, (0..<1440).contains(endMinute), endMinute != start,
+              events.first(where: { $0.id == original.id }) == original else {
+            throw LifePilotError.invalidInput("eventTiming")
+        }
+        var updated = original
+        guard updated.applyHours(start: start, end: endMinute, overnight: endMinute < start, travel: travel) else {
+            throw LifePilotError.invalidInput("eventTiming")
+        }
+        return try saveEvent(updated, operationID: operationID)
     }
 
 

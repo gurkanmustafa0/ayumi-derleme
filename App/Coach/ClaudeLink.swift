@@ -28,7 +28,6 @@ import SyncContracts
 @Observable
 final class ClaudeLink {
     static let serverKey = "bridge.server"
-    static let ledgerKey = "bridge.ledger"
     static let deviceKey = "bridge.device"
     static let shareKey = "bridge.share"
     static let writesKey = "bridge.writes"

@@ -148,6 +148,14 @@ extension PilotStudyWorkspace {
 
 
 
+    public struct NoteTrace: Equatable, Sendable {
+        let cards: StudyCardStore
+        let links: [NoteCard]
+    }
+    public var noteTrace: NoteTrace { .init(cards: cardStore, links: noteCards ?? []) }
+
+
+
     public var notesWithCards: Set<UUID> {
         let open = Set(cardStore.decks.filter { !$0.isArchived }.map(\.id))
         let live = Set(cardStore.cards.filter { $0.status == .active && open.contains($0.deckID) }.map(\.id))

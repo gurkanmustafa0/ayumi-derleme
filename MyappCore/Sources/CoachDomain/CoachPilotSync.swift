@@ -92,8 +92,15 @@ extension CoachPilotState {
         out.theme = ThemeBook.merged(base: b.theme, l.theme, r.theme)
         var days: [String: DayRecord] = [:]
         for key in Set(b.days.keys).union(l.days.keys).union(r.days.keys) {
-            guard let day = pick(b.days[key], l.days[key], r.days[key]) else { return nil }
-            if let day { days[key] = day }
+            if let day = pick(b.days[key], l.days[key], r.days[key]) {
+                if let day { days[key] = day }
+            } else {
+                let common = Set(l.appliedOperations).intersection(r.appliedOperations).subtracting(b.appliedOperations)
+                guard let left = l.days[key], let right = r.days[key],
+                      let day = joinedSuggestion(base: b.days[key] ?? DayRecord(), left, right, common: common)
+                else { return nil }
+                days[key] = day
+            }
         }
         out.days = days
         out.appliedOperations = joinedOperations(base: b.appliedOperations, local: l.appliedOperations,
@@ -102,6 +109,34 @@ extension CoachPilotState {
         encoder.outputFormatting = [.sortedKeys]
         guard let data = try? encoder.encode(out), (try? CoachPilotSession.decode(data)) != nil else { return nil }
         return data
+    }
+
+
+
+
+
+    private static func joinedSuggestion(base: DayRecord, _ left: DayRecord, _ right: DayRecord,
+                                         common: Set<UUID>) -> DayRecord? {
+        let start = base.tasks.count
+        let count = left.tasks.count - start
+        guard !common.isEmpty, count > 0, count <= TaskShaping.blocks(for: 1440).count,
+              left.tasks.count == right.tasks.count,
+              let first = left.tasks.last?.createdAt, let second = right.tasks.last?.createdAt,
+
+              first != second, (first >= 24 * 60) == (second >= 24 * 60) else { return nil }
+        let ids = left.tasks.dropFirst(start).map(\.id)
+        guard Set(ids).isDisjoint(with: base.tasks.map(\.id)),
+              common.contains(where: { WorkCode.partIDs(count, origin: $0) == ids }) else { return nil }
+        var stripped = left
+        stripped.tasks.removeLast(count)
+        guard stripped == base else { return nil }
+        var adjusted = right
+        for i in start..<left.tasks.count {
+            guard left.tasks[i].createdAt == first, right.tasks[i].createdAt == second else { return nil }
+            adjusted.tasks[i].createdAt = first
+        }
+        guard adjusted == left else { return nil }
+        return first < second ? left : right
     }
 
 

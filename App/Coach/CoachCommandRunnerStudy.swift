@@ -108,9 +108,14 @@ extension CoachCommandRunner {
             case "diger": .other
             default: nil
             }
+
+
+            let ids = WrongQuestionIDs(operation: CoachOperation.nextID() ?? UUID(),
+                                       note: CoachOperation.nextID() ?? UUID(),
+                                       deck: CoachOperation.nextID() ?? UUID())
             return studyApply {
                 try $0.coachAddWrong(book: book, topic: c.string("topic"), question: c.string("question") ?? "",
-                                     answer: c.string("answer") ?? "", reason: reason, asCard: c.bool("asCard") == true, on: day)
+                                     answer: c.string("answer") ?? "", reason: reason, asCard: c.bool("asCard") == true, on: day, ids: ids)
             }
         case .askAgain:
             guard let course = c.string("course"), let question = c.string("question"), let answer = c.string("answer") else { return "Eksik bilgi." }

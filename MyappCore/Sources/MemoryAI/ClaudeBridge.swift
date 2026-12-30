@@ -325,7 +325,7 @@ public enum ClaudeBridge {
 
 
     public static let needsApproval: Set<CoachCommand.Kind> = [.sleep, .morningPlan, .closeDay, .doneTask, .addWater, .practice,
-                                                               .dayPlan, .addMeal, .logWeight, .addReminder,
+                                                               .dayPlan, .addMeal, .logWeight, .addReminder, .addEvent,
                                                                .completeReminder, .editReminder, .addGoal, .addPeriodGoal,
                                                                .habitDone, .addVideo, .setWatched, .setRemaining,
                                                                .setBookVideo, .setQuestionCounts]

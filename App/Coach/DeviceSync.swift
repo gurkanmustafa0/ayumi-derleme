@@ -181,7 +181,10 @@ final class PilotDocuments: SyncLocalDocuments {
             return nil
         }
         if let why = holdIncoming(owner) { return why }
-        do { try store.save(document.payload, module: owner, schemaVersion: document.schemaVersion) } catch {
+        do { try store.save(document.payload, module: owner, schemaVersion: document.schemaVersion) }
+        catch PilotStoreError.unsupportedSchema {
+            return "Diğer cihaz daha eski bir sürüm kullanıyor. İki cihazı da güncelle ve yeniden eşitle."
+        } catch {
             return "\(PilotDocumentRules.title(module)) bu cihaza yazılamadı; kayıt bozuk olabilir (Veri ekranına bak)."
         }
         didWrite(module)

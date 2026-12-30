@@ -43,7 +43,6 @@ struct ProgressScreen: View {
 
     var readings: ProgressReadings? = nil
 
-    var studyPage: AnyView = AnyView(EmptyView())
     var studyLines: (LocalDay) -> [String] = { _ in [] }
     var refresh: () async -> Void = {}
 
@@ -115,8 +114,6 @@ struct ProgressScreen: View {
                 }
             }
             Divider().padding(.leading, 66)
-            page("Kitaplar ve turlar", "books.vertical") { studyPage }
-            Divider().padding(.leading, 66)
             page("TUS simülasyonu", "chart.line.uptrend.xyaxis") { simulation() }
             Divider().padding(.leading, 66)
             page("Hedefler ve toplamlar", "trophy") { ProgressTotalsPage(goalsCard: goalsCard, allTime: allTime) }
@@ -170,7 +167,7 @@ struct ProgressScreen: View {
         let isThisMonth = first.year == today.year && first.month == today.month
         var line = (isThisMonth ? "Bu ay: " : "Bu ayda: ") + "\(good) yeşil · \(okay) sarı · \(bad) kırmızı"
         if away > 0 { line += " · \(away) izin günü" }
-        return line + ". Ara gün önceki yeşil günleri silmez."
+        return line
     }
 }
 
@@ -202,7 +199,7 @@ struct ProgressDayCard: View {
                 Text(line).font(.subheadline).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(life.events(on: day), id: \.id) { e in
-                Label(e.title, systemImage: "calendar.badge.clock").font(.subheadline).foregroundStyle(Theme.muted)
+                Label(e.title + " · " + e.hoursText, systemImage: "calendar.badge.clock").font(.subheadline).foregroundStyle(Theme.muted)
             }
             if isFuture {
                 Divider()
@@ -231,7 +228,7 @@ struct ProgressDayCard: View {
         if let manual = life.state?.manualColor(on: day) {
             return "Renk: " + LifeCalendarCard.name(manual) + " (elle seçildi)"
         }
-        guard isClosed else { return "Gün sürüyor; renk gün bitince verilir." }
+        guard isClosed else { return "Gün sürüyor" }
         if life.studyTimeUnavailable(on: day) { return "TUS süresi doğrulanamadı; otomatik renk hesaplanmadı." }
         if let c = life.color(on: day) { return "Renk: " + LifeCalendarCard.name(c) }
         return "Kayıt yok; renk verilmedi. Kayıt olmaması kötü gün sayılmaz."

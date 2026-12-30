@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UserNotifications
 
 
@@ -95,6 +96,7 @@ struct NotificationSettingsView: View {
     @AppStorage(NotificationCoordinator.quietStartKey) private var quietStart = NotificationCoordinator.defaultQuietStart
     @AppStorage(NotificationCoordinator.quietEndKey) private var quietEnd = NotificationCoordinator.defaultQuietEnd
     @AppStorage(DailyNotifier.detailsKey) private var eveningDetails = DailyNotifier.detailsDefault
+    @AppStorage(DailyNotifier.followUpKey) private var followUp = false
     @AppStorage(DailyNotifier.motivationKey) private var motivation = true
     @AppStorage(DailyNotifier.nightQuizKey) private var nightQuiz = true
     @State private var status: String?
@@ -139,10 +141,12 @@ struct NotificationSettingsView: View {
                 Section {
                     Toggle("Öğleden sonra motivasyon sözü (14:30)", isOn: $motivation)
                         .onChange(of: motivation) { _, _ in resync() }
+                    if UIDevice.current.userInterfaceIdiom == .phone {
+                        Toggle("Plan gecikirse Koç hatırlatsın", isOn: $followUp)
+                            .onChange(of: followUp) { _, _ in resync() }
+                    }
                     Toggle("Gece soruları (23:00)", isOn: $nightQuiz)
                         .onChange(of: nightQuiz) { _, _ in resync() }
-                } footer: {
-                    Text("Motivasyon: her gün farklı kısa bir söz; günlük sınır seçtiysen ve dolarsa ilk bu atlanır. Gece soruları: TUS çalıştığın günlerde 23:00'te \"Bugünün konularından 5 soru\"; dokununca koç soruları hazır açılır, sen gönderirsin.")
                 }
                 Section {
                     Toggle("Akşam bildiriminde günün rakamlarını göster", isOn: $eveningDetails)
@@ -173,7 +177,10 @@ struct NotificationSettingsView: View {
                     Group {
                         Label("07:30 · Günaydın ve günün sözü", systemImage: "sun.max")
                         Label("08:00 · O günün TUS tekrarları", systemImage: "arrow.clockwise")
-                        Label("14:30 · Kısa motivasyon sözü", systemImage: "flame")
+                        if motivation { Label("14:30 · Kısa motivasyon sözü", systemImage: "flame") }
+                        if followUp && UIDevice.current.userInterfaceIdiom == .phone {
+                            Label("14:00, 15:30, 18:00 · Gecikme takibi", systemImage: "clock")
+                        }
                         Label("Hatırlatıcı gününde · seçtiğin saatte (saat yoksa 09:00)", systemImage: "checklist")
                         Label("Planlı işin saati gelince · “Hadi derse!”", systemImage: "bell")
                         Label("Eve gelince · günün kalan işi, günde bir kez (ev kayıtlıysa)", systemImage: "house")

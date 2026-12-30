@@ -213,7 +213,19 @@ struct ThoughtTurnSheet: View {
     @State private var answer = ""
     @State private var problem: String?
 
-    @State private var wrote: LifePilotState.ReminderRecord?
+    @State private var reminderReceipt: ThoughtFormReceipt<LifePilotState.ReminderRecord>?
+    @State private var cardReceipt: ThoughtFormReceipt<AskedAgainCard>?
+    private typealias Base = ThoughtFormBase<LifePilotState.NoteTrace, PilotStudyWorkspace.NoteTrace>
+
+
+    @State private var base = Base(nil)
+    @State private var asking: Base.Trace?
+    private var trace: Base.Trace? {
+        guard let life = life.state, let workspace = study.workspace else { return nil }
+        return .init(life: life.noteTrace(thought.id), cards: workspace.noteTrace)
+    }
+    @State private var initialized = false
+    private static let staleForm = "Bu formun önceki kaydı değişmiş veya sonucu belirsiz. Hiçbir şey yeniden yazılmadı. Önce Yaşam/TUS kaydını kontrol et. Formu kapatıp yeniden açarak kaydetmek yeni bir dönüşüm sayılır. Yazdıklarını kopyalayabilirsin."
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -242,13 +254,35 @@ struct ThoughtTurnSheet: View {
             .navigationTitle(kind == .card ? "Tekrar sorusu" : kind == .reminder ? "Hatırlat" : "Görev yap").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Kaydet", action: save).fontWeight(.semibold) }
+                ToolbarItem(placement: .confirmationAction) { Button("Kaydet") { save() }.fontWeight(.semibold) }
+            }
+            .alert("Yeni kayıt oluşturulsun mu?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { seen in
+                Button("Yeni kayıt oluştur") { save(agreed: seen) }
+                Button("Vazgeç", role: .cancel) { problem = "Hiçbir şey yazılmadı. Yazdıkların burada." }
+            } message: { _ in
+                Text("Bu form açıkken kayıtların değişti. Bu nottan öbür cihazında bir şey yapılıp bitirilmiş ya da silinmiş olabilir. Henüz hiçbir şey yazılmadı."
+                     + (kind == .reminder ? " Bu notun hatırlatıcısı tamamlandıysa yenisi onun yerine geçer." : ""))
             }
             .onAppear {
+                guard !initialized else { return }
+                initialized = true
+                base = Base(trace)
                 title = thought.title(kind == .reminder ? LifePilotState.maximumTextLength : 80)
                 question = thought.text
                 date = Self.evening()
             }
+            #if AYUMI_SHOTS
+            .task {
+
+
+                guard ShotRoute.name == "aklima-eski-form" else { return }
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                _ = study.applyEdit {
+                    _ = try $0.askAgain(.init(course: "Örnek", question: "Örnek?", answer: "Evet"), ofNote: thought.id, on: today.day, syncEnabled: false)
+                    try $0.deleteCard(thought.id)
+                }
+            }
+            #endif
         }
         .presentationDetents([.medium, .large])
     }
@@ -266,7 +300,8 @@ struct ThoughtTurnSheet: View {
         return Array(all.filter { !$0.isEmpty && seen.insert($0.lowercased(with: Locale(identifier: "tr_TR"))).inserted }.prefix(8))
     }
 
-    private func save() {
+
+    private func save(agreed: Base.Trace? = nil) {
 
 
         guard let all = ThoughtsView.confirmed(today, life, study), let day = today.day, let state = today.state else { problem = ThoughtsView.planUnread; return }
@@ -274,15 +309,40 @@ struct ThoughtTurnSheet: View {
             problem = refusal + " Yazdıkların burada; kapatmadan kopyalayabilirsin."
             return
         }
+
+
+
+        let isOwn = reminderReceipt != nil || cardReceipt != nil
+        let isInUse = all.reminders?.contains(thought.id) == true || all.cards?.contains(thought.id) == true
+        if !isOwn, !isInUse {
+            guard let now = trace else { problem = ThoughtsView.planUnread; return }
+            guard base.allows(now, agreed: agreed) else {
+                if agreed == nil { problem = nil; asking = now } else { problem = "Sen onaylarken kayıtlar yine değişti. Hiçbir şey yazılmadı; Kaydet'e basınca yeniden sorulur." }
+                return
+            }
+        }
         switch kind {
         case .card:
             func clean(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
             guard !clean(course).isEmpty, !clean(question).isEmpty, !clean(answer).isEmpty else { problem = "Ders, soru ve cevap gerekiyor."; return }
             var outcome: AskedAgainCard.Outcome?
             let card = AskedAgainCard(course: clean(course), topic: nil, question: clean(question), answer: clean(answer), source: nil)
+            switch ThoughtFormReceipt.retry(cardReceipt, note: thought.id, input: card) {
+            case .closeOnly: finish("Kart için yeni kayıt yazılmadı."); return
+            case .refuse: problem = Self.staleForm; return
+            case .first: break
+            }
+
 
             let failed = study.applyEdit { outcome = try $0.askAgain(card, ofNote: thought.id, on: today.day, syncEnabled: TUSCards.syncEnabled) }
-            if let failed { problem = failed; return }
+            if let failed {
+                if let outcome {
+                    if case .already(_, true, _) = outcome {} else {
+                        cardReceipt = .init(note: thought.id, input: card, confirmed: false)
+                    }
+                }
+                problem = failed; return
+            }
             if case let .already(deck, true, _)? = outcome {
                 if let own = study.workspace?.liveCards(ofNote: thought.id).first {
                     problem = "Bu nottan zaten bir kart yapılmış: \"\(own.front)\" (\(deck)). Yeni bir şey yazılmadı. Ayrı bir soru istiyorsan yazdıklarını kopyala, bu notu Tamam ile kapat ve yeni bir not aç."
@@ -291,18 +351,35 @@ struct ThoughtTurnSheet: View {
                 }
                 return
             }
-            finish(outcome?.text ?? "Tekrar sırasına girdi.")
+            guard let outcome else { problem = "Kartın sonucu doğrulanamadı."; cardReceipt = .init(note: thought.id, input: card, confirmed: false); return }
+            cardReceipt = .init(note: thought.id, input: card, confirmed: true)
+            finish(outcome.text)
         case .reminder:
+            guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { problem = "Hatırlatıcıya bir ad ver."; return }
             guard let day = try? LocalDay(containing: date, in: .current) else { problem = "Tarih okunamadı."; return }
             let c = Calendar.current.dateComponents([.hour, .minute], from: date)
             let time = String(format: "%02d:%02d", c.hour ?? 9, c.minute ?? 0)
             let record = LifePilotState.ReminderRecord(id: thought.id, area: .other, title: title, dueDay: day, dueTime: time)
-            switch life.state?.noteReminder(record, wrote: wrote) ?? .write {
+            switch ThoughtFormReceipt.retry(reminderReceipt, note: thought.id, input: record) {
+            case .closeOnly: finish("Hatırlatıcı için yeni kayıt yazılmadı."); return
+            case .refuse: problem = Self.staleForm; return
+            case .first: break
+            }
+            guard let lifeState = life.state else { problem = ThoughtsView.planUnread; return }
+            switch lifeState.noteReminder(record, wrote: nil) {
             case .write:
+
+
+
+                var validation = lifeState
+                do { _ = try validation.saveReminder(record, again: true, operationID: OperationID(UUID())) }
+                catch { problem = "Hatırlatıcı bilgileri geçersiz. Adı ve tarihi kontrol et."; return }
+                reminderReceipt = .init(note: thought.id, input: record, confirmed: false)
                 guard life.saveReminder(record, again: true) else { problem = life.message; return }
-                wrote = record
+                reminderReceipt = .init(note: thought.id, input: record, confirmed: true)
                 finish("Hatırlatıcı kuruldu.")
             case .written(let there):
+                reminderReceipt = .init(note: thought.id, input: record, confirmed: true)
                 finish("Hatırlatıcı kurulu: \(there.title).")
             case .other(let there):
                 problem = "Bu nottan zaten bir hatırlatıcı kurulmuş: \"\(there.title)\", \(there.dueDay) \(there.dueTime ?? ""). Ona dokunulmadı. Bu notu Tamam ile kapat; hatırlatıcıyı Yaşam'dan düzeltebilirsin. Yazdıkların burada; kapatmadan kopyalayabilirsin."
@@ -323,7 +400,7 @@ struct ThoughtTurnSheet: View {
 
     private func finish(_ words: String) {
         guard today.turnThought(thought.id, kind) else {
-            problem = words + " Ama not kapatılamadı. Yeniden Kaydet'e bas; ikinci kez eklenmez."
+            problem = words + " Ama not kapatılamadı. Aynı formu değiştirmeden yeniden Kaydet'e bas; yalnız not kapatılır."
             return
         }
         done(words)

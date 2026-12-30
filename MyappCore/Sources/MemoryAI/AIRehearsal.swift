@@ -34,14 +34,6 @@ public struct AIRehearsalStep: Equatable, Sendable, Identifiable {
 
 public enum AIRehearsal {
 
-    public static let notProven: [String] = [
-        "Gerçek onay ekranında Vazgeç / Gönder akışı",
-        "Gerçek defterin Keychain'de bekleyen kayıtla kalıcılığı ve uygulama gerçekten kapatılıp açılınca davranışı",
-        "Yedekten geri yükleme ya da uygulamayı silip yeniden kurma",
-        "İki ayrı cihazda dilim, devretme ve eski defterin tekrar kullanılması",
-        "Eşzamanlı istek ve ay geçişi cihazda",
-    ]
-
 
     public static let syntheticKey = "sk-ant-SENTETIK-deneme-gecersiz-anahtar"
     public static let syntheticContext = CoachContext(

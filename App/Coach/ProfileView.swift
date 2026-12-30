@@ -7,10 +7,11 @@ import MemoryAI
 
 struct ProfileView: View {
     @Bindable var model: ProfileScreenModel
-    @State private var editing: ProfileQuestion?
+    @State private var editing: ProfileScreenModel.AnswerForm?
     @State private var editingFact: MemoryPilotState.Fact?
     @State private var newFact = ""
     @State private var promptCopied = false
+    @State private var learningWarning: String?
 
     var body: some View {
         List { Group {
@@ -30,6 +31,20 @@ struct ProfileView: View {
                 }
 
                 Section {
+                    Toggle("Sohbetten yeni notlar öğren", isOn: Binding(
+                        get: { model.state?.learnsFromChat ?? false },
+                        set: { enabled in
+                            learningWarning = model.setChatLearning(enabled) ? nil : model.message
+                        }
+                    ))
+                    if let learningWarning, learningWarning == model.message {
+                        Label(learningWarning, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.warning)
+                    }
+                } footer: {
+                    Text("Kapattığında Koç sohbetten otomatik profil notu eklemez. Önceki notlarını kullanmaya devam eder. Kendin not ekleyebilir, düzeltebilir veya silebilirsin.")
+                }
+
+                Section {
                     Button {
                         #if canImport(UIKit)
                         UIPasteboard.general.string = ProfileImport.chatGPTPrompt
@@ -46,7 +61,7 @@ struct ProfileView: View {
                         #endif
                     } label: { Label("ChatGPT ya da Claude'dan gelen notları yapıştır", systemImage: "doc.on.clipboard") }
                     if let plan = model.paste {
-                        Text("\(plan.paste.answers.count) cevap, \(plan.paste.notes.count) not bulundu.").font(.subheadline)
+                        Text("\(plan.paste.answers.count) cevap, \(plan.paste.notes.count) not ve \(plan.paste.suggestions.count) öneri bulundu.").font(.subheadline)
                         if !plan.problems.isEmpty {
                             Text("Sorunlu satır olduğu için hiçbiri eklenmeyecek. Metni düzeltip tekrar yapıştır.")
                                 .font(.footnote).foregroundStyle(Theme.warning)
@@ -61,7 +76,7 @@ struct ProfileView: View {
                         Button("Vazgeç", role: .cancel) { model.paste = nil }
                     }
                 } footer: {
-                    Text("ChatGPT seni iyi tanıyorsa bir kerelik aktar: talimatı kopyala, ChatGPT'ye yapıştır, cevabını kopyalayıp buraya yapıştır. Eklenecekleri önce burada görürsün; \"öneri\" satırları sen \"Doğru\" deyince koça gider. Sonrasında koç sohbetten kendisi öğrenmeye devam eder.")
+                    Text("ChatGPT seni iyi tanıyorsa bir kerelik aktar: talimatı kopyala, ChatGPT'ye yapıştır, cevabını kopyalayıp buraya yapıştır. Eklenecekleri önce burada görürsün; \"öneri\" satırları sen \"Doğru\" deyince koça gider.")
                 }
 
                 if !state.facts.isEmpty {
@@ -79,17 +94,14 @@ struct ProfileView: View {
                 ForEach(ProfileSection.allCases, id: \.self) { section in
                     Section(section.title) {
                         ForEach(MemoryPilotState.questions.filter { $0.section == section }) { q in
-                            Button { editing = q } label: { questionRow(q, answer: state.answers[q.id]) }
+                            Button { editing = .init(question: q, original: state.answers[q.id]) } label: { questionRow(q, answer: state.answers[q.id]) }
                                 .buttonStyle(.plain)
                         }
                     }
                 }
 
                 Section {
-                    HStack {
-                        TextField("Örn. Pazartesi akşamları bateri dersim var", text: $newFact, axis: .vertical)
-                        ScreenKeyboardButton(text: $newFact, title: "Not", multiline: false)
-                    }
+                    TextField("Örn. Pazartesi akşamları bateri dersim var", text: $newFact, axis: .vertical)
                     Button("Notu ekle") {
                         if model.add(newFact) { newFact = "" }
                     }
@@ -98,21 +110,21 @@ struct ProfileView: View {
                     Text("Tek satır, en fazla \(MemoryPilotState.factLimit) karakter.")
                 }
 
-                if let message = model.message {
+                if let message = model.message, message != learningWarning {
                     Section { Text(message).foregroundStyle(Theme.warning) }
                 }
             }
         }.listRowBackground(Theme.card) }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
-        .navigationTitle("Seni tanıyayım")
-        .sheet(item: $editing) { q in
-            ProfileAnswerSheet(question: q, current: model.state?.answers[q.id],
-                               save: { choices, note in model.answer(q.id, choices: choices, note: note) },
-                               clear: { model.clear(q.id) })
+        .navigationTitle("Koç beni nasıl tanıyor?")
+        .sheet(item: $editing) { form in
+            ProfileAnswerSheet(question: form.question, current: form.original, problem: { model.message },
+                               save: { choices, note in model.answer(form, choices: choices, note: note) },
+                               clear: { model.clear(form) })
         }
         .sheet(item: $editingFact) { fact in
-            ProfileFactSheet(fact: fact) { text in model.edit(fact.id, text: text) }
+            ProfileFactSheet(fact: fact, problem: { model.message }) { text in model.edit(fact, text: text) }
         }
     }
 
@@ -162,12 +174,22 @@ struct ProfileView: View {
                     .foregroundStyle(fact.confirmed ? Theme.completed : Theme.warning)
                 Text(fact.text)
             }
+            if fact.source == .coach {
+                Text(fact.inferred == true ? "Koçun çıkarımı" : "Sohbet notu")
+                    .font(.caption).foregroundStyle(.secondary)
+                if let evidence = fact.evidence, !evidence.isEmpty {
+                    DisclosureGroup("Kaynak mesajdan alıntı") { Text(evidence).font(.footnote) }
+                }
+            } else {
+                Text(fact.source == .owner ? "Sen yazdın" : fact.confirmed ? "Onayladın" : "Onay bekliyor")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             HStack(spacing: 16) {
                 if !fact.confirmed {
-                    Button("Doğru") { model.confirm(fact.id) }.buttonStyle(ThemePrimaryButtonStyle())
+                    Button("Doğru") { model.confirm(fact) }.buttonStyle(ThemePrimaryButtonStyle())
                 }
                 Button("Düzelt") { editingFact = fact }.buttonStyle(.bordered)
-                Button("Sil", role: .destructive) { model.remove(fact.id) }.buttonStyle(.bordered)
+                Button("Sil", role: .destructive) { model.remove(fact) }.buttonStyle(.bordered)
             }
             .font(.subheadline)
         }
@@ -179,6 +201,7 @@ struct ProfileView: View {
 struct ProfileAnswerSheet: View {
     let question: ProfileQuestion
     let current: MemoryPilotState.Answer?
+    let problem: () -> String?
 
     let save: ([String], String) -> Bool
     let clear: () -> Bool
@@ -213,11 +236,8 @@ struct ProfileAnswerSheet: View {
                 }
                 if question.allowsNote {
                     Section {
-                        HStack {
-                            TextField(question.options.isEmpty ? "Cevabın" : "Eklemek istediğin (isteğe bağlı)", text: $note, axis: .vertical)
-                                .lineLimit(2...6)
-                            ScreenKeyboardButton(text: $note, title: "Cevabın")
-                        }
+                        TextField(question.options.isEmpty ? "Cevabın" : "Eklemek istediğin (isteğe bağlı)", text: $note, axis: .vertical)
+                            .lineLimit(2...6)
                     } footer: {
                         Text("\(note.count) / \(MemoryPilotState.noteLimit)")
                             .foregroundStyle(note.count > MemoryPilotState.noteLimit ? Theme.warning : Color.secondary)
@@ -229,7 +249,7 @@ struct ProfileAnswerSheet: View {
                     }
                 }
                 if failed {
-                    Section { Text("Kaydedilemedi; tekrar dene.").foregroundStyle(Theme.warning) }
+                    Section { Text(problem() ?? "Kaydedilemedi. Tekrar dene.").foregroundStyle(Theme.warning) }
                 }
             }.listRowBackground(Theme.card) }
             .themedList()
@@ -261,6 +281,7 @@ struct ProfileAnswerSheet: View {
 
 struct ProfileFactSheet: View {
     let fact: MemoryPilotState.Fact
+    let problem: () -> String?
     let save: (String) -> Bool
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
@@ -270,12 +291,9 @@ struct ProfileFactSheet: View {
         NavigationStack {
             Form { Group {
                 Section {
-                    HStack {
-                        TextField("Doğrusu", text: $text, axis: .vertical).lineLimit(2...5)
-                        ScreenKeyboardButton(text: $text, title: "Doğrusu", multiline: false)
-                    }
+                    TextField("Doğrusu", text: $text, axis: .vertical).lineLimit(2...5)
                 } footer: {
-                    Text(failed ? "Kaydedilemedi: boş ya da çok uzun olmamalı, tek satır olmalı." : "Kaydedince not senin sözün olarak onaylanır.")
+                    Text(failed ? (problem() ?? "Not kaydedilemedi.") : "Kaydedince not senin sözün olarak onaylanır.")
                         .foregroundStyle(failed ? Theme.warning : Color.secondary)
                 }
             }.listRowBackground(Theme.card) }

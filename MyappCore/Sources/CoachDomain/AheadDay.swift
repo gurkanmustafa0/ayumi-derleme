@@ -20,6 +20,13 @@ import SharedKernel
 
 
 
+extension CoachedDay {
+
+    public var aheadQuestion: String? {
+        question?.replacingOccurrences(of: " bugün ", with: " o gün ")
+    }
+}
+
 extension AheadPlan {
 
     public enum LifeRecord: String, Sendable {

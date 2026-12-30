@@ -191,7 +191,7 @@ extension CoachPilotState {
             }
         }
 
-        let links = recorded.kind == .study ? r.timerLinks ?? [:] : [:]
+        let links = recorded.kind == .study ? studyLinks(on: day) : [:]
         let runs = pool.map { p in
             facts?.runs?.first { $0.session != nil && $0.session == p.session } ?? StudyRun(session: p.session, minutes: p.minutes, ranges: [])
         }

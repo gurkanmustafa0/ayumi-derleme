@@ -113,14 +113,6 @@ extension CoachPilotState {
 
 
     @discardableResult
-    public mutating func setWoke(_ minute: Int?, on day: LocalDay, operationID: OperationID) throws -> Bool {
-        if let minute, !(0..<MinuteRange.maxEnd).contains(minute) { throw CoachPilotError.invalidRecord("woke") }
-        guard record(for: day).woke != minute else { return false }
-        return change(day, operationID) { $0.woke = minute }
-    }
-
-
-    @discardableResult
     public mutating func setTheme(_ next: ThemeBook, operationID: OperationID) throws -> Bool {
         guard next.validate() else { throw CoachPilotError.invalidRecord("theme") }
         guard next != theme, !appliedOperations.contains(operationID.rawValue) else { return false }

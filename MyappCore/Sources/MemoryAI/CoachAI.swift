@@ -62,6 +62,46 @@ public enum CoachTask: String, Codable, CaseIterable, Sendable {
 
 
 
+public enum CoachRouting {
+    public static func select(task: CoachTask, text: String?, automatic: Bool, fallback: CoachModel,
+                              override: CoachModel?, hasDraft: Bool, hasImage: Bool, web: Bool) -> CoachModel {
+        if let override { return override }
+        guard automatic, fallback == .opus, task == .chat, !hasDraft, !hasImage, !web,
+              let text, text.count <= 64, CoachStance.read(text) == .ordinary else { return fallback }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let words = CoachStance.folded(trimmed)
+        if ["selam", "merhaba", "selam kral", "kral selam", "tesekkurler", "tesekkur ederim",
+            "sag ol", "sagol", "sag ol kral", "iyi geceler", "nasilsin", "naber"].contains(words),
+           trimmed.allSatisfy({ $0.isLetter || $0.isWhitespace || "!.?".contains($0) }) { return .sonnet }
+
+
+        let record = trimmed.last == "." ? String(trimmed.dropLast()) : trimmed
+        guard record.allSatisfy({ $0.isLetter || $0.isNumber || $0 == " " }) else { return fallback }
+        if ["spor yaptim", "antrenman yaptim", "sporu tamamladim", "antrenmani tamamladim"].contains(words) {
+            return .sonnet
+        }
+
+
+        var fields = words.split(separator: " ")
+        if fields.count == 3, let first = fields.first {
+            let digits = first.prefix(while: { $0.isASCII && $0.isNumber })
+            if !digits.isEmpty, digits.count < first.count {
+                fields[0] = digits
+                fields.insert(first.dropFirst(digits.count), at: 1)
+            }
+        }
+        guard fields.count == 4, let amount = Int(fields[0]), amount > 0 else { return fallback }
+        let rest = fields.dropFirst().joined(separator: " ")
+        if rest == "ml su ictim" && amount <= 2000 { return .sonnet }
+        if rest == "litre su ictim" && amount <= 2 { return .sonnet }
+        if ["dk bateri caldim", "dakika bateri caldim", "dk davul caldim", "dakika davul caldim"].contains(rest),
+           amount <= 180 { return .sonnet }
+        return fallback
+    }
+}
+
+
+
 public enum CoachRecordAsk: Equatable, Sendable {
     case asked, told, none
 
@@ -89,9 +129,50 @@ public enum CoachRecordAsk: Equatable, Sendable {
 
 
 
+public struct CoachPlanPreview: Equatable, Sendable {
+    public enum Kind: String, Sendable {
+        case study = "Ders", exercise = "Spor", practice = "Bateri", meal = "Yemek"
+        case fixed = "Sabit iş", other = "Diğer iş"
+    }
+    public struct Row: Equatable, Sendable {
+        let kind: Kind
+        let clock: String?
+        let minutes: Int
+        public init(_ kind: Kind, clock: String?, minutes: Int) {
+            self.kind = kind
+            self.clock = clock
+            self.minutes = minutes
+        }
+    }
+    let date: String
+    let rows: [Row]
+    let total: Int
+    public init(date: String, rows: [Row], studyMinutes: Int) {
+        self.date = date
+        self.rows = rows
+        self.total = studyMinutes
+    }
+
+    var summary: [String] {
+        guard !rows.isEmpty else { return [] }
+        var result = ["Gün \(date), karttaki ders \(total) dk. Uygulanmadı. Satırlar sırayla."]
+        result += rows.prefix(24).map { row in
+            "\(row.clock ?? "–") · \(row.kind.rawValue) · \(row.minutes) dk"
+        }
+        if rows.count > 24 { result.append("Kalan satırlar gösterilmedi.") }
+        return result
+    }
+}
+
+
+
 public struct CoachContext: Equatable, Sendable {
     public var dateLine: String
     public var planLines: [String]
+    public var lastPreview: CoachPlanPreview? = nil
+
+
+    public var writtenDraft: [String] = []
     public var highlightLines: [String]
     public var weekLines: [String]
 
@@ -208,6 +289,13 @@ public struct CoachContext: Equatable, Sendable {
         }
         var parts: [String] = ["<uygulama_verisi>", "Tarih: " + dateLine]
         parts.append(block("Bugünün planı", planLines))
+
+        if let preview = lastPreview, !preview.rows.isEmpty, writtenDraft.isEmpty {
+            parts.append(block("Son gösterilen taslak (kayıt değil)", preview.summary))
+        }
+        if !writtenDraft.isEmpty {
+            parts.append(block("Bu sohbette son yazdığın plan (kabul edilmedi, kayıt değil)", writtenDraft))
+        }
         if !aheadLines.isEmpty {
             parts.append(block("Önceden girdiğin (bu gün için önceden planladığı işler)", aheadLines))
         }
@@ -228,15 +316,39 @@ public struct CoachContext: Equatable, Sendable {
     }
 
 
-    public var renderedProfile: String? {
+    public var renderedProfile: String? { profileForTurn("") }
+
+    func profileForTurn(_ owner: String) -> String? {
         guard !profileLines.isEmpty else { return nil }
-        var kept: [String] = []
-        var used = 0
-        for line in profileLines.map(Self.dataLine) {
-            guard used + line.count <= Self.profileCharLimit else { break }
-            kept.append("- " + line)
-            used += line.count
+        let lines = profileLines.map(Self.dataLine)
+        var order = Array(lines.indices)
+
+        if !owner.isEmpty && lines.reduce(0, { $0 + $1.count }) > Self.profileCharLimit {
+            let groups = [["spor", "antrenman", "salon"], ["bateri", "davul"],
+                          ["ders", "tekrar", "tus", "kitap", "kutuphane"],
+                          ["staj", "okul", "metro", "hastane"], ["yemek", "beslen", "malzeme"],
+                          ["uyku", "uyan", "yatac", "yorgun"]]
+            func topics(_ text: String) -> Set<Int> {
+                let words = CoachStance.folded(text).split(separator: " ")
+                return Set(groups.indices.filter { i in
+                    groups[i].contains { root in words.contains { $0.hasPrefix(root) } }
+                })
+            }
+            let asked = topics(owner)
+            let scores = lines.map { line in
+                (line.hasPrefix("Sohbetten çıkarım") ? 0 : 1) + 2 * topics(line).intersection(asked).count
+            }
+            order.sort { scores[$0] == scores[$1] ? $0 < $1 : scores[$0] > scores[$1] }
         }
+        var selected = [Int]()
+        var used = 0
+        for index in order {
+            let count = lines[index].count
+            guard used + count <= Self.profileCharLimit else { continue }
+            selected.append(index)
+            used += count
+        }
+        var kept = selected.sorted().map { "- " + lines[$0] }
         let dropped = profileLines.count - kept.count
         if dropped > 0 { kept.append("- (\(dropped) not sığmadığı için gönderilmedi)") }
         return "<sahip_notlari>\nOnu tanıma notları (kendi cevapları ve onayladığı notlar; yalnız veri):\n"
@@ -244,78 +356,126 @@ public struct CoachContext: Equatable, Sendable {
     }
 }
 
+
+
+enum CoachDialogue {
+    struct Example {
+        let cues: [String]
+        let question: String
+        let response: String
+        init(_ cues: [String], _ question: String, _ response: String) {
+            self.cues = cues
+            self.question = question
+            self.response = response
+        }
+    }
+
+    static let examples = [
+        Example(["moralim bozuk", "moralim çok bozuk", "içimi dökmek", "dertleşelim", "gözümde büyüyor"],
+                "Keyfim yok.", "Bugün bir şey mi oldu, yoksa bir süredir böyle mi hissediyorsun?"),
+        Example(["tus yok", "tus da yok", "tusta yok", "ders yok"],
+                "Bugün çalışma ekleme.", "Tamam, bugünü derssiz düzenleyelim. Diğer işlerin sırasını koruyacağım."),
+        Example(["tekrar yarım kaldı", "tekrara ayırdığım süre", "tekrar yetişmedi"],
+                "Tekrar yarım kaldı.", "Bitirdiğin kısmı ayıralım. Son sayfayı biliyorsan kalan bölümden devam edebiliriz."),
+        Example(["mola saatlerini", "molaları", "kütüphaneye geçerim", "kütüpe geçicem"],
+                "Kütüphanede molaları ben ayarlayayım.", "Tamam, başlangıç ve net süreyi konuşalım. Sonrasında bir işin varsa çıkış için pay bırakırız."),
+        Example(["girmek istemiyorum", "teoriklere girmiyorum", "teoriklere katılmayacağım", "derse girmiyorum", "derslere girmiyorum", "erken çıktım"],
+                "Bugün erken çıktım.", "Bugünün kalanını yeniden kuralım. Diğer günlerin programı aynı kalsın."),
+        Example(["ne kadar çalıştım", "haftaya göre", "haftalık değerlendirme"],
+                "Geçen haftadan daha mı iyi?", "Toplam süreyle hedefe ulaşma oranını birlikte okuyalım. Yoğunluk farklıysa bunu da hesaba katalım."),
+        Example(["çakışıyor", "aynı saate", "aynı saatte"],
+                "İki randevu çakıştı.", "Hangisini koruyalım? Sen karar verene kadar ikisine de dokunmayacağım."),
+        Example(["kitap yetişecek mi", "cumaya kadar", "bitirmek istiyorum"],
+                "Kitap bu hafta biter mi?", "Kalan içeriği ve gerçek çalışma hızını karşılaştıralım. Yeterli kayıt yoksa kesin tarih vermeyeyim."),
+        Example(["uykum geldi", "uykum geliyor"],
+                "Uykum geliyor.", "Bugünü burada kapatabiliriz. Yarın kaldığın yerden devam edersin."),
+        Example(["hatırlayamadım", "konuyu unutmuşum", "tekrarda zorlandım"],
+                "Bu kısmı unutmuşum.", "Önce zorlandığın bölümü bulalım. Sadece o bölümü daha erken tekrarlayabiliriz."),
+        Example(["bir buçuk saat demiştim", "yanlış anladın", "öyle demedim", "yine yanlış"],
+                "Söylediğimle plan farklı.", "Önce uyuşmayan satırı düzeltelim. Kalan saatleri de çakışma var mı diye kontrol edelim."),
+        Example(["çok erken", "saatini değiştir", "daha geç başla", "7 30 ne", "07 30 ne"],
+                "Bu kadar erken mi?", "İlk işi daha geçe alalım. Sabit randevuna dokunmadan kalan süreyi hesaplayayım."),
+        Example(["geç kalktım", "yeni uyandım", "uyuyakalmışım"],
+                "Geç uyandım.", "Günaydın kral. Kalan zamana bakalım. Önce hazırlan, sonra en önemli işe geçelim."),
+        Example(["enerjim yok", "halim yok", "gücüm yok", "az çalışsam", "zor geliyor", "çok yoruldum", "enerjim kalmadı"],
+                "Bugün o kadarını yapamam.", "Tamam kral, biraz dinlenelim. Hedefini değiştirmeden önce esnek işleri kaydıralım. Daha kısa çalışmak istersen ona göre düzenleriz."),
+        Example(["muhabbete daldık", "vakit kaybettim", "plan aksadı"],
+                "Vakit kaçtı.", "Kalan zamanı değerlendirelim. Önce dikkatini dağıtan ortamdan çık, bitirdiğin kısmı yeniden yapma."),
+        Example(["boşluğum var", "biraz boşum", "vaktim var ne yapayım"],
+                "Az vaktim var.", "Kitap yanındaysa kısa bir tekrar yapabilirsin. Telefonda yanlış defterine bakabilir veya İngilizce konuşabilirsin. Yaptığında sayalım."),
+        Example(["sıkıldım", "çok sıktı", "hiç sarmadı", "konu sarmıyor"],
+                "Okumaktan sıkıldım.", "Kitabı yarım bırakmayalım. Soru veya kısa bir tekrarla ara verip aynı kitaba dönebiliriz."),
+        Example(["kaydetmeyi unuttum", "sayaç açmamışım", "sayacı açmamışım", "açmayı unuttum", "kapatmayı unuttum"],
+                "Sayacı unuttum.", "Süreyi ve varsa sayfa aralığını önce bugünkü kayıtlarla karşılaştıralım. Bir çakışma varsa aynı süreyi tekrar eklemeyelim."),
+        Example(["çok enerjik", "enerjim var", "çok iyi gidiyorum"],
+                "Devam edeyim mi?", "Verimin sürüyorsa bir blok daha deneyelim. Sonra yeniden değerlendiririz."),
+        Example(["performansım düştü", "geriliyorum", "neden düştü"],
+                "Bu hafta geriledim.", "Önce hedefinle ve ayırabildiğin zamanla karşılaştıralım. Sence en çok ne zorladı?"),
+        Example(["bitişi belli değil", "kaçta dönerim bilmiyorum"],
+                "Akşam bir davet var, dönüşüm belirsiz.", "Tahmini bitişi ve oraya kaç dakikada gideceğini biliyor musun? Netleşene kadar sonrasını boş bırakalım."),
+        Example(["staj sınavına", "staj sınavım", "staj sınavı"],
+                "İki sınav için de çalışacağım.", "Staj sınavını ve TUS’u ayrı tutalım. Toplamı ayrıca hesaplayalım. TUS kaydına yalnız TUS için çalıştığın süre girer."),
+        Example(["staj programı", "staj çizelgesi"],
+                "Ders programımı gönderdim.", "Önce tarihleri, zorunlu dersleri ve sınavları ayıralım. Okuyamadığım saatleri senden teyit edeceğim."),
+        Example(["okulda çalıştım", "staj arasında çalıştım"],
+                "Arada biraz daha çalıştım.", "Bu süre günlük toplama eklenir. Kütüphane hedefini de azaltmamı istersen söyle."),
+        Example(["sabah spor", "stajdan önce spor", "spora yetişir miyim"],
+                "Derse yetişir miyim?", "Salondan çıkış, evde duş ve okul yolunu geriye doğru hesaplayalım. Okulda en geç kaçta olman gerekiyor?"),
+        Example(["video uzadı", "video yetişmedi", "sürekli durduruyorum", "videoyu durduruyorum", "video kaldı"],
+                "Video bitmedi.", "Kalan videoyu izleme hızına göre hesaplayıp duraklamaları ve kitap doldurmayı ekleyelim. Yeterli oturum yoksa süreyi tahmin olarak vereyim."),
+        Example(["evde ne yesem", "ne pişireyim"],
+                "Evde yemek yapacağım.", "Elinde neler var? Tarttıysan çiğ mi pişmiş mi olduğunu da yaz. Yemeden kayda geçmeyelim."),
+        Example(["iki haftadır", "son iki hafta"],
+                "Bir düzen fark ediyor musun?", "Veri olan günleri karşılaştıralım. Benzer gün sayısı azsa kesin bir neden söyleyemem."),
+        Example(["haftalık spor", "bu hafta spor", "bugün gitmesem", "salona erişimim"],
+                "Bugün antrenmanı atlasam?", "Bugünü çıkarınca kaç uygun gün kaldığına bakalım. Son boş gününe kadar sıkıştırmayalım."),
+        Example(["tatilden döndüm", "tatil bitti"],
+                "Geri geldim.", "Önceki düzenine dönelim. Tatildeki boş günleri bu haftaya yüklemeyelim."),
+        Example(["hedefi tutturdum", "hedefimi geçtim"],
+                "Biraz daha çalışayım mı?", "Enerjin ve zamanın varsa kısa bir blok daha yapabilirsin. Bugünkü fazlayı yarının hedefine eklemeyelim."),
+        Example(["saatim açık kalmış", "sayaç açık kalmış"],
+                "Sayacı durdurmayı unutmuşum.", "Çalışmayı gerçekten kaçta bıraktın? Bunu bilmeden fazla süreyi tahmin etmeyeyim."),
+        Example(["yanlış defterim", "deneme yanlışlarım"],
+                "Yanlışımı inceleyelim.", "Soruyu ve işaretlediğin seçeneği gönder. Konuyu çıkaralım, hatanın nedeninden emin değilsen birlikte bakalım."),
+        Example(["bateri dersim", "bateri kursum"],
+                "Öğleden sonra dersim var.", "Dersin saatini ve yolunu ayıralım. Bugün ayrıca pratik eklemeyeceğim."),
+        Example(["uyku kaydı", "saat uyanmış", "uyku ölçümü"],
+                "Sağlık uygulamasındaki saati kullan.", "O saatte gerçekten kalktın mı? Uyanıp tekrar uyuduysan son kalkışına göre düzenleyelim."),
+        Example(["yeni alışkanlık", "alışkanlık ekle", "ingilizce konuşalım"],
+                "Bunu düzenli yapmak istiyorum.", "Günlük süreyi haftalık toplamıyla da takip edelim. Uygun bir boşluğu seçelim."),
+        Example(["kesin değil", "belki giderim", "belki şehir dışına"],
+                "Gelecek hafta bir iş çıkabilir.", "Şimdilik olası bir iş olarak tutalım. Hangi gün netleşir?"),
+        Example(["geçmişe ekle", "dünkü çalışmayı", "o tekrardı", "zaten kayıtlı"],
+                "Önceki çalışmayı bir konuya bağlayayım.", "Önce o günkü sürenin içinde mi bakalım. İçindeyse konuyla eşleştirelim, toplamı artırmayalım."),
+        Example(["günü kapatalım", "günü bitirelim"],
+                "Bugünlük bu kadar.", "Hedefinle gerçekleşeni karşılaştıralım. Yarın ilk olarak nereden devam edeceğini seçebiliriz."),
+        Example(["ilk tur ne zaman", "kitap doldurma", "ilk tur yetişecek"],
+                "İlk tur ne kadar sürer?", "Kalan sayfaları gerçek hızın ve staj takviminle karşılaştıralım. Eksik kayıt varsa tahmini aralık olarak vereyim."),
+        Example(["ne durumdayız", "ne kadar kaldı", "bugün ne yaptık", "bugün ne kadar kaldı"],
+                "Neredeyiz?", "Önce tamamlananları sayalım. Kayıt eksikse bunu belirtip kalan tek adımı seçelim.")
+    ]
+
+    static func instruction(for text: String) -> String? {
+        guard CoachStance.read(text) == .ordinary else { return nil }
+        let words = " " + CoachStance.folded(text) + " "
+
+        if [" tus yok ", " tus da yok ", " tusta yok ", " ders yok "].contains(where: { words.contains($0) }) {
+            let refusal = ["tus yok", "tus da yok", "tusta yok", "ders yok"]
+            let phrases = refusal.flatMap { [$0, "bugun " + $0, "yarin " + $0, $0 + " bugun", $0 + " yarin"] }
+            guard !text.contains("?"), !text.contains("\""), !text.contains("“"),
+                  phrases.contains(words.trimmingCharacters(in: .whitespaces)) else { return nil }
+        }
+        guard let sample = examples.first(where: { example in
+            example.cues.contains { words.contains(" " + CoachStance.folded($0) + " ") }
+        }) else { return nil }
+        return "Yalnız üslup örneği. Olayları ve işlemleri kopyalama, bilinen bilgiyi tekrar sorma. " +
+            "Örnek soru «\(sample.question)» Örnek yanıt «\(sample.response)»"
+    }
+}
+
 public enum CoachPrompt {
 
     public static let system = """
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
     metin
     metin
     metin
@@ -427,11 +587,13 @@ public enum CoachPrompt {
         "form": choice(["saatli", "esnek", "hedef", notSaid]),
         "workout": choice(["evet", "hayir", notSaid]), "drums": choice(["evet", "hayir", notSaid]),
         "transfer": int,
-        "tomorrow": .object(["type": .string("boolean")]), "forDate": str
+        "tomorrow": .object(["type": .string("boolean")]), "forDate": str,
+
+        "whole": .object(["type": .string("boolean")])
     ])
     static let notSaid = "bilinmiyor"
     static let facts: Set<String> = ["place", "leave", "returnFrom", "returnBy", "back", "breakFrom", "breakTo", "travel", "woke",
-                                     "form", "workout", "drums", "transfer", "tomorrow", "forDate"]
+                                     "form", "workout", "drums", "transfer", "tomorrow", "forDate", "whole"]
 
     static func withoutEmptyFacts(_ day: JSONValue) -> JSONValue {
         guard case .object(let o) = day else { return day }
@@ -440,7 +602,11 @@ public enum CoachPrompt {
             switch value {
             case .string(let s): return !s.trimmingCharacters(in: .whitespaces).isEmpty && s != notSaid
             case .number(let n): return n != 0
-            case .bool(let b): return b
+            case .bool(let b):
+
+
+
+                return b || (key == "tomorrow" && o["forDate"] != .string(""))
             default: return value != .null
             }
         })
@@ -472,10 +638,11 @@ public enum CoachPrompt {
     public static let schema: JSONValue = .object([
         "type": .string("object"),
         "additionalProperties": .bool(false),
-        "required": .array([.string("reply"), .string("suggestions"), .string("meals"), .string("day"),
+        "required": .array([.string("decision"), .string("reply"), .string("suggestions"), .string("meals"), .string("day"),
                             .string("remember"), .string("commands"), .string("appIssues"), .string("webSearch")]),
         "properties": .object([
 
+            ClaudeRequest.firstMark + "decision": choice(CoachDecision.allCases.map(\.rawValue)),
             ClaudeRequest.firstMark + "reply": .object(["type": .string("string")]),
             "webSearch": nullable(str),
             "suggestions": .object([
@@ -597,6 +764,40 @@ public enum CoachPrompt {
     """
 
 
+    public static func reportsIntake(_ text: String) -> Bool {
+        guard !text.contains(where: { "?\u{22}“”«»".contains($0) }) else { return false }
+        let words = CoachStance.folded(text).split(separator: " ").map(String.init)
+        let deny = ["yemedim", "icmedim", "tuketmedim", "yemedik", "icmedik", "sayma", "kaydetmeyelim", "yiyemedim", "icemedim", "degil", "demedim",
+                    "dersem", "diyelim", "ornek", "kaydetme", "ekleme", "dun", "yarin"]
+        guard !words.contains(where: { deny.contains($0) }) else { return false }
+        return words.contains { ["yedim", "ictim", "tukettim"].contains($0) }
+    }
+
+
+
+    public static func mealAdviceOnly(_ text: String) -> Bool {
+        let words = CoachStance.folded(text).split(separator: " ").map(String.init)
+        let phrase = " " + words.joined(separator: " ") + " "
+        let questions = ["ne yesek", "tarifi ver", "tarifini ver", "yemek onerir misin", "ogun oner", "ogun onerir misin",
+                         "ne yesem", "ne yiyeyim", "ne yiyebilirim", "ne yemeliyim", "ne yiyelim",
+                         "ne pisirsem", "ne pisireyim", "yemek oner", "yemek onersene",
+                         "tarif ver", "tarif oner", "ne kadar yesem", "kac gram yiyeyim"]
+        guard questions.contains(where: { phrase.contains(" " + $0 + " ") }) || CoachTurn(text).mealSuggestion else { return false }
+        let actions = ["kaydet", "ekle", "isle", "planla", "duzenle", "sil", "hatirla", "baslat", "bitir",
+                       "yedim", "ictim", "tukettim", "yaptim", "calistim", "tamamladim"]
+        return !words.contains(where: { actions.contains($0) })
+    }
+
+
+
+
+    public static func localErrand(_ text: String) -> Bool {
+        let words = CoachStance.folded(text).split(separator: " ").map(String.init)
+        guard !looksLikeWeb(text), !words.contains(where: { ["arastir", "arastirsana", "google", "webde", "internetten", "internette"].contains($0) }) else { return false }
+        return words.contains { word in
+            ["yemek", "yemeg", "restoran", "lokanta", "alisveris", "market", "siparis", "kahvalti", "rezervasyon"].contains { word.hasPrefix($0) }
+        }
+    }
 
     public static func looksLikeWeb(_ text: String) -> Bool {
         let t = text.lowercased(with: Locale(identifier: "tr_TR"))
@@ -653,6 +854,15 @@ public enum CoachPrompt {
         let words = withAppNote(appNote, owner)
         if let image, image.base64.isEmpty || image.byteCount > CoachImage.maxBytes { return nil }
         let lesson = task == .lesson
+        let stance = CoachStance.read(owner)
+        if !stance.allowsPlan, let guidance = stance.instruction {
+
+
+            return ClaudeRequest(stableSystem: "Türkçe, sakin ve yargılamadan yanıt ver. Yalnız kullanıcıya cevap ver. İşlem başlatma. Yapılandırılmış yanıtta decision risk, checkIn veya otherRisk olsun. Sadece reply alanına metin yaz, listeleri boş, day ve webSearch alanlarını null bırak.",
+                                 volatileSystem: guidance, messages: [.init(role: "user", content: owner)],
+                                 effort: task.effort, maxTokens: lesson ? lessonMaxTokens : maxTokens,
+                                 schema: lesson ? nil : schema, model: model)
+        }
 
 
         let web = web && (task == .chat || lesson)
@@ -665,11 +875,20 @@ public enum CoachPrompt {
         if lesson { messages.append(.init(role: "system", content: web ? lessonInstruction : lessonInstruction + "\n" + lessonNoSearch)) }
         if web { messages.append(.init(role: "system", content: webInstruction)) }
 
+        if !web, let stance = stance.instruction {
+            messages.append(.init(role: "system", content: stance))
+        } else if !web, task == .chat, image == nil, recent.isEmpty, appNote == nil,
+                  let example = CoachDialogue.instruction(for: owner) {
 
-        if !web, let stance = CoachStance.read(owner).instruction { messages.append(.init(role: "system", content: stance)) }
+            messages.append(.init(role: "system", content: example))
+        }
+        if !web, task == .chat, stance == .ordinary,
+           let guidance = CoachTurn(owner).guidance {
+            messages.append(.init(role: "system", content: "Yalnız anlamla örtüşüyorsa ve risk yoksa dikkate al. " + guidance))
+        }
         let tokens = web ? webMaxTokens : lesson ? lessonMaxTokens : roomy ? roomyMaxTokens : maxTokens
 
-        return ClaudeRequest(stableSystem: web ? webSystem : stableSystem, profileSystem: web ? nil : context.renderedProfile,
+        return ClaudeRequest(stableSystem: web ? webSystem : stableSystem, profileSystem: web ? nil : context.profileForTurn(owner),
                              volatileSystem: web ? context.renderedForWeb : context.rendered, messages: messages, effort: task.effort,
                              maxTokens: tokens, schema: lesson || web ? nil : schema, model: model,
                              web: web ? ClaudeRequest.WebTools() : nil)
@@ -739,7 +958,21 @@ public struct CoachMeal: Codable, Equatable, Sendable {
     }
 }
 
+
+public enum CoachDecision: String, Codable, CaseIterable, Sendable {
+    case risk, checkIn, otherRisk, chat, clarify
+    case plan, record, memory, feedback, search, mixed
+
+    public var textOnly: Bool {
+        switch self {
+        case .risk, .checkIn, .otherRisk, .chat, .clarify: true
+        case .plan, .record, .memory, .feedback, .search, .mixed: false
+        }
+    }
+}
+
 public struct CoachAnswer: Codable, Equatable, Sendable {
+    public let decision: CoachDecision?
     public let reply: String
     public let suggestions: [CoachSuggestion]
     public let meals: [CoachMeal]
@@ -795,9 +1028,10 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
     public var shownReply: String {
         let t = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         if !t.isEmpty { return reply }
-        if day != nil { return "Planı aşağıda hazırladım." }
-        if !commands.isEmpty || !suggestions.isEmpty || !meals.isEmpty { return "Önerilerim aşağıda." }
-        return "Notunu aldım."
+        if day != nil { return "Gün planı taslağı" }
+        if !commands.isEmpty || !suggestions.isEmpty || !meals.isEmpty { return "Öneri" }
+        if !remember.isEmpty { return "Hafıza notu önerisi" }
+        return "Yanıtta açıklama yok."
     }
 
     public static func plain(_ text: String) -> CoachAnswer? {
@@ -808,7 +1042,8 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
     public init(reply: String, suggestions: [CoachSuggestion], meals: [CoachMeal] = [], day: JSONValue? = nil,
                 remember: [String] = [], commands: [CoachCommand] = [], appIssues: [String] = [],
-                unreadableCommands: [String] = [], webSearch: String? = nil) {
+                unreadableCommands: [String] = [], webSearch: String? = nil, decision: CoachDecision? = nil) {
+        self.decision = decision
         self.webSearch = Self.cleanWebSearch(webSearch)
         self.reply = reply
         self.suggestions = suggestions
@@ -820,7 +1055,7 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
         self.unreadableCommands = unreadableCommands
     }
 
-    private enum CodingKeys: String, CodingKey { case reply, suggestions, meals, day, remember, commands, appIssues, unreadableCommands, webSearch }
+    private enum CodingKeys: String, CodingKey { case decision, reply, suggestions, meals, day, remember, commands, appIssues, unreadableCommands, webSearch }
 
 
     public static func cleanWebSearch(_ raw: String?) -> String? {
@@ -848,11 +1083,24 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        reply = try c.decode(String.self, forKey: .reply)
-
-
-        suggestions = ((try? c.decodeIfPresent([One<CoachSuggestion>].self, forKey: .suggestions)) ?? []).compactMap(\.value)
-        meals = ((try? c.decodeIfPresent([One<CoachMeal>].self, forKey: .meals)) ?? []).compactMap(\.value)
+        let words = try c.decode(String.self, forKey: .reply)
+        let suggestionsRead = try? c.decodeIfPresent([One<CoachSuggestion>].self, forKey: .suggestions)
+        let mealsRead = try? c.decodeIfPresent([One<CoachMeal>].self, forKey: .meals)
+        suggestions = (suggestionsRead ?? []).compactMap(\.value)
+        meals = (mealsRead ?? []).compactMap(\.value)
+        let badSuggestions = (suggestionsRead?.count ?? 0) - suggestions.count
+        let badMeals = (mealsRead?.count ?? 0) - meals.count
+        var warnings: [String] = []
+        if badSuggestions > 0 { warnings.append("\(badSuggestions) öneri okunamadı, eklenmedi.") }
+        if badMeals > 0 { warnings.append("\(badMeals) öğün okunamadı, eklenmedi.") }
+        if c.contains(.suggestions), (try? c.decodeNil(forKey: .suggestions)) == false, suggestionsRead == nil {
+            warnings.append("Öneri listesi okunamadı, eklenmedi.")
+        }
+        if c.contains(.meals), (try? c.decodeNil(forKey: .meals)) == false, mealsRead == nil {
+            warnings.append("Öğün listesi okunamadı, eklenmedi.")
+        }
+        decision = try? c.decode(CoachDecision.self, forKey: .decision)
+        reply = Self.withWarnings(words, warnings)
         let d = try c.decodeIfPresent(JSONValue.self, forKey: .day)
         day = d == .null ? nil : d
         remember = ((try? c.decodeIfPresent([One<String>].self, forKey: .remember)) ?? []).compactMap(\.value)
@@ -919,10 +1167,19 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
     public static func forbidsKeeping(_ ownerText: String) -> Bool {
         let w: [String] = words(ownerText.lowercased(with: Locale(identifier: "tr_TR"))).map(folded)
-        for i in w.indices {
-            if refuses(w, at: i) || isTrial(w, at: i) { return true }
+        return hasRefusal(ownerText, words: w) || w.indices.contains { isTrial(w, at: $0) }
+    }
+
+    fileprivate static func hasRefusal(_ text: String, words w: [String]) -> Bool {
+        if w.indices.contains(where: { refuses(w, at: $0) }) { return true }
+
+
+        let clauses = text.split { $0.isNewline || ".,!?…:;".contains($0) }
+        guard clauses.count > 1 else { return false }
+        return clauses.contains { clause in
+            let local = words(String(clause).lowercased(with: Locale(identifier: "tr_TR"))).map(folded)
+            return local.indices.contains { refuses(local, at: $0) }
         }
-        return false
     }
 
 
@@ -930,23 +1187,60 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
 
 
-    private static func refuses(_ w: [String], at i: Int) -> Bool {
+    fileprivate static func refuses(_ w: [String], at i: Int) -> Bool {
         let word = w[i]
         let next: String = i + 1 < w.count ? w[i + 1] : ""
         let prev: String = i > 0 ? w[i - 1] : ""
+        let objectIndex = i - (["not", "aklinda", "hafizana", "hafizanda", "hafizaya", "hafizada", "kayda"].contains(prev) ? 2 : 1)
+        let directObjects = ["bunu", "sunu", "onu", "mesaji", "cevabi", "soyledigimi", "yazdigimi"]
+        let direct = objectIndex >= 0 && directObjects.contains(w[objectIndex])
 
         let nouns: [String] = ["buton", "dugme", "islem", "ozelli"]
-        if nouns.contains(where: { next.hasPrefix($0) }) { return false }
-        if negative(word, stem: "kaydet", vowel: "e") { return true }
-        if negative(word, stem: "hatirla", vowel: "a") {
+        if !direct, nouns.contains(where: { next.hasPrefix($0) }) { return false }
+        let refusal = ["istemiyorum", "istemiyoruz", "istemem"]
+        let unwanted = refusal.contains(next) || (["kesinlikle", "asla", "hic"].contains(next)
+            && i + 2 < w.count && refusal.contains(w[i + 2]))
+        func declined(_ stem: String, _ vowel: String) -> Bool {
+            if negative(word, stem: stem, vowel: vowel) { return true }
+            guard unwanted else { return false }
+            let base = stem + "m" + vowel
+            return word == base + "ni" || word == base + "nizi" || word == base + "sini"
+        }
+        if unwanted && ["kaydedilmesini", "kaydetmek", "hatirlanmasini"].contains(word) { return true }
+        if declined("kaydet", "e") { return true }
+        if declined("hatirla", "a") {
 
             guard word == "hatirlama" else { return true }
-            return !next.hasPrefix("kural") && prev != "bir" && prev != "bu"
+            return direct || (!next.hasPrefix("kural") && prev != "bir" && prev != "bu")
         }
-        if prev == "aklinda", negative(word, stem: "tut", vowel: "a") { return true }
+
+
+        let topics = ["teknik", "teknig", "yontem", "strateji", "sistem", "uygulama", "beceri", "aliskanli", "surec"]
+        if !direct, ["alma", "etme", "tutma", "gecirme"].contains(word),
+           topics.contains(where: { next.hasPrefix($0) }) { return false }
+        if ["aklinda", "hafizanda", "hafizada"].contains(prev), declined("tut", "a") { return true }
+        if ["hafizana", "hafizaya"].contains(prev), declined("al", "a") { return true }
+        if prev == "kayda", declined("gecir", "e") { return true }
+        if declined("ogren", "e") {
+
+
+            var end = i
+            while end > 0, i - end < 3, ["sakin", "asla", "kesinlikle", "lutfen", "hic"].contains(w[end - 1]) {
+                end -= 1
+            }
+            let object = end > 0 ? w[end - 1] : ""
+            let nothing = (object == "sey" || object == "seyi") && end >= 2
+                && (w[end - 2] == "hicbir" || (end >= 3 && w[end - 3] == "hic" && w[end - 2] == "bir"))
+            let explicit = directObjects.contains(object) || ["soylediklerimi", "yazdiklarimi"].contains(object)
+            if direct || explicit || nothing {
+                return word != "ogrenme" || !topics.contains(where: { next.hasPrefix($0) })
+            }
+        }
+        if prev == "not", declined("et", "e") { return true }
+        if prev == "not", declined("al", "a") { return true }
         let verbs: [(stem: String, vowel: String)] = [("degistir", "e"), ("dokun", "a"), ("yaz", "a"), ("ekle", "e"),
                                                       ("sil", "e"), ("guncelle", "e"), ("elle", "e")]
-        guard verbs.contains(where: { negative(word, stem: $0.stem, vowel: $0.vowel) }) else { return false }
+        guard verbs.contains(where: { declined($0.stem, $0.vowel) }) else { return false }
         let objects: [String] = ["kayit", "hafiza", "not", "plan", "veri", "hicbir", "hic"]
         let from: Int = max(0, i - 4)
         for j in from..<i where objects.contains(where: { w[j].hasPrefix($0) }) { return true }
@@ -968,7 +1262,7 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
 
 
-    private static func isTrial(_ w: [String], at i: Int) -> Bool {
+    fileprivate static func isTrial(_ w: [String], at i: Int) -> Bool {
         let word = w[i]
         let next: String = i + 1 < w.count ? w[i + 1] : ""
         let prev: String = i > 0 ? w[i - 1] : ""
@@ -986,9 +1280,10 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
     }
 
 
+    private static let foldMap: [Character: Character] = ["ı": "i", "ş": "s", "ğ": "g", "ü": "u", "ö": "o", "ç": "c", "â": "a", "î": "i", "û": "u"]
     static func folded(_ s: String) -> String {
-        let map: [Character: Character] = ["ı": "i", "ş": "s", "ğ": "g", "ü": "u", "ö": "o", "ç": "c", "â": "a", "î": "i", "û": "u"]
-        return String(s.map { map[$0] ?? $0 })
+        if s.utf8.allSatisfy({ $0 < 128 }) { return s }
+        return String(s.map { foldMap[$0] ?? $0 })
     }
 
     static func words(_ t: String) -> [String] {
@@ -1014,15 +1309,36 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
     }
 
 
-    static let restLost = "(Cevabın devamı gelmedi. Bu cevaptaki plan ve işlemlerin hiçbiri yapılmadı; istersen yeniden yaz.)"
+    static let restLost = "(Cevabın devamı gelmedi. Bu cevaptaki plan ve işlemlerin hiçbiri yapılmadı; istersen yeniden yaz. Yeniden yazmak yeni bir ücretli istek olur.)"
+    static let restDamaged = "(Cevabın bir parçası yolda kayboldu; sayılara güvenme. Bu cevaptaki plan ve işlemlerin hiçbiri yapılmadı. Yeniden yazmak yeni bir ücretli istek olur.)"
 
+    public var hasIncompleteWarning: Bool {
+        reply.hasSuffix(Self.restLost) || reply.hasSuffix(Self.restDamaged)
+    }
 
+    private static func withWarnings(_ reply: String, _ warnings: [String]) -> String {
+        ([reply].filter { !$0.isEmpty } + warnings).joined(separator: "\n\n")
+    }
 
-
-    static func wordsOnly(_ text: String) -> CoachAnswer? {
+    private static func structuredWords(_ text: String) -> String? {
+        guard let start = text.firstIndex(of: "{") else { return nil }
         var reader = CoachReplyReader()
-        let words = (text.firstIndex(of: "{").map { reader.take(String(text[$0...])) } ?? text).trimmingCharacters(in: .whitespacesAndNewlines)
-        return words.isEmpty ? nil : CoachAnswer(reply: words + "\n\n" + restLost, suggestions: [])
+        let words = reader.take(String(text[start...])).trimmingCharacters(in: .whitespacesAndNewlines)
+        return words.isEmpty ? nil : words
+    }
+
+    static func wordsOnly(_ blocks: [String], combined: String, damaged: Bool) -> CoachAnswer? {
+
+        var words: String?
+        for i in blocks.indices.reversed() where blocks[i].contains("{") {
+            if let recovered = structuredWords(blocks[i...].joined()) { words = recovered; break }
+        }
+        if words == nil { words = structuredWords(combined) }
+        if words == nil, !combined.contains(where: { "{}[]\"".contains($0) }), !combined.contains("```") {
+            words = blocks.reversed().map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
+        }
+        guard let words else { return nil }
+        return CoachAnswer(reply: words + "\n\n" + (damaged ? restDamaged : restLost), suggestions: [])
     }
 
 
@@ -1032,7 +1348,15 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
         func read(_ t: Substring) -> CoachAnswer? { try? JSONDecoder().decode(CoachAnswer.self, from: Data(t.utf8)) }
 
 
-        guard let raw = read(text[...]) ?? (alone ? nil : text.firstIndex(of: "{")).flatMap({ a in text.lastIndex(of: "}").flatMap { b in a < b ? read(text[a...b]) : nil } })
+
+
+        guard let raw = read(text[...]) ?? (alone ? nil : text.firstIndex(of: "{")).flatMap({ a -> CoachAnswer? in
+
+
+            guard !text[..<a].contains(where: { "[]".contains($0) }),
+                  let b = text.lastIndex(of: "}"), a < b,
+                  !text[text.index(after: b)...].contains(where: { "{}[]".contains($0) }) else { return nil }
+            return read(text[a...b]) })
         else { return nil }
         let kept = raw.suggestions.filter {
             (5...240).contains($0.minutes) && !$0.title.trimmingCharacters(in: .whitespaces).isEmpty
@@ -1041,11 +1365,15 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
         let commands = raw.commands.filter { !CoachCommand.Kind.bridgeOnly.contains($0.kind) }
         let refused = raw.commands.filter { CoachCommand.Kind.bridgeOnly.contains($0.kind) }.map { CoachCommand.refusedMark + $0.kind.rawValue }
-        return CoachAnswer(reply: raw.reply, suggestions: kept, meals: raw.meals.filter(\.isPlausible).map(\.cleaned),
+        let meals = raw.meals.filter(\.isPlausible).map(\.cleaned)
+        var warnings: [String] = []
+        if kept.count < raw.suggestions.count { warnings.append("\(raw.suggestions.count - kept.count) öneri geçersiz, eklenmedi.") }
+        if meals.count < raw.meals.count { warnings.append("\(raw.meals.count - meals.count) öğün geçersiz, eklenmedi.") }
+        return CoachAnswer(reply: withWarnings(raw.reply, warnings), suggestions: kept, meals: meals,
                            day: raw.day.map { CoachPrompt.withoutEmptyFacts(CoachPrompt.withKnownWords($0)) },
                            remember: cleanRemember(raw.remember), commands: Array(commands.prefix(CoachCommand.limit * 2)),
                            appIssues: cleanAppIssues(raw.appIssues),
-                           unreadableCommands: Array((refused + raw.unreadableCommands).prefix(CoachCommand.limit)), webSearch: raw.webSearch)
+                           unreadableCommands: Array((refused + raw.unreadableCommands).prefix(CoachCommand.limit)), webSearch: raw.webSearch, decision: raw.decision)
     }
 }
 
@@ -1074,11 +1402,20 @@ public protocol AITransport: Sendable {
 
     func send(body: Data, headers: [(String, String)], onText: @escaping @Sendable (String) -> Void) async -> AITransportResult
 
+    func send(body: Data, headers: [(String, String)], mayRetry: @Sendable () async -> Bool,
+              onText: @escaping @Sendable (String) -> Void) async -> AITransportResult
+
 
     func serverDate(headers: [(String, String)]) async -> Date?
 }
 
 extension AITransport {
+
+    public func send(body: Data, headers: [(String, String)], mayRetry: @Sendable () async -> Bool,
+                     onText: @escaping @Sendable (String) -> Void) async -> AITransportResult {
+        await send(body: body, headers: headers, onText: onText)
+    }
+
 
     public func send(body: Data, headers: [(String, String)], onText: @escaping @Sendable (String) -> Void) async -> AITransportResult {
         await send(body: body, headers: headers)
@@ -1113,6 +1450,15 @@ public enum CoachCallError: Error, Equatable, Sendable {
 
 
     case nothingToShow(cost: Money, cut: Bool, outputTokens: Int)
+
+
+
+    public var leavesReadWords: Bool {
+        switch self {
+        case .unreadable, .lost, .uncertain: return true
+        default: return false
+        }
+    }
 
     var isBudget: Bool {
         if case .budget = self { return true }
@@ -1150,6 +1496,30 @@ public struct CoachCallResult: Equatable, Sendable {
 }
 
 extension CoachCallResult {
+
+
+    public func scopedReply(draftOnly: Bool = false) -> CoachCallResult {
+        guard let decision = answer.decision, !decision.textOnly, !truncated,
+              !answer.hasIncompleteWarning else { return withoutActions() }
+        let mixed = decision == .mixed
+        let plan = decision == .plan || mixed
+
+
+        if !plan && answer.day != nil { return withoutActions() }
+        let record = !draftOnly && (decision == .record || mixed)
+        let scoped = CoachAnswer(
+            reply: answer.reply, suggestions: plan ? answer.suggestions : [],
+            meals: record ? answer.meals : [], day: plan ? answer.day : nil,
+            remember: !draftOnly && (decision == .memory || mixed) ? answer.remember : [],
+            commands: record ? answer.commands : [],
+            appIssues: !draftOnly && (decision == .feedback || mixed) ? answer.appIssues : [],
+            unreadableCommands: record ? answer.unreadableCommands : [],
+            webSearch: !draftOnly && decision == .search ? answer.webSearch : nil,
+            decision: decision)
+        return CoachCallResult(answer: scoped, cost: cost, truncated: truncated, usedWeb: usedWeb,
+                               inputTokens: inputTokens, outputTokens: outputTokens)
+    }
+
 
     public func withoutActions() -> CoachCallResult {
         CoachCallResult(answer: CoachAnswer(reply: answer.shownReply, suggestions: []), cost: cost, truncated: truncated, usedWeb: usedWeb,
@@ -1216,6 +1586,7 @@ public enum CoachCall {
                            operationID: UUID = UUID(),
                            ceiling given: Money? = nil,
                            transport: AITransport,
+                           maySend: @Sendable () async -> Bool = { true },
                            onText: @escaping @Sendable (String) -> Void = { _ in },
                            keep: @Sendable (CoachCallResult, [CoachBill]) -> Void = { _, _ in },
                            saveLedger: @Sendable (AIBudgetLedger) -> Bool) async -> Result<CoachCallResult, CoachCallError> {
@@ -1250,7 +1621,7 @@ public enum CoachCall {
                                      now: now, timeZone: timeZone,
                                      operationID: operation,
                                      reserveAtLeast: part == 0 ? ceiling : nil,
-                                     transport: transport, onText: onText, beforeSaving: { step in
+                                     transport: transport, maySend: maySend, onText: onText, beforeSaving: { step in
 
 
                 switch step {
@@ -1266,7 +1637,10 @@ public enum CoachCall {
             case .failure(let error):
 
 
-                if part > 0, error == .notSent || error.isBudget {
+
+                var isUnbilled = error == .notSent || error.isBudget
+                if case .rejected = error { isUnbilled = true }
+                if part > 0, isUnbilled {
                     return cutOff(texts, sources, cost, usedWeb).map { .success($0) } ?? .failure(.nothingToShow(cost: cost, cut: true, outputTokens: 0))
                 }
                 return .failure(error)
@@ -1316,6 +1690,7 @@ public enum CoachCall {
                                 operationID: UUID,
                                 reserveAtLeast: Money? = nil,
                                 transport: AITransport,
+                                maySend: @Sendable () async -> Bool,
                                 onText: @escaping @Sendable (String) -> Void,
                                 beforeSaving: (Step) -> Void,
                                 saveLedger: @Sendable (AIBudgetLedger) -> Bool) async -> Result<Step, CoachCallError> {
@@ -1333,23 +1708,25 @@ public enum CoachCall {
         let utc = TimeZone(identifier: "UTC") ?? timeZone
         let deviceMonth = AIBudgetLedger.month(of: now, timeZone: utc)
         let headers = ClaudeRequest.headers(apiKey: apiKey)
-        if ledger.trustedMonth != deviceMonth {
+
+        var candidate = ledger
+        if candidate.trustedMonth != deviceMonth {
             if let date = await transport.serverDate(headers: headers) {
-                ledger.observeServerMonth(AIBudgetLedger.month(of: date, timeZone: utc))
+                candidate.observeServerMonth(AIBudgetLedger.month(of: date, timeZone: utc))
             }
         }
 
-        guard let month = ledger.trustedMonth else { return .failure(.notSent) }
-        let before = ledger
-        do { try ledger.reserve(operationID: operationID, worstCase: worst, month: month) }
+        guard let month = candidate.trustedMonth else { return .failure(.notSent) }
+
+
+        guard await maySend() else { return .failure(.notSent) }
+        do { try candidate.reserve(operationID: operationID, worstCase: worst, month: month) }
         catch let error as AIBudgetError { return .failure(.budget(error)) }
         catch { return .failure(.unreadable) }
-        guard saveLedger(ledger) else {
-            ledger = before
-            return .failure(.ledgerUnavailable)
-        }
+        guard saveLedger(candidate) else { return .failure(.ledgerUnavailable) }
+        ledger = candidate
 
-        let outcome = await transport.send(body: body, headers: headers, onText: onText)
+        let outcome = await transport.send(body: body, headers: headers, mayRetry: maySend, onText: onText)
         let result = settle(outcome, operationID: operationID, reservedMonth: month, model: model,
                             maxInputTokens: request.maxInputTokens, maxOutputTokens: request.maxTokens,
                             web: request.web, plainText: request.outputConfig.format == nil,
@@ -1384,7 +1761,7 @@ public enum CoachCall {
                 try? ledger.release(operationID: operationID)
                 return .failure(.rejected(status: status, kind: kind))
             }
-            guard reply.model == model.rawValue, let usage = reply.usage else { return unknown(.unreadable) }
+            guard reply.model == model.rawValue, let usage = reply.usage, ClaudeReply.isCacheCounted(data) else { return unknown(.unreadable) }
 
 
             guard let serverDate, AIBudgetLedger.month(of: serverDate, timeZone: utc) == reservedMonth else {
@@ -1395,7 +1772,9 @@ public enum CoachCall {
             let counts: [Int] = [usage.input, usage.cacheWrite, usage.cacheRead]
             guard counts.allSatisfy({ (0...AIUsage.maximumTokens).contains($0) }) else { return unknown(.unreadable) }
             let inputTokens: Int = counts.reduce(0, +)
-            guard let webUse = ClaudeReply.webUse(data), webUse.searches <= AIUsage.maximumTokens,
+
+            guard inputTokens > 0, usage.output > 0 || (ClaudeReply.isEmpty(data) && !ClaudeReply.isDamaged(data)) else { return unknown(.unreadable) }
+            guard let webUse = ClaudeReply.webUse(data, isWebOffered: web != nil), webUse.searches <= AIUsage.maximumTokens,
                   let tokenNano = usage.nanoDollars(model.price(inputTokens: inputTokens)) else { return unknown(.unreadable) }
             let (nano, overflow) = tokenNano.addingReportingOverflow(
                 Int64(webUse.searches) * ClaudeRequest.WebTools.searchFeeNanoDollars)
@@ -1426,21 +1805,37 @@ public enum CoachCall {
 
 
                 let damaged = ClaudeReply.isDamaged(data)
+                let blocks = ClaudeReply.textBlocks(data)
+                let asked: String?
+                if damaged {
+                    asked = nil
+                } else if truncated {
 
+                    asked = ClaudeReply.isTokenLimit(data)
+                        ? [blocks.last ?? "", text].first { CoachAnswer.parse($0, alone: true) != nil }
+                        : nil
+                } else {
 
-
-
-                let last = ClaudeReply.textBlocks(data).last ?? ""
-                let asked = damaged ? nil : CoachAnswer.parse(last, alone: truncated) != nil ? last : CoachAnswer.parse(text, alone: true) != nil ? text : nil
-                guard let answer = plainText ? CoachAnswer.plain(text) : asked.flatMap({ CoachAnswer.parse($0) }) else {
-
-                    guard !plainText, let words = CoachAnswer.wordsOnly(last) ?? CoachAnswer.wordsOnly(text) else {
+                    var candidate: String?
+                    for block in blocks.reversed() {
+                        if CoachAnswer.parse(block) != nil { candidate = block; break }
+                        if block.contains(where: { "{}[]".contains($0) }) { break }
+                    }
+                    let afterLastBrace = text.lastIndex(of: "}").map { text[text.index(after: $0)...] }
+                    let combinedComplete = afterLastBrace?.contains("{") != true && CoachAnswer.parse(text) != nil
+                    asked = candidate ?? (combinedComplete ? text : nil)
+                }
+                let plainAnswer = CoachAnswer.plain(text).map {
+                    damaged ? CoachAnswer(reply: $0.reply + "\n\n" + CoachAnswer.restDamaged, suggestions: []) : $0
+                }
+                guard let answer = plainText ? plainAnswer : asked.flatMap({ CoachAnswer.parse($0) }) else {
+                    guard !plainText, let words = CoachAnswer.wordsOnly(blocks, combined: text, damaged: damaged) else {
                         return .failure(.nothingToShow(cost: cost, cut: truncated, outputTokens: usage.output))
                     }
                     return .success(.done(.init(answer: words, cost: cost, truncated: true, usedWeb: webUse.usedTools,
                                                 inputTokens: inputTokens, outputTokens: usage.output, raw: words.reply, isPlain: true), webUse))
                 }
-                return .success(.done(.init(answer: answer, cost: cost, truncated: truncated, usedWeb: webUse.usedTools,
+                return .success(.done(.init(answer: answer, cost: cost, truncated: plainText && truncated, usedWeb: webUse.usedTools,
                                             inputTokens: inputTokens, outputTokens: usage.output, raw: plainText ? nil : asked,
                                             isPlain: plainText), webUse))
             case .apiError, .multipleIterations:
@@ -1492,21 +1887,47 @@ public struct CoachKeepPolicy: Equatable, Sendable {
 public enum CoachReadOnlySession {
 
     public static func next(current: Bool, ownerText: String) -> Bool {
+        assessment(current: current, ownerText: ownerText).next
+    }
+
+
+
+    public static func assessment(current: Bool, ownerText: String) -> (next: Bool, forbidsKeeping: Bool) {
         let w: [String] = CoachAnswer.words(ownerText.lowercased(with: Locale(identifier: "tr_TR")))
             .map(CoachAnswer.folded)
-        if ends(w) { return false }
-        if starts(ownerText, w) { return true }
-        return current
+        let refuses = CoachAnswer.hasRefusal(ownerText, words: w)
+        let forbidden = refuses || w.indices.contains { CoachAnswer.isTrial(w, at: $0) }
+
+
+        let asks = ownerText.contains("?") || w.contains { ["mi", "mu", "miyim", "muyum", "misin", "musun"].contains($0) }
+        let disputed = w.contains { $0.hasPrefix("demed") || $0.hasPrefix("demiyor")
+            || $0.hasPrefix("soylemed") || $0 == "degil" || $0 == "demem" }
+
+        for i in w.indices where w[i] == "deneme" && i + 2 < w.count {
+            if ["modunu", "modu"].contains(w[i + 1]), ["ac", "baslat"].contains(w[i + 2]) { return (true, forbidden) }
+            if w[i + 1] == "moduna", ["gec", "gir"].contains(w[i + 2]) { return (true, forbidden) }
+        }
+        if !asks && !disputed && !refuses && ends(w) { return (false, forbidden) }
+        if forbidden && starts(w) { return (true, forbidden) }
+        return (current, forbidden)
     }
 
 
 
 
-    private static func starts(_ ownerText: String, _ w: [String]) -> Bool {
-        guard CoachAnswer.forbidsKeeping(ownerText) else { return false }
+    private static func starts(_ w: [String]) -> Bool {
         let ahead: Set<String> = ["devam", "artik", "bundan", "boyunca", "simdilik", "hicbir", "hic"]
-        if w.contains(where: { ahead.contains($0) || $0.hasPrefix("sohbet") || $0.hasPrefix("konusma") }) {
-            return true
+        for (i, word) in w.enumerated() {
+
+            if word == "hic", i + 1 < w.count, ["istemiyorum", "istemiyoruz", "istemem"].contains(w[i + 1]) { continue }
+            if word == "hic" {
+
+
+                var j = i + 1
+                while j < w.count, j - i <= 2, ["lutfen", "asla", "kesinlikle", "sakin"].contains(w[j]) { j += 1 }
+                if j < w.count, w[j].hasPrefix("ogrenme") { continue }
+            }
+            if ahead.contains(word) || word.hasPrefix("sohbet") || word.hasPrefix("konusma") { return true }
         }
         for (i, word) in w.enumerated() {
             let next: String = i + 1 < w.count ? w[i + 1] : ""
@@ -1527,7 +1948,7 @@ public enum CoachReadOnlySession {
 
             let trialWords: Set<String> = ["deneme", "denemeyi", "denememiz", "test", "testi", "prova", "provayi"]
             let trial: Bool = trialWords.contains(word)
-            if trial, next.hasPrefix("bit") { return true }
+            if trial, ["bitti", "bitir", "bitirdim", "bitirdik", "bitirelim"].contains(next) { return true }
             if trial, next.hasPrefix("mod"), leaves(after) { return true }
             if word == "denemeden", leaves(next) { return true }
             if word == "normale", returns(next) { return true }
@@ -1538,13 +1959,50 @@ public enum CoachReadOnlySession {
 
 
     private static func returns(_ word: String) -> Bool {
-        (word.hasPrefix("don") && !word.hasPrefix("donme") && !word.hasPrefix("donma"))
-            || (word.hasPrefix("gec") && !word.hasPrefix("gecme"))
+        ["don", "donelim", "donduk", "donuyoruz", "gec", "gecelim", "gectik", "geciyoruz"].contains(word)
     }
 
 
     private static func leaves(_ word: String) -> Bool {
-        (word.hasPrefix("cik") && !word.hasPrefix("cikma")) || (word.hasPrefix("kapat") && !word.hasPrefix("kapatma"))
-            || word.hasPrefix("bitir")
+        ["cik", "cikalim", "ciktim", "ciktik", "kapat", "kapatalim", "kapattim",
+         "bitir", "bitirelim", "bitirdim", "bitirdik"].contains(word)
     }
 }
+
+#if canImport(CoreGraphics) && canImport(ImageIO)
+import CoreGraphics
+import ImageIO
+
+
+
+public enum CoachPhotoJPEG {
+    public static func prepare(_ data: Data, cancelled: () -> Bool = { false }) -> Data? {
+        guard !data.isEmpty, !cancelled(),
+              let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              CGImageSourceGetCount(source) > 0 else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: CoachImage.maxEdge
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+              !cancelled(),
+              let size = CoachImage.scaledSize(width: Double(image.width), height: Double(image.height)),
+              let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        let bounds = CGRect(x: 0, y: 0, width: context.width, height: context.height)
+        context.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
+        context.fill(bounds)
+        context.draw(image, in: bounds)
+        let output = NSMutableData()
+        guard let clean = context.makeImage(), !cancelled(),
+              let destination = CGImageDestinationCreateWithData(output as CFMutableData, "public.jpeg" as CFString, 1, nil)
+        else { return nil }
+        CGImageDestinationAddImage(destination, clean, [kCGImageDestinationLossyCompressionQuality: CoachImage.jpegQuality] as CFDictionary)
+        guard CGImageDestinationFinalize(destination), output.length > 0, output.length <= CoachImage.maxBytes else { return nil }
+        return output as Data
+    }
+}
+#endif

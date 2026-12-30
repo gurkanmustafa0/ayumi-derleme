@@ -53,8 +53,8 @@ public enum DailyStudyGoal: Equatable, Sendable {
 extension CoachPilotState {
 
 
-    public func dailyStudyGoal(on day: LocalDay) -> DailyStudyGoal {
-        .resolve(planned: plannedStudyMinutes(on: day))
+    public func dailyStudyGoal(on day: LocalDay, runs: [StudyRun] = []) -> DailyStudyGoal {
+        .resolve(planned: plannedStudyMinutes(on: day, runs: runs))
     }
 
 
@@ -62,10 +62,10 @@ extension CoachPilotState {
 
 
 
-    public func plannedStudyMinutes(on day: LocalDay) -> Int? {
+    public func plannedStudyMinutes(on day: LocalDay, runs: [StudyRun] = []) -> Int? {
         guard hasOwnPlan(on: day) else { return nil }
 
-        return (study(on: day)?.todayGoal ?? 0) + (record(for: day).studyBefore ?? 0)
+        return (study(on: day, runs: runs)?.todayGoal ?? 0) + (record(for: day).studyBefore ?? 0)
     }
 
 
