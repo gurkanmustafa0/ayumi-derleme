@@ -1,0 +1,85 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Koç
+beklendi
+nokta [200.0, 843.0]
+beklendi
+yazıldı
+---
+2	220,478	Ayumi
+düğme	220,88	TUS · Çalışma sürüyor, 00:02:10
+43	33,88	Sayaç
+yazı	132,88	TUS · Çalışma sürüyor
+yazı	357,88	00:02:10
+43	410,88	İleri
+yazı	220,135	Koç
+düğme	294,136	[kapalı] Yeni sohbet
+düğme	350,136	Sohbetler
+düğme	405,136	Daha Fazla
+düğme	87,196	Yapay zekâ kapalı · aç
+43	21,195	Kilitle
+yazı	87,196	Yapay zekâ kapalı · aç
+düğme	202,255	Günün gidişatı. Ders 1 sa / 2 sa 15 dk.
+43	33,256	İleri
+yazı	119,255	Ders 1 sa / 2 sa 15 dk.
+düğme	402,256	Günün gidişatını gizle
+düğme	82,311	Bugünü planla
+düğme	232,311	Haftamı yorumla
+1	422,350	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,350	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	38,580	Ekle ve seçenekler
+43	38,580	Ekle
+alan	220,580	 = Bateriyi yarına al
+1	220,582	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	402,580	Gönder
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
+43	395,892	bubble.left.and.text.bubble.right.fill
+1	220,632	Yazım Tahminleri
+1	73,632	“B”
+1	220,632	Be
+1	366,632	But
+20	0,655	Padding-Left
+20	23,690	Q
+20	67,690	W
+20	111,690	E
+20	155,690	R
+20	199,690	T
+20	242,690	Y
+20	286,690	U
+20	330,690	I
+20	374,690	O
+20	418,690	P
+20	0,655	Padding-Right
+20	0,655	Padding-Left
+20	45,746	A
+20	89,746	S
+20	133,746	D
+20	177,746	F
+20	221,746	G
+20	264,746	H
+20	308,746	J
+20	352,746	K
+20	396,746	L
+20	0,655	Padding-Right
+düğme	30,802	shift
+20	0,655	Padding-Left
+20	89,802	Z
+20	133,802	X
+20	177,802	C
+20	221,802	V
+20	264,802	B
+20	308,802	N
+20	352,802	M
+20	0,655	Padding-Right
+20	411,802	delete
+20	29,858	numbers
+düğme	84,858	Emoji
+20	221,858	space
+düğme	385,858	return
+düğme	42,922	Sonraki klavye = Türkçe
+düğme	397,921	Dikte Et
+düğme	397,921	Dikte Et
