@@ -1,0 +1,62 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Bugün
+beklendi
+bakıldı
+HATA bilinmeyen komut
+bakıldı
+---
+2	220,478	Ayumi
+düğme	144,77	Önceki gün
+düğme	220,77	30 Aralık Çarşamba
+düğme	296,77	Sonraki gün
+yazı	67,124	Bugün
+düğme	258,124	Aklıma geldi
+düğme	306,124	Takvim
+düğme	354,124	Bugün menüsü
+43	354,124	Daha Fazla
+düğme	402,124	Ayarlar
+düğme	119,173	Aklıma geldi: 1 not bekliyor
+43	23,173	lightbulb
+yazı	119,173	Aklıma geldi: 1 not bekliyor
+yazı	207,238	Antrenman 16:00 çakışıyor: Evde bateri 15:15–16:15.
+yazı	186,331	Hatırlatmalar kapalı. Tekrar ve plan bildirimleri için aç.
+düğme	118,387	Bildirimleri aç
+43	60,387	bell.badge
+yazı	118,387	Bildirimleri aç
+düğme	265,387	Gösterme
+yazı	78,488	Kronometre
+yazı	220,567	00:00:00, Hazır, Bugün 01:00:00
+yazı	154,556	00:00:00
+yazı	54,601	Hazır
+yazı	348,601	Bugün 01:00:00
+düğme	220,650	Başlat
+43	192,650	Oynat
+yazı	220,649	Başlat
+yazı	220,739	Bugün, %75
+yazı	55,739	Bugün
+yazı	389,739	%75
+düğme	90,826	TUS: 1 sa
+düğme	90,826	%100, TUS, 1 sa
+yazı	90,801	%100
+yazı	90,856	TUS
+yazı	90,881	1 sa
+düğme	219,826	Bateri: 30 / 60 dk
+düğme	219,826	%50, Bateri, 30 / 60 dk
+yazı	220,801	%50
+yazı	220,856	Bateri
+yazı	220,881	30 / 60 dk
+düğme	349,826	Antrenman: Bugün yok
+düğme	349,826	–, Antrenman, Bugün yok
+yazı	349,801	–
+yazı	349,856	Antrenman
+yazı	349,881	Bugün yok
+yazı	83,934	Bugünün planı
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %0
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+43	43,891	parlaklık en yüksek
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
