@@ -1,0 +1,55 @@
+durum 4 · ekran (440.0, 956.0)
+nokta [385.0, 625.0]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	52,100	Vazgeç
+düğme	52,100	Vazgeç
+yazı	219,99	Hatırlatıcıyı düzenle
+1	388,100	Kaydet
+düğme	388,100	Kaydet
+yazı	220,147	ALAN
+düğme	84,199	Araç
+43	63,199	Araba
+yazı	99,199	Araç
+düğme	171,199	Ev
+43	160,199	Ev
+yazı	186,199	Ev
+düğme	260,199	Bütçe
+43	236,199	turkishlirasign.circle
+yazı	272,199	Bütçe
+düğme	95,251	Abonelik
+43	61,251	repeat.circle
+yazı	108,251	Abonelik
+düğme	203,251	Diğer
+43	180,251	Bildirimler
+yazı	215,251	Diğer
+yazı	220,321	NE?
+düğme	86,374	Muayene
+düğme	206,374	Trafik sigortası
+düğme	313,374	Kasko
+düğme	91,426	Yağ bakımı
+düğme	216,426	Lastik değişimi
+düğme	319,426	MTV
+yazı	93,479	Kendi adını yaz
+alan	220,515	 = Muayene
+yazı	220,583	NE ZAMAN?
+anahtar	220,625	Son günü yok = 1
+yazı	91,625	Son günü yok
+anahtar	376,625	 = 1
+yazı	108,667	Tutar (isteğe bağlı)
+yazı	192,667	TL
+düğme	65,706	Tutar (isteğe bağlı) azalt 100
+alan	220,706	Tutar (isteğe bağlı), TL
+düğme	374,706	Tutar (isteğe bağlı) artır 100
+yazı	220,795	Tekrarlayan hatırlatıcı "yapıldı" deyince bir sonraki tarihe geçer; ayın 31'i gibi günler kısa aylarda ayın son gününe kayar, sonra yerine döner. Son tarihten sonrası eklenmez. Bildirim tarihin gününde seçtiğin saatte, saat seçmediysen 09:00'da gelir (bu cihazda Bildirimler açık olmalı; günlük sınır ve sessiz saatler geçerli).
+yazı	220,872	BEKLEYEN İŞ
+anahtar	220,913	Belli bir günden önce yapılamaz = 0
+yazı	160,913	Belli bir günden önce yapılamaz
+anahtar	376,913	 = 0
+anahtar	220,957	Süresi belli = 0
+yazı	81,957	Süresi belli
+anahtar	376,957	 = 0
+1	422,514	Düşey sarma çubuğu, 2 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 2 sayfa = %0
