@@ -1,0 +1,18 @@
+Test Case '-[MyappUITests.JourneyUITests testABrokenAnswerWritesNothing]' passed (80.638 seconds).
+Test Case '-[MyappUITests.JourneyUITests testADoubleTapSendsOnce]' passed (39.056 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAMessageBecomesThePlanAndStays]' passed (75.344 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventOnAcceptedWorkIsSaid]' passed (93.315 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:28: error: -[MyappUITests.JourneyUITests testAnEventWithTravelIsKept] : Failed to get matching snapshots: Error getting main window kAXErrorServerNotFound
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' failed (184.093 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel]' passed (187.605 seconds).
+Test Case '-[MyappUITests.JourneyUITests testATickedLessonTakesHisTime]' passed (70.380 seconds).
+Test Case '-[MyappUITests.JourneyUITests testNoSportAndACorrection]' passed (58.634 seconds).
+Test Case '-[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen]' passed (30.315 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheAppliedPlanIsTakenBack]' passed (48.230 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheDayIsWrittenByHand]' passed (75.071 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheStopwatchIsSaved]' passed (75.062 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTomorrowsPlanIsNotToday]' passed (38.617 seconds).
+	 Executed 13 tests, with 1 failure (0 unexpected) in 1056.360 (1056.382) seconds
+	 Executed 13 tests, with 1 failure (0 unexpected) in 1056.360 (1056.384) seconds
+	 Executed 13 tests, with 1 failure (0 unexpected) in 1056.360 (1056.385) seconds
+** TEST EXECUTE FAILED **
