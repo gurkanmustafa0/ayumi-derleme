@@ -2376,22 +2376,40 @@ final class TodayScreenModel {
 
 
 
-    func wakeProposal(_ clock: String?, receivedAt: Date) -> WakeRecordConfirmation? {
-        guard let session, let today = day, planningDay(of: receivedAt) == today, planningDay(of: Date()) == today,
-              let clock, let minute = try? DayIntent.minute(clock), state?.record(for: today).woke != minute else { return nil }
-        return session.prepareWakeConfirmation(day: today, proposedMinute: minute, currentDay: today, currentMinute: nowMinute)
+
+
+    func wakeProposal(_ intent: DayIntent, receivedAt: Date, ownerText: String) -> WakeRecordConfirmation? {
+        guard let session, let today = day, planningDay(of: Date()) == today else { return nil }
+        return session.wakeOffer(intent, ownerText: ownerText, receivedOn: planningDay(of: receivedAt), currentDay: today,
+                                 currentMinute: nowMinute)
     }
 
 
+    enum WakeTap: Equatable {
+        case outcome(WakeRecordOutcome)
 
-    func confirmWake(_ shown: WakeRecordConfirmation) -> WakeRecordOutcome? {
+        case notWritten
+
+        case unknown
+    }
+
+
+    func confirmWake(_ shown: WakeRecordConfirmation) -> WakeTap {
         refreshClock()
-        guard confirmed(), var session, let today = day else { return nil }
+        guard confirmed(), var session, let today = day else { return .notWritten }
         do {
             let outcome = try session.confirmWake(shown, currentDay: today, currentMinute: nowMinute)
             self.session = session
-            return outcome
-        } catch { return nil }
+            return .outcome(outcome)
+        } catch {
+
+
+            guard confirmed(), let state else { return .unknown }
+            if state.appliedOperations.contains(shown.id), state.record(for: shown.day).woke == shown.minute {
+                return .outcome(.alreadyRecorded)
+            }
+            return .notWritten
+        }
     }
 
     func perform(_ change: @escaping (inout CoachPilotState, LocalDay) throws -> Bool) -> Bool {
