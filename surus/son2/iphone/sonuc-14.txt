@@ -1,0 +1,56 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Geri al
+dokunuldu: Bitti
+dokunuldu: Ayarlar
+dokunuldu: Bitti
+HATA bulunamadı: Bugün
+beklendi
+HATA bulunamadı: Bugün menüsü
+HATA bulunamadı: Ana ekranı düzenle
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+yazı	87,85	PERŞEMBE 31 ARALIK
+yazı	68,112	Yaşam
+düğme	354,107	Yaşam menüsü
+43	354,107	Daha Fazla
+düğme	402,107	Ayarlar
+düğme	211,191	Beslenme, 650 kcal · 40 g protein
+43	49,191	Yiyecek
+yazı	120,181	Beslenme
+yazı	159,202	650 kcal · 40 g protein
+düğme	175,259	Antrenman, bu hafta 0/4
+43	49,259	figure.strengthtraining.traditional
+yazı	125,249	Antrenman
+yazı	123,270	bu hafta 0/4
+düğme	369,259	Antrenman yaptım
+düğme	174,327	Bateri, 30 dk / 45 dk
+43	49,327	Parça
+yazı	105,317	Bateri
+yazı	127,338	30 dk / 45 dk
+düğme	368,327	15 dakika bateri ekle
+düğme	211,396	Uyku, Kayıt yok
+43	49,396	Yatma Zamanı
+yazı	102,386	Uyku
+yazı	113,407	Kayıt yok
+düğme	211,464	Vücut ölçümleri, 71,1 kg · Yağ oranı yok · 30 Ara 12:00
+43	49,464	ruler
+yazı	142,454	Vücut ölçümleri
+yazı	206,475	71,1 kg · Yağ oranı yok · 30 Ara 12:00
+düğme	211,532	Apple Sağlık, Bu sürümde Apple Sağlık yok
+43	49,532	Kırmızı Kalp Ekle
+yazı	130,522	Apple Sağlık
+yazı	181,543	Bu sürümde Apple Sağlık yok
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	220,835	Ekle
+43	199,835	Ekle
+yazı	221,834	Ekle
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+43	219,891	heart.text.square.fill
+düğme	308,898	İlerleme
+düğme	396,898	Koç
