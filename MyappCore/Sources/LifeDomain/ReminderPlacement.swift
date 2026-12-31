@@ -132,7 +132,7 @@ extension LifePilotState {
 
 
 
-    public var waitingJobs: [ReminderRecord] { openReminders.filter { $0.fromDay != nil || $0.plannedDay != nil } }
+    public var waitingJobs: [ReminderRecord] { openReminders.filter { $0.fromDay != nil || $0.plannedDay != nil || $0.dueDay == nil } }
 
 
     public func plannedRanges(on day: LocalDay, except id: UUID) -> [Range<Int>] {
@@ -160,12 +160,17 @@ extension LifePilotState {
 
     public func planning(_ job: ReminderRecord, on day: LocalDay, start: Int?, today: LocalDay, nowMinute: Int,
                          kept: [Range<Int>]?) -> Result<ReminderRecord, PlanRefusal> {
-        guard job.completedDay == nil, !job.isRepeating, let due = try? Self.day(job.dueDay) else {
+        guard job.completedDay == nil, !job.isRepeating, let days = job.days(from: today) else {
             return .failure(.init(text: "Bu iş bir güne konamaz (tekrarlayan ya da kapanmış)."))
         }
-        let window = job.window ?? due...due
-        guard window.contains(day) else { return .failure(.init(text: "Bu gün işin tarih aralığının dışında (\(window.lowerBound) – \(window.upperBound)).")) }
         guard day >= today else { return .failure(.init(text: "Bu gün geçti.")) }
+
+
+        let window = days.open ? days.range.lowerBound...max(day, days.range.upperBound) : days.range
+        guard window.contains(day) else {
+            return .failure(.init(text: days.open ? "Bu iş \(window.lowerBound) gününden önce yapılamaz."
+                                  : "Bu gün işin tarih aralığının dışında (\(window.lowerBound) – \(window.upperBound))."))
+        }
         var r = job
         r.plannedDay = day.description
         r.plannedStart = nil
@@ -191,11 +196,15 @@ extension LifePilotState {
 
 
     public func waitingLine(_ job: ReminderRecord, today: LocalDay, nowMinute: Int, kept: (LocalDay) -> [Range<Int>]?) -> String? {
-        guard job.completedDay == nil, let due = try? Self.day(job.dueDay) else { return nil }
-        let window = job.window ?? due...due
+        guard job.completedDay == nil, let days = job.days(from: today) else { return nil }
+        var window = days.range
+
+        if days.open, let p = job.planned, p.day > window.upperBound { window = window.lowerBound...p.day }
+        let first = job.fromDay.flatMap { try? Self.day($0) }
         func clock(_ m: Int) -> String { String(format: "%02d:%02d", m / 60, m % 60) }
         var parts = ["Bekleyen iş: " + job.title,
-                     window.lowerBound == window.upperBound ? "son gün \(due)" : "\(window.lowerBound) – \(window.upperBound) arası (iki gün de dahil)"]
+                     days.open ? "son günü yok" + (first.map { " (en erken \($0))" } ?? "")
+                     : window.lowerBound == window.upperBound ? "son gün \(window.upperBound)" : "\(window.lowerBound) – \(window.upperBound) arası (iki gün de dahil)"]
         let minutes = job.minutes ?? Self.reminderDefaultMinutes
         parts.append(job.minutes.map { "\($0) dk" } ?? "süre söylenmedi (\(minutes) dk sayıldı)")
         if let p = job.priority, p != 2 { parts.append(p == 1 ? "önemli" : "düşük öncelik") }
@@ -210,6 +219,10 @@ extension LifePilotState {
             guard let next = try? day.adding(days: 1) else { break }
             day = next
         }
+        if let p = job.planned, p.day >= today, busy[p.day] == nil, window.contains(p.day) {
+            if let k = kept(p.day) { busy[p.day] = k + plannedRanges(on: p.day, except: job.id) }
+            loose[p.day] = plannedLoose(on: p.day, except: job.id)
+        }
         let was = job.planned.map { "\($0.day)" + ($0.start.map { " " + clock($0) } ?? "") }
         switch ReminderPlacement.place(window: window, minutes: minutes, today: today, nowMinute: nowMinute, busy: busy, loose: loose, current: job.planned) {
         case .keep(let d, let start):
@@ -217,9 +230,9 @@ extension LifePilotState {
         case .keepUnverified(let d, let start):
             parts.append("konduğu yer \(d)" + (start.map { " " + clock($0) } ?? " (saatsiz)") + "; o günün takvimi okunamadı, yerinin tutup tutmadığı bilinmiyor")
         case .slot(let d, let start):
-            parts.append((was.map { "konduğu yer \($0) artık tutmuyor; " } ?? "henüz bir güne konmadı; ") + "aralığın içinde ilk boş yer \(d) \(clock(start))")
+            parts.append((was.map { "konduğu yer \($0) artık tutmuyor; " } ?? "henüz bir güne konmadı; ") + (days.open ? "" : "aralığın içinde ") + "ilk boş yer \(d) \(clock(start))")
         case .noRoom:
-            parts.append((was.map { "konduğu yer \($0) artık tutmuyor; " } ?? "") + "aralığın kalan günlerinde \(ReminderPlacement.hoursText) arasında \(minutes) dk boş yer bulunamadı (bu saatlerin dışına bakılmadı)")
+            parts.append((was.map { "konduğu yer \($0) artık tutmuyor; " } ?? "") + "\(days.open ? "bakılan \(ReminderPlacement.scanDays) günde" : "aralığın kalan günlerinde") \(ReminderPlacement.hoursText) arasında \(minutes) dk boş yer bulunamadı (bu saatlerin dışına bakılmadı)")
         case .unknown:
             parts.append((was.map { "konduğu yer \($0) artık tutmuyor; " } ?? "") + "bakılabilen günlerde boş yer bulunamadı, bazı günlerin takvimi okunamadı: boş yer olup olmadığı bilinmiyor")
         case .overdue:

@@ -478,7 +478,9 @@ struct CoachCommandRunner {
             life.message = nil
             return life.setPracticeMinutes(m, activity) ? nil : (life.message ?? "Kaydedilemedi.")
         case .addReminder:
-            guard let title = c.cleanTitle, let day = CoachCommand.day(c.date) else { return "Eksik bilgi." }
+
+            let day = CoachCommand.day(c.date)
+            guard let title = c.cleanTitle, day != nil || c.date == CoachCommand.undatedWord else { return "Eksik bilgi." }
             let areas: [String: LifePilotState.Area] = ["arac": .vehicle, "ev": .home, "butce": .budget,
                                                         "abonelik": .subscription, "diger": .other]
             let units: [String: LifePilotState.RepeatUnit] = ["gun": .day, "hafta": .week, "ay": .month, "yil": .year]

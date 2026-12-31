@@ -101,9 +101,12 @@ public enum CoachCheckIn {
 
 
 
+
+
+
     public static func sameOffer(_ offered: Due, on day: LocalDay, as again: (day: LocalDay, due: Due)?) -> Bool {
         guard let again else { return false }
-        return again.day == day && again.due.id == offered.id
+        return again.day == day && again.due == offered
     }
 
 

@@ -382,7 +382,7 @@ struct ThoughtTurnSheet: View {
                 reminderReceipt = .init(note: thought.id, input: record, confirmed: true)
                 finish("Hatırlatıcı kurulu: \(there.title).")
             case .other(let there):
-                problem = "Bu nottan zaten bir hatırlatıcı kurulmuş: \"\(there.title)\", \(there.dueDay) \(there.dueTime ?? ""). Ona dokunulmadı. Bu notu Tamam ile kapat; hatırlatıcıyı Yaşam'dan düzeltebilirsin. Yazdıkların burada; kapatmadan kopyalayabilirsin."
+                problem = "Bu nottan zaten bir hatırlatıcı kurulmuş: \"\(there.title)\", \(there.dueDay ?? "son günü yok") \(there.dueTime ?? ""). Ona dokunulmadı. Bu notu Tamam ile kapat; hatırlatıcıyı Yaşam'dan düzeltebilirsin. Yazdıkların burada; kapatmadan kopyalayabilirsin."
             }
         default:
             let name = title.trimmingCharacters(in: .whitespacesAndNewlines)

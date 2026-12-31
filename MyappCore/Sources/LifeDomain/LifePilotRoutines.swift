@@ -107,7 +107,9 @@ extension LifePilotState {
         public var area: Area
         public var title: String
 
-        public var dueDay: String
+
+
+        public var dueDay: String?
 
 
         public var repeatMonths: Int?
@@ -144,13 +146,13 @@ extension LifePilotState {
 
         public var plannedStart: String?
 
-        public init(id: UUID = UUID(), area: Area, title: String, dueDay: LocalDay, repeatMonths: Int? = nil,
+        public init(id: UUID = UUID(), area: Area, title: String, dueDay: LocalDay?, repeatMonths: Int? = nil,
                     amount: Double? = nil, repeatEvery: Int? = nil, repeatUnit: RepeatUnit? = nil,
                     anchorDay: Int? = nil, dueTime: String? = nil, endDay: LocalDay? = nil) {
             self.id = id
             self.area = area
             self.title = title
-            self.dueDay = dueDay.description
+            self.dueDay = dueDay?.description
             self.repeatMonths = repeatMonths
             self.amount = amount
             completedDay = nil
@@ -166,8 +168,23 @@ extension LifePilotState {
 
 
         public var window: ClosedRange<LocalDay>? {
-            guard let from = fromDay.flatMap({ try? LifePilotState.day($0) }), let due = try? LifePilotState.day(dueDay), from <= due else { return nil }
+            guard let from = fromDay.flatMap({ try? LifePilotState.day($0) }), let due = lastDay, from <= due else { return nil }
             return from...due
+        }
+
+        public var lastDay: LocalDay? { dueDay.flatMap { try? LifePilotState.day($0) } }
+
+
+
+
+        public func days(from today: LocalDay) -> (range: ClosedRange<LocalDay>, open: Bool)? {
+            guard let text = dueDay else {
+                let first = max(today, fromDay.flatMap { try? LifePilotState.day($0) } ?? today)
+                guard let last = try? first.adding(days: ReminderPlacement.scanDays - 1) else { return nil }
+                return (first...last, true)
+            }
+            guard let due = try? LifePilotState.day(text) else { return nil }
+            return (window ?? due...due, false)
         }
 
         public var planned: (day: LocalDay, start: Int?)? {
@@ -215,7 +232,11 @@ extension LifePilotState {
 
     static func checkReminder(_ r: ReminderRecord) throws {
         guard try cleanText(r.title, allowEmpty: false) == r.title else { throw LifePilotError.invalidInput("reminderTitle") }
-        let due = try day(r.dueDay)
+        let due = try r.dueDay.map(day)
+        if due == nil {
+
+            guard !r.isRepeating, r.dueTime == nil, r.endDay == nil, r.anchorDay == nil else { throw LifePilotError.invalidInput("reminderUndated") }
+        }
         if let c = r.completedDay {
             _ = try day(c)
             guard !r.isRepeating else { throw LifePilotError.invalidInput("reminderRepeat") }
@@ -233,14 +254,15 @@ extension LifePilotState {
         if let t = r.dueTime { guard checkTime(t) else { throw LifePilotError.invalidInput("reminderTime") } }
         if let e = r.endDay {
             let end = try day(e)
-            guard r.isRepeating, end >= due else { throw LifePilotError.invalidInput("reminderEnd") }
+            guard r.isRepeating, let due, end >= due else { throw LifePilotError.invalidInput("reminderEnd") }
         }
         if let a = r.amount { guard a.isFinite, a >= 0, a <= maximumAmount else { throw LifePilotError.invalidInput("amount") } }
 
         var first = due
         if let f = r.fromDay {
-            first = try day(f)
-            guard !r.isRepeating, first <= due else { throw LifePilotError.invalidInput("reminderWindow") }
+            let from = try day(f)
+            first = from
+            guard !r.isRepeating, due.map({ from <= $0 }) ?? true else { throw LifePilotError.invalidInput("reminderWindow") }
         }
         if let m = r.minutes { guard reminderMinutes.contains(m) else { throw LifePilotError.invalidInput("reminderMinutes") } }
         if let p = r.priority { guard (1...3).contains(p) else { throw LifePilotError.invalidInput("reminderPriority") } }
@@ -250,7 +272,9 @@ extension LifePilotState {
         }
         if let p = r.plannedDay {
             let planned = try day(p)
-            guard !r.isRepeating, (first...due).contains(planned) else { throw LifePilotError.invalidInput("reminderPlanned") }
+            guard !r.isRepeating, first.map({ planned >= $0 }) ?? true, due.map({ planned <= $0 }) ?? true else {
+                throw LifePilotError.invalidInput("reminderPlanned")
+            }
         }
         if let t = r.plannedStart { guard r.plannedDay != nil, checkTime(t) else { throw LifePilotError.invalidInput("reminderPlanned") } }
     }
@@ -260,7 +284,7 @@ extension LifePilotState {
 
     public var openReminders: [ReminderRecord] {
         reminders.filter { $0.completedDay == nil }
-            .sorted { ($0.dueDay, $0.dueTime ?? "", $0.title) < ($1.dueDay, $1.dueTime ?? "", $1.title) }
+            .sorted { ($0.dueDay ?? "9", $0.dueTime ?? "", $0.title) < ($1.dueDay ?? "9", $1.dueTime ?? "", $1.title) }
     }
 
 
@@ -342,7 +366,8 @@ extension LifePilotState {
         var r = reminders[index]
         guard r.completedDay == nil else { return false }
         if r.isRepeating {
-            let next = try r.nextDue(after: try Self.day(r.dueDay))
+            guard let due = r.dueDay else { throw LifePilotError.invalidInput("reminderUndated") }
+            let next = try r.nextDue(after: try Self.day(due))
             if let end = r.endDay, next.description > end {
 
                 r.completedDay = day.description

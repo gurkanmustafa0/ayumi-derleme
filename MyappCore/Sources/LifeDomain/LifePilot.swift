@@ -40,7 +40,10 @@ public struct LifePilotState: Codable, Equatable, Sendable {
 
 
 
-    public static let schemaVersion = 13
+
+
+
+    public static let schemaVersion = 14
     static let operationMemory = 2000
 
     public static let targetRange = 1...14

@@ -271,7 +271,8 @@ extension CoachCommand {
                         tier: .b, modules: life)
         case .addReminder:
             return Spec(kind, .life, "Hatırlatıcı ekle (muayene, fatura, abonelik…)",
-                        [.init("title", "", required: true), .init("date", "YYYY-AA-GG", required: true),
+                        [.init("title", "", required: true),
+                         .init("date", "YYYY-AA-GG; son günü olmayan iş için: tarihsiz (gün uydurma)", required: true),
                          .init("start", "SS:DD"), .init("every", "sayı"), .init("unit", "gun|hafta|ay|yil"),
                          .init("amount", "TL"), .init("category", "arac|ev|butce|abonelik|diger"),
                          .init("from", "YYYY-AA-GG: iki gün arasında yapılacak işte ilk gün; date son gün, ikisi de dahil"),

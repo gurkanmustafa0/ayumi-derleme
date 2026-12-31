@@ -734,7 +734,8 @@ final class CalendarLink {
 
 
     static func item(for reminder: LifePilotState.ReminderRecord) -> CalendarWriteItem? {
-        guard let day = localDay(reminder.dueDay) else { return nil }
+
+        guard let day = (reminder.dueDay ?? reminder.plannedDay).flatMap(localDay) else { return nil }
         let key = CalendarWriteKey.make(.reminder, id: reminder.id, day: day)
         let parts = (reminder.dueTime ?? "").split(separator: ":").compactMap { Int($0) }
         if parts.count == 2 {

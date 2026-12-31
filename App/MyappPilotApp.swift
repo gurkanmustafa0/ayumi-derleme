@@ -2553,6 +2553,13 @@ struct MyappPilotApp: App {
               !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty),
               study.syncHoldReason == nil, studyReading(day) != .unavailable, activeStudyTimer == nil,
               !illnessPause(on: day, now: stamp) else { return nil }
+
+
+
+
+        #if canImport(EventKit)
+        guard CalendarBusy.isKnown(connected: calendarLink.reading, fullAccess: calendarLink.hasFullAccess, readOnce: calendarLink.lastRead != nil) else { return nil }
+        #endif
         if NotificationCoordinator.quietHours?.contains(minuteOfDay: minute % 1440) == true { return nil }
         let board = today.board()
         var busy = today.calendarBusy.entries.map { $0.start..<$0.end }

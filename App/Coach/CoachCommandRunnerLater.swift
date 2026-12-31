@@ -144,7 +144,7 @@ extension CoachCommandRunner {
                 if let s = c.start { r.dueTime = s }
                 if let a = c.amount { r.amount = a }
 
-                if let p = r.plannedDay, p > r.dueDay || r.fromDay.map({ p < $0 }) ?? (p != r.dueDay) { r.plannedDay = nil; r.plannedStart = nil }
+                if let p = r.plannedDay, let due = r.dueDay, p > due || r.fromDay.map({ p < $0 }) ?? (p != due) { r.plannedDay = nil; r.plannedStart = nil }
 
 
                 if let plan = CoachCommand.day(c.string("planDate")) {

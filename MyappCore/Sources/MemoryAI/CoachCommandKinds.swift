@@ -13,6 +13,7 @@ extension CoachCommand {
     static let practiceAreas = ["bateri", "ingilizce"]
     static let reminderAreas = ["arac", "ev", "butce", "abonelik", "diger"]
     static let reminderPriorities = ["onemli", "normal", "dusuk"]
+    public static let undatedWord = "tarihsiz"
     static let repeatUnits = ["gun", "hafta", "ay", "yil"]
     static let dayColors = ["iyi", "orta", "kotu", "yok"]
     static let taskTiers = ["minimum", "normal", "ideal"]
@@ -154,8 +155,13 @@ extension CoachCommand {
             guard let a = area, Self.practiceAreas.contains(a), let m = minutes, (0...600).contains(m) else { return nil }
             return with(minutes: m, area: a)
         case .addReminder:
-            guard let t = cleanTitle, let d = Self.day(date), let last = try? today.adding(days: 3660),
-                  let first = try? today.adding(days: -31), d >= first, d <= last else { return nil }
+
+
+            let undated = date == Self.undatedWord
+            guard let t = cleanTitle, let last = try? today.adding(days: 3660), let first = try? today.adding(days: -31) else { return nil }
+            let d = undated ? last : Self.day(date) ?? first
+            guard undated || Self.day(date) != nil, d >= first, d <= last else { return nil }
+            if undated { guard start == nil, self.args["every"] == nil, self.args["unit"] == nil else { return nil } }
             if start != nil { guard Self.minute(start) != nil else { return nil } }
             var args: [String: JSONValue] = [:]
             if let cat = choice("category", Self.reminderAreas) { args["category"] = .string(cat) }
@@ -334,6 +340,9 @@ extension CoachCommand {
             }
             if let a = amount { line += " · \(Int(a)) TL" }
             if let from = Self.day(string("from")) { line = "Bekleyen iş: \(t) · \(dayName(from)) – \(when) arası" }
+            if date == Self.undatedWord {
+                line = "Bekleyen iş: \(t) · son günü yok" + (Self.day(string("from")).map { ", en erken \(dayName($0))" } ?? "")
+            }
             if let m = minutes { line += " · \(m) dk" }
             if let p = string("priority"), p != "normal" { line += p == "onemli" ? " · önemli" : " · düşük öncelik" }
             if let p = string("place") { line += " · \(p)" }

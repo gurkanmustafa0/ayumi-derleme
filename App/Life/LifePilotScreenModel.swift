@@ -972,12 +972,15 @@ final class LifePilotScreenModel {
 
     func isOverdue(_ r: LifePilotState.ReminderRecord) -> Bool {
         guard let day else { return false }
-        return r.dueDay < day.description
+
+        guard let due = r.dueDay else { return false }
+        return due < day.description
     }
 
     func isDueSoon(_ r: LifePilotState.ReminderRecord) -> Bool {
         guard let day, let soon = try? day.adding(days: 7) else { return false }
-        return r.dueDay >= day.description && r.dueDay <= soon.description
+        guard let due = r.dueDay else { return false }
+        return due >= day.description && due <= soon.description
     }
 
 
@@ -1137,7 +1140,8 @@ final class LifePilotScreenModel {
         calendar.timeZone = timeZone
         let now = Date()
         let requests = (state?.openReminders ?? []).compactMap { r -> LifeNotifier.Request? in
-            let parts = r.dueDay.split(separator: "-").compactMap { Int($0) }
+
+            let parts = (r.dueDay ?? "").split(separator: "-").compactMap { Int($0) }
             guard parts.count == 3 else { return nil }
             var hour = 9, minute = 0
             if let t = r.dueTime {

@@ -138,19 +138,20 @@ struct RemindersCard: View {
     }
 
     private func detail(_ r: LifePilotState.ReminderRecord) -> String {
-        var parts = [Self.dueText(r.dueDay) + (model.isOverdue(r) ? " · tarihi geçti" : model.isDueSoon(r) ? " · yaklaşıyor" : "")]
+
+        var parts = [r.dueDay.map { Self.dueText($0) + (model.isOverdue(r) ? " · tarihi geçti" : model.isDueSoon(r) ? " · yaklaşıyor" : "") } ?? "son günü yok"]
         if let t = r.dueTime { parts[0] += " " + t }
         if let text = Self.repeatDescription(r) { parts.append(text) }
         if let e = r.endDay { parts.append("en geç " + Self.dueText(e)) }
         if let a = r.amount { parts.append("\(LifeNumber.format(a, digits: 2)) TL") }
 
 
-        if let from = r.fromDay { parts[0] = Self.dueText(from) + " – " + parts[0] }
+        if let from = r.fromDay { parts[0] = r.dueDay == nil ? "en erken " + Self.dueText(from) + " · son günü yok" : Self.dueText(from) + " – " + parts[0] }
         if let m = r.minutes { parts.append("\(m) dk") }
         if r.priority == 1 { parts.append("önemli") } else if r.priority == 3 { parts.append("düşük öncelik") }
         if let place = r.place { parts.append(place) }
         if let p = r.plannedDay { parts.append("konduğu gün " + Self.dueText(p) + (r.plannedStart.map { " " + $0 } ?? "")) }
-        else if r.fromDay != nil { parts.append("henüz bir güne konmadı") }
+        else if r.fromDay != nil || r.dueDay == nil { parts.append("henüz bir güne konmadı") }
         return parts.joined(separator: " · ")
     }
 
@@ -225,6 +226,8 @@ struct ReminderDraft: Identifiable {
     var title = ""
     var due = Date()
 
+    var undated = false
+
     var repeatEvery: Int? = nil
     var repeatUnit: LifePilotState.RepeatUnit? = nil
     var monthEnd = false
@@ -254,7 +257,8 @@ struct ReminderDraft: Identifiable {
         reminderID = r.id
         area = r.area
         title = r.title
-        due = Self.date(r.dueDay) ?? Date()
+        due = r.dueDay.flatMap(Self.date) ?? Date()
+        undated = r.dueDay == nil
         if let months = r.repeatMonths {
             repeatEvery = months % 12 == 0 ? months / 12 : months
             repeatUnit = months % 12 == 0 ? .year : .month
@@ -394,13 +398,21 @@ struct ReminderSheet: View {
                     OptionalTextEntry(title: "Kendi adını yaz", prompt: "Örn. Pasaport yenileme", text: $draft.title)
                 }
                 Section {
+                    Toggle("Son günü yok", isOn: Binding(get: { draft.undated }, set: { on in
+                        draft.undated = on
+                        if on { draft.hasTime = false; draft.hasEnd = false; draft.monthEnd = false; customOpen = false; setRepeat(months: nil) }
+                    }))
+                    if !draft.undated {
                     DatePicker("Tarih", selection: $draft.due, displayedComponents: .date)
                     Toggle("Saat de ekle", isOn: $draft.hasTime)
                     if draft.hasTime {
                         DatePicker("Saat", selection: $draft.time, displayedComponents: .hourAndMinute)
                     }
+                    }
+                    if !draft.undated {
                     ChoiceChips(options: (["Bir kez"] + Self.presets.map(\.title) + ["Özel"]).map { QuickOption(title: $0) },
                                 selected: selectedChip) { pickChip($0) }
+                    }
                     if customOpen && draft.repeatEvery != nil { customRepeat }
                     if draft.repeatUnit == .month || draft.repeatUnit == .year {
                         Toggle("Hep ayın son günü", isOn: $draft.monthEnd)
@@ -420,9 +432,13 @@ struct ReminderSheet: View {
                 }
                 if draft.repeatEvery == nil {
                     Section {
-                        Toggle("İki tarih arasında yapılacak", isOn: $draft.hasWindow)
+                        Toggle(draft.undated ? "Belli bir günden önce yapılamaz" : "İki tarih arasında yapılacak", isOn: $draft.hasWindow)
                         if draft.hasWindow {
-                            DatePicker("İlk gün", selection: $draft.from, in: ...draft.due, displayedComponents: .date)
+                            if draft.undated {
+                                DatePicker("En erken", selection: $draft.from, displayedComponents: .date)
+                            } else {
+                                DatePicker("İlk gün", selection: $draft.from, in: ...draft.due, displayedComponents: .date)
+                            }
                         }
                         Toggle("Süresi belli", isOn: $draft.hasMinutes)
                         if draft.hasMinutes {
@@ -443,7 +459,7 @@ struct ReminderSheet: View {
                     } header: {
                         Text("Bekleyen iş")
                     } footer: {
-                        Text("İki tarih arasında yapılacak işte yukarıdaki tarih son gündür; iki gün de dahildir. Koç aralığın içinde boş bir yer önerir, sen onaylayınca o güne konur; tarih aralığının dışına taşınmaz.")
+                        Text("İki tarih arasında yapılacak işte yukarıdaki tarih son gündür; iki gün de dahildir. Koç aralığın içinde boş bir yer önerir, sen onaylayınca o güne konur; tarih aralığının dışına taşınmaz. Son günü olmayan iş gecikmiş sayılmaz ve bildirimi olmaz; bir güne konana ya da yapılana kadar bekleyen işlerde durur.")
                     }
                 }
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
@@ -482,16 +498,18 @@ struct ReminderSheet: View {
             }
             endDay = end
         }
+        let undated = draft.undated && draft.repeatEvery == nil
         var record = LifePilotState.ReminderRecord(id: draft.reminderID ?? UUID(), area: draft.area, title: draft.title,
-                                                   dueDay: dueDay, amount: draft.amount,
+                                                   dueDay: undated ? nil : dueDay, amount: draft.amount,
                                                    repeatEvery: draft.repeatEvery, repeatUnit: draft.repeatUnit,
-                                                   anchorDay: anchor, dueTime: draft.hasTime ? ReminderDraft.timeText(draft.time) : nil,
+                                                   anchorDay: undated ? nil : anchor,
+                                                   dueTime: draft.hasTime && !undated ? ReminderDraft.timeText(draft.time) : nil,
                                                    endDay: endDay)
 
         if draft.repeatEvery == nil {
             var first = dueDay
             if draft.hasWindow {
-                guard let from = try? LocalDay(containing: draft.from, in: .current), from <= dueDay else {
+                guard let from = try? LocalDay(containing: draft.from, in: .current), undated || from <= dueDay else {
                     problem = "İlk gün, son günden sonra olamaz."; return
                 }
                 record.fromDay = from.description
@@ -506,7 +524,7 @@ struct ReminderSheet: View {
             if !place.isEmpty { record.place = place }
             if !note.isEmpty { record.note = note }
 
-            if let planned = draft.plannedDay, planned >= first.description, planned <= dueDay.description {
+            if let planned = draft.plannedDay, planned >= first.description || (undated && !draft.hasWindow), undated || planned <= dueDay.description {
                 record.plannedDay = planned
                 record.plannedStart = draft.plannedStart
             }
