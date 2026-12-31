@@ -710,7 +710,7 @@ struct MyappPilotApp: App {
 
         let quizID = DailyNudges.nightQuizPrefix + day.description
         if let i = requests.firstIndex(where: { $0.id == quizID }) {
-            let studyTasks = today.day == day ? today.tasks.filter { $0.module == .study } : []
+            let studyTasks = today.day == day ? today.tasks.filter { $0.module == "study" } : []
             let over = DailyNudges.studyIsOver(hasPlan: today.day == day && today.acceptedPlan != nil, studyTasks: studyTasks.count,
                                                studyDone: studyTasks.filter { today.completedTaskIDs.contains($0.id) }.count,
                                                timerOpen: activeStudyTimer != nil, studiedToday: true)
