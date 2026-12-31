@@ -38,11 +38,21 @@ public enum CoachVisual: Equatable, Sendable {
             if let title { parts.append(title) }
             for s in series {
                 let missing = source == nil ? "kayıt yok" : "doğrulanmış kayıt yok"
-                let pairs = zip(labels, s.values).map { l, v in l + " " + (v.map { CoachVisual.number($0) + (unit.map { " " + $0 } ?? "") } ?? missing) }
+                let pairs = zip(labels, s.values).map { l, v in l + " " + (v.map(said) ?? missing) }
                 parts.append((s.name.isEmpty ? "" : s.name + ": ") + pairs.joined(separator: ", "))
             }
             parts.append(source.map { "Kaynak: " + $0 } ?? CoachVisual.ownNumbers)
             return parts.joined(separator: ". ")
+        }
+
+
+
+
+
+        public func said(_ v: Double) -> String {
+            guard source != nil, unit == "sa" else { return CoachVisual.number(v) + (unit.map { " " + $0 } ?? "") }
+            let m = Int((v * 60).rounded())
+            return m < 60 ? "\(m) dk" : m % 60 == 0 ? "\(m / 60) sa" : "\(m / 60) sa \(m % 60) dk"
         }
     }
 
@@ -79,7 +89,7 @@ public enum CoachVisual: Equatable, Sendable {
 
     public static let ownNumbers = "Koç'un yazdığı değerler"
     public static let chartWords = ["grafik"], diagramWords = ["sema", "şema"]
-    static let maxRows = 31, maxSeries = 3, maxLabel = 24, maxChains = 8, maxSteps = 12, maxNodes = 40, maxNode = 80, maxTree = 40, maxValue = 1_000_000.0
+    static let maxRows = 31, maxSeries = 3, maxLabel = 24, maxChains = 8, maxSteps = 12, maxNodes = 40, maxNode = 80, maxTree = 40, maxSource = 140, maxValue = 1_000_000.0
 
 
     static func kind(_ fence: String) -> String? {
@@ -107,20 +117,28 @@ public enum CoachVisual: Equatable, Sendable {
     }
 
 
-    static func value(_ cell: String) -> Double?? {
+    static func value(_ cell: String) -> Double?? { measured(cell).map(\.value) }
+
+
+
+    static func measured(_ cell: String) -> (value: Double?, unit: String?)? {
         let t = cell.trimmingCharacters(in: .whitespaces)
-        if t.isEmpty || t == "-" || t == "—" || t == "–" || t.lowercased() == "yok" { return .some(nil) }
+        if t.isEmpty || t == "-" || t == "—" || t == "–" || t.lowercased() == "yok" { return (nil, nil) }
+        var unit: String? = t.contains("%") ? "%" : nil
         var digits = t.replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespaces)
 
         if let space = digits.firstIndex(of: " ") {
             let rest = digits[digits.index(after: space)...]
-            guard rest.count <= 8, !rest.contains(" "), rest.allSatisfy(\.isLetter) else { return nil }
+            guard rest.count <= 8, !rest.contains(" "), rest.allSatisfy(\.isLetter), unit == nil else { return nil }
+            unit = String(rest)
             digits = String(digits[..<space])
         }
         digits = digits.replacingOccurrences(of: ",", with: ".")
         guard let v = Double(digits), v.isFinite, abs(v) <= maxValue else { return nil }
-        return .some(v)
+        return (v, unit)
     }
+
+    static func folded(_ unit: String) -> String { unit.trimmingCharacters(in: .whitespaces).lowercased(with: Locale(identifier: "tr_TR")) }
 
 
 
@@ -128,13 +146,17 @@ public enum CoachVisual: Equatable, Sendable {
         var chart = Chart(labels: [], series: [])
         var names: [String] = []
         var rows: [(String, [Double?])] = []
+
+
+
+        var written = Set<String>()
         for raw in body {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.isEmpty { continue }
             if !line.contains("|") {
                 if let t = field(line, "başlık", "baslik") { chart.title = t.isEmpty ? nil : String(t.prefix(maxNode)); continue }
                 if let u = field(line, "birim") { chart.unit = u.isEmpty ? nil : String(u.prefix(maxLabel)); continue }
-                if let s = field(line, "kaynak") { if trusted { chart.source = s.isEmpty ? nil : String(s.prefix(maxNode)) }; continue }
+                if let s = field(line, "kaynak") { if trusted { chart.source = s.isEmpty ? nil : String(s.prefix(maxSource)) }; continue }
 
                 if let n = field(line, "seri") { names = n.isEmpty ? [] : [String(n.prefix(maxLabel))]; continue }
 
@@ -149,8 +171,9 @@ public enum CoachVisual: Equatable, Sendable {
             guard cells.count >= 2, let label = cells.first, !label.isEmpty else { return nil }
             var values: [Double?] = []
             for cell in cells.dropFirst() {
-                guard let v = value(cell) else { return nil }
-                values.append(v)
+                guard let m = measured(cell) else { return nil }
+                if let u = m.unit { written.insert(folded(u)) }
+                values.append(m.value)
             }
             rows.append((String(label.prefix(maxLabel)), values))
         }
@@ -159,6 +182,10 @@ public enum CoachVisual: Equatable, Sendable {
               rows.contains(where: { $0.1.contains { $0 != nil } }) else { return nil }
 
         guard Set(rows.map(\.0)).count == rows.count, Set(names).count == names.count else { return nil }
+        guard written.count <= 1 else { return nil }
+        if let one = written.first {
+            if let unit = chart.unit { guard folded(unit) == one else { return nil } } else { chart.unit = one }
+        }
         chart.labels = rows.map(\.0)
         chart.series = (0..<width).map { i in
             Series(name: i < names.count ? names[i] : "", values: rows.map { i < $0.1.count ? $0.1[i] : nil })
@@ -208,9 +235,17 @@ public enum CoachVisual: Equatable, Sendable {
         return out
     }
 
+
+
     static func number(_ v: Double) -> String {
-        let rounded = (v * 10).rounded() / 10
-        return rounded == rounded.rounded() ? String(Int(rounded)) : String(format: "%.1f", rounded).replacingOccurrences(of: ".", with: ",")
+        if v == v.rounded(), abs(v) < 1e15 { return String(Int(v)) }
+        var text = "\(v)"
+        if text.contains("e") || text.count > 12 {
+            text = String(format: "%.6f", v)
+            while text.hasSuffix("0") { text.removeLast() }
+            if text.hasSuffix(".") { text.removeLast() }
+        }
+        return text.replacingOccurrences(of: ".", with: ",")
     }
 
 
@@ -327,7 +362,7 @@ public enum CoachVisual: Equatable, Sendable {
             guard first.isoWeekday == 1, let lastStart = try? first.adding(days: 7 * (n - 1)), let lastEnd = try? lastStart.adding(days: 6),
                   last >= lastStart, last <= lastEnd else { return false }
             guard chart.title == (study ? "TUS, son \(n) hafta" : "Kayıtlı antrenman, son \(n) hafta"),
-                  study ? parts.count == 2 && (parts[1] == weeklyNote || parts[1] == invalidWeeklyNote) : parts.count == 1 else { return false }
+                  study ? parts.count == 2 && weeklyNotes.contains(parts[1]) : parts.count == 1 else { return false }
             return chart.labels.enumerated().allSatisfy { i, label in
                 guard let start = try? first.adding(days: 7 * i) else { return false }
                 let available = (0..<7).compactMap { try? start.adding(days: $0) }.filter { $0 <= last }.count

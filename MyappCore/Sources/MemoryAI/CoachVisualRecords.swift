@@ -25,14 +25,21 @@ extension CoachVisual {
     static func dated(_ d: LocalDay) -> String { String(format: "%02d.%02d.%04d", d.day, d.month, d.year) }
 
 
-    static func hours(_ minutes: Int) -> Double { (Double(minutes) / 6).rounded() / 10 }
+
+
+    static func hours(_ minutes: Int) -> Double { (Double(minutes) / 0.6).rounded() / 100 }
     static func validDayMinutes(_ value: Int?) -> Int? {
         guard let value, (0...24 * 60).contains(value) else { return nil }
         return value
     }
     static let invalidDailyNote = "geçersiz süreler boş"
-    static let weeklyNote = "hafta başı, parantezde kayıtlı gün sayısı"
-    static let invalidWeeklyNote = "hafta başı, doğrulanmış gün; geçersizler boş"
+
+
+
+    static let weeklyNote = "hafta başı; parantezde kayıtlı gün sayısı, hedef yalnız o günlerin"
+    static let invalidWeeklyNote = "hafta başı; doğrulanmış gün, hedef yalnız o günlerin; geçersizler boş"
+
+    static let weeklyNotes = [weeklyNote, invalidWeeklyNote, "hafta başı, parantezde kayıtlı gün sayısı", "hafta başı, doğrulanmış gün; geçersizler boş"]
 
 
 
@@ -84,7 +91,7 @@ extension CoachVisual {
                 if zip(rawDone, checkedDone).contains(where: { $0.0 != nil && $0.1 == nil })
                     || zip(rawGoals, checkedGoals).contains(where: { $0.0 != nil && $0.1 == nil }) { invalid = true }
                 let known = checkedDone.compactMap { $0 }
-                let goal = checkedGoals.compactMap { $0 }.filter { $0 > 0 }
+                let goal = zip(checkedDone, checkedGoals).compactMap { $0.0 == nil ? nil : $0.1 }.filter { $0 > 0 }
                 labels.append(short(start) + " (\(known.count) gün)")
 
                 done.append(known.isEmpty ? nil : hours(known.reduce(0, +)))
