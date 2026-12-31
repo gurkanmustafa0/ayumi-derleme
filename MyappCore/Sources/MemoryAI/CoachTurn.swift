@@ -51,7 +51,7 @@ public struct CoachTurn: Sendable {
             return "Son biten sayfayı geç, kalan aralığı bitiş sayfası dahil söyle. Tüm tekrarı kapatma ve izinsiz taşıma."
         }
         if reportsPastStop {
-            return "Geçmişte bıraktığı saati şimdiyle değiştirme. Gerçek süreyi bilmeden sayacı bitirme veya iki cihazın bildirimlerini kapattığını söyleme."
+            return "Geçmişte bıraktığı saati şimdiyle değiştirme. Bıraktığı saati söylediyse sayacı o saatle bitir (stoppedAt); söylemediyse sor. Öteki cihazdaki bildirimi kapattığını söyleme."
         }
         if has("staj sinavi", "staj sinavina", "staj sinavim") {
             return "Staj sınavı ve TUS sürelerini ayrı ver. İkisinin toplamını TUS'a yazma. Staj için ayrı kayıt oluşmadıysa bunu açık söyle."
@@ -361,7 +361,10 @@ public struct CoachTurn: Sendable {
         case .studyTimer:
 
 
-            if reportsPastStop || has("biraktim", "birakmistim") {
+
+
+            let saidEnd = command.string("action") == "bitir" && command.string("stoppedAt") != nil
+            if (reportsPastStop || has("biraktim", "birakmistim")) && !saidEnd {
                 return "Geçmiş bitiş saatini sayaçtan düzelt, şu anı bitiş olarak almadım"
             }
         case .addMeal, .addRecipeMeal:

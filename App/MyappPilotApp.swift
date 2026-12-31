@@ -58,6 +58,10 @@ struct MyappPilotApp: App {
 
     @State private var showAppSettings = false
     @State private var showThoughts = false
+
+    @State private var longTimerOpen = false
+
+    @State private var longTimerTurn = 0
     #if AYUMI_SHOTS
     @State private var shotPage = false
     #endif
@@ -645,6 +649,15 @@ struct MyappPilotApp: App {
         OpenWorkNotifier.attach(today)
         Task { await OpenWorkNotifier.refresh() }
         guard let day = life.day else { return }
+
+
+
+        guard DailyNotifier.hereOn else {
+            if !askPermission && notificationMemo.signature == "off-here" { return }
+            notificationMemo.signature = "off-here"
+            Task { await DailyNotifier.replaceAll([], askPermission: false) }
+            return
+        }
         let (this, _) = Self.weekDays(day)
         let tusText = Self.studyTodayText(studyReading(day), studyToday(day))
         var todayParts: [String] = ["TUS " + tusText]
@@ -914,6 +927,15 @@ struct MyappPilotApp: App {
         }
         if let state = life.state {
             lines.append(state.workout(on: day) != nil ? "Bugünkü antrenman kaydedildi." : "Bugün antrenman kaydı yok.")
+        }
+
+
+        if today.day == day, let coachState = today.state {
+            let habits = coachState.habits(on: day).prefix(6)
+            if !habits.isEmpty {
+                lines.append("Alışkanlıklar (işaretlenen gün ve planlanan süre; ölçüm değil): "
+                             + habits.map { HabitText.coachLine($0.item.task.title, $0.week) }.joined(separator: "; "))
+            }
         }
         if let a = studyReadings.activity(study.workspace, on: day) {
             if a.unsavedFinishedCount > 0 { lines.append("TUS oturumu: kaydedilmeyi bekliyor") }
@@ -1712,10 +1734,65 @@ struct MyappPilotApp: App {
         ZStack {
             Color.clear.sheet(isPresented: $study.finishOpen) { StudyFinishSheet(study: study).tint(Theme.accent) }
             Color.clear.sheet(isPresented: $showThoughts) { thoughtsSheet }
+            Color.clear.sheet(isPresented: $longTimerOpen) {
+                LongTimerSheet(study: study, onContinue: continueLongTimer, onFinishNow: {
+
+                    Task { try? await Task.sleep(nanoseconds: 600_000_000); study.finish() }
+                }).tint(Theme.accent)
+            }
+            .task(id: longTimerKey) { await watchLongTimer() }
             #if AYUMI_SHOTS
             Color.clear.sheet(isPresented: $shotPage) { shotPageView }
             #endif
         }
+    }
+
+
+
+    private var longTimerKey: String {
+        guard let timer = activeStudyTimer else { return "none" }
+        return [timer.sessionID.rawValue.uuidString, timer.status == .running ? "running" : "still",
+                String(timer.lastTransitionAt.timeIntervalSinceReferenceDate), String(longTimerTurn),
+                scenePhase == .active ? "front" : "back"].joined(separator: "|")
+    }
+
+
+
+
+    private func watchLongTimer() async {
+        guard let timer = activeStudyTimer, timer.status == .running else {
+            longTimerOpen = false
+            await NotificationCoordinator.shared.update(source: "timer", items: [], askPermission: false)
+            return
+        }
+        let session = timer.sessionID.rawValue
+        let continued = LongTimerMemory.continuedAt(session)
+        let now = Date()
+        let fire = LongTimerCheck.fire(timer, at: now, evidence: PilotStudyClockSource.evidence(), continuedAt: continued)
+        var items: [NotificationCoordinator.Item] = []
+        if let fire {
+            items = [.init(key: "long-" + session.uuidString + "-" + String(Int(fire.timeIntervalSinceReferenceDate)),
+                           title: "Sayaç 3 saattir açık",
+                           body: "Hâlâ çalışıyor musun, yoksa açık mı kaldı? Cevap verene kadar saymaya devam eder.",
+                           fire: fire, priority: NotificationRank.longTimer)]
+        }
+        await NotificationCoordinator.shared.update(source: "timer", items: items, askPermission: false)
+        if let fire {
+            try? await Task.sleep(nanoseconds: UInt64(max(1, fire.timeIntervalSince(now))) * 1_000_000_000)
+            if Task.isCancelled { return }
+        }
+        guard scenePhase == .active, let open = activeStudyTimer, open.sessionID.rawValue == session,
+              LongTimerCheck.asks(open, at: Date(), evidence: PilotStudyClockSource.evidence(), continuedAt: continued),
+              !study.finishOpen, !showThoughts else { return }
+        longTimerOpen = true
+    }
+
+
+    private func continueLongTimer() {
+        guard let timer = activeStudyTimer,
+              let net = LongTimerCheck.net(timer, at: Date(), evidence: PilotStudyClockSource.evidence()) else { return }
+        LongTimerMemory.setContinued(timer.sessionID.rawValue, at: net)
+        longTimerTurn += 1
     }
 
     private var thoughtDoubles: Int {
@@ -2367,9 +2444,10 @@ struct MyappPilotApp: App {
         return .init(id: due.id, noticed: due.noticed) {
 
 
-            guard let now = Self.checkInLog, !now.contains(where: { $0.id == due.id && ($0.day == day.description || due.id.hasPrefix("trend.")) }),
-                  now.filter({ $0.day == day.description }).count < CoachCheckIn.dailyLimit,
-                  now.filter({ $0.day == day.description }).allSatisfy({ abs(minute - $0.minute) >= CoachCheckIn.spacing }),
+
+
+            guard let now = Self.checkInLog, today.day == day, (0...5).contains(today.nowMinute - minute),
+                  CoachCheckIn.mayReserve(due.id, day: day, minute: minute, sent: now),
                   !illnessPause(on: day, now: Date()),
                   let data = try? JSONEncoder().encode(CoachCheckIn.adding(.init(day: day.description, minute: minute, id: due.id), to: now)) else { return false }
             defaults.set(data, forKey: Self.checkInLogKey)

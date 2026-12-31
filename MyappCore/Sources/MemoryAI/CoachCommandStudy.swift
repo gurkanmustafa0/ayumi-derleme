@@ -215,8 +215,15 @@ extension CoachCommand {
                 else { a["phase"] = .string("okuma") }
             }
 
+
+
             if action == "bitir" {
                 guard minutes == nil, pages(), questions() else { return nil }
+                if args["stoppedAt"] != nil {
+                    guard let end = string("stoppedAt"), CoachCommand.minute(end) != nil,
+                          a["firstPage"] == nil, a["correct"] == nil else { return nil }
+                    a["stoppedAt"] = .string(end)
+                }
             }
             return make()
         case .logStudy:
@@ -229,7 +236,7 @@ extension CoachCommand {
 
             if args["book"] == nil, minutes != nil, args["topic"] == nil, args["firstPage"] == nil, args["correct"] == nil { }
             else { guard needBook() else { return nil } }
-            guard optional("topic"), pages(), questions(), optional("note", limit: 200), flag("exam") else { return nil }
+            guard optional("topic"), pages(), questions(), optional("note", limit: 200), flag("exam"), flag("again") else { return nil }
             if args["phase"] != nil {
                 guard minutes != nil, let p = choice("phase", Self.studyPhases) else { return nil }
                 a["phase"] = .string(p)
@@ -422,6 +429,8 @@ extension CoachCommand {
                 return "TUS sayacını başlat: \(book)" + (string("topic").map { " · " + $0 } ?? "") + " · \(phase)"
             case "duraklat": return "TUS sayacını duraklat"
             case "devam": return "TUS sayacına devam et"
+            case "bitir" where string("stoppedAt") != nil:
+                return "TUS sayacını \(string("stoppedAt") ?? "")'da bırakılmış say: o saate kadarki süreyi kaydet"
             case "bitir":
                 let extra = [span, q()].compactMap { $0 }
                 return "TUS sayacını bitir ve ölçtüğü süreyi kaydet" + (extra.isEmpty ? " (sayfasız)" : ": " + extra.joined(separator: " · "))

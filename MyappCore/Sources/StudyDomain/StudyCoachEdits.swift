@@ -348,7 +348,7 @@ extension PilotStudyWorkspace {
                                        correct: Int?, incorrect: Int?, blank: Int?, note: String, exam: Bool,
                                        minutes: Int? = nil, phase: PilotStudyPhase? = nil,
                                        planReview: (PilotReviewSubject, PilotNotebookProjection, LocalDay) -> PilotReviewApproval? = { _, _, _ in nil },
-                                       id: UUID = UUID()) throws {
+                                       id: UUID = UUID(), again: Bool = false) throws {
 
 
         let named = book.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
@@ -374,6 +374,16 @@ extension PilotStudyWorkspace {
             if projection.records.contains(where: { $0.id.rawValue == recordID }) { return }
             if StudyCoachEdit.openSession(projection) != nil {
                 throw StudyCoachRefusal("Açık bir TUS sayacı var; süresi henüz kaydedilmedi. Önce onu bitirip kaydet ya da sil, sonra söylediğin süreyi yaz.")
+            }
+
+
+
+
+            if !again, projection.records.contains(where: {
+                $0.day == day && $0.sourceID.rawValue == b.id && $0.topicID?.rawValue == t?.id && $0.pages == pages
+                    && ChatStudyTime.isSaid($0, in: projection) && StudyDayShare.total($0.secondsByPhase) == TimeInterval(minutes * 60)
+            }) {
+                throw StudyCoachRefusal("\(day.description) günü \"\(b.title)\" için aynı süre (\(minutes) dk) zaten yazılı; aynı çalışmayı ikinci kez yazmadım. Ayrı bir çalışmaysa söyle, ayrıca eklerim.")
             }
             let p = phase ?? fillingPhase(for: RecordID(b.id), on: day)
                 ?? (named == nil ? UnassignedStudy.phase : .bookFilling)

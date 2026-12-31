@@ -107,7 +107,7 @@ struct HabitsCard: View {
             .accessibilityHint(canUndo ? "Dokununca geri alınır; bugün kayıttan yeniden işaretlenmez" : "")
             HabitRowText(habit: habit)
             Spacer(minLength: 4)
-            Text(HabitText.votes(habit.votes))
+            Text(HabitText.week(habit.week))
                 .font(.caption.weight(.semibold)).monospacedDigit()
                 .foregroundStyle(Theme.accent)
                 .padding(.top, 12)

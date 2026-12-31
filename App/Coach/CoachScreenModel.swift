@@ -635,7 +635,9 @@ final class CoachScreenModel {
             showSettingsRequested = true
             return false
         }
-        guard let item = outbox.items.first(where: { $0.id == id }), item.phase == .failed,
+
+
+        guard let item = outbox.items.first(where: { $0.id == id }), item.phase == .failed, item.selfStart != true,
               item.chat == chats.currentID, !peerIsSending, chatSnapshotIsCurrent() else { return false }
         if let attempt = item.attemptID, Self.liveAttempts.contains(attempt) { return false }
 

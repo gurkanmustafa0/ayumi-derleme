@@ -65,9 +65,8 @@ public enum CoachCheckIn {
         let durations = [f.goal, f.studied, f.plannedByNow, f.plannedLater, f.plannedSinceLastStudy]
         guard durations.allSatisfy({ $0.map { (0...24 * 60).contains($0) } ?? true }),
               f.lastStudyEnd.map({ (0...f.nowMinute).contains($0) }) ?? true else { return nil }
+        guard roomLeft(day: day, minute: f.nowMinute, sent: sent) else { return nil }
         let today = sent.filter { $0.day == day.description }
-        guard today.count < dailyLimit,
-              today.allSatisfy({ hours.contains($0.minute) && abs(f.nowMinute - $0.minute) >= spacing }) else { return nil }
         func d(_ m: Int) -> String { TodayText.duration(m) }
         func clock(_ m: Int) -> String { String(format: "%02d:%02d", (m / 60) % 24, m % 60) }
         func said(_ id: String) -> Bool { today.contains { $0.id == id } }
@@ -111,6 +110,30 @@ public enum CoachCheckIn {
             if !sent.contains(where: { $0.id == id }) { return Due(id: id, noticed: WeekTrend.coachLine(trend)) }
         }
         return nil
+    }
+
+
+
+
+
+
+
+    public static func roomLeft(day: LocalDay, minute: Int, sent: [Sent]) -> Bool {
+        guard hours.contains(minute) else { return false }
+        for row in sent {
+            let parts = row.day.split(separator: "-", omittingEmptySubsequences: false).map { Int($0) }
+            guard parts.count == 3, let y = parts[0], let m = parts[1], let d = parts[2],
+                  let its = try? LocalDay(year: y, month: m, day: d), its.description == row.day, its <= day else { return false }
+        }
+        let today = sent.filter { $0.day == day.description }
+        return today.count < dailyLimit && today.allSatisfy { hours.contains($0.minute) && minute - $0.minute >= spacing }
+    }
+
+
+
+    public static func mayReserve(_ id: String, day: LocalDay, minute: Int, sent: [Sent]) -> Bool {
+        guard roomLeft(day: day, minute: minute, sent: sent) else { return false }
+        return !sent.contains { $0.id == id && (id.hasPrefix("trend.") || $0.day == day.description) }
     }
 
     public static func adding(_ new: Sent, to sent: [Sent]) -> [Sent] { Array((sent + [new]).suffix(kept)) }

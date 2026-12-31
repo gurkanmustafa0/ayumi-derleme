@@ -10,6 +10,8 @@ public enum NotificationRank {
 
     public static let event = 8
 
+    public static let longTimer = 8
+
     public static let planItem = 6
 
     public static let review = 6

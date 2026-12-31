@@ -150,6 +150,18 @@ extension CoachPilotState {
     }
 
 
+    public struct HabitWeek: Equatable, Sendable {
+
+        public let doneDays: Int
+
+        public let dueDays: Int
+
+        public let minutes: Int
+
+        public let targetMinutes: Int
+    }
+
+
     public struct HabitDay: Equatable, Sendable, Identifiable {
         public let item: DailyRoutine.Item
 
@@ -160,6 +172,8 @@ extension CoachPilotState {
         public let doneByRecord: Bool
 
         public let votes: Int
+
+        public let week: HabitWeek
 
         public let missedYesterday: Bool
 
@@ -192,6 +206,28 @@ extension CoachPilotState {
 
 
 
+
+
+    public func habitWeek(_ item: DailyRoutine.Item, weekOf day: LocalDay) -> HabitWeek {
+        let start = day.startOfISOWeek
+        var doneDays = 0, minutes = 0, dueDays = 0
+        for offset in 0..<7 {
+            guard let d = try? start.adding(days: offset) else { continue }
+            if item.isDue(on: d), !isAway(d) { dueDays += 1 }
+            guard offset < day.isoWeekday else { continue }
+            let r = record(for: d)
+            let ids = Set(Self.habitIDs(item, on: d))
+            let ticked = Set(r.completed.map(\.taskID)).intersection(ids)
+            guard !ticked.isEmpty else { continue }
+            doneDays += 1
+            minutes += r.tasks.filter { ticked.contains($0.id) }.reduce(0) { $0 + $1.minutes }
+        }
+        return HabitWeek(doneDays: doneDays, dueDays: dueDays, minutes: minutes, targetMinutes: dueDays * item.task.minutes)
+    }
+
+
+
+
     public func missedYesterday(_ item: DailyRoutine.Item, today: LocalDay) -> Bool {
         guard let yesterday = try? today.adding(days: -1), item.isDue(on: yesterday),
               !isAway(yesterday) else { return false }
@@ -218,7 +254,8 @@ extension CoachPilotState {
             let mine = ids.compactMap { ticks[$0] }
             return HabitDay(item: item, anchor: routine.anchorLabel(of: item), done: !mine.isEmpty,
                             doneByRecord: !mine.isEmpty && mine.allSatisfy { $0.auto != nil },
-                            votes: habitVotes(item, weekOf: day), missedYesterday: missedYesterday(item, today: day),
+                            votes: habitVotes(item, weekOf: day), week: habitWeek(item, weekOf: day),
+                            missedYesterday: missedYesterday(item, today: day),
                             onMinimum: minimumIDs.contains(ids[0]) && listed.contains(ids[0]))
         }
     }
@@ -487,6 +524,18 @@ extension CoachPilotState {
 public enum HabitText {
 
     public static func votes(_ n: Int) -> String { "Bu hafta \(n) oy" }
+
+
+
+    public static func week(_ w: CoachPilotState.HabitWeek) -> String {
+        guard w.targetMinutes > 0 else { return votes(w.doneDays) }
+        return votes(w.doneDays) + " · \(w.minutes) / \(w.targetMinutes) dk"
+    }
+
+
+    public static func coachLine(_ title: String, _ w: CoachPilotState.HabitWeek) -> String {
+        "\(title): bu hafta \(w.doneDays)/\(w.dueDays) gün, \(w.minutes)/\(w.targetMinutes) dk"
+    }
 
 
     public static func missedYesterday(_ habit: DailyRoutine.Habit?) -> String {

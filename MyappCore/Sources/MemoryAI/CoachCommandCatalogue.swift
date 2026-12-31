@@ -456,16 +456,17 @@ extension CoachCommand {
         case .setBookOrder:
             return Spec(kind, .study, "Kitap (çalışma) sırası", [books], tier: .b, modules: study)
         case .studyTimer:
-            return Spec(kind, .study, "TUS sayacı; bitir ölçülen süreyi kaydeder (söylediği sayfa ve D/Y/B ile), sil kaydetmeden kapatır",
+            return Spec(kind, .study, "TUS sayacı; bitir ölçülen süreyi kaydeder (söylediği sayfa ve D/Y/B ile), sil kaydetmeden kapatır. Sayaç açık kalmışsa bitir + stoppedAt: bıraktığını söylediği saat (söylemediyse sor)",
                         [.init("action", "baslat|duraklat|devam|bitir|sil", required: true), .init("book", "baslat için"),
                          .init("topic", ""), .init("phase", studyPhases.joined(separator: "|")), .init("firstPage", "bitir"),
-                         .init("lastPage", ""), .init("correct", ""), .init("incorrect", ""), .init("blank", "")], modules: study)
+                         .init("lastPage", ""), .init("correct", ""), .init("incorrect", ""), .init("blank", ""),
+                         .init("stoppedAt", "SS:DD, yalnız bitir ve yalnız söylediği saat")], modules: study)
         case .logStudy:
             return Spec(kind, .study, "Elle TUS kaydı: sayfa, D/Y/B, not ya da söylediği süre (minutes; elle söylendi diye işaretlenir). Kitap söylemediyse yalnız minutes yaz, kitabı sorma ve uydurma",
                         [.init("book", "yalnız söylediyse"), .init("topic", ""), .init("date", "boş: bugün"), .init("minutes", "1-720, yalnız söylediği"),
                          .init("phase", studyPhases.joined(separator: "|")), .init("firstPage", ""), .init("lastPage", ""),
                          .init("correct", "D"), .init("incorrect", "Y"), .init("blank", "B"), .init("exam", "deneme: true"),
-                         .init("note", "")], bridge: true, modules: study)
+                         .init("note", ""), .init("again", "true: aynı gün aynı süreli ayrı ikinci çalışma, yalnız açıkça söylediyse")], bridge: true, modules: study)
         case .editStudyRecord:
             return Spec(kind, .study, "O günkü tek TUS kaydını düzelt; minutes: sohbetten yazılan sürenin yenisi (0 = süreyi sil; sayfa, soru ya da not varsa kayıt onlarla kalır). Sayacın süresi değişmez",
                         [book, .init("date", "", required: true), .init("minutes", "0-720"), .init("firstPage", ""),

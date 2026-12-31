@@ -59,6 +59,11 @@ extension CoachCommandRunner {
                 return studyApply { try $0.coachStartTimer(book: book, topic: c.string("topic"), phase: phase, clock: clock, day: day) }
             case "duraklat": return studyApply { try $0.coachControlTimer(pause: true, clock: clock) }
             case "devam": return studyApply { try $0.coachControlTimer(pause: false, clock: clock) }
+            case "bitir" where c.string("stoppedAt") != nil:
+
+                guard let minute = CoachCommand.minute(c.string("stoppedAt")),
+                      let end = LongTimerCheck.latest(minute: minute, before: Date(), in: .current) else { return "Saat anlaşılamadı." }
+                return studyApply { _ = try $0.finishTimerEarlier(end: end, clock: clock, in: .current) }
             case "bitir":
                 return studyApply {
                     _ = try $0.coachFinishTimer(clock: clock, day: day, first: c.int("firstPage"), last: c.int("lastPage"),
@@ -78,7 +83,7 @@ extension CoachCommandRunner {
                 try $0.coachLogStudy(book: c.string("book"), topic: c.string("topic"), day: d, first: c.int("firstPage"), last: c.int("lastPage"),
                                      correct: c.int("correct"), incorrect: c.int("incorrect"), blank: c.int("blank"),
                                      note: c.string("note") ?? "", exam: c.bool("exam") == true, minutes: c.minutes,
-                                     phase: phase, planReview: next, id: id)
+                                     phase: phase, planReview: next, id: id, again: c.bool("again") == true)
             }
         case .editStudyRecord:
             guard let d = CoachCommand.day(c.date) else { return "Tarih anlaşılamadı." }
