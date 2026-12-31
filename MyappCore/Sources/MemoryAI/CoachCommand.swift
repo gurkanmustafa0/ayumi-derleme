@@ -55,7 +55,7 @@ public struct CoachCommand: Codable, Equatable, Sendable {
         case addPeriodGoal, removePeriodGoal
 
         case undoDone, habitDone, carryOver, dismissLeftovers, replan, undoPlan, editMeal, addRecipeMeal, saveRecipe,
-             removeRecipe, removeMeasurement, editReminder
+             removeRecipe, removeMeasurement, editReminder, importSchedule
 
         case setWakeWindow, addFixedBlock, removeFixedBlock, setTimeRules, setNotifications, setLifeCard, deleteChat
 

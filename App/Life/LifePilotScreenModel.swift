@@ -163,6 +163,21 @@ final class LifePilotScreenModel {
 
     @ObservationIgnored var onlyOn: LocalDay?
 
+
+
+    struct ScheduleRows: Identifiable {
+        let id = UUID()
+        let rows: [ScheduleImport.Row]
+    }
+    var scheduleRows: ScheduleRows?
+
+
+    @discardableResult
+    func addSchedule(_ events: [LifePilotState.EventRecord]) -> Bool {
+        let operation = Self.newOperation()
+        return perform { state, _ in try state.addSchedule(events, operationID: operation) }
+    }
+
     @discardableResult
     private func perform(_ change: (inout LifePilotState, LocalDay) throws -> Bool) -> Bool {
         let tally = writes

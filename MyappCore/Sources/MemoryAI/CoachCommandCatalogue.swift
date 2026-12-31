@@ -376,6 +376,11 @@ extension CoachCommand {
                          .init("planDate", "YYYY-AA-GG: işin konacağı gün, aralığının içinde"),
                          .init("planStart", "SS:DD, planDate ile; uygulama boş olduğunu denetler")], bridge: true,
                         modules: life)
+        case .importSchedule:
+            return Spec(kind, .life, "Attığı çizelgeyi (fotoğraf, tablo) satır satır taslağa çevir; uygulama onay ekranı açar, sen hiçbir şey yazmazsın",
+                        [.init("rows", "JSON liste; her satır {date:YYYY-AA-GG, weekday, start:SS:DD, end:SS:DD, title, kind:teorik|pratik|sinav, code, unclear}. "
+                               + "Okuyamadığın alanı BOŞ bırak, tahmin etme; emin olmadığını unclear'a yaz", required: true)],
+                        modules: life)
 
         case .setWakeWindow:
             return Spec(kind, .settings, "Uyanık saatler (planın sınırı; bitiş en geç 01:00)",

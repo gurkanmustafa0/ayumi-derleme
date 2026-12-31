@@ -527,9 +527,21 @@ public enum HabitText {
 
 
 
+
     public static func week(_ w: CoachPilotState.HabitWeek) -> String {
         guard w.targetMinutes > 0 else { return votes(w.doneDays) }
-        return votes(w.doneDays) + " · \(w.minutes) / \(w.targetMinutes) dk"
+        return votes(w.doneDays) + " · planlı \(w.minutes) / \(w.targetMinutes) dk"
+    }
+
+
+
+
+    public static func coachLines(_ state: CoachPilotState, weekOf day: LocalDay) -> String? {
+        let items = state.routine?.items ?? []
+        guard !items.isEmpty else { return nil }
+        return "Alışkanlıklar (işaretlenen gün ve planlanan süre; ölçüm değil): "
+            + items.prefix(20).map { coachLine($0.task.title, state.habitWeek($0, weekOf: day)) }.joined(separator: "; ")
+            + (items.count > 20 ? "; ve \(items.count - 20) alışkanlık daha" : "")
     }
 
 

@@ -9,6 +9,8 @@ import SharedKernel
 
 struct TUSPromptSheet: View {
     let workspace: PilotStudyWorkspace
+
+    var day: LocalDay? = nil
     @State private var chosen: LocalDay?
     @State private var copied = false
     @Environment(\.dismiss) private var dismiss
@@ -29,7 +31,7 @@ struct TUSPromptSheet: View {
     }
 
     @ViewBuilder private func content(_ days: [LocalDay]?) -> some View {
-        if let days, let day = chosen.flatMap({ days.contains($0) ? $0 : nil }) ?? days.first {
+        if let days, let day = (chosen ?? self.day).flatMap({ days.contains($0) ? $0 : nil }) ?? days.first {
             Section("Çalışma günü") {
                 Picker("Gün", selection: Binding(get: { day }, set: { chosen = $0 })) {
                     ForEach(days, id: \.self) { Text($0.description).tag($0) }

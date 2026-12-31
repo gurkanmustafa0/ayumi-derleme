@@ -78,8 +78,13 @@ public enum LongTimerCheck {
         }
         return parts.compactMap { part in
             guard part.start < end else { return nil }
+
+
+
             if part.end <= end { return part }
-            let seconds = min(part.seconds, end.timeIntervalSince(part.start))
+            let span = part.end.timeIntervalSince(part.start)
+            guard span > 0 else { return nil }
+            let seconds = part.seconds * min(1, end.timeIntervalSince(part.start) / span)
             return seconds > 0 ? StudyInterval(phase: part.phase, start: part.start, end: end, seconds: seconds) : nil
         }
     }
@@ -93,16 +98,34 @@ extension PilotStudyWorkspace {
 
 
 
+
+
+
     @discardableResult
-    public mutating func finishTimerEarlier(end: Date, clock: PilotStudyClock, in zone: TimeZone) throws -> (startedAt: Date, minutes: Int) {
+    public mutating func finishTimerEarlier(_ stop: LongTimerCheck.Stop, session expected: UUID? = nil, clock: PilotStudyClock,
+                                            in zone: TimeZone) throws -> (startedAt: Date, end: Date, minutes: Int) {
         let projection = try journal.projection()
         guard let open = StudyCoachEdit.openSession(projection), open.status != .finished else {
             throw StudyCoachRefusal("Açık bir TUS sayacı yok.")
+        }
+        if let expected, expected != open.sessionID.rawValue {
+            throw StudyCoachRefusal("Bu soru başka bir oturum içindi; o oturum kapanmış. Hiçbir şey yazmadım.")
         }
         guard let binding = journal.timerBinding(open.sessionID.rawValue) else {
             throw StudyCoachRefusal("Oturumun kitabı bulunamadı; TUS ekranından kaydet.")
         }
         let (now, evidence) = try clock.values()
+        let end: Date
+        switch stop {
+        case .at(let date): end = date
+        case .clock(let minute):
+
+
+            guard let first = LongTimerCheck.first(minute: minute, after: open.startedAt, in: zone) else {
+                throw StudyCoachRefusal("Saat anlaşılamadı.")
+            }
+            end = first
+        }
         let parts: [StudyInterval]
         do {
             parts = try LongTimerCheck.cut(open, endingAt: end, now: now, evidence: evidence)
@@ -115,21 +138,18 @@ extension PilotStudyWorkspace {
         guard shares.count <= 1 else {
             throw StudyCoachRefusal("Bu oturum 05:00'i aşıyor; iki güne bölünen süreyi TUS ekranında bitirip düzelt.")
         }
+
         let total = parts.reduce(0) { $0 + $1.seconds }
-        let minutes = Int((total / 60).rounded())
-        guard ChatStudyTime.minutes.contains(minutes) else {
+        guard total >= 60, total <= TimeInterval((ChatStudyTime.minutes.upperBound) * 60) else {
             throw StudyCoachRefusal("Kalan süre 1 dakika ile 12 saat arasında olmalı; TUS ekranından düzelt.")
         }
         let day = try shares.first?.key ?? LocalDay(planningDayContaining: end, in: zone)
         var seconds: [StudyPhase: TimeInterval] = [:]
         if let phase = binding.phase {
-            seconds[phase.domain] = TimeInterval(minutes * 60)
+            seconds[phase.domain] = total
         } else {
 
-
             for part in parts { seconds[part.phase, default: 0] += part.seconds }
-            let longest = seconds.max { $0.value < $1.value }?.key ?? open.phase
-            seconds = [longest: TimeInterval(minutes * 60)]
         }
         let id = ChatStudyTime.chatStudyID(open.sessionID.rawValue)
         guard !projection.records.contains(where: { $0.id.rawValue == id }) else {
@@ -142,7 +162,7 @@ extension PilotStudyWorkspace {
         try next.appendStudy(PilotStudyEvent(operation: UUID(), mutation: .discard(session: open.sessionID.rawValue, clock: clock)))
         try next.appendStudy(PilotStudyEvent(operation: id, mutation: .save(record: PilotStudyRecord(record), fromTimer: false)))
         self = next
-        return (open.startedAt, minutes)
+        return (open.startedAt, end, Int((total / 60).rounded()))
     }
 }
 
@@ -154,15 +174,23 @@ extension LongTimerCheck {
 extension LongTimerCheck {
 
 
+    public enum Stop: Equatable, Sendable {
+        case at(Date)
 
-    public static func latest(minute: Int, before now: Date, in zone: TimeZone) -> Date? {
+        case clock(Int)
+    }
+
+
+
+
+    public static func first(minute: Int, after start: Date, in zone: TimeZone) -> Date? {
         guard (0..<1440).contains(minute) else { return nil }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
-        var parts = calendar.dateComponents([.year, .month, .day], from: now)
+        var parts = calendar.dateComponents([.year, .month, .day], from: start)
         parts.hour = minute / 60; parts.minute = minute % 60; parts.second = 0
-        guard let today = calendar.date(from: parts) else { return nil }
-        if today < now { return today }
-        return calendar.date(byAdding: .day, value: -1, to: today)
+        guard let same = calendar.date(from: parts) else { return nil }
+        if same > start { return same }
+        return calendar.date(byAdding: .day, value: 1, to: same)
     }
 }

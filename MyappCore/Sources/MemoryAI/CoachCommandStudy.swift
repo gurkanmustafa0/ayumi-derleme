@@ -230,6 +230,8 @@ extension CoachCommand {
 
 
 
+
+
             guard args["seconds"] == nil else { return nil }
             if let m = minutes { guard Self.saidStudyMinutes.contains(m) else { return nil } }
 
@@ -448,6 +450,7 @@ extension CoachCommand {
             if let q = q() { parts.append(q) }
             if bool("exam") == true { parts.append("deneme sınavı") }
             if let n = string("note") { parts.append("not: \(n)") }
+            if bool("again") == true { parts.append("aynı gün ayrı ikinci çalışma") }
             return (minutes == nil ? "TUS kaydı (süresiz): " : "TUS süresi (elle söylendi): ") + parts.joined(separator: " · ")
         case .editStudyRecord:
             var parts: [String] = []

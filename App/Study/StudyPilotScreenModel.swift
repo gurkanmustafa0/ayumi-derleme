@@ -28,6 +28,9 @@ final class StudyPilotScreenModel {
     var focusOpen = false
     var finishOpen = false
 
+
+    var promptDay: LocalDay?
+
     @ObservationIgnored var finishAfterFocus = false
     var clockProblem: String?
 

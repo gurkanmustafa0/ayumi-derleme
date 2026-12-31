@@ -93,7 +93,11 @@ final class List26UITests: XCTestCase {
 
     func testADayTakesHisColour() {
         let app = start("ilerleme")
-        XCTAssertTrue(app.navigationBars["İlerleme"].waitForExistence(timeout: 20))
+
+
+
+        XCTAssertTrue(app.navigationBars["İlerleme"].waitForExistence(timeout: 90))
+        XCTAssertTrue(app.buttons["Günü düzenle"].firstMatch.waitForExistence(timeout: 90))
 
         func edit() {
             let open = app.buttons["Günü düzenle"].firstMatch

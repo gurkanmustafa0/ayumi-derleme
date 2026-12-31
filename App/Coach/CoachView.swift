@@ -1,5 +1,6 @@
 import SwiftUI
 import Network
+import UniformTypeIdentifiers
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -52,6 +53,9 @@ struct CoachView: View {
     var undo: CoachUndo? = nil
 
     var link: ClaudeLink? = nil
+
+
+    var openSchedule: ([String]) -> Bool = { _ in false }
 
     var weeklyReport: () -> WeeklyReport? = { nil }
 
@@ -128,6 +132,14 @@ struct CoachView: View {
     @State private var selection = CoachScreenModel.PhotoSelection()
     @State private var photo: ClaudeRequest.ImageData?
     @State private var photoProblem: String?
+
+    @State private var photoNote: String?
+    @State private var pickSchedule = false
+    @State private var scheduleProblem: String?
+    #if canImport(PDFKit) && canImport(UIKit)
+
+    @State private var scannedPDF: SchedulePDF.Read?
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -907,6 +919,11 @@ struct CoachView: View {
                 Label("Fotoğraf ekle", systemImage: "photo")
             }.disabled(model.isSending || model.chats.currentID == nil)
             #endif
+            #if canImport(PDFKit) && canImport(UIKit)
+            Button { pickerChat = model.chats.currentID; pickSchedule = true } label: {
+                Label("Çizelge ekle (PDF)", systemImage: "calendar.badge.plus")
+            }.disabled(model.isSending || model.chats.currentID == nil)
+            #endif
             Button { asksRecovery = true } label: { Label("Toparlanma planı yap", systemImage: "arrow.uturn.forward") }
             Button { showLearned = true } label: { Label("Öğrendiklerim", systemImage: "lightbulb") }
             Toggle(isOn: $model.lessonMode) { Label("Ders modu", systemImage: "book") }.disabled(model.pending != nil)
@@ -928,6 +945,23 @@ struct CoachView: View {
             pickPhoto = false
             clearPhoto()
         }
+        #endif
+        #if canImport(PDFKit) && canImport(UIKit)
+        .fileImporter(isPresented: $pickSchedule, allowedContentTypes: [.pdf]) { result in
+            if case .success(let url) = result { takeSchedule(url) }
+        }
+        .confirmationDialog("Bu PDF taranmış, yazısı okunamıyor. Hangi sayfayı Koç'a göstermek istersin?",
+                            isPresented: Binding(get: { scannedPDF != nil }, set: { if !$0 { scannedPDF = nil } }), titleVisibility: .visible) {
+            if let pdf = scannedPDF {
+                ForEach(0..<min(pdf.document.pageCount, 12), id: \.self) { index in
+                    Button("\(index + 1). sayfa") { attachPage(pdf, index) }
+                }
+            }
+            Button("Vazgeç", role: .cancel) { scannedPDF = nil }
+        } message: { Text("Sayfa mesajına eklenir; sen göndermeden hiçbir yere gitmez.") }
+        .alert("Çizelge okunamadı", isPresented: Binding(get: { scheduleProblem != nil }, set: { if !$0 { scheduleProblem = nil } })) {
+            Button("Tamam", role: .cancel) { scheduleProblem = nil }
+        } message: { Text(scheduleProblem ?? "") }
         #endif
         .sheet(isPresented: $showLearned) {
             NavigationStack { learned().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Kapat") { showLearned = false } } } }
@@ -1064,7 +1098,7 @@ struct CoachView: View {
                 Text(photoProblem).font(.caption).foregroundStyle(Theme.warning)
             } else {
                 Text(model.isSending ? "Yanıt bekleniyor…" : model.queuePath == .available
-                     ? "Fotoğraf mesajla birlikte gönderilecek."
+                     ? (photoNote ?? "Fotoğraf mesajla birlikte gönderilecek.")
                      : "Bağlantı gelince fotoğrafı gönderebilirsin.").font(.caption).foregroundStyle(Theme.muted)
             }
             Spacer()
@@ -1089,6 +1123,7 @@ struct CoachView: View {
         photo = nil
         photoThumb = nil
         photoProblem = nil
+        photoNote = nil
         photoLoad = Task { @MainActor in
             let data = try? await item.loadTransferable(type: Data.self)
             guard !Task.isCancelled, selection.id == token, model.chats.currentID == chat else { return }
@@ -1112,10 +1147,54 @@ struct CoachView: View {
     }
     #endif
 
+    #if canImport(PDFKit) && canImport(UIKit)
+
+
+
+
+    private func takeSchedule(_ url: URL) {
+        guard let chat = pickerChat, chat == model.chats.currentID else { return }
+        guard let pdf = SchedulePDF.read(url) else {
+            scheduleProblem = "PDF açılamadı (şifreli, çok büyük ya da \(SchedulePDF.pageLimit) sayfadan uzun olabilir)."
+            return
+        }
+        if pdf.hasText {
+            if !openSchedule(pdf.pages) {
+                scheduleProblem = "Bu PDF'te tarih ve saatle yazılmış satır bulunamadı. Sayfanın ekran görüntüsünü fotoğraf olarak ekleyip Koç'a okutabilirsin."
+            }
+        } else if pdf.document.pageCount == 1 {
+            attachPage(pdf, 0)
+        } else {
+            scannedPDF = pdf
+        }
+    }
+
+    private func attachPage(_ pdf: SchedulePDF.Read, _ index: Int) {
+        scannedPDF = nil
+        guard let chat = pickerChat, chat == model.chats.currentID else { return }
+        photoLoad?.cancel()
+        let token = selection.begin(in: chat)
+        photo = nil
+        photoThumb = nil
+        photoProblem = nil
+        photoNote = nil
+        let jpeg = SchedulePDF.picture(pdf.document, page: index).flatMap { CoachPhotoJPEG.prepare($0) }
+        guard selection.finish(token, in: model.chats.currentID) else { return }
+        if let jpeg, let thumbnail = UIImage(data: jpeg) {
+            photo = ClaudeRequest.ImageData(jpeg: jpeg)
+            photoThumb = thumbnail
+            photoNote = "Taranmış sayfa eklendi. Gönderirsen Koç okur ve taslak açar; takvime sen onaylayınca yazılır."
+        } else {
+            photoProblem = "Sayfa resme çevrilemedi."
+        }
+    }
+    #endif
+
     private func clearPhoto() {
         selection = CoachScreenModel.PhotoSelection()
         photo = nil
         photoProblem = nil
+        photoNote = nil
         #if canImport(PhotosUI) && canImport(UIKit)
         photoLoad?.cancel()
         photoLoad = nil

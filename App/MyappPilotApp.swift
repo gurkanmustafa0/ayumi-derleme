@@ -59,7 +59,7 @@ struct MyappPilotApp: App {
     @State private var showAppSettings = false
     @State private var showThoughts = false
 
-    @State private var longTimerOpen = false
+    @State private var longTimerAsk: LongTimerAsk?
 
     @State private var longTimerTurn = 0
     #if AYUMI_SHOTS
@@ -930,12 +930,8 @@ struct MyappPilotApp: App {
         }
 
 
-        if today.day == day, let coachState = today.state {
-            let habits = coachState.habits(on: day).prefix(6)
-            if !habits.isEmpty {
-                lines.append("Alışkanlıklar (işaretlenen gün ve planlanan süre; ölçüm değil): "
-                             + habits.map { HabitText.coachLine($0.item.task.title, $0.week) }.joined(separator: "; "))
-            }
+        if today.day == day, let coachState = today.state, let habits = HabitText.coachLines(coachState, weekOf: day) {
+            lines.append(habits)
         }
         if let a = studyReadings.activity(study.workspace, on: day) {
             if a.unsavedFinishedCount > 0 { lines.append("TUS oturumu: kaydedilmeyi bekliyor") }
@@ -1561,7 +1557,7 @@ struct MyappPilotApp: App {
         let action = taken.action
         if action.hasPrefix(HomeQuickActions.nightQuizPrefix) {
             openNightQuiz(String(action.dropFirst(HomeQuickActions.nightQuizPrefix.count)))
-            return (.coach, .done)
+            return (.study, .done)
         }
         if let request = ShortcutRequest(action: action) {
             return runShortcut(request, taken)
@@ -1625,13 +1621,11 @@ struct MyappPilotApp: App {
 
 
 
+
     private func openNightQuiz(_ dayText: String) {
         let p = dayText.split(separator: "-").compactMap { Int($0) }
-        let day = (p.count == 3 ? try? LocalDay(year: p[0], month: p[1], day: p[2]) : nil) ?? life.day
-        let lines = day.flatMap { d in study.workspace.map { StudyRecentLines.lines(workspace: $0, endingOn: d, days: 1) } } ?? []
-        coach.preparedPrompt = CoachPreparedPrompt.nightQuiz(studyLines: lines)
-            ?? "Gece soruları: bugün çalıştığım TUS konularından bana 5 soru sor; konuları şimdi yazacağım."
-        selectedTab = .coach
+        study.promptDay = (p.count == 3 ? try? LocalDay(year: p[0], month: p[1], day: p[2]) : nil) ?? life.day
+        selectedTab = .study
     }
 
 
@@ -1787,11 +1781,10 @@ struct MyappPilotApp: App {
         ZStack {
             Color.clear.sheet(isPresented: $study.finishOpen) { StudyFinishSheet(study: study).tint(Theme.accent) }
             Color.clear.sheet(isPresented: $showThoughts) { thoughtsSheet }
-            Color.clear.sheet(isPresented: $longTimerOpen) {
-                LongTimerSheet(study: study, onContinue: continueLongTimer, onFinishNow: {
-
-                    Task { try? await Task.sleep(nanoseconds: 600_000_000); study.finish() }
-                }).tint(Theme.accent)
+            Color.clear.sheet(item: $life.scheduleRows) { ScheduleDraftSheet(model: life, rows: $0.rows) }
+            Color.clear.sheet(item: $longTimerAsk) { ask in
+                LongTimerSheet(ask: ask, study: study, onContinue: continueLongTimer, onFinishNow: finishLongTimer)
+                    .tint(Theme.accent)
             }
             .task(id: longTimerKey) { await watchLongTimer() }
             #if AYUMI_SHOTS
@@ -1812,40 +1805,67 @@ struct MyappPilotApp: App {
 
 
 
+
     private func watchLongTimer() async {
         guard let timer = activeStudyTimer, timer.status == .running else {
-            longTimerOpen = false
+            longTimerAsk = nil
             await NotificationCoordinator.shared.update(source: "timer", items: [], askPermission: false)
+            await NotificationCoordinator.shared.clearDelivered(source: "timer")
             return
         }
         let session = timer.sessionID.rawValue
+        if let shown = longTimerAsk, shown.id != session { longTimerAsk = nil }
         let continued = LongTimerMemory.continuedAt(session)
         let now = Date()
+        let due = LongTimerCheck.asks(timer, at: now, evidence: PilotStudyClockSource.evidence(), continuedAt: continued)
+
+
         let fire = LongTimerCheck.fire(timer, at: now, evidence: PilotStudyClockSource.evidence(), continuedAt: continued)
+            ?? (due && scenePhase != .active ? now.addingTimeInterval(5) : nil)
         var items: [NotificationCoordinator.Item] = []
         if let fire {
-            items = [.init(key: "long-" + session.uuidString + "-" + String(Int(fire.timeIntervalSinceReferenceDate)),
+            items = [.init(key: "long-" + session.uuidString + "-" + String(Int(LongTimerCheck.due(continuedAt: continued))),
                            title: "Sayaç 3 saattir açık",
                            body: "Hâlâ çalışıyor musun, yoksa açık mı kaldı? Cevap verene kadar saymaya devam eder.",
                            fire: fire, priority: NotificationRank.longTimer)]
         }
         await NotificationCoordinator.shared.update(source: "timer", items: items, askPermission: false)
-        if let fire {
+        if !due, let fire {
             try? await Task.sleep(nanoseconds: UInt64(max(1, fire.timeIntervalSince(now))) * 1_000_000_000)
-            if Task.isCancelled { return }
         }
-        guard scenePhase == .active, let open = activeStudyTimer, open.sessionID.rawValue == session,
-              LongTimerCheck.asks(open, at: Date(), evidence: PilotStudyClockSource.evidence(), continuedAt: continued),
-              !study.finishOpen, !showThoughts else { return }
-        longTimerOpen = true
+
+
+        while !Task.isCancelled, scenePhase == .active {
+            guard let open = activeStudyTimer, open.sessionID.rawValue == session, open.status == .running,
+                  LongTimerCheck.asks(open, at: Date(), evidence: PilotStudyClockSource.evidence(),
+                                      continuedAt: LongTimerMemory.continuedAt(session)) else { return }
+            if !study.finishOpen, !showThoughts {
+                longTimerAsk = LongTimerAsk(id: session, startedAt: open.startedAt)
+                return
+            }
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
+        }
     }
 
 
-    private func continueLongTimer() {
-        guard let timer = activeStudyTimer,
+
+    private func continueLongTimer(_ session: UUID) {
+        guard let timer = activeStudyTimer, timer.sessionID.rawValue == session, timer.status == .running,
               let net = LongTimerCheck.net(timer, at: Date(), evidence: PilotStudyClockSource.evidence()) else { return }
-        LongTimerMemory.setContinued(timer.sessionID.rawValue, at: net)
+        LongTimerMemory.setContinued(session, at: net)
         longTimerTurn += 1
+        Task { await NotificationCoordinator.shared.clearDelivered(source: "timer") }
+    }
+
+
+
+
+    private func finishLongTimer(_ session: UUID) {
+        Task {
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard let timer = study.openTimer, timer.sessionID.rawValue == session, timer.status == .running else { return }
+            study.finish()
+        }
     }
 
     private var thoughtDoubles: Int {
@@ -2344,7 +2364,12 @@ struct MyappPilotApp: App {
             wakeProposal: { today.wakeProposal($0, receivedAt: $1, ownerText: $2) }, confirmWake: { today.confirmWake($0) },
             confirmDay: { today.confirm($0) },
                dayMessage: { today.message }, learn: { profile.learn($0, from: $1, id: $2, at: $3) }, forget: { profile.remove($0) },
-               runner: coachLineRunner, undo: coachUndo, link: link,
+               runner: coachLineRunner, undo: coachUndo, link: link, openSchedule: { pages in
+                   guard let day = life.day else { return false }
+                   let rows = ScheduleText.rows(pages: pages, today: day)
+                   if !rows.isEmpty { life.scheduleRows = .init(rows: rows) }
+                   return !rows.isEmpty
+               },
                weeklyReport: { weeklyReport }, weeklySections: { weeklyReviewSections(lastWeek: $0) }, recovery: { recoveryCard(asked: $0) }, learned: { AnyView(LearnedView(model: today) { learnedNow }) },
                newLessons: { newLessonCount }, brief: { coachBrief }, checkIn: { coachCheckIn }, learnedSent: { today.state.map { ($0.lessonLines + $0.observationLines(learnedNow) + togetherLines).joined(separator: "\n") } },
                learnedWithdrawn: { today.localConflict != nil ? nil : today.state.map { $0.withdrawnLearning ?? CoachScreenModel.noWithdrawal } }, eventQuestion: {

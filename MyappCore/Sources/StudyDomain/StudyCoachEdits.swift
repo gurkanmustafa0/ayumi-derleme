@@ -379,11 +379,16 @@ extension PilotStudyWorkspace {
 
 
 
-            if !again, projection.records.contains(where: {
-                $0.day == day && $0.sourceID.rawValue == b.id && $0.topicID?.rawValue == t?.id && $0.pages == pages
-                    && ChatStudyTime.isSaid($0, in: projection) && StudyDayShare.total($0.secondsByPhase) == TimeInterval(minutes * 60)
+
+
+            if !again, let twin = projection.records.first(where: {
+                $0.day == day && $0.sourceID.rawValue == b.id
+                    && Int((StudyDayShare.total($0.secondsByPhase) / 60).rounded()) == minutes
+                    && ($0.topicID == nil || t == nil || $0.topicID?.rawValue == t?.id)
+                    && ($0.pages == nil || pages == nil || $0.pages == pages)
             }) {
-                throw StudyCoachRefusal("\(day.description) günü \"\(b.title)\" için aynı süre (\(minutes) dk) zaten yazılı; aynı çalışmayı ikinci kez yazmadım. Ayrı bir çalışmaysa söyle, ayrıca eklerim.")
+                let how = ChatStudyTime.isSaid(twin, in: projection) ? "elle söylenmiş" : "kayıtlı"
+                throw StudyCoachRefusal("\(day.description) günü \"\(b.title)\" için \(minutes) dk zaten \(how); aynı çalışma olabilir diye ikinci kez yazmadım. Ayrı bir çalışmaysa söyle, ayrıca eklerim.")
             }
             let p = phase ?? fillingPhase(for: RecordID(b.id), on: day)
                 ?? (named == nil ? UnassignedStudy.phase : .bookFilling)

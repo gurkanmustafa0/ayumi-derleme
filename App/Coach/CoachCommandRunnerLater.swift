@@ -108,6 +108,13 @@ extension CoachCommandRunner {
                 return "O gün \(metric == .weight ? "kilo" : "bel") ölçümü yok."
             }
             return lifeDid { life.removeMeasurement(last.id) }
+        case .importSchedule:
+
+
+            guard let rows = c.string("rows").flatMap(ScheduleImport.rows(json:)), !rows.isEmpty else { return "Çizelge satırları okunamadı." }
+            guard life.state != nil else { return "Yaşam verisi açılamadı." }
+            life.scheduleRows = .init(rows: rows)
+            return nil
         case .editReminder:
             guard let title = c.cleanTitle else { return "Eksik bilgi." }
             let open = (life.state?.reminders ?? []).filter { $0.completedDay == nil }

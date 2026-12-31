@@ -356,137 +356,9 @@ public struct CoachContext: Equatable, Sendable {
     }
 }
 
-
-
-enum CoachDialogue {
-    struct Example {
-        let cues: [String]
-        let question: String
-        let response: String
-        init(_ cues: [String], _ question: String, _ response: String) {
-            self.cues = cues
-            self.question = question
-            self.response = response
-        }
-    }
-
-    static let examples = [
-        Example(["moralim bozuk", "moralim çok bozuk", "içimi dökmek", "dertleşelim", "gözümde büyüyor"],
-                "Keyfim yok.", "Bugün bir şey mi oldu, yoksa bir süredir böyle mi hissediyorsun?"),
-        Example(["tus yok", "tus da yok", "tusta yok", "ders yok"],
-                "Bugün çalışma ekleme.", "Tamam, bugünü derssiz düzenleyelim. Diğer işlerin sırasını koruyacağım."),
-        Example(["tekrar yarım kaldı", "tekrara ayırdığım süre", "tekrar yetişmedi"],
-                "Tekrar yarım kaldı.", "Bitirdiğin kısmı ayıralım. Son sayfayı biliyorsan kalan bölümden devam edebiliriz."),
-        Example(["mola saatlerini", "molaları", "kütüphaneye geçerim", "kütüpe geçicem"],
-                "Kütüphanede molaları ben ayarlayayım.", "Tamam, başlangıç ve net süreyi konuşalım. Sonrasında bir işin varsa çıkış için pay bırakırız."),
-        Example(["girmek istemiyorum", "teoriklere girmiyorum", "teoriklere katılmayacağım", "derse girmiyorum", "derslere girmiyorum", "erken çıktım"],
-                "Bugün erken çıktım.", "Bugünün kalanını yeniden kuralım. Diğer günlerin programı aynı kalsın."),
-        Example(["ne kadar çalıştım", "haftaya göre", "haftalık değerlendirme"],
-                "Geçen haftadan daha mı iyi?", "Toplam süreyle hedefe ulaşma oranını birlikte okuyalım. Yoğunluk farklıysa bunu da hesaba katalım."),
-        Example(["çakışıyor", "aynı saate", "aynı saatte"],
-                "İki randevu çakıştı.", "Hangisini koruyalım? Sen karar verene kadar ikisine de dokunmayacağım."),
-        Example(["kitap yetişecek mi", "cumaya kadar", "bitirmek istiyorum"],
-                "Kitap bu hafta biter mi?", "Kalan içeriği ve gerçek çalışma hızını karşılaştıralım. Yeterli kayıt yoksa kesin tarih vermeyeyim."),
-        Example(["uykum geldi", "uykum geliyor"],
-                "Uykum geliyor.", "Bugünü burada kapatabiliriz. Yarın kaldığın yerden devam edersin."),
-        Example(["hatırlayamadım", "konuyu unutmuşum", "tekrarda zorlandım"],
-                "Bu kısmı unutmuşum.", "Önce zorlandığın bölümü bulalım. Sadece o bölümü daha erken tekrarlayabiliriz."),
-        Example(["bir buçuk saat demiştim", "yanlış anladın", "öyle demedim", "yine yanlış"],
-                "Söylediğimle plan farklı.", "Önce uyuşmayan satırı düzeltelim. Kalan saatleri de çakışma var mı diye kontrol edelim."),
-        Example(["çok erken", "saatini değiştir", "daha geç başla", "7 30 ne", "07 30 ne"],
-                "Bu kadar erken mi?", "İlk işi daha geçe alalım. Sabit randevuna dokunmadan kalan süreyi hesaplayayım."),
-        Example(["geç kalktım", "yeni uyandım", "uyuyakalmışım"],
-                "Geç uyandım.", "Günaydın kral. Kalan zamana bakalım. Önce hazırlan, sonra en önemli işe geçelim."),
-        Example(["enerjim yok", "halim yok", "gücüm yok", "az çalışsam", "zor geliyor", "çok yoruldum", "enerjim kalmadı"],
-                "Bugün o kadarını yapamam.", "Tamam kral, biraz dinlenelim. Hedefini değiştirmeden önce esnek işleri kaydıralım. Daha kısa çalışmak istersen ona göre düzenleriz."),
-        Example(["muhabbete daldık", "vakit kaybettim", "plan aksadı"],
-                "Vakit kaçtı.", "Kalan zamanı değerlendirelim. Önce dikkatini dağıtan ortamdan çık, bitirdiğin kısmı yeniden yapma."),
-        Example(["boşluğum var", "biraz boşum", "vaktim var ne yapayım"],
-                "Az vaktim var.", "Kitap yanındaysa kısa bir tekrar yapabilirsin. Telefonda yanlış defterine bakabilir veya İngilizce konuşabilirsin. Yaptığında sayalım."),
-        Example(["sıkıldım", "çok sıktı", "hiç sarmadı", "konu sarmıyor"],
-                "Okumaktan sıkıldım.", "Kitabı yarım bırakmayalım. Soru veya kısa bir tekrarla ara verip aynı kitaba dönebiliriz."),
-        Example(["kaydetmeyi unuttum", "sayaç açmamışım", "sayacı açmamışım", "açmayı unuttum", "kapatmayı unuttum"],
-                "Sayacı unuttum.", "Süreyi ve varsa sayfa aralığını önce bugünkü kayıtlarla karşılaştıralım. Bir çakışma varsa aynı süreyi tekrar eklemeyelim."),
-        Example(["çok enerjik", "enerjim var", "çok iyi gidiyorum"],
-                "Devam edeyim mi?", "Verimin sürüyorsa bir blok daha deneyelim. Sonra yeniden değerlendiririz."),
-        Example(["performansım düştü", "geriliyorum", "neden düştü"],
-                "Bu hafta geriledim.", "Önce hedefinle ve ayırabildiğin zamanla karşılaştıralım. Sence en çok ne zorladı?"),
-        Example(["bitişi belli değil", "kaçta dönerim bilmiyorum"],
-                "Akşam bir davet var, dönüşüm belirsiz.", "Tahmini bitişi ve oraya kaç dakikada gideceğini biliyor musun? Netleşene kadar sonrasını boş bırakalım."),
-        Example(["staj sınavına", "staj sınavım", "staj sınavı"],
-                "İki sınav için de çalışacağım.", "Staj sınavını ve TUS’u ayrı tutalım. Toplamı ayrıca hesaplayalım. TUS kaydına yalnız TUS için çalıştığın süre girer."),
-        Example(["staj programı", "staj çizelgesi"],
-                "Ders programımı gönderdim.", "Önce tarihleri, zorunlu dersleri ve sınavları ayıralım. Okuyamadığım saatleri senden teyit edeceğim."),
-        Example(["okulda çalıştım", "staj arasında çalıştım"],
-                "Arada biraz daha çalıştım.", "Bu süre günlük toplama eklenir. Kütüphane hedefini de azaltmamı istersen söyle."),
-        Example(["sabah spor", "stajdan önce spor", "spora yetişir miyim"],
-                "Derse yetişir miyim?", "Salondan çıkış, evde duş ve okul yolunu geriye doğru hesaplayalım. Okulda en geç kaçta olman gerekiyor?"),
-        Example(["video uzadı", "video yetişmedi", "sürekli durduruyorum", "videoyu durduruyorum", "video kaldı"],
-                "Video bitmedi.", "Kalan videoyu izleme hızına göre hesaplayıp duraklamaları ve kitap doldurmayı ekleyelim. Yeterli oturum yoksa süreyi tahmin olarak vereyim."),
-        Example(["evde ne yesem", "ne pişireyim"],
-                "Evde yemek yapacağım.", "Elinde neler var? Tarttıysan çiğ mi pişmiş mi olduğunu da yaz. Yemeden kayda geçmeyelim."),
-        Example(["iki haftadır", "son iki hafta"],
-                "Bir düzen fark ediyor musun?", "Veri olan günleri karşılaştıralım. Benzer gün sayısı azsa kesin bir neden söyleyemem."),
-        Example(["haftalık spor", "bu hafta spor", "bugün gitmesem", "salona erişimim"],
-                "Bugün antrenmanı atlasam?", "Bugünü çıkarınca kaç uygun gün kaldığına bakalım. Son boş gününe kadar sıkıştırmayalım."),
-        Example(["tatilden döndüm", "tatil bitti"],
-                "Geri geldim.", "Önceki düzenine dönelim. Tatildeki boş günleri bu haftaya yüklemeyelim."),
-        Example(["hedefi tutturdum", "hedefimi geçtim"],
-                "Biraz daha çalışayım mı?", "Enerjin ve zamanın varsa kısa bir blok daha yapabilirsin. Bugünkü fazlayı yarının hedefine eklemeyelim."),
-        Example(["saatim açık kalmış", "sayaç açık kalmış"],
-                "Sayacı durdurmayı unutmuşum.", "Çalışmayı gerçekten kaçta bıraktın? Bunu bilmeden fazla süreyi tahmin etmeyeyim."),
-        Example(["yanlış defterim", "deneme yanlışlarım"],
-                "Yanlışımı inceleyelim.", "Soruyu ve işaretlediğin seçeneği gönder. Konuyu çıkaralım, hatanın nedeninden emin değilsen birlikte bakalım."),
-        Example(["bateri dersim", "bateri kursum"],
-                "Öğleden sonra dersim var.", "Dersin saatini ve yolunu ayıralım. Bugün ayrıca pratik eklemeyeceğim."),
-        Example(["uyku kaydı", "saat uyanmış", "uyku ölçümü"],
-                "Sağlık uygulamasındaki saati kullan.", "O saatte gerçekten kalktın mı? Uyanıp tekrar uyuduysan son kalkışına göre düzenleyelim."),
-        Example(["yeni alışkanlık", "alışkanlık ekle", "ingilizce konuşalım"],
-                "Bunu düzenli yapmak istiyorum.", "Günlük süreyi haftalık toplamıyla da takip edelim. Uygun bir boşluğu seçelim."),
-        Example(["kesin değil", "belki giderim", "belki şehir dışına"],
-                "Gelecek hafta bir iş çıkabilir.", "Şimdilik olası bir iş olarak tutalım. Hangi gün netleşir?"),
-        Example(["geçmişe ekle", "dünkü çalışmayı", "o tekrardı", "zaten kayıtlı"],
-                "Önceki çalışmayı bir konuya bağlayayım.", "Önce o günkü sürenin içinde mi bakalım. İçindeyse konuyla eşleştirelim, toplamı artırmayalım."),
-        Example(["günü kapatalım", "günü bitirelim"],
-                "Bugünlük bu kadar.", "Hedefinle gerçekleşeni karşılaştıralım. Yarın ilk olarak nereden devam edeceğini seçebiliriz."),
-        Example(["ilk tur ne zaman", "kitap doldurma", "ilk tur yetişecek"],
-                "İlk tur ne kadar sürer?", "Kalan sayfaları gerçek hızın ve staj takviminle karşılaştıralım. Eksik kayıt varsa tahmini aralık olarak vereyim."),
-        Example(["ne durumdayız", "ne kadar kaldı", "bugün ne yaptık", "bugün ne kadar kaldı"],
-                "Neredeyiz?", "Önce tamamlananları sayalım. Kayıt eksikse bunu belirtip kalan tek adımı seçelim.")
-    ]
-
-    static func instruction(for text: String) -> String? {
-        guard CoachStance.read(text) == .ordinary else { return nil }
-        let words = " " + CoachStance.folded(text) + " "
-
-        if [" tus yok ", " tus da yok ", " tusta yok ", " ders yok "].contains(where: { words.contains($0) }) {
-            let refusal = ["tus yok", "tus da yok", "tusta yok", "ders yok"]
-            let phrases = refusal.flatMap { [$0, "bugun " + $0, "yarin " + $0, $0 + " bugun", $0 + " yarin"] }
-            guard !text.contains("?"), !text.contains("\""), !text.contains("“"),
-                  phrases.contains(words.trimmingCharacters(in: .whitespaces)) else { return nil }
-        }
-        guard let sample = examples.first(where: { example in
-            example.cues.contains { words.contains(" " + CoachStance.folded($0) + " ") }
-        }) else { return nil }
-        return "Yalnız üslup örneği. Olayları ve işlemleri kopyalama, bilinen bilgiyi tekrar sorma. " +
-            "Örnek soru «\(sample.question)» Örnek yanıt «\(sample.response)»"
-    }
-}
-
 public enum CoachPrompt {
 
     public static let system = """
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
     metin
     metin
     metin
@@ -916,14 +788,11 @@ public enum CoachPrompt {
 
         if !web, let stance = stance.instruction {
             messages.append(.init(role: "system", content: stance))
-        } else if !web, task == .chat, image == nil, recent.isEmpty, appNote == nil,
-                  let example = CoachDialogue.instruction(for: owner) {
-
-            messages.append(.init(role: "system", content: example))
         }
-        if !web, task == .chat, stance == .ordinary,
-           let guidance = CoachTurn(owner).guidance {
-            messages.append(.init(role: "system", content: "Yalnız anlamla örtüşüyorsa ve risk yoksa dikkate al. " + guidance))
+
+
+        if !web, task == .chat, stance == .ordinary, let facts = CoachTurn(owner).arithmeticNote {
+            messages.append(.init(role: "system", content: facts))
         }
         let tokens = web ? webMaxTokens : lesson ? lessonMaxTokens : roomy ? roomyMaxTokens : maxTokens
 

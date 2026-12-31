@@ -61,9 +61,9 @@ extension CoachCommandRunner {
             case "devam": return studyApply { try $0.coachControlTimer(pause: false, clock: clock) }
             case "bitir" where c.string("stoppedAt") != nil:
 
-                guard let minute = CoachCommand.minute(c.string("stoppedAt")),
-                      let end = LongTimerCheck.latest(minute: minute, before: Date(), in: .current) else { return "Saat anlaşılamadı." }
-                return studyApply { _ = try $0.finishTimerEarlier(end: end, clock: clock, in: .current) }
+
+                guard let minute = CoachCommand.minute(c.string("stoppedAt")) else { return "Saat anlaşılamadı." }
+                return studyApply { _ = try $0.finishTimerEarlier(.clock(minute), clock: clock, in: .current) }
             case "bitir":
                 return studyApply {
                     _ = try $0.coachFinishTimer(clock: clock, day: day, first: c.int("firstPage"), last: c.int("lastPage"),

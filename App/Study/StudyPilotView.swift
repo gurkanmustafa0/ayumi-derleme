@@ -80,6 +80,7 @@ struct StudyPilotView: View {
 
     @State private var contentGoalEditorOpen = false
     @State private var promptOpen = false
+    @State private var promptDay: LocalDay?
 
     @State private var path: [StudyPilotPage] = []
     @State private var freeTimeChoice: Int?
@@ -135,7 +136,13 @@ struct StudyPilotView: View {
 
     private func withSheets<V: View>(_ content: V) -> some View {
         content
-        .sheet(isPresented: $promptOpen) { TUSPromptSheet(workspace: workspace) }
+        .sheet(isPresented: $promptOpen, onDismiss: { promptDay = nil }) { TUSPromptSheet(workspace: workspace, day: promptDay) }
+        .task(id: study.promptDay) {
+            guard let day = study.promptDay else { return }
+            study.promptDay = nil
+            promptDay = day
+            promptOpen = true
+        }
         .sheet(item: $editing) { target in
             let notebook = try? workspace.notebook()
             let open: Set<PilotReviewSubject> = Set((notebook?.scheduled ?? []).map(\.subject))
