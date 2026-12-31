@@ -1,0 +1,30 @@
+durum 4 · ekran (834.0, 1210.0)
+kaydırıldı [400.0, 1000.0, 400.0, 300.0]
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+1	666,313	Bitti
+düğme	666,313	Bitti
+yazı	236,365	Yapay zekâ
+yazı	417,412	API ANAHTARI
+43	181,454	Parolalar
+yazı	417,454	Anahtar bu cihazda kayıtlı
+düğme	417,498	Anahtarı sil
+yazı	417,545	Anahtar yalnız bu cihazın anahtar zincirinde durur; yedeğe, iCloud'a ve dışa aktarmaya girmez.
+yazı	417,589	VARSAYILAN MODEL
+anahtar	417,631	Kısa mesajlarda Sonnet kullan = 1
+yazı	280,631	Kısa mesajlarda Sonnet kullan
+anahtar	643,631	 = 1
+düğme	417,675	Opus 5.5 · en güçlü (~2,78 TL/mesaj)
+düğme	417,719	Sonnet 5.5 · dengeli (~1,39 TL/mesaj)
+düğme	417,763	Haiku 5.5 · en ucuz (~0,07 TL/mesaj)
+yazı	417,818	Opus seçiliyken otomatik geçişi açabilirsin. Selamlaşma ve bazı basit kayıtlar Sonnet ile gider. Planlar, dersler ve belirsiz mesajlar Opus ile kalır. Sohbete özel model seçimi her zaman önceliklidir. Tutarlar tahminidir.
+düğme	417,890	Uygulama önerileri, 0
+43	181,890	lightbulb
+yazı	263,890	Uygulama önerileri
+yazı	639,890	0
+yazı	417,929	Koçun uygulama için fark ettikleri. Yalnız bu cihazda durur; kopyalayıp iletebilirsin.
+düğme	417,1223	Aylık sınır, 500 TL
+1	689,633	Düşey sarma çubuğu, 3 sayfa = %0
+1	689,633	Düşey sarma çubuğu, 3 sayfa = %0
