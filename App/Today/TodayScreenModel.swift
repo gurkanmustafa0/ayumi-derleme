@@ -427,7 +427,7 @@ final class TodayScreenModel {
 
     @discardableResult
     func addRoutine(title: String, minutes: Int, priority: Int, tier: TaskTier, weekdays: [Int],
-                    module: OwnerModule? = nil, monthDay: Int? = nil) -> Bool {
+                    module: OwnerModule? = nil, monthDay: Int? = nil, weekly: Int? = nil) -> Bool {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else {
             message = "İşin adı boş olamaz."
@@ -439,8 +439,8 @@ final class TodayScreenModel {
         }
         let task = CoachPilotState.TaskRecord(id: UUID(), title: name, minutes: minutes, priority: priority,
                                               tier: tier, module: module ?? TaskShaping.module(forTitle: name))
-        let item = DailyRoutine.Item(task: task, weekdays: weekdays, monthDay: monthDay)
-        guard !item.weekdays.isEmpty || item.monthDay != nil else {
+        let item = DailyRoutine.Item(task: task, weekdays: weekdays, monthDay: monthDay, weekly: weekly)
+        guard !item.weekdays.isEmpty || item.monthDay != nil || item.weekly != nil else {
             message = "En az bir gün seç."
             return false
         }
@@ -545,6 +545,30 @@ final class TodayScreenModel {
         return state.habits(on: day)
     }
 
+
+    var flexHabitsToday: [CoachPilotState.HabitDay] {
+        guard let day, let state else { return [] }
+        return state.flexibleHabits(on: day)
+    }
+
+
+
+    @discardableResult
+    func logHabit(_ id: UUID, minutes: Int) -> Bool {
+        guard CoachPilotState.habitLogMinutes.contains(minutes) else {
+            message = "Süre 1 dakika ile 12 saat arasında olmalı."
+            return false
+        }
+        let entry = UUID()
+        return perform { s, day in try s.logHabit(id, minutes: minutes, on: day, id: entry, operationID: Self.newOperation()) }
+    }
+
+
+    @discardableResult
+    func removeHabitLog(_ id: UUID) -> Bool {
+        perform { s, day in s.removeHabitLog(id, on: day, operationID: Self.newOperation()) }
+    }
+
     var isBadDay: Bool {
         guard let day, let state else { return false }
         return state.isBadDay(day)
@@ -627,8 +651,9 @@ final class TodayScreenModel {
     }
 
     @discardableResult
-    func setLongTermGoals(_ goals: [CoachPilotState.LongTermGoal]) -> Bool {
-        perform { s, _ in try s.setLongTermGoals(goals, operationID: Self.newOperation()) }
+    func setLongTermGoals(_ goals: [CoachPilotState.LongTermGoal], expecting: [CoachPilotState.LongTermGoal]? = nil) -> Bool {
+        let operation = Self.newOperation()
+        perform { s, _ in try s.setLongTermGoals(goals, expecting: expecting, operationID: operation) }
         return message == nil
     }
 
@@ -2555,6 +2580,8 @@ final class TodayScreenModel {
             message = "Süreler Hafif ≤ Normal ≤ Dolu olmalı."
         } catch CoachPilotError.invalidRecord(let what) where what == "periodNote" {
             message = "Not en çok \(CoachPilotState.periodNoteLimit) harf olabilir."
+        } catch CoachPilotError.invalidRecord(let what) where what == "goalsChanged" {
+            message = "Hedefler bu form açıkken başka yerde değişti. Hiçbir şey yazılmadı; formu kapatıp yeniden aç."
         } catch CoachPilotError.invalidRecord(let what) where what == "goals" {
             message = "Hedef kaydedilemedi: adı boş olamaz, en çok 60 harf; uzun dönem en çok 3, dönem hedefi en çok 5."
         } catch CoachPilotError.invalidRecord(let what) where what == "timeRules" {

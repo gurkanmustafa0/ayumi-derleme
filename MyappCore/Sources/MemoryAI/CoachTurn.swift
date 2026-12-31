@@ -31,98 +31,27 @@ public struct CoachTurn: Sendable {
     }
 
 
-    public var guidance: String? {
-        if asksForPlanAlongsideQuestion {
-            return "Soruyu mevcut kayıtlarla yanıtla ve ayrıca istediği plan değişikliğini day taslağında göster. Ek süre plan içindir. Yapılmış çalışma olarak kaydetme. Onay bekleyen bir işi yaptım deme."
+
+
+    var arithmeticNote: String? {
+        var facts: [String] = []
+        if let pages = remainingPages {
+            facts.append("Son biten sayfa gerçekten belirtilen sayfaysa kalan aralık \(pages.lowerBound)–\(pages.upperBound) (iki uç dahil).")
         }
-        if has("moralim cok bozuk", "gozumde buyuyor", "dertleselim") {
-            return "Önce dinle. Neyin zor geldiğini tek soruyla aç. Plan ve performans değerlendirmesi yapma."
-        }
-        if has("yanlis defterime", "yanlis defterine", "yanlis yaptim") {
-            return "Fotoğrafta okunabilen soruyu ve konuyu ayır. Hatanın nedenini veya seçtiği şıkkı uydurma. Eksikse nedeni sor."
-        }
-        if reassignment {
-            return "Önceden kaydedilmiş süreyi yeniden yazma. Yalnız ilgili kaydın ilgili kısmını eşleştir. Bağlayamıyorsan bunu söyle, toplamı değiştirme."
-        }
-        if has("tekrara ayirdigim sure", "tekrar yarim kaldi", "tekrar yetismedi") {
-            if let pages = remainingPages {
-                return "Kalan tekrar sayfaları \(pages.lowerBound)–\(pages.upperBound) (iki uç dahil). Tamamını kapatma. Sadece kalanı öner, izinsiz taşıma."
-            }
-            return "Son biten sayfayı geç, kalan aralığı bitiş sayfası dahil söyle. Tüm tekrarı kapatma ve izinsiz taşıma."
-        }
-        if reportsPastStop {
-            return "Geçmişte bıraktığı saati şimdiyle değiştirme. Gerçek süreyi bilmeden sayacı bitirme veya iki cihazın bildirimlerini kapattığını söyleme."
-        }
-        if has("staj sinavi", "staj sinavina", "staj sinavim") {
-            return "Staj sınavı ve TUS sürelerini ayrı ver. İkisinin toplamını TUS'a yazma. Staj için ayrı kayıt oluşmadıysa bunu açık söyle."
-        }
-        if has("tekrar ettim", "tekrarda") && has("hatirlayamadim", "unuttum", "zorlandim") {
-            return "Yalnız ilgili konu veya sayfa aralığını öne al. Belirsizse hangi bölüm olduğunu sor. Kitabın tamamının tekrar düzenini değiştirme."
-        }
-        if has("okulda", "staj arasinda") && has("calistim", "ders yaptim") {
-            return "Okul çalışmasını gün toplamında bir kez say. Açık talebi olmadan kütüphane hedefini düşürme."
-        }
-        if has("hedeften duselim", "hedeften dus", "hedeften cikar") {
-            return "Kayıtlı ek çalışmayı seçtiği hedeften yalnız bir kere düş. Kaydedilmiş dakikaları tekrar yazma."
-        }
-        if has("teoriklere girmiyorum", "derslere girmiyorum", "bu haftalik", "bugun derse girmiyorum") {
-            return "Yalnız bugünkü ders için removeFixedBlock scope bugun kullan. Başka tarih için bugünü değiştirme. Haftalık seriyi koru."
-        }
-        if has("staj simdi bitti", "staj bitti", "stajdan ciktim") {
-            return "Kütüphane yoksa eve dönüşte, varsa kütüphane dönüşünde sporun haftalık hedefe göre gerekip gerekmediğine bak. Yorgunlukta ders hedefini koru."
-        }
-        if has("kutuphaneye", "kutuphanedeyim", "kutuphanede") {
-            return "Kütüphanede net çalışma süresi, gidiş ve çıkışı ayır. Araları tek tek dayatma. Tamamlanan sporu veya eve geç dönüşten sonra dersi tekrar ekleme."
-        }
-        if has("gec donerim", "gec donecegim", "gec gelecegim", "arkadaslarla bulusacagim") || futureMeal {
-            return "Çıkışı, bitişi ve yolu hesaba kat. Eksik zamanı tek soruyla netleştir. Dönüş belirsizse sonrasını boş bırak. Dışarıda yemek varsa evde ikinci öğün ekleme."
-        }
-        if has("baslayacagim", "baslariz", "baslayalim") && !has("kalkip", "kalkacagim", "uyandim", "kalktim") {
-            return "En son açık başlangıç saatini day.start ile koru. Aynı kararı tekrarladıysa yeniden pazarlık etme. Saat belirsizse önceki konuşmaya bak."
-        }
-        if has("yarin okul yok", "yarin ders yok", "yarin staj yok") {
-            return "Yarın okul olmaması bu gece otomatik uzatma izni vermez. Uyanıksa en geç 02.00 seçeneğini sun, uykusu gelirse bırak."
-        }
-        if has("gece", "sabaha kadar") && has("calisacagim", "calisalim", "calisirim") {
-            return "Sabah zorunluluğu varsa uykuya ne kalacağını söyle ve bir kez itiraz et. Israr ederse yalnız bu geceyi değiştir, genel saat ayarına dokunma."
-        }
-        if has("neden sporu", "neden sabah", "niye sabah", "neden hep") {
-            return "Tercih ile ölçümü ayır. Geçmiş oturum kanıtı yoksa başarı farkı iddia etme. Kararı hangi kuralın etkilediğini söyle."
-        }
-        if has("salona erisimim", "salona gidebilirim", "bu haftalik") {
-            return "Sadece bu haftanın erişilebilir günlerini say. Genel hedefi değiştirme. Erişilebilir günler net değilse sor, yeni haftaya borç taşıma."
-        }
-        if has("daha onemli", "onceligim", "oncelikli") && temporary {
-            return "Önceliği sadece belirtilen günün işinde koru. Kalıcı tercih oluşturma."
-        }
-        if has("her gun", "gunluk") && has("ingilizce", "konusalim") {
+        if has("her gun", "gunluk") && has("ingilizce", "konusalim") && !raw.contains("?") {
             let words = line.split(separator: " ")
             let durations = words.indices.compactMap { i -> Int? in
                 guard i > 0, ["dakika", "dk"].contains(words[i]), let n = Int(words[i - 1]), (1...1440).contains(n),
                       i < 2 || Int(words[i - 2]) == nil else { return nil }
                 return n
             }
-            if durations.count == 1, let minutes = durations.first, !has("saat", "degil", "haric") {
-                return "Günlük \(minutes) dakika, yedi ile çarpınca haftalık \(7 * minutes) dakika eder. Uygun boşluğu öner. Yapılmış gibi kaydetme."
+            if words.filter({ Int($0) != nil }).count == 1, durations.count == 1,
+               let minutes = durations.first, !has("saat", "degil", "haric") {
+                facts.append("Verilen süre gerçekten günlükse \(minutes) × 7 = haftalık \(7 * minutes) dakika.")
             }
-            return "Verilen günlük süreyi yedi ile çarp. Uygun boşluğu öner. Kurulmamış bir alışkanlığı veya bildirimi hazır ilan etme."
         }
-        if has("bakimi", "bakim", "yaptirmam lazim") && has("arasinda", "kadar") {
-            return "Yalnız verilen tarih aralığında belgelenmiş bir boşluk öner. Takvimi göremiyorsan boş saat, rezervasyon veya otomatik takip sözü uydurma."
-        }
-        if has("randevu aldim", "disci", "discim", "randevum var", "dogum gunu") {
-            return "Kesinleşeni olası işten ayır. Bitiş ve gidiş bilinmiyorsa sor. Çakışan sabit dersi kaldırmadan önce hangisinin değişeceğini sor."
-        }
-        if has("bugun ne yaptik", "ne kadar kaldi", "ne durumdayiz", "gunu kapatalim", "nasil gidiyorum") {
-            return "Güncel kabul edilmiş hedef ve kayıtları esas al. Taslaktan çıkarım yapma. Eşitleme tamamlandı deme. Kayıt eksikse kesin yüzde veya kalan süre verme."
-        }
-        if has("bir kac haftadir", "birkac haftadir", "hedefe ulasma", "oran dusuyor") {
-            return "Önce ölçümü ve hedef yükünü karşılaştır. Eksik günleri sıfır sayma. Sebebi varsaymadan tek soru sor."
-        }
-        if has("yeni uyandim", "simdi kalktim", "uyandim", "kalkip", "kalkacagim") {
-            return "Gerçek kalkışı hedeften ayır. Geçmişe iş koyma. Okulsuz günde mümkünse spor, duş ve bateriden sonra ders bloklarını topla."
-        }
-        return nil
+        guard !facts.isEmpty else { return nil }
+        return "Aritmetik kontrol (yalnız bağlam doğruluyorsa geçerli; kayıt ya da plan onayı değildir): " + facts.joined(separator: " ")
     }
 
     private var temporary: Bool {
@@ -144,7 +73,7 @@ public struct CoachTurn: Sendable {
         }
     }
 
-    private var reportsPastStop: Bool {
+    var reportsPastStop: Bool {
         if has("kapatmayi unuttum", "acik kalmis") { return true }
         guard has("biraktim", "birakmistim") else { return false }
 
@@ -361,6 +290,11 @@ public struct CoachTurn: Sendable {
         case .studyTimer:
 
 
+
+
+
+
+            if command.string("action") == "bitir", command.string("stoppedAt") != nil { return nil }
             if reportsPastStop || has("biraktim", "birakmistim") {
                 return "Geçmiş bitiş saatini sayaçtan düzelt, şu anı bitiş olarak almadım"
             }

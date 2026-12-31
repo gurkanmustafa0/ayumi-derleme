@@ -386,6 +386,24 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
 
 
         public var selfStart: Bool?
+
+
+
+        public var composedDay: String?
+        public var composedZone: String?
+
+
+
+        public var composedOffset: Int?
+
+
+
+
+        public func isStillItsDay(now: Date, zone: TimeZone) -> Bool {
+            guard let composedDay, let composedOffset, zone.secondsFromGMT(for: now) == composedOffset,
+                  let day = try? LocalDay(planningDayContaining: now, in: zone) else { return false }
+            return day.description == composedDay
+        }
     }
 
     public private(set) var items: [Item] = []
@@ -394,6 +412,14 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
     public static let limit = 20
 
     public init() {}
+
+
+
+
+    public func hasLeftItsDay(_ id: UUID, now: Date = Date(), zone: TimeZone = .current) -> Bool {
+        guard let row = items.first(where: { $0.id == id }) else { return false }
+        return !row.isStillItsDay(now: now, zone: zone)
+    }
 
 
     public var isConsistent: Bool {
@@ -410,14 +436,14 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
 
 
     @discardableResult
-    public mutating func add(_ text: String, id: UUID, chat: UUID?, readOnly: Bool = false, delivery: Delivery = .chat, exitsTrial: Bool = false, learningPaused: Bool = false, planDay: String? = nil, safetyHold: Bool = false, selfStart: Bool = false, now: Date = Date()) -> Bool {
+    public mutating func add(_ text: String, id: UUID, chat: UUID?, readOnly: Bool = false, delivery: Delivery = .chat, exitsTrial: Bool = false, learningPaused: Bool = false, planDay: String? = nil, safetyHold: Bool = false, selfStart: Bool = false, now: Date = Date(), zone: TimeZone = .current) -> Bool {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty, items.count < Self.limit, !handled.contains(id), !items.contains(where: { $0.id == id }) else { return false }
+        guard !clean.isEmpty, items.count < Self.limit, !handled.contains(id), !items.contains(where: { $0.id == id }),
+              let composed = try? LocalDay(planningDayContaining: now, in: zone) else { return false }
         if let planDay {
-            guard delivery == .chat, let day = try? LocalDay(planningDayContaining: now, in: .current),
-                  day.description == planDay else { return false }
+            guard delivery == .chat, composed.description == planDay else { return false }
         }
-        items.append(Item(id: id, text: clean, chat: chat, phase: .waiting, enqueuedAt: now, readOnlyAtEnqueue: readOnly, learningPaused: learningPaused ? true : nil, exitsTrial: exitsTrial ? true : nil, delivery: delivery, planDay: planDay, safetyHold: safetyHold, selfStart: selfStart ? true : nil))
+        items.append(Item(id: id, text: clean, chat: chat, phase: .waiting, enqueuedAt: now, readOnlyAtEnqueue: readOnly, learningPaused: learningPaused ? true : nil, exitsTrial: exitsTrial ? true : nil, delivery: delivery, planDay: planDay, safetyHold: safetyHold, selfStart: selfStart ? true : nil, composedDay: composed.description, composedZone: zone.identifier, composedOffset: zone.secondsFromGMT(for: now)))
         return true
     }
 
@@ -450,7 +476,21 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
 
 
 
-    public mutating func takeNext(chat: UUID?, awaitingApproval: Bool = false, now: Date = Date()) -> Item? {
+
+
+
+
+    @discardableResult
+    public mutating func closeFailedSelfStart(aheadOf chat: UUID?) -> Bool {
+        let rows = items.filter { $0.chat == chat }
+        guard rows.count > 1, rows[0].selfStart == true, rows[0].phase == .failed,
+              rows[1].selfStart != true, rows[1].phase == .waiting else { return false }
+        return cancel(rows[0].id)
+    }
+
+
+
+    public mutating func takeNext(chat: UUID?, awaitingApproval: Bool = false, now: Date = Date(), zone: TimeZone = .current) -> Item? {
         guard !items.contains(where: { $0.phase == .sending }),
               let i = items.firstIndex(where: { $0.chat == chat }), items[i].phase == .waiting else { return nil }
         guard items[i].delivery != nil else {
@@ -461,11 +501,16 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
         settleHold(i)
         guard let queued = items[i].enqueuedAt, now >= queued,
               now.timeIntervalSince(queued) <= 900,
-              let start = try? LocalDay(planningDayContaining: queued, in: .current),
-              let end = try? LocalDay(planningDayContaining: now, in: .current),
-              start == end, items[i].planDay.map({ $0 == end.description && items[i].delivery == .chat }) ?? true else {
+              items[i].isStillItsDay(now: now, zone: zone),
+              items[i].planDay.map({ $0 == items[i].composedDay && items[i].delivery == .chat }) ?? true else {
             items[i].phase = .failed
-            if let sent = items[i].enqueuedAt, (901...86_400).contains(now.timeIntervalSince(sent)) {
+            if let queued = items[i].enqueuedAt, now >= queued, now.timeIntervalSince(queued) <= 900,
+               items[i].composedDay == nil || items[i].composedOffset == nil {
+                items[i].reason = "Bu mesaj güncellemeden önce yazılmış, hangi gün için yazıldığı kayıtlı değil. Hâlâ göndermek istiyorsan tekrar dene."
+            } else if let queued = items[i].enqueuedAt, now >= queued, now.timeIntervalSince(queued) <= 900,
+                      let was = items[i].composedOffset, was != zone.secondsFromGMT(for: now) {
+                items[i].reason = "Mesajı yazdıktan sonra saat dilimi değişti. İçindeki \"bugün\" başka güne düşebilir. Hâlâ göndermek istiyorsan tekrar dene."
+            } else if let sent = items[i].enqueuedAt, (901...86_400).contains(now.timeIntervalSince(sent)) {
                 let elapsed = Int(now.timeIntervalSince(sent) / 60)
                 items[i].reason = "Mesajın \(elapsed) dakikadır bekliyor. Hâlâ göndermek istiyorsan tekrar dene."
             } else {
@@ -534,13 +579,19 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
 
 
 
+
+
     @discardableResult
-    public mutating func retry(_ id: UUID, knowing: Bool = false, legacyDelivery: Delivery = .chat, now: Date = Date()) -> Bool {
+    public mutating func retry(_ id: UUID, knowing: Bool = false, legacyDelivery: Delivery = .chat, now: Date = Date(), zone: TimeZone = .current, renew: Bool = true) -> Bool {
         guard let i = items.firstIndex(where: { $0.id == id }), items[i].phase == .failed,
               knowing || items[i].mayHaveArrived != true else { return false }
+
+
+
+        guard items[i].selfStart != true else { return false }
+        guard let today = try? LocalDay(planningDayContaining: now, in: zone) else { return false }
         if let planDay = items[i].planDay {
-            guard let day = try? LocalDay(planningDayContaining: now, in: .current),
-                  day.description == planDay, items[i].delivery == .chat else {
+            guard today.description == planDay, items[i].delivery == .chat else {
                 items[i].reason = "Bu taslak başka bir gün için yazılmış. Metni kopyalayıp yeni tarihle düzenle."
                 return false
             }
@@ -548,6 +599,10 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
         if items[i].delivery == nil { items[i].delivery = legacyDelivery }
         settleHold(i)
         items[i].enqueuedAt = now
+        if renew {
+            items[i].composedDay = today.description; items[i].composedZone = zone.identifier
+            items[i].composedOffset = zone.secondsFromGMT(for: now)
+        }
         items[i].previewOnly = nil
         items[i].attemptID = nil
         items[i].phase = .waiting; items[i].reason = nil; items[i].mayHaveArrived = nil

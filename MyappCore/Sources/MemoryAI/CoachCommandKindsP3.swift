@@ -14,7 +14,7 @@ extension CoachCommand {
 
     public static let laterTodayLifeKinds: Set<Kind> = [.undoDone, .habitDone, .carryOver, .dismissLeftovers, .replan,
                                                        .undoPlan, .editMeal, .addRecipeMeal, .saveRecipe, .removeRecipe,
-                                                       .removeMeasurement, .editReminder, .addPeriodGoal,
+                                                       .removeMeasurement, .editReminder, .importSchedule, .addPeriodGoal,
                                                        .removePeriodGoal]
 
 
@@ -75,6 +75,11 @@ extension CoachCommand {
             guard let t = cleanTitle else { return nil }
             let done = bool("done") ?? true
             if self.args["done"] != nil, bool("done") == nil { return nil }
+
+            if let m = minutes {
+                guard done, (1...720).contains(m) else { return nil }
+                return CoachCommand(kind: kind, title: t, minutes: m, args: ["done": .bool(true)])
+            }
             return make(title: t, args: ["done": .bool(done)])
         case .carryOver, .dismissLeftovers:
             guard let titles = titlesOrAll() else { return nil }
@@ -144,12 +149,48 @@ extension CoachCommand {
             }
             if start != nil { guard Self.minute(start) != nil else { return nil } }
             if let a = amount { guard (0...10_000_000).contains(a) else { return nil } }
+
+
+
+            if self.args["planDate"] != nil {
+                guard let p = Self.day(string("planDate")), p >= today else { return nil }
+                args["planDate"] = .string(p.description)
+            }
+            if self.args["planStart"] != nil {
+                guard args["planDate"] != nil, let s = string("planStart"), Self.minute(s) != nil else { return nil }
+                args["planStart"] = .string(s)
+            }
             guard !args.isEmpty || date != nil || start != nil || amount != nil else { return nil }
             return make(title: t, amount: amount.map { $0.rounded() }, start: start, date: date, args: args)
+        case .importSchedule:
+
+
+
+
+            guard let raw = string("rows"), raw.utf8.count <= Self.scheduleRowsLimit,
+                  let list = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [[String: Any]],
+                  !list.isEmpty, list.count <= 200 else { return nil }
+            var rows: [[String: String]] = []
+            for o in list {
+                var row: [String: String] = [:]
+                for key in Self.scheduleRowKeys {
+                    guard let v = o[key] else { continue }
+                    guard let text = v as? String, text.count <= 120, !text.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) else { return nil }
+                    let t = text.trimmingCharacters(in: .whitespaces)
+                    if !t.isEmpty { row[key] = t }
+                }
+                rows.append(row)
+            }
+            guard let data = try? JSONSerialization.data(withJSONObject: rows, options: [.sortedKeys]),
+                  let fixed = String(data: data, encoding: .utf8) else { return nil }
+            return make(args: ["rows": .string(fixed)])
         default:
             return nil
         }
     }
+
+    static let scheduleRowKeys = ["date", "weekday", "start", "end", "title", "kind", "code", "unclear", "page"]
+    static let scheduleRowsLimit = 40_000
 
 
     func lineLater(dayName: (LocalDay) -> String) -> String {
@@ -167,6 +208,7 @@ extension CoachCommand {
         case .undoDone:
             return "Bitti işaretini geri al: \(t)"
         case .habitDone:
+            if let m = minutes { return "Alışkanlığa bugün yapılan süre: \(t) · \(m) dk (ayrı giriş)" }
             return bool("done") == false ? "Alışkanlık işaretini geri al: \(t)" : "Alışkanlık yapıldı: \(t)"
         case .carryOver:
             return "Önceki günlerden kalanları bugüne ekle: \(list())"
@@ -196,7 +238,11 @@ extension CoachCommand {
             if let d = Self.day(date) { parts.append("tarih: \(dayName(d))") }
             if let s = start { parts.append("saat: \(s)") }
             if let a = amount { parts.append("\(Int(a)) TL") }
+            if let p = Self.day(string("planDate")) { parts.append("konacağı gün: \(dayName(p))" + (string("planStart").map { " " + $0 } ?? "")) }
             return "Hatırlatıcıyı düzelt: \(t) · " + parts.joined(separator: ", ")
+        case .importSchedule:
+            let count = (string("rows").flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [Any] })?.count ?? 0
+            return "Çizelge taslağını aç: \(count) satır (onaylamadan hiçbir şey yazılmaz)"
         case .addPeriodGoal:
             var line = "Dönem hedefi ekle: \(t)"
             if let m = string("measure"), let n = number("target") {

@@ -370,7 +370,12 @@ struct CoachOutboxRows: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 HStack(alignment: .center, spacing: 14) {
-                    if item.phase == .failed {
+                    if item.phase == .failed, item.selfStart == true {
+
+                        if !model.unknownEntries.isEmpty {
+                            Button("Ücreti kontrol et") { model.showSettingsRequested = true }.frame(minHeight: 44)
+                        }
+                    } else if item.phase == .failed {
                         Button(model.unknownEntries.isEmpty ? "Tekrar dene" : "Ücreti kontrol et") {
                             model.retryQueued(item.id) { asking = item.id }
                         }
@@ -386,7 +391,7 @@ struct CoachOutboxRows: View {
                         Button("Ücreti kontrol et") { model.showSettingsRequested = true }
                             .frame(minHeight: 44)
                     }
-                    Button("İptal") { model.cancelQueued(item.id) }.frame(minHeight: 44)
+                    Button(item.selfStart == true ? "Kapat" : "İptal") { model.cancelQueued(item.id) }.frame(minHeight: 44)
                         .fixedSize()
                 }
                 .lineLimit(nil)

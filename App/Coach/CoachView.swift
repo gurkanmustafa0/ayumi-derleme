@@ -1,5 +1,6 @@
 import SwiftUI
 import Network
+import UniformTypeIdentifiers
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -52,6 +53,9 @@ struct CoachView: View {
     var undo: CoachUndo? = nil
 
     var link: ClaudeLink? = nil
+
+
+    var openSchedule: ([String]) -> Bool = { _ in false }
 
     var weeklyReport: () -> WeeklyReport? = { nil }
 
@@ -128,6 +132,16 @@ struct CoachView: View {
     @State private var selection = CoachScreenModel.PhotoSelection()
     @State private var photo: ClaudeRequest.ImageData?
     @State private var photoProblem: String?
+
+    @State private var photoNote: String?
+    @State private var pickSchedule = false
+    @State private var scheduleProblem: String?
+    #if canImport(PDFKit) && canImport(UIKit)
+
+    @State private var scannedPDF: SchedulePDF.Read?
+    #endif
+
+    @State private var schedulePage = false
 
     var body: some View {
         NavigationStack {
@@ -877,7 +891,7 @@ struct CoachView: View {
                     let started = Date()
                     let task = model.task(for: text)
                     model.send(task, text: text, context: context(), image: image,
-                               web: task == .lesson && CoachPrompt.looksLikeWeb(text), contextStarted: started) {
+                               web: task == .lesson && CoachPrompt.looksLikeWeb(text), importOnly: schedulePage, contextStarted: started) {
                         guard selection.id == token else { return }
                         if draft == text { draft = "" }
                         clearPhoto()
@@ -907,6 +921,11 @@ struct CoachView: View {
                 Label("Fotoğraf ekle", systemImage: "photo")
             }.disabled(model.isSending || model.chats.currentID == nil)
             #endif
+            #if canImport(PDFKit) && canImport(UIKit)
+            Button { pickerChat = model.chats.currentID; pickSchedule = true } label: {
+                Label("Çizelge ekle (PDF)", systemImage: "calendar.badge.plus")
+            }.disabled(model.isSending || model.chats.currentID == nil)
+            #endif
             Button { asksRecovery = true } label: { Label("Toparlanma planı yap", systemImage: "arrow.uturn.forward") }
             Button { showLearned = true } label: { Label("Öğrendiklerim", systemImage: "lightbulb") }
             Toggle(isOn: $model.lessonMode) { Label("Ders modu", systemImage: "book") }.disabled(model.pending != nil)
@@ -928,6 +947,17 @@ struct CoachView: View {
             pickPhoto = false
             clearPhoto()
         }
+        #endif
+        #if canImport(PDFKit) && canImport(UIKit)
+        .fileImporter(isPresented: $pickSchedule, allowedContentTypes: [.pdf]) { result in
+            if case .success(let url) = result { takeSchedule(url) }
+        }
+        .sheet(item: $scannedPDF) { pdf in
+            SchedulePagePicker(pdf: pdf, openText: { openText(pdf) }, attach: { attachPage(pdf, $0) })
+        }
+        .alert("Çizelge okunamadı", isPresented: Binding(get: { scheduleProblem != nil }, set: { if !$0 { scheduleProblem = nil } })) {
+            Button("Tamam", role: .cancel) { scheduleProblem = nil }
+        } message: { Text(scheduleProblem ?? "") }
         #endif
         .sheet(isPresented: $showLearned) {
             NavigationStack { learned().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Kapat") { showLearned = false } } } }
@@ -1064,7 +1094,7 @@ struct CoachView: View {
                 Text(photoProblem).font(.caption).foregroundStyle(Theme.warning)
             } else {
                 Text(model.isSending ? "Yanıt bekleniyor…" : model.queuePath == .available
-                     ? "Fotoğraf mesajla birlikte gönderilecek."
+                     ? (photoNote ?? "Fotoğraf mesajla birlikte gönderilecek.")
                      : "Bağlantı gelince fotoğrafı gönderebilirsin.").font(.caption).foregroundStyle(Theme.muted)
             }
             Spacer()
@@ -1089,6 +1119,8 @@ struct CoachView: View {
         photo = nil
         photoThumb = nil
         photoProblem = nil
+        photoNote = nil
+        schedulePage = false
         photoLoad = Task { @MainActor in
             let data = try? await item.loadTransferable(type: Data.self)
             guard !Task.isCancelled, selection.id == token, model.chats.currentID == chat else { return }
@@ -1112,10 +1144,60 @@ struct CoachView: View {
     }
     #endif
 
+    #if canImport(PDFKit) && canImport(UIKit)
+
+
+
+
+    private func takeSchedule(_ url: URL) {
+        guard let chat = pickerChat, chat == model.chats.currentID else { return }
+        guard let pdf = SchedulePDF.read(url) else {
+            scheduleProblem = "PDF açılamadı (şifreli, çok büyük ya da \(SchedulePDF.pageLimit) sayfadan uzun olabilir)."
+            return
+        }
+
+
+        if pdf.allText { openText(pdf) } else { scannedPDF = pdf }
+    }
+
+    private func openText(_ pdf: SchedulePDF.Read) {
+        if !openSchedule(pdf.pages) {
+            scheduleProblem = "Bu PDF'te tarih ve saatle yazılmış satır bulunamadı. Sayfanın ekran görüntüsünü fotoğraf olarak ekleyip Koç'a okutabilirsin."
+        }
+    }
+
+    private func attachPage(_ pdf: SchedulePDF.Read, _ index: Int) {
+        scannedPDF = nil
+        guard let chat = pickerChat, chat == model.chats.currentID else { return }
+        schedulePage = false
+        photoLoad?.cancel()
+        let token = selection.begin(in: chat)
+        photo = nil
+        photoThumb = nil
+        photoProblem = nil
+        photoNote = nil
+        let jpeg = SchedulePDF.picture(pdf.document, page: index).flatMap { CoachPhotoJPEG.prepare($0) }
+        guard selection.finish(token, in: model.chats.currentID) else { return }
+        if let jpeg, let thumbnail = UIImage(data: jpeg) {
+            photo = ClaudeRequest.ImageData(jpeg: jpeg)
+            photoThumb = thumbnail
+            schedulePage = true
+            photoNote = "Taranmış çizelge sayfası eklendi. Gönderirsen Koç yalnız okur ve taslak açar; başka hiçbir şey yapmaz, takvime sen onaylayınca yazılır."
+            if chatDraft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                chatDraft.wrappedValue = "Bu çizelge sayfasındaki dersleri satır satır oku ve taslağa çevir."
+            }
+        } else {
+            photoProblem = "Sayfa resme çevrilemedi."
+        }
+    }
+    #endif
+
     private func clearPhoto() {
         selection = CoachScreenModel.PhotoSelection()
         photo = nil
         photoProblem = nil
+        photoNote = nil
+        schedulePage = false
         #if canImport(PhotosUI) && canImport(UIKit)
         photoLoad?.cancel()
         photoLoad = nil

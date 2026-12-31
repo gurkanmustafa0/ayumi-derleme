@@ -26,14 +26,28 @@ extension CoachCommandRunner {
             }
         case .habitDone:
             guard let title = c.cleanTitle else { return "Eksik bilgi." }
-            switch Self.one(today.habitsToday, named: title, { $0.item.task.title }, where: "Bugünün alışkanlıklarında") {
+            switch Self.one(today.habitsToday + today.flexHabitsToday, named: title, { $0.item.task.title },
+                            where: "Alışkanlıklarda") {
             case .success(let habit):
+
+                if let minutes = c.minutes {
+                    return todayDid { today.logHabit(habit.item.id, minutes: minutes) }
+                }
                 if c.bool("done") == false {
+
+                    if !today.canUndoHabit(habit.item.id), let last = habit.logs.last {
+                        return todayDid { today.removeHabitLog(last.id) }
+                    }
                     guard habit.done else { return "\"\(title)\" zaten işaretli değil." }
                     guard today.canUndoHabit(habit.item.id) else {
                         return "Bu işareti uygulama kayıttan koydu; kaydın kendisini düzelt."
                     }
                     return todayDid { today.undoHabitDone(habit.item.id) }
+                }
+
+                if habit.item.weekly != nil {
+                    guard !habit.done else { return "\"\(title)\" için bugün zaten giriş var; ayrıca eklenecekse dakikasını söyle." }
+                    return todayDid { today.logHabit(habit.item.id, minutes: habit.item.task.minutes) }
                 }
                 guard !habit.done else { return "\"\(title)\" bugün zaten yapıldı." }
                 return todayDid { today.markHabitDone(habit.item.id) }
@@ -108,11 +122,19 @@ extension CoachCommandRunner {
                 return "O gün \(metric == .weight ? "kilo" : "bel") ölçümü yok."
             }
             return lifeDid { life.removeMeasurement(last.id) }
+        case .importSchedule:
+
+
+            guard let rows = c.string("rows").flatMap(ScheduleImport.rows(json:)), !rows.isEmpty else { return "Çizelge satırları okunamadı." }
+            guard life.state != nil else { return "Yaşam verisi açılamadı." }
+            life.scheduleRows = .init(rows: rows)
+            return nil
         case .editReminder:
             guard let title = c.cleanTitle else { return "Eksik bilgi." }
             let open = (life.state?.reminders ?? []).filter { $0.completedDay == nil }
             switch Self.one(open, named: title, { $0.title }, where: "Açık hatırlatıcılarda") {
-            case .success(var r):
+            case .success(let found):
+                var r = found
                 if let n = c.string("newTitle") { r.title = n }
                 if let d = CoachCommand.day(c.date) {
                     r.dueDay = d.description
@@ -121,8 +143,20 @@ extension CoachCommandRunner {
                 }
                 if let s = c.start { r.dueTime = s }
                 if let a = c.amount { r.amount = a }
+
+                if let p = r.plannedDay, let due = r.dueDay, p > due || r.fromDay.map({ p < $0 }) ?? (p != due) { r.plannedDay = nil; r.plannedStart = nil }
+
+
+                if let plan = CoachCommand.day(c.string("planDate")) {
+                    guard let state = life.state, let now = life.day else { return "Kayıtlar okunamadı." }
+                    let start = CoachCommand.minute(c.string("planStart"))
+                    switch state.planning(r, on: plan, start: start, today: now, nowMinute: life.nowMinute, kept: keptOn?(plan)) {
+                    case .success(let planned): r = planned
+                    case .failure(let why): return why.text
+                    }
+                }
                 life.message = nil
-                return life.saveReminder(r) ? nil : (life.message ?? "Kaydedilemedi.")
+                return life.saveReminder(r, original: found) ? nil : (life.message ?? "Kaydedilemedi.")
             case .failure(let f): return f.text
             }
         case .addPeriodGoal:

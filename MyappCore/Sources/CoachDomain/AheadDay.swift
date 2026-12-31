@@ -163,3 +163,23 @@ extension CoachPilotState {
         return .init(taskID: taskID, record: kind, minutes: minutes, day: day)
     }
 }
+
+extension CoachPilotState {
+
+
+
+
+
+    public func keptRanges(on day: LocalDay) throws -> [Range<Int>] {
+        var kept = fixedBlocks(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
+        let done = Set(record(for: day).completed.map(\.taskID))
+        if let plan = try shownPlan(for: day) {
+            kept += plan.items.filter { !done.contains($0.taskID.rawValue) }.map { $0.range.start..<$0.range.end }
+        }
+        kept += aheadRows(on: day).compactMap { row in
+            guard !row.fixed, !done.contains(row.id), let start = row.start, row.minutes > 0 else { return nil }
+            return start..<start + row.minutes
+        }
+        return kept
+    }
+}

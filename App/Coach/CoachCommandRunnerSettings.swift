@@ -18,7 +18,35 @@ extension Notification.Name {
 
 
 extension CoachCommandRunner {
-    func runSettings(_ c: CoachCommand) -> String? {
+
+
+    func fixedRemovalTarget(_ c: CoachCommand) -> (scope: String, day: LocalDay?, block: CoachPilotState.BlockRecord)? {
+        guard let current = today.day, let state = today.state,
+              let command = c.checked(today: current), let title = command.cleanTitle,
+              let scope = command.string("scope") else { return nil }
+        if scope == "hergun" {
+            let matches = state.settings.everyDay.filter { Self.same($0.title, title) }
+            guard matches.count == 1, let block = matches.first else { return nil }
+            return (scope, nil, block)
+        }
+        let selected: LocalDay? = scope == "bugun" ? current : CoachCommand.day(command.date)
+        guard let target = selected else { return nil }
+        let matches = state.fixedBlocks(on: target).filter {
+            Self.same($0.title, title) && state.fixedMark($0.id, on: target) == nil
+        }
+        guard matches.count == 1, let block = matches.first else { return nil }
+        return (scope, target, block)
+    }
+
+    func fixedRemovalStamp(_ c: CoachCommand) -> String? {
+        guard let target = fixedRemovalTarget(c) else { return nil }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(target.block) else { return nil }
+        return target.scope + "|" + (target.day?.description ?? "-") + "|" + data.base64EncodedString()
+    }
+
+    func runSettings(_ c: CoachCommand, fixedExpected: String? = nil, requireFixedTarget: Bool = false) -> String? {
         switch c.kind {
         case .setWakeWindow:
             guard var s = today.state?.settings, let start = CoachCommand.minute(c.start),
@@ -35,25 +63,53 @@ extension CoachCommandRunner {
             if c.string("scope") == "hergun" { s.everyDay.append(block) } else { todayFixed.append(block) }
             return saveSettings(s, todayFixed: todayFixed)
         case .removeFixedBlock:
-            guard var s = today.state?.settings, let title = c.cleanTitle else { return "Plan ayarları okunamadı." }
-            var todayFixed = today.fixedBlocks
-            let scope = c.string("scope")
-            if scope == "bugun" {
-                let matches = today.openFixed(named: title)
-                guard matches.count == 1, let item = matches.first else {
-                    return matches.isEmpty ? "Bugün bu adla açık bir sabit zaman yok." : "Birden çok eşleşme var. Saatini seç."
+            guard let askedOn = today.day, today.confirmed(), today.day == askedOn,
+                  let checked = c.checked(today: askedOn), let title = checked.cleanTitle,
+                  let scope = checked.string("scope") else { return "Tarih ya da kaldırma kapsamı belirsiz; hiçbir şey değiştirilmedi." }
+            if requireFixedTarget && (fixedExpected == nil || fixedRemovalStamp(checked) != fixedExpected) {
+                return "Sabit zaman değişti ya da doğrulanamadı. Kaldırmadım. Yeniden kontrol et."
+            }
+            let expectedBlock = fixedRemovalTarget(checked)?.block
+            if scope != "hergun" {
+                let selected: LocalDay? = scope == "bugun" ? askedOn : CoachCommand.day(checked.date)
+                guard let target = selected else { return "Hangi tarihteki sabit zamanı kaldıralım?" }
+                var result: CoachPilotState.FixedOccurrenceRemoval = .unchanged
+                let saved = today.perform { state, current in
+                    guard current == askedOn, target >= current, target.days(since: current) <= 365 else {
+                        throw CoachPilotError.dayChanged
+                    }
+                    result = state.removeFixedOccurrence(named: title, on: target, expected: expectedBlock, operationID: TodayScreenModel.newOperation())
+                    return result == .changed
                 }
-                return today.removeFixedToday(item)
+                guard saved else { return today.message ?? "Sabit zaman kaldırılamadı." }
+                switch result {
+                case .changed:
+                    today.syncPlanNotifications(askPermission: false)
+                    return nil
+                case .missing: return "\(target.description) tarihinde bu adla açık bir sabit zaman yok."
+                case .ambiguous: return "\(target.description) tarihinde birden çok eşleşme var. Saatini seç."
+                case .unchanged: return "Sabit zaman değişti ya da işlem zaten uygulanmış; yeni kayıt yazılmadı."
+                }
             }
-            let inEveryDay = s.everyDay.filter { Self.same($0.title, title) }
-            let inToday = scope == "hergun" ? [] : todayFixed.filter { Self.same($0.title, title) }
-            guard inEveryDay.count + inToday.count == 1 else {
-                return inEveryDay.isEmpty && inToday.isEmpty ? "Sabit zamanlarda \"\(title)\" yok."
-                    : "Sabit zamanlarda birden çok \"\(title)\" var; elle seç."
+
+            guard let settings = today.state?.settings else { return "Plan ayarları okunamadı." }
+            let matches = settings.everyDay.filter { Self.same($0.title, title) }
+            guard matches.count == 1, let block = matches.first else {
+                return matches.isEmpty ? "Haftalık programda bu adla bir sabit zaman yok." : "Birden çok eşleşme var. Saatini seç."
             }
-            s.everyDay.removeAll { $0.id == inEveryDay.first?.id }
-            todayFixed.removeAll { $0.id == inToday.first?.id }
-            return saveSettings(s, todayFixed: todayFixed)
+            var written = false
+            let saved = today.perform { state, current in
+                guard current == askedOn, state.settings.everyDay.filter({ Self.same($0.title, title) }) == [block] else {
+                    throw CoachPilotError.stalePreview
+                }
+                var latest = state.settings
+                latest.everyDay.removeAll { $0.id == block.id }
+                written = try state.updateSettings(latest, operationID: TodayScreenModel.newOperation())
+                return written
+            }
+            guard saved && written else { return today.message ?? "Sabit zaman değişmedi." }
+            today.syncPlanNotifications(askPermission: false)
+            return nil
         case .setTimeRules:
             guard var s = today.state?.settings else { return "Plan ayarları okunamadı." }
 

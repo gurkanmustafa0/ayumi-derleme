@@ -29,6 +29,7 @@ extension CoachPilotState {
         if let theme, theme != ThemeBook() { return true }
         if let goals, goals != GoalBook() { return true }
         if let memory, !memory.isEmpty { return true }
+        if let schoolStudy, !schoolStudy.isEmpty { return true }
         if !(routineSkipped ?? [:]).isEmpty || !(leftoversDismissed ?? [:]).isEmpty { return true }
         let drums = Self.defaultDrumsItem
         let items = routine?.items ?? []
@@ -87,6 +88,10 @@ extension CoachPilotState {
         out.goals = goals
         out.ownerDefaults = defaults
         out.away = away
+        do {
+            let school = try SchoolStudyLedger.joined(base: b.schoolStudy, local: l.schoolStudy, remote: r.schoolStudy)
+            out.schoolStudy = school.isEmpty ? nil : school
+        } catch { return nil }
         guard !oneNoteTwice(b, l, r) else { return nil }
         out.memory = CoachMemory.merged(base: b.memory, l.memory, r.memory)
         out.theme = ThemeBook.merged(base: b.theme, l.theme, r.theme)

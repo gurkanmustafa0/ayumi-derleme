@@ -150,6 +150,57 @@ extension CoachPilotState {
     }
 
 
+
+
+    public struct HabitLog: Codable, Equatable, Sendable, Identifiable {
+        public var id: UUID
+
+        public var item: UUID
+        public var minutes: Int
+
+        public init(id: UUID, item: UUID, minutes: Int) {
+            self.id = id
+            self.item = item
+            self.minutes = minutes
+        }
+    }
+
+    public static let habitLogMinutes = 1...720
+    public static let habitLogsADay = 40
+
+    static func validateHabitLogs(_ logs: [HabitLog]?) throws {
+        guard let logs else { return }
+        guard logs.count <= habitLogsADay, Set(logs.map(\.id)).count == logs.count,
+              logs.allSatisfy({ habitLogMinutes.contains($0.minutes) }),
+              logs.reduce(0, { $0 + $1.minutes }) <= 24 * 60 else { throw CoachPilotError.invalidRecord("habitLogs") }
+    }
+
+
+    public struct HabitWeek: Equatable, Sendable {
+
+
+        public let doneDays: Int
+
+
+        public let dueDays: Int
+
+
+        public let minutes: Int
+
+        public let targetMinutes: Int
+
+        public let logged: Int
+
+        public init(doneDays: Int, dueDays: Int, minutes: Int, targetMinutes: Int, logged: Int = 0) {
+            self.doneDays = doneDays
+            self.dueDays = dueDays
+            self.minutes = minutes
+            self.targetMinutes = targetMinutes
+            self.logged = logged
+        }
+    }
+
+
     public struct HabitDay: Equatable, Sendable, Identifiable {
         public let item: DailyRoutine.Item
 
@@ -161,7 +212,11 @@ extension CoachPilotState {
 
         public let votes: Int
 
+        public let week: HabitWeek
+
         public let missedYesterday: Bool
+
+        public var logs: [HabitLog] = []
 
         public let onMinimum: Bool
 
@@ -185,8 +240,86 @@ extension CoachPilotState {
         let start = day.startOfISOWeek
         return (0..<day.isoWeekday).filter { offset in
             guard let d = try? start.adding(days: offset) else { return false }
-            return isHabitDone(item, on: d)
+            return isHabitDone(item, on: d) || !habitLogs(item.id, on: d).isEmpty
         }.count
+    }
+
+
+
+
+
+
+
+
+
+
+    public func habitWeek(_ item: DailyRoutine.Item, weekOf day: LocalDay) -> HabitWeek {
+        let start = day.startOfISOWeek
+        var doneDays = 0, minutes = 0, dueDays = 0, logged = 0, open = 0
+        for offset in 0..<7 {
+            guard let d = try? start.adding(days: offset) else { continue }
+            if !isAway(d) { open += 1 }
+            if item.isDue(on: d), !isAway(d) { dueDays += 1 }
+            guard offset < day.isoWeekday else { continue }
+            let r = record(for: d)
+            let mine = (r.habitLogs ?? []).filter { $0.item == item.id }.reduce(0) { $0 + $1.minutes }
+            if mine > 0 {
+                doneDays += 1
+                minutes += mine
+                logged += mine
+                continue
+            }
+            let ids = Set(Self.habitIDs(item, on: d))
+            let ticked = Set(r.completed.map(\.taskID)).intersection(ids)
+            guard !ticked.isEmpty else { continue }
+            doneDays += 1
+            minutes += r.tasks.filter { ticked.contains($0.id) }.reduce(0) { $0 + $1.minutes }
+        }
+        if let times = item.weekly { dueDays = min(times, open) }
+        return HabitWeek(doneDays: doneDays, dueDays: dueDays, minutes: minutes, targetMinutes: dueDays * item.task.minutes,
+                         logged: logged)
+    }
+
+
+    public func habitLogs(_ itemID: UUID, on day: LocalDay) -> [HabitLog] {
+        (record(for: day).habitLogs ?? []).filter { $0.item == itemID }
+    }
+
+
+
+
+    public func flexibleHabits(on day: LocalDay) -> [HabitDay] {
+        (routine?.items ?? []).filter { $0.weekly != nil }.map { item in
+            let logs = habitLogs(item.id, on: day)
+            return HabitDay(item: item, anchor: nil, done: !logs.isEmpty, doneByRecord: false,
+                            votes: habitVotes(item, weekOf: day), week: habitWeek(item, weekOf: day),
+                            missedYesterday: false, logs: logs, onMinimum: false)
+        }
+    }
+
+
+
+
+
+
+    public mutating func logHabit(_ itemID: UUID, minutes: Int, on day: LocalDay, id: UUID,
+                                  operationID: OperationID) throws -> Bool {
+        guard !appliedOperations.contains(operationID.rawValue) else { return false }
+        guard routine?.items.contains(where: { $0.id == itemID }) == true else { throw CoachPilotError.invalidRecord("habit") }
+        var logs = record(for: day).habitLogs ?? []
+        if logs.contains(where: { $0.id == id }) { return false }
+        logs.append(HabitLog(id: id, item: itemID, minutes: minutes))
+        try Self.validateHabitLogs(logs)
+        return change(day, operationID) { $0.habitLogs = logs }
+    }
+
+
+    public mutating func removeHabitLog(_ id: UUID, on day: LocalDay, operationID: OperationID) -> Bool {
+        guard record(for: day).habitLogs?.contains(where: { $0.id == id }) == true else { return false }
+        return change(day, operationID) { r in
+            r.habitLogs?.removeAll { $0.id == id }
+            if r.habitLogs?.isEmpty == true { r.habitLogs = nil }
+        }
     }
 
 
@@ -218,7 +351,8 @@ extension CoachPilotState {
             let mine = ids.compactMap { ticks[$0] }
             return HabitDay(item: item, anchor: routine.anchorLabel(of: item), done: !mine.isEmpty,
                             doneByRecord: !mine.isEmpty && mine.allSatisfy { $0.auto != nil },
-                            votes: habitVotes(item, weekOf: day), missedYesterday: missedYesterday(item, today: day),
+                            votes: habitVotes(item, weekOf: day), week: habitWeek(item, weekOf: day),
+                            missedYesterday: missedYesterday(item, today: day), logs: habitLogs(item.id, on: day),
                             onMinimum: minimumIDs.contains(ids[0]) && listed.contains(ids[0]))
         }
     }
@@ -487,6 +621,48 @@ extension CoachPilotState {
 public enum HabitText {
 
     public static func votes(_ n: Int) -> String { "Bu hafta \(n) oy" }
+
+
+
+
+
+
+    public static func week(_ w: CoachPilotState.HabitWeek, flexible: Bool = false) -> String {
+        let head = flexible ? "Bu hafta \(w.doneDays) / \(w.dueDays)" : votes(w.doneDays)
+        guard w.targetMinutes > 0 else { return head }
+        let planned = w.minutes - w.logged
+        if planned <= 0 { return head + (flexible || w.logged > 0 ? " · " : " · planlı ") + "\(w.minutes) / \(w.targetMinutes) dk" }
+        if w.logged == 0 { return head + " · planlı \(w.minutes) / \(w.targetMinutes) dk" }
+        return head + " · \(w.minutes) / \(w.targetMinutes) dk (\(planned) dk planlı)"
+    }
+
+
+
+
+    public static func coachLines(_ state: CoachPilotState, weekOf day: LocalDay) -> String? {
+        let items = state.routine?.items ?? []
+        guard !items.isEmpty else { return nil }
+        return "Alışkanlıklar (işaretli günün süresi planlanan süredir, ölçüm değil; \"kendi girdiği\" dakikalar gerçektir): "
+            + items.prefix(20).map { coachLine($0, state.habitWeek($0, weekOf: day)) }.joined(separator: "; ")
+            + (items.count > 20 ? "; ve \(items.count - 20) alışkanlık daha" : "")
+    }
+
+
+
+
+    public static func coachLine(_ item: DailyRoutine.Item, _ w: CoachPilotState.HabitWeek) -> String {
+        let own = w.logged > 0 ? " (\(w.logged) dk kendi girdiği)" : ""
+        if let times = item.weekly {
+            return "\(item.task.title): haftada \(times) kez \(item.task.minutes) dk, sabit günü yok, günün listesine kendiliğinden girmez; "
+                + "bu hafta \(w.doneDays)/\(w.dueDays), \(w.minutes)/\(w.targetMinutes) dk" + own
+        }
+        return coachLine(item.task.title, w) + own
+    }
+
+
+    public static func coachLine(_ title: String, _ w: CoachPilotState.HabitWeek) -> String {
+        "\(title): bu hafta \(w.doneDays)/\(w.dueDays) gün, \(w.minutes)/\(w.targetMinutes) dk"
+    }
 
 
     public static func missedYesterday(_ habit: DailyRoutine.Habit?) -> String {

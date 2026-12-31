@@ -20,6 +20,7 @@ public enum DailyNudges {
     public static let studyGapDays = 2
     public static let motivationMinute = 14 * 60 + 30
 
+
     public static let nightQuizMinute = 23 * 60
     public static let nightQuizPrefix = "night-quiz-"
 
@@ -73,7 +74,7 @@ public enum DailyNudges {
             }
         }
         if nightQuiz {
-            add(nightQuizPrefix + today.description, "Gece soruları 🌙", "Bugünün konularından 5 soru: hazır mısın?",
+            add(nightQuizPrefix + today.description, "Gece soruları 🌙", "Bugünün konularından soru promptu hazır. Dokun, kopyala; kendi sohbetinde çöz.",
                 at(today, nightQuizMinute))
         }
 

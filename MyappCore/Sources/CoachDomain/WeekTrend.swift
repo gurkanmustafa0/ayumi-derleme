@@ -14,7 +14,10 @@ public enum WeekTrend {
         public var away: Bool
         public init(studied: Int?, goal: Int?, away: Bool = false) { self.studied = studied; self.goal = goal; self.away = away }
 
-        var counts: Bool { !away && studied != nil && (goal ?? 0) > 0 }
+        var counts: Bool {
+            guard !away, let studied, let goal else { return false }
+            return (0...1440).contains(studied) && (1...1440).contains(goal)
+        }
     }
 
     public struct Week: Equatable, Sendable {
@@ -37,18 +40,38 @@ public enum WeekTrend {
     public static let span = 3, daysNeed = 4, least = 10
 
     static func week(_ start: LocalDay, _ days: [Day]) -> Week? {
+
+
+        guard days.count <= 7 else { return nil }
         let own = days.filter(\.counts)
         let goal = own.reduce(0) { $0 + ($1.goal ?? 0) }
         guard own.count >= daysNeed, goal > 0 else { return nil }
-        let done = own.reduce(0) { $0 + min($1.studied ?? 0, 24 * 60) }
+        let done = own.reduce(0) { $0 + ($1.studied ?? 0) }
         return Week(start: start, share: Int((Double(done) * 100 / Double(goal)).rounded()), goal: goal, days: own.count)
     }
 
 
 
+
+
+    public static func closedWeeks(before day: LocalDay, studied: (LocalDay) -> Int?, goal: (LocalDay) -> Int?,
+                                   away: (LocalDay) -> Bool) -> [(start: LocalDay, days: [Day])] {
+        (1...span).compactMap { back in
+            guard let start = try? day.startOfISOWeek.adding(days: -7 * back) else { return nil }
+            let days: [Day] = (0..<7).compactMap { offset in
+                guard let d = try? start.adding(days: offset) else { return nil }
+                return Day(studied: studied(d), goal: goal(d), away: away(d))
+            }
+            return (start, days)
+        }
+    }
+
+
+
     public static func read(_ weeks: [(start: LocalDay, days: [Day])]) -> Finding? {
-        let last = weeks.sorted { $0.start < $1.start }.suffix(span)
-        guard last.count == span else { return nil }
+        let last = Array(weeks.sorted { $0.start < $1.start }.suffix(span))
+        guard last.count == span, last.allSatisfy({ $0.start.isoWeekday == 1 }),
+              zip(last, last.dropFirst()).allSatisfy({ pair in pair.1.start.days(since: pair.0.start) == 7 }) else { return nil }
         let read = last.compactMap { week($0.start, $0.days) }
         guard read.count == span else { return nil }
         let shares = read.map(\.share)

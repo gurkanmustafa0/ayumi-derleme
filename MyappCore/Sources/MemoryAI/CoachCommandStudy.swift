@@ -12,7 +12,7 @@ import SharedKernel
 
 extension CoachCommand {
     public static let studyKinds: Set<Kind> = [
-        .addBook, .addTopic, .setBookPages, .setBookStatus, .setBookOrder, .studyTimer, .logStudy, .editStudyRecord,
+        .addBook, .addTopic, .setBookPages, .setBookStatus, .setBookOrder, .studyTimer, .logStudy, .editStudyRecord, .attributePastReview,
         .completeReview, .scheduleReview, .addWrongQuestion, .askAgain, .setStudyGoal, .setExamSettings, .archiveDeck, .deleteDeck,
         .editCard, .archiveCard, .deleteCard, .addStarterDeck, .setBookKind, .addVideo, .setChapterVideos, .setWatched,
         .setRemaining, .setBookVideo, .setFilled, .setFillOrder, .setFillTarget, .setQuestionCounts, .queueBook,
@@ -215,8 +215,16 @@ extension CoachCommand {
                 else { a["phase"] = .string("okuma") }
             }
 
+
+
+
             if action == "bitir" {
                 guard minutes == nil, pages(), questions() else { return nil }
+                if args["stoppedAt"] != nil {
+                    guard let end = string("stoppedAt"), CoachCommand.minute(end) != nil,
+                          a["firstPage"] == nil, a["correct"] == nil else { return nil }
+                    a["stoppedAt"] = .string(end)
+                }
             }
             return make()
         case .logStudy:
@@ -252,6 +260,18 @@ extension CoachCommand {
             guard needBook(), let d = day(-366...0), pages(), questions(), optional("note", limit: 200) else { return nil }
             guard minutes != nil || a["firstPage"] != nil || a["correct"] != nil || a["note"] != nil else { return nil }
             return make(minutes: minutes, date: d)
+        case .attributePastReview:
+
+            let allowed: Set<String> = ["book", "topic", "firstPage", "lastPage", "sourceMinutes", "recall"]
+            guard Set(args.keys).isSubset(of: allowed), title == nil, amount == nil, start == nil,
+                  end == nil, area == nil, text == nil, self.day == nil,
+                  let d = day(-366...0), let m = minutes, Self.saidStudyMinutes.contains(m),
+                  needBook(), optional("topic"), pages(), !(a["topic"] != nil && a["firstPage"] != nil) else { return nil }
+            let source = count("sourceMinutes", Self.saidStudyMinutes), rating = count("recall", 1...5)
+            guard source.ok, rating.ok, source.value.map({ $0 >= m }) ?? true else { return nil }
+            if let original = source.value { a["sourceMinutes"] = .number(Double(original)) }
+            if let r = rating.value { a["recall"] = .number(Double(r)) }
+            return make(minutes: m, date: d)
         case .completeReview, .scheduleReview:
             guard needBook(), optional("topic"), pages(), !(a["topic"] != nil && a["firstPage"] != nil) else { return nil }
             if kind == .completeReview {
@@ -410,6 +430,8 @@ extension CoachCommand {
                 return "TUS sayacını başlat: \(book)" + (string("topic").map { " · " + $0 } ?? "") + " · \(phase)"
             case "duraklat": return "TUS sayacını duraklat"
             case "devam": return "TUS sayacına devam et"
+            case "bitir" where string("stoppedAt") != nil:
+                return "TUS sayacının bitişini düzelt: \(string("stoppedAt") ?? "") önerisiyle sayfa açılır, saati orada sen onaylarsın"
             case "bitir":
                 let extra = [span, q()].compactMap { $0 }
                 return "TUS sayacını bitir ve ölçtüğü süreyi kaydet" + (extra.isEmpty ? " (sayfasız)" : ": " + extra.joined(separator: " · "))
@@ -435,6 +457,11 @@ extension CoachCommand {
             if let q = q() { parts.append(q) }
             if let n = string("note") { parts.append("not: \(n)") }
             return "TUS kaydını düzelt: \(book) · \(date ?? "") → " + parts.joined(separator: ", ")
+        case .attributePastReview:
+            let what = book + (string("topic").map { " · " + $0 } ?? "") + (span.map { " · " + $0 } ?? "")
+            let source = int("sourceMinutes").map { " (\(Self.duration($0)) kayıttan)" } ?? ""
+            let recall = int("recall").map { "hatırlama: \($0)/5" } ?? "puan yok; tekrar açık kalır"
+            return "Geçmiş TUS süresini tekrara bağla: \(date ?? "") · \(Self.duration(minutes ?? 0))\(source) · \(what) · \(recall) · toplam süre değişmez"
         case .completeReview, .scheduleReview:
             let what = book + (string("topic").map { " · " + $0 } ?? "") + (span.map { " · " + $0 } ?? "")
             if kind == .completeReview { return "Tekrarı tamamla: \(what) (nasıldı: \(int("recall") ?? 0)/5)" }

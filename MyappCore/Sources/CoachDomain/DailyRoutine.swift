@@ -24,18 +24,28 @@ public struct DailyRoutine: Codable, Equatable, Sendable {
 
         public var habit: Habit?
 
+
+
+
+
+        public var weekly: Int?
+
         public var id: UUID { task.id }
 
-        public init(task: CoachPilotState.TaskRecord, weekdays: [Int], habit: Habit? = nil, monthDay: Int? = nil) {
+        public init(task: CoachPilotState.TaskRecord, weekdays: [Int], habit: Habit? = nil, monthDay: Int? = nil,
+                    weekly: Int? = nil) {
             self.task = task
-            let monthly = monthDay.flatMap { (1...31).contains($0) ? $0 : nil }
+            let times = weekly.flatMap { (1...7).contains($0) ? $0 : nil }
+            let monthly = times == nil ? monthDay.flatMap { (1...31).contains($0) ? $0 : nil } : nil
+            self.weekly = times
             self.monthDay = monthly
-            self.weekdays = monthly == nil ? Self.clean(weekdays) : []
+            self.weekdays = monthly == nil && times == nil ? Self.clean(weekdays) : []
             self.habit = habit
         }
 
 
         public func isDue(on day: LocalDay) -> Bool {
+            if weekly != nil { return false }
             if let monthDay { return day.day == min(monthDay, DailyRoutine.daysInMonth(of: day)) }
             return weekdays.contains(day.isoWeekday)
         }
@@ -49,8 +59,10 @@ public struct DailyRoutine: Codable, Equatable, Sendable {
             try task.validate()
             let monthDay = try c.decodeIfPresent(Int.self, forKey: .monthDay)
             if let monthDay, !(1...31).contains(monthDay) { throw CoachPilotError.invalidTask("monthDay") }
-            let days = monthDay == nil ? Self.clean(try c.decode([Int].self, forKey: .weekdays)) : []
-            guard !days.isEmpty || monthDay != nil else { throw CoachPilotError.invalidTask("weekdays") }
+            let weekly = try c.decodeIfPresent(Int.self, forKey: .weekly)
+            if let weekly, !(1...7).contains(weekly) || monthDay != nil { throw CoachPilotError.invalidTask("weekly") }
+            let days = monthDay == nil && weekly == nil ? Self.clean(try c.decode([Int].self, forKey: .weekdays)) : []
+            guard !days.isEmpty || monthDay != nil || weekly != nil else { throw CoachPilotError.invalidTask("weekdays") }
 
 
             let habit = try c.decodeIfPresent(Habit.self, forKey: .habit)
@@ -59,6 +71,7 @@ public struct DailyRoutine: Codable, Equatable, Sendable {
             self.weekdays = days
             self.monthDay = monthDay
             self.habit = habit
+            self.weekly = weekly
         }
 
         static func clean(_ days: [Int]) -> [Int] {
@@ -99,7 +112,10 @@ public struct DailyRoutine: Codable, Equatable, Sendable {
         return valid.isEmpty ? "Gün yok" : valid.map { shortDayNames[$0 - 1] }.joined(separator: ", ")
     }
 
-    public static func repeatText(_ item: Item) -> String { repeatText(weekdays: item.weekdays, monthDay: item.monthDay) }
+    public static func repeatText(_ item: Item) -> String {
+        if let times = item.weekly { return "Haftada \(times) kez" }
+        return repeatText(weekdays: item.weekdays, monthDay: item.monthDay)
+    }
 
     public static let dayNames = ["pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi", "pazar"]
     public static let shortDayNames = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]

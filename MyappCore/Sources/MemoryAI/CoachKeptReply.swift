@@ -60,6 +60,10 @@ public struct CoachKeptReply: Codable, Equatable, Sendable, Identifiable {
         public var isHeld: Bool { safetyHold != false }
 
 
+
+        public var importOnly: Bool?
+
+
         private var profileMarks: [String]?
 
         public var hasProfileSnapshot: Bool { profileMarks != nil }

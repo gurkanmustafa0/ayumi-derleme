@@ -44,6 +44,7 @@ struct ProgressScreen: View {
     var readings: ProgressReadings? = nil
 
     var studyLines: (LocalDay) -> [String] = { _ in [] }
+    var schoolLines: (LocalDay) -> [String] = { _ in [] }
     var refresh: () async -> Void = {}
 
     @State private var picked: LocalDay?
@@ -72,7 +73,7 @@ struct ProgressScreen: View {
             .navigationTitle("İlerleme")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { AppSettingsButton() } }
             .sheet(item: $editing) { s in
-                DaySheet(model: life, day: s.day, prepareCoachPrompt: prepareCoachPrompt)
+                DayAgendaSheet(life: life, plans: plans, day: s.day, prepareCoachPrompt: prepareCoachPrompt)
             }
         }
     }
@@ -98,7 +99,8 @@ struct ProgressScreen: View {
                          onSelect: { picked = $0 }, selectedDay: shownDay,
                          monthSummary: { monthLine($0) }, isPlanned: { plannedAhead($0) })
         if let day = shownDay {
-            ProgressDayCard(life: life, plans: plans, day: day, tus: tusText(day), away: awayNote(day), studyLines: studyLines(day)) {
+            ProgressDayCard(life: life, plans: plans, day: day, tus: tusText(day), away: awayNote(day),
+                            studyLines: studyLines(day), schoolLines: schoolLines(day)) {
                 editing = LifeCalendarCard.SelectedDay(day: day)
             }
         }
@@ -182,6 +184,7 @@ struct ProgressDayCard: View {
     let away: String?
 
     var studyLines: [String] = []
+    var schoolLines: [String] = []
     let edit: () -> Void
 
     var body: some View {
@@ -209,7 +212,7 @@ struct ProgressDayCard: View {
                 Label("Günü düzenle", systemImage: "square.and.pencil")
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
-            .accessibilityHint("Günün rengini seç, otomatiğe dön, etkinlikleri düzenle")
+            .accessibilityHint("Günü saat saat açar: renk, etkinlik ekleme ve düzenleme")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
@@ -245,6 +248,7 @@ struct ProgressDayCard: View {
 
         var lines: [String] = studyLines.count == 1 && studyLines[0].contains(tus) ? ["TUS: " + studyLines[0]]
             : ["TUS: " + tus] + studyLines.map { "   " + $0 }
+        if !isFuture { lines += schoolLines }
         guard !isFuture, let state = life.state else { return lines }
         if state.workout(on: day) != nil { lines.append("Spor: antrenman yapıldı") }
         for (activity, name) in [(LifePilotState.Activity.drums, "Bateri"), (.english, "İngilizce")] {

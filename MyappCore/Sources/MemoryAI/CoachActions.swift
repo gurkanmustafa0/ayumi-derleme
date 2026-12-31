@@ -128,7 +128,7 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
 
     private static func needsLocalTick(_ c: CoachCommand) -> Bool {
-        c.kind == .setDefaultModel || c.kind == .rememberNote
+        c.kind == .setDefaultModel || c.kind == .rememberNote || c.kind == .attributePastReview || CoachCommand.schoolStudyKinds.contains(c.kind)
     }
 
     static func startsTicked(_ c: CoachCommand) -> Bool {

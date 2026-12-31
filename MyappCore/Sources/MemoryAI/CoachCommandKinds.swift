@@ -12,6 +12,8 @@ extension CoachCommand {
     static let postponeReasons = ["yorgun", "zamanyok", "unuttum", "istemedim", "diger"]
     static let practiceAreas = ["bateri", "ingilizce"]
     static let reminderAreas = ["arac", "ev", "butce", "abonelik", "diger"]
+    static let reminderPriorities = ["onemli", "normal", "dusuk"]
+    public static let undatedWord = "tarihsiz"
     static let repeatUnits = ["gun", "hafta", "ay", "yil"]
     static let dayColors = ["iyi", "orta", "kotu", "yok"]
     static let taskTiers = ["minimum", "normal", "ideal"]
@@ -87,7 +89,10 @@ extension CoachCommand {
             guard let t = cleanTitle, let m = minutes, (5...720).contains(m) else { return nil }
             var out: [String: JSONValue]
 
-            if self.args["ayin"] != nil {
+            if self.args["haftada"] != nil {
+                guard self.args["days"] == nil, self.args["ayin"] == nil, let n = int("haftada"), (1...7).contains(n) else { return nil }
+                out = ["haftada": .number(Double(n))]
+            } else if self.args["ayin"] != nil {
                 guard self.args["days"] == nil, let d = int("ayin"), (1...31).contains(d) else { return nil }
                 out = ["ayin": .number(Double(d))]
             } else {
@@ -150,8 +155,13 @@ extension CoachCommand {
             guard let a = area, Self.practiceAreas.contains(a), let m = minutes, (0...600).contains(m) else { return nil }
             return with(minutes: m, area: a)
         case .addReminder:
-            guard let t = cleanTitle, let d = Self.day(date), let last = try? today.adding(days: 3660),
-                  let first = try? today.adding(days: -31), d >= first, d <= last else { return nil }
+
+
+            let undated = date == Self.undatedWord
+            guard let t = cleanTitle, let last = try? today.adding(days: 3660), let first = try? today.adding(days: -31) else { return nil }
+            let d = undated ? last : Self.day(date) ?? first
+            guard undated || Self.day(date) != nil, d >= first, d <= last else { return nil }
+            if undated { guard start == nil, self.args["every"] == nil, self.args["unit"] == nil else { return nil } }
             if start != nil { guard Self.minute(start) != nil else { return nil } }
             var args: [String: JSONValue] = [:]
             if let cat = choice("category", Self.reminderAreas) { args["category"] = .string(cat) }
@@ -161,11 +171,23 @@ extension CoachCommand {
                 args["unit"] = .string(unit)
                 args["every"] = .number(Double(every))
             }
-            if let a = amount {
-                guard (0...10_000_000).contains(a) else { return nil }
-                return CoachCommand(kind: kind, title: t, amount: a.rounded(), start: start, date: date, args: args)
+
+
+            if self.args["from"] != nil {
+                guard let from = Self.day(string("from")), from <= d, d >= today, args["every"] == nil else { return nil }
+                args["from"] = .string(from.description)
             }
-            return with(title: t, start: start, date: date, args: args)
+            if minutes != nil { guard let m = minutes, (5...720).contains(m) else { return nil } }
+            if self.args["priority"] != nil {
+                guard let p = choice("priority", Self.reminderPriorities) else { return nil }
+                args["priority"] = .string(p)
+            }
+            for (key, limit) in [("place", 80), ("note", 300)] where self.args[key] != nil {
+                guard let text = Self.cleanText(string(key), limit: limit) else { return nil }
+                args[key] = .string(text)
+            }
+            if let a = amount { guard (0...10_000_000).contains(a) else { return nil } }
+            return CoachCommand(kind: kind, title: t, minutes: minutes, amount: amount.map { $0.rounded() }, start: start, date: date, args: args)
         case .setDayColor:
             guard let d = Self.day(date), d <= today, let first = try? today.adding(days: -366), d >= first,
                   let color = choice("color", Self.dayColors) else { return nil }
@@ -176,6 +198,30 @@ extension CoachCommand {
             return with(title: t, date: date)
         case .addGoal:
             guard let t = Self.cleanText(title, limit: 60) else { return nil }
+
+
+
+            if date != nil {
+                guard let d = Self.day(date), d >= today, let last = try? today.adding(days: 1100), d <= last,
+                      self.args["month"] == nil else { return nil }
+                var args: [String: JSONValue] = [:]
+                if self.args["book"] != nil {
+                    guard let book = Self.cleanText(string("book"), limit: Self.studyNameLimit) else { return nil }
+                    args["book"] = .string(book)
+                }
+                if self.args["wish"] != nil {
+                    guard let w = choice("wish", ["evet", "hayir"]) else { return nil }
+                    if w == "evet" { args["wish"] = .string(w) }
+                }
+
+
+                if self.args["measure"] != nil {
+                    guard args["book"] != nil, let m = choice("measure", ["ilktur", "doldurma"]) else { return nil }
+                    if m == "doldurma" { args["measure"] = .string(m) }
+                }
+                return with(title: t, date: d.description, args: args)
+            }
+            guard self.args["book"] == nil, self.args["wish"] == nil, self.args["measure"] == nil else { return nil }
             if let m = string("month") {
                 guard Self.day(m + "-01") != nil, m.count == 7 else { return nil }
                 return with(title: t, args: ["month": .string(m)])
@@ -199,6 +245,7 @@ extension CoachCommand {
             guard let s = choice("screen", Self.screens) else { return nil }
             return with(args: ["screen": .string(s)])
         default:
+            if Self.schoolStudyKinds.contains(kind) { return checkedSchoolStudy(today: today) }
             if Self.studyKinds.contains(kind) { return checkedStudy(today: today) }
             if Self.settingsKinds.contains(kind) { return checkedSettings(today: today) }
             return Self.strongKinds.contains(kind) ? checkedStrong() : checkedLater(today: today)
@@ -228,7 +275,9 @@ extension CoachCommand {
             let full = ["pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi", "pazar"]
             let days = (strings("days") ?? []).compactMap { Int($0) }.filter { (1...7).contains($0) }
             let dayText: String
-            if let d = int("ayin") {
+            if let n = int("haftada") {
+                return "Günü serbest haftalık alışkanlık: \(t) (haftada \(n) kez, \(minutes ?? 0) dk; günün listesine kendiliğinden girmez)"
+            } else if let d = int("ayin") {
 
                 let suffix: String
                 switch d % 10 {
@@ -290,6 +339,13 @@ extension CoachCommand {
                 line += " · her \(every) " + (["gun": "gün", "hafta": "hafta", "ay": "ay", "yil": "yıl"][unit] ?? unit)
             }
             if let a = amount { line += " · \(Int(a)) TL" }
+            if let from = Self.day(string("from")) { line = "Bekleyen iş: \(t) · \(dayName(from)) – \(when) arası" }
+            if date == Self.undatedWord {
+                line = "Bekleyen iş: \(t) · son günü yok" + (Self.day(string("from")).map { ", en erken \(dayName($0))" } ?? "")
+            }
+            if let m = minutes { line += " · \(m) dk" }
+            if let p = string("priority"), p != "normal" { line += p == "onemli" ? " · önemli" : " · düşük öncelik" }
+            if let p = string("place") { line += " · \(p)" }
             return line
         case .completeReminder:
             return "Hatırlatıcı tamam: \(t)"
@@ -301,6 +357,10 @@ extension CoachCommand {
         case .removeEvent:
             return "Takvimden sil: \(when) · \(t)"
         case .addGoal:
+            if let d = Self.day(date) {
+                return "Tarihli hedef ekle: \(t) · \(dayName(d))" + (string("book").map { " · \($0)" + (string("measure") == "doldurma" ? " (doldurma)" : " (ilk tur)") } ?? "")
+                    + (string("wish") == "evet" ? " · dilek" : "")
+            }
             return "Uzun dönem hedef ekle: \(t)" + (string("month").map { " (\($0))" } ?? "")
         case .removeGoal:
             return "Uzun dönem hedefi kaldır: \(t)"
@@ -323,6 +383,7 @@ extension CoachCommand {
                          "bildirimler": "Bildirimler", "veri": "Veri ve yedek", "ayarlar": "Koç ayarları"]
             return "Ekranı aç: " + (names[string("screen") ?? ""] ?? "")
         default:
+            if Self.schoolStudyKinds.contains(kind) { return lineSchoolStudy() }
             if Self.studyKinds.contains(kind) { return lineStudy() }
             if Self.settingsKinds.contains(kind) { return lineSettings() }
             return Self.strongKinds.contains(kind) ? lineStrong() : lineLater(dayName: dayName)

@@ -260,6 +260,8 @@ final class CoachScreenModel {
 
 
         var safetyHold = false
+
+        var importOnly = false
         var sourceDraftID: UUID?
         var queueSeconds: Double?
         var preparationSeconds: Double = 0
@@ -400,7 +402,9 @@ final class CoachScreenModel {
                       let row = outbox.items.first(where: { $0.id == id }),
                       row.phase == .sending, row.attemptID != nil, row.previewOnly != true,
                       row.chat == chats.currentID, let snapshot = outboxBytes,
-                      (try? Self.readOutboxBytes()) == snapshot else { return false }
+                      (try? Self.readOutboxBytes()) == snapshot,
+
+                      row.isStillItsDay(now: Date(), zone: .current) else { return false }
             }
         }
         if !isRehearsal, !CoachReplyStore.owns(replyID) {
@@ -635,7 +639,9 @@ final class CoachScreenModel {
             showSettingsRequested = true
             return false
         }
-        guard let item = outbox.items.first(where: { $0.id == id }), item.phase == .failed,
+
+
+        guard let item = outbox.items.first(where: { $0.id == id }), item.phase == .failed, item.selfStart != true,
               item.chat == chats.currentID, !peerIsSending, chatSnapshotIsCurrent() else { return false }
         if let attempt = item.attemptID, Self.liveAttempts.contains(attempt) { return false }
 
@@ -674,8 +680,21 @@ final class CoachScreenModel {
     }
 
     func sendNextQueued() {
-        guard !awaitingProfile, queuePath == .available, unknownEntries.isEmpty,
-              let first = outbox.items.first(where: { $0.chat == chats.currentID }), first.phase == .waiting else { return }
+        guard !awaitingProfile, queuePath == .available, unknownEntries.isEmpty else { return }
+
+
+
+
+        if ledger != nil, !peerIsSending, !isSending, pending == nil {
+
+            var closed = outbox
+            if closed.closeFailedSelfStart(aheadOf: chats.currentID) {
+                let before = outbox
+                outbox = closed
+                if !outboxSaved { outbox = before; return }
+            }
+        }
+        guard let first = outbox.items.first(where: { $0.chat == chats.currentID }), first.phase == .waiting else { return }
         if !isRehearsal, Self.cancelHolds.contains(first.id.uuidString) {
             outbox.fail(first.id, reason: Self.cancellationWarning, mayHaveArrived: false)
             return
@@ -1610,7 +1629,8 @@ final class CoachScreenModel {
     }
 
     func send(_ task: CoachTask, text: String? = nil, context: CoachContext, image: ClaudeRequest.ImageData? = nil,
-              web: Bool = false, readOnly: Bool = false, contextStarted: Date? = nil, onStart: (@MainActor () -> Void)? = nil) {
+              web: Bool = false, readOnly: Bool = false, importOnly: Bool = false, contextStarted: Date? = nil,
+              onStart: (@MainActor () -> Void)? = nil) {
         guard !awaitingProfile, !isSending, pending == nil else { return }
         let preparingAt = contextStarted ?? Date()
 
@@ -1771,6 +1791,7 @@ final class CoachScreenModel {
         item.requiresApproval = needsPreview
         item.safetyHold = hold
         item.hasPhoto = image != nil
+        item.importOnly = importOnly && image != nil
         item.profileAtPreparation = context.profileLines
         item.learnedAtPreparation = isRehearsal ? nil : learnedSent?()
         item.withdrawnAtPreparation = withdrawnNow
@@ -1873,8 +1894,11 @@ final class CoachScreenModel {
             notice(reason)
             return
         }
+
+
         guard let requestDay = try? LocalDay(planningDayContaining: Date(), in: .current),
-              item.preparedDay == requestDay, queuedPlanDay.map({ $0 == requestDay.description }) ?? true else {
+              item.preparedDay == requestDay, queuedPlanDay.map({ $0 == requestDay.description }) ?? true,
+              leavingID.map({ !outbox.hasLeftItsDay($0) }) ?? true else {
             startAction = nil
             let reason = "Gün değişti. Mesaj gönderilmedi. Güncel planla tekrar deneyebilirsin."
             failQueued(reason, mayHaveArrived: false)
@@ -1926,12 +1950,13 @@ final class CoachScreenModel {
         let key: String? = isRehearsal ? AIRehearsal.syntheticKey : CoachVault.apiKey()
         let started = Date()
         let shownWords = outgoing.text
-        let turn = CoachKeptReply.Turn(queueID: leavingID, chat: chats.currentID, ownerWords: selfStart ? CoachSelfStart.historyLine : item.ownerWords, shownWords: shownWords,
+        var turn = CoachKeptReply.Turn(queueID: leavingID, chat: chats.currentID, ownerWords: selfStart ? CoachSelfStart.historyLine : item.ownerWords, shownWords: shownWords,
                                        day: requestDay.description, readOnly: readOnlyTurn, web: item.request.web != nil,
                                        photo: item.request.messages.contains { !$0.images.isEmpty }, startedAt: started,
                                        profileLines: item.profileAtPreparation,
                                        learningPaused: item.learningPaused || (!isRehearsal && !chatLearningAllowed()), planOnly: queuedPlanDay != nil,
                                        safetyHold: item.safetyHold, selfStart: selfStart, learnedMark: item.withdrawnAtPreparation)
+        if item.importOnly { turn.importOnly = true; turn.learningPaused = true }
         let replyID = UUID(), keeps = !isRehearsal
         let live = LiveReply(isPlain: item.request.outputConfig.format == nil) { [weak self] text, _ in
             guard let self, self.isSending, generation == self.notesGeneration else { return }
@@ -2049,7 +2074,7 @@ final class CoachScreenModel {
                        let row = self.outbox.items.first(where: { $0.id == id }),
                        let queued = row.enqueuedAt, row.delivery != nil {
                         let failed = self.outbox
-                        if self.outbox.retry(id, now: queued), !self.outboxSaved { self.outbox = failed }
+                        if self.outbox.retry(id, now: queued, renew: false), !self.outboxSaved { self.outbox = failed }
                     }
                 } else { self.notice(Self.describe(error)) }
                 if mayHaveArrived, profileValid, turn.chat == self.chats.currentID,
@@ -2086,7 +2111,10 @@ final class CoachScreenModel {
 
 
 
-    private func deliver(_ answered: CoachCallResult, id: UUID, turn: CoachKeptReply.Turn, isFresh: Bool, notesHeld: Bool, sourceDraftID: UUID? = nil) {
+    private func deliver(_ whole: CoachCallResult, id: UUID, turn: CoachKeptReply.Turn, isFresh: Bool, notesHeld: Bool, sourceDraftID: UUID? = nil) {
+
+
+        let answered = turn.importOnly == true ? whole.importOnly() : whole
 
         guard chatSnapshotIsCurrent() else {
             if turn.queueID == leavingID { leavingID = nil }

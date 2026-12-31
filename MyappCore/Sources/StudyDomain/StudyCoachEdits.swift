@@ -375,6 +375,22 @@ extension PilotStudyWorkspace {
             if StudyCoachEdit.openSession(projection) != nil {
                 throw StudyCoachRefusal("Açık bir TUS sayacı var; süresi henüz kaydedilmedi. Önce onu bitirip kaydet ya da sil, sonra söylediğin süreyi yaz.")
             }
+
+
+
+
+
+
+
+            if let twin = projection.records.first(where: {
+                $0.day == day && $0.sourceID.rawValue == b.id
+                    && Int((StudyDayShare.total($0.secondsByPhase) / 60).rounded()) == minutes
+                    && ($0.topicID == nil || t == nil || $0.topicID?.rawValue == t?.id)
+                    && ($0.pages == nil || pages == nil || $0.pages == pages)
+            }) {
+                let how = ChatStudyTime.isSaid(twin, in: projection) ? "elle söylenmiş" : "kayıtlı"
+                throw StudyCoachRefusal("\(day.description) günü \"\(b.title)\" için \(minutes) dk zaten \(how); aynı çalışma olabilir diye ikinci kez yazmadım. Gerçekten ayrı bir çalışmaysa TUS ekranındaki kayıt formundan elle ekle.")
+            }
             let p = phase ?? fillingPhase(for: RecordID(b.id), on: day)
                 ?? (named == nil ? UnassignedStudy.phase : .bookFilling)
             seconds[p.domain] = TimeInterval(minutes * 60)
@@ -722,6 +738,17 @@ public enum StudyCoachLines {
         out.append(head)
 
         let fill = StudyFillProgress.make(facts)
+        let shelf = StudyBookShelf.make(facts)
+
+
+        let evidence = StudyCoachEstimateEvidence.make(facts: facts, shelf: shelf, fill: fill)
+
+
+
+
+
+        var fillLine: String?
+        var books: [(rank: Int, line: String)] = []
         if fill.isTracked {
             var parts: [String] = []
             if let left = fill.totalLeft { parts.append("toplam kalan " + short(left)) }
@@ -736,13 +763,18 @@ public enum StudyCoachLines {
             }
             if let f = fill.finish { parts.append("bu hızla \(f.description)") }
             if fill.todayMinutes > 0 { parts.append("bugün \(short(fill.todayMinutes)) video") }
-            out.append("Doldurma: " + (parts.isEmpty ? "başladı" : parts.joined(separator: ", ")))
+            parts += evidence.fillParts
+            fillLine = "Doldurma: " + (parts.isEmpty ? "başladı" : parts.joined(separator: ", "))
         }
-        let shelf = StudyBookShelf.make(facts)
-        for source in catalog.sources.prefix(bookLimit) {
+
+
+
+        for source in catalog.sources {
             let id = RecordID(source.id)
             var parts: [String] = []
+            var rank = 2
             if let s = shelf.books.first(where: { $0.id == id }) {
+                if s.role == .main { rank = 0 }
                 switch s.role {
                 case .main: parts.append("ana kitap")
                 case .finished: parts.append("ilk tur bitti")
@@ -762,6 +794,7 @@ public enum StudyCoachLines {
                 } else if b.isDone {
                     parts.append("dolduruldu")
                 } else if fill.isTracked && (b.byChapter || b.watched > 0 || b.left != nil || b.videoMinutes != nil || b.videoCount != nil || b.watchedVideoCount != nil) {
+                    rank = min(rank, 1)
                     var f: [String] = []
                     if !b.chapters.isEmpty { f.append("\(b.filledChapters)/\(b.chapters.count) bölüm dolu") }
                     if let left = b.left { f.append("kalan " + (b.leftIsApproximate ? "~" : "") + short(left)) }
@@ -778,9 +811,9 @@ public enum StudyCoachLines {
                     parts.append("doldurma " + f.joined(separator: ", "))
                 }
             }
-            out.append(source.title + (parts.isEmpty ? "" : ": " + parts.joined(separator: "; ")))
+            parts += evidence.bookParts[id] ?? []
+            books.append((rank, source.title + (parts.isEmpty ? "" : ": " + parts.joined(separator: "; "))))
         }
-        if catalog.sources.count > bookLimit { out.append("(\(catalog.sources.count - bookLimit) kitap daha)") }
 
         if let plan {
             let items = plan.items.prefix(8).map { item -> String in
@@ -818,6 +851,11 @@ public enum StudyCoachLines {
         }
         if !names.isEmpty { reviews += ": " + names.joined(separator: ", ") }
         out.append(reviews)
+        if let fillLine { out.append(fillLine) }
+
+        let ranked = (0...2).flatMap { rank in books.filter { $0.rank == rank }.map(\.line) }
+        out += ranked.prefix(bookLimit)
+        if ranked.count > bookLimit { out.append("(\(ranked.count - bookLimit) kitap daha)") }
         return out
     }
 

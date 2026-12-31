@@ -37,7 +37,13 @@ public struct LifePilotState: Codable, Equatable, Sendable {
 
 
 
-    public static let schemaVersion = 12
+
+
+
+
+
+
+    public static let schemaVersion = 14
     static let operationMemory = 2000
 
     public static let targetRange = 1...14
@@ -81,6 +87,10 @@ public struct LifePilotState: Codable, Equatable, Sendable {
 
 
     var healthImportKeys: [String]?
+
+
+
+    public internal(set) var scheduleImports: [ScheduleSession]?
     public var appliedOperations: [UUID]
 
     public init(weeklyWorkoutTarget: Int = 4) {
@@ -111,7 +121,7 @@ public struct LifePilotState: Codable, Equatable, Sendable {
 
 
         case water = "waterMl", waterTarget = "waterTargetMl"
-        case healthImportKeys
+        case healthImportKeys, scheduleImports
     }
 
     public init(from decoder: Decoder) throws {
@@ -137,6 +147,7 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         pieces = try c.decodeIfPresent([DrumPiece].self, forKey: .pieces) ?? []
         sleep = try c.decodeIfPresent([SleepRecord].self, forKey: .sleep) ?? []
         healthImportKeys = try c.decodeIfPresent([String].self, forKey: .healthImportKeys)
+        scheduleImports = try c.decodeIfPresent([ScheduleSession].self, forKey: .scheduleImports)
         appliedOperations = try c.decode([UUID].self, forKey: .appliedOperations)
     }
 
@@ -162,6 +173,7 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         try c.encode(pieces, forKey: .pieces)
         try c.encode(sleep, forKey: .sleep)
         try c.encodeIfPresent(healthImportKeys, forKey: .healthImportKeys)
+        try c.encodeIfPresent(scheduleImports, forKey: .scheduleImports)
         try c.encode(appliedOperations, forKey: .appliedOperations)
     }
 
@@ -465,6 +477,10 @@ public struct LifePilotState: Codable, Equatable, Sendable {
             guard keys.count <= 4096, keys == Set(keys).sorted(), keys.allSatisfy(HealthImport.validKey)
             else { throw LifePilotError.invalidRecord("healthImportKeys") }
         }
+        if let sessions = scheduleImports {
+            guard sessions.count <= Self.scheduleMemory, Set(sessions.map(\.id)).count == sessions.count,
+                  sessions.allSatisfy({ !$0.seen.isEmpty && $0.seen.count <= 400 }) else { throw LifePilotError.invalidRecord("scheduleImports") }
+        }
         try record({ try validateNutritionTargets() }, "nutritionTargets")
         try record({ guard recipes.count <= Self.maximumRecipes else { throw LifePilotError.invalidRecord("") } }, "recipes")
         try record({ try validatePieces() }, "piece")
@@ -638,6 +654,13 @@ public struct LifePilotState: Codable, Equatable, Sendable {
     public func timedMealCount(through last: LocalDay, days: Int) -> Int {
         guard let first = try? last.adding(days: -(days - 1)) else { return 0 }
         return meals.filter { $0.timeByOwner == true && $0.eatenMinute != nil && $0.day >= first.description && $0.day <= last.description }.count
+    }
+
+
+
+
+    public func ownerMealMinute(on day: LocalDay) -> Int? {
+        meals(on: day).filter { $0.timeByOwner == true }.compactMap(\.eatenMinute).max()
     }
 
     public mutating func removeMeal(_ id: UUID, operationID: OperationID) throws -> Bool {

@@ -123,7 +123,7 @@ private struct GoalsCardLines: View {
                 Text("Bir dönem başlat (başını ve sonunu sen seçersin); birkaç hedef koy.").foregroundStyle(Theme.muted)
             }
             if let first = book.longTerm.first {
-                let left = model.day.flatMap { GoalText.timeLeft(first.month, today: $0) }
+                let left = model.day.flatMap { day in first.dueDay.map { GoalText.daysLeft($0, today: day) } ?? GoalText.timeLeft(first.month, today: day) }
                 Label(GoalText.longTerm(first) + (left.map { " · \($0)" } ?? ""), systemImage: "flag.checkered")
                     .font(.subheadline)
             }
@@ -189,7 +189,7 @@ struct GoalsScreen: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Tamam") { dismiss() } }
             }
-            .sheet(isPresented: $editLongTerm) { LongTermEditor(model: model) }
+            .sheet(isPresented: $editLongTerm) { LongTermEditor(model: model, books: context.books ?? []) }
             .sheet(isPresented: $editPeriod) { PeriodGoalsEditor(model: model, books: context.books ?? []) }
             .onAppear { model.message = nil }
         }
@@ -204,8 +204,8 @@ struct GoalsScreen: View {
             ForEach(goals) { g in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(GoalText.longTerm(g)).font(.body.weight(.medium))
-                    if let day = model.day, let left = GoalText.timeLeft(g.month, today: day) {
-                        Text(left).font(.caption).foregroundStyle(Theme.muted)
+                    if let day = model.day, let left = g.dueDay.map({ GoalText.daysLeft($0, today: day) }) ?? GoalText.timeLeft(g.month, today: day) {
+                        Text(left + (g.wish == true ? " · dilek" : "")).font(.caption).foregroundStyle(Theme.muted)
                     }
                 }
             }
@@ -376,6 +376,8 @@ struct PastPeriodView: View {
 @MainActor
 private struct LongTermEditor: View {
     @Bindable var model: TodayScreenModel
+
+    let books: [GoalsBookChoice]
     @Environment(\.dismiss) private var dismiss
 
     struct Draft: Identifiable {
@@ -384,16 +386,25 @@ private struct LongTermEditor: View {
         var dated = true
         var year = 2028
         var month = 8
+
+
+        var dayOfMonth = 0
+        var bookID: UUID?
+        var wish: Bool?
+
+        var fills = false
     }
 
     @State private var drafts: [Draft] = []
+
+    @State private var base: [CoachPilotState.LongTermGoal] = []
     @State private var loaded = false
 
     var body: some View {
         NavigationStack {
             Form { Group {
                 ForEach(drafts) { draft in
-                    LongTermDraftSection(draft: binding(draft.id)) { drafts.removeAll { $0.id == draft.id } }
+                    LongTermDraftSection(draft: binding(draft.id), books: books) { drafts.removeAll { $0.id == draft.id } }
                 }
                 Section {
                     if drafts.count < CoachPilotState.longTermLimit {
@@ -427,19 +438,36 @@ private struct LongTermEditor: View {
         guard !loaded else { return }
         loaded = true
         model.message = nil
-        drafts = model.goalBook.longTerm.map { g in
+        base = model.goalBook.longTerm
+        drafts = base.map { g in
             let parts = (g.month ?? "").split(separator: "-").compactMap { Int($0) }
             return Draft(id: g.id, title: g.title, dated: parts.count == 2,
-                         year: parts.count == 2 ? parts[0] : 2028, month: parts.count == 2 ? parts[1] : 8)
+                         year: parts.count == 2 ? parts[0] : 2028, month: parts.count == 2 ? parts[1] : 8,
+                         dayOfMonth: g.dueDay?.day ?? 0, bookID: g.bookID, wish: g.wish, fills: g.fills == true)
         }
     }
 
     private func save() {
-        let goals = drafts.filter { !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.map { d in
-            CoachPilotState.LongTermGoal(id: d.id, title: d.title,
-                                         month: d.dated ? GoalText.monthKey(year: d.year, month: d.month) : nil)
+        var goals: [CoachPilotState.LongTermGoal] = []
+        for d in drafts where !d.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let month = d.dated ? GoalText.monthKey(year: d.year, month: d.month) : nil
+            var day: String?
+            if let month, d.dayOfMonth > 0 {
+                let text = month + String(format: "-%02d", d.dayOfMonth)
+
+                guard GoalText.day(text) != nil else {
+                    model.message = "\"\(d.title)\" için seçilen gün o ayda yok."
+                    return
+                }
+                day = text
+            }
+
+
+            let book = day == nil ? nil : d.bookID
+            goals.append(.init(id: d.id, title: d.title, month: month, day: day, bookID: book,
+                               wish: day == nil ? nil : d.wish, fills: book != nil && d.fills ? true : nil))
         }
-        if model.setLongTermGoals(goals) { dismiss() }
+        if model.setLongTermGoals(goals, expecting: base) { dismiss() }
     }
 }
 
@@ -623,6 +651,7 @@ private struct PeriodGoalsEditor: View {
 
 private struct LongTermDraftSection: View {
     @Binding var draft: LongTermEditor.Draft
+    let books: [GoalsBookChoice]
     let remove: () -> Void
 
     var body: some View {
@@ -637,6 +666,28 @@ private struct LongTermDraftSection: View {
                     ForEach(1...12, id: \.self) { Text(GoalsFormat.monthNames[$0 - 1]).tag($0) }
                 }
                 Stepper("Yıl: \(String(draft.year))", value: $draft.year, in: 2026...2040)
+                Picker("Gün", selection: $draft.dayOfMonth) {
+                    Text("Belli değil").tag(0)
+                    ForEach(1...31, id: \.self) { Text(String($0)).tag($0) }
+                }
+                if draft.dayOfMonth > 0 {
+                    Toggle("Söz değil, dilek", isOn: Binding(get: { draft.wish == true }, set: { draft.wish = $0 ? true : nil }))
+
+
+                    Picker("İzlenecek kitap", selection: $draft.bookID) {
+                        Text("Yok (yalnız söz)").tag(UUID?.none)
+                        ForEach(books) { book in Text(book.title).tag(UUID?.some(book.id)) }
+                        if let id = draft.bookID, !books.contains(where: { $0.id == id }) {
+                            Text("Listede olmayan kitap").tag(UUID?.some(id))
+                        }
+                    }
+                    if draft.bookID != nil {
+                        Picker("Ölçü", selection: $draft.fills) {
+                            Text("İlk tur (sayfa)").tag(false)
+                            Text("Doldurma (bölüm)").tag(true)
+                        }
+                    }
+                }
             }
         }
     }

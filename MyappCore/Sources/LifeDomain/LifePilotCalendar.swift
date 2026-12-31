@@ -27,6 +27,12 @@ extension LifePilotState {
 
         public var durationMinutes: Int?
         public var travelMinutes: Int?
+
+
+
+
+
+        public var remindKind: String?
         public var localDay: LocalDay? { try? LifePilotState.day(day) }
         public var needsTiming: Bool { minute != nil && durationMinutes == nil }
 
@@ -65,7 +71,22 @@ extension LifePilotState {
 
     public static let eveningHour = 20
 
+    public static let morningHour = 9
+
+
+    public enum EventReminder: String, CaseIterable, Sendable {
+        case none, hourBefore, eveningBefore, morning
+    }
+
     static func checkEvent(_ e: EventRecord) throws {
+        if let kind = e.remindKind {
+
+
+            guard let reminder = EventReminder(rawValue: kind), reminder == .hourBefore || reminder == .morning,
+                  !e.remindEveningBefore, reminder != .hourBefore || e.minute != nil else {
+                throw LifePilotError.invalidInput("eventReminder")
+            }
+        }
         guard try cleanText(e.title, allowEmpty: false) == e.title else { throw LifePilotError.invalidInput("eventTitle") }
         _ = try day(e.day)
         if let m = e.minute { guard (0..<1440).contains(m) else { throw LifePilotError.invalidInput("eventTime") } }
@@ -290,6 +311,9 @@ extension LifePilotState {
     public mutating func saveEvent(_ event: EventRecord, operationID: OperationID) throws -> Bool {
         var e = event
         e.title = try Self.cleanText(event.title, allowEmpty: false)
+
+
+        if e.reminder != .none { e.keepReminderPossible() }
         try Self.checkEvent(e)
         return try once(operationID) { s in
             if let i = s.events.firstIndex(where: { $0.id == e.id }) { s.events[i] = e } else { s.events.append(e) }
@@ -306,12 +330,59 @@ extension LifePilotState {
 
 
 
+
     public static func reminderDate(for event: EventRecord, timeZone: TimeZone, now: Date) -> Date? {
-        guard event.remindEveningBefore, let day = try? day(event.day), let before = try? day.adding(days: -1),
-              let start = try? before.start(in: timeZone) else { return nil }
+        guard let day = try? day(event.day), let midnight = try? day.start(in: timeZone) else { return nil }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        guard let fire = calendar.date(bySettingHour: eveningHour, minute: 0, second: 0, of: start), fire > now else { return nil }
+        let begins: Date? = event.minute.flatMap { calendar.date(bySettingHour: $0 / 60, minute: $0 % 60, second: 0, of: midnight) }
+        var fire: Date?
+        switch event.reminder {
+        case .none: return nil
+        case .eveningBefore:
+            guard let before = try? day.adding(days: -1), let start = try? before.start(in: timeZone) else { return nil }
+            fire = calendar.date(bySettingHour: eveningHour, minute: 0, second: 0, of: start)
+        case .hourBefore:
+            fire = begins?.addingTimeInterval(-3600)
+        case .morning:
+            fire = calendar.date(bySettingHour: morningHour, minute: 0, second: 0, of: midnight)
+            if let begins, let at = fire, at >= begins { return nil }
+        }
+        guard let fire, fire > now else { return nil }
         return fire
+    }
+}
+
+extension LifePilotState.EventRecord {
+
+
+    public var reminder: LifePilotState.EventReminder {
+        get {
+            if let kind = remindKind {
+                let known = LifePilotState.EventReminder(rawValue: kind)
+                return known == .hourBefore || known == .morning ? (known ?? .none) : .none
+            }
+            return remindEveningBefore ? .eveningBefore : .none
+        }
+        set {
+            remindEveningBefore = newValue == .eveningBefore
+            remindKind = newValue == .hourBefore || newValue == .morning ? newValue.rawValue : nil
+        }
+    }
+
+
+
+    public var reminderChoices: [LifePilotState.EventReminder] {
+        var choices: [LifePilotState.EventReminder] = [.none]
+        if minute != nil { choices.append(.hourBefore) }
+        choices.append(.eveningBefore)
+        if (minute ?? 1440) > LifePilotState.morningHour * 60 { choices.append(.morning) }
+        return choices
+    }
+
+
+
+    public mutating func keepReminderPossible() {
+        if !reminderChoices.contains(reminder) { reminder = .eveningBefore }
     }
 }

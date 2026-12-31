@@ -68,7 +68,7 @@ struct LifeCalendarCard: View {
             upcoming
         }
         .sheet(item: $selected) { s in
-            DaySheet(model: model, day: s.day, prepareCoachPrompt: prepareCoachPrompt)
+            DayAgendaSheet(life: model, day: s.day, prepareCoachPrompt: prepareCoachPrompt)
         }
     }
 
@@ -237,6 +237,17 @@ private struct EventHours {
         overnight = minute + (event?.durationMinutes ?? 0) >= 1440
     }
 
+
+    static func fresh(at minute: Int) -> EventHours {
+        var hours = EventHours()
+        let m: Int = min(max(minute, 0), 22 * 60)
+        hours.timed = true
+        hours.endKnown = true
+        hours.start = Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
+        hours.end = hours.start.addingTimeInterval(3600)
+        return hours
+    }
+
     func minute(_ time: Date) -> Int {
         let parts = Calendar.current.dateComponents([.hour, .minute], from: time)
         return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
@@ -252,7 +263,7 @@ private struct EventHoursFields: View {
     @Binding var hours: EventHours
 
     var body: some View {
-        Toggle("Saat ekle", isOn: $hours.timed)
+        Toggle("Tüm gün", isOn: Binding(get: { !hours.timed }, set: { hours.timed = !$0 }))
         if hours.timed {
             DatePicker("Başlangıç", selection: $hours.start, displayedComponents: .hourAndMinute)
                 .onChange(of: hours.start) { previous, value in
@@ -292,152 +303,140 @@ struct EventTimeButton: View {
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(event.title + ". " + event.hoursText + ". Saatleri düzenle")
-        .sheet(isPresented: $editing) { EventTimeEditor(model: model, original: event) }
-    }
-}
-
-private struct EventTimeEditor: View {
-    @Bindable var model: LifePilotScreenModel
-    @State private var original: LifePilotState.EventRecord
-    @State private var hours: EventHours
-    @State private var problem: String?
-    @Environment(\.dismiss) private var dismiss
-
-    init(model: LifePilotScreenModel, original: LifePilotState.EventRecord) {
-        self.model = model
-        _original = State(initialValue: original)
-        _hours = State(initialValue: EventHours(original))
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section(original.title) { EventHoursFields(hours: $hours) }
-                if let problem { Text(problem).foregroundStyle(Theme.warning) }
-            }
-            .themedList()
-            .navigationTitle("Etkinliği düzenle")
-            .onDisappear { model.eventPlanWarning = nil }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Kaydet") {
-                        var updated = original
-                        guard let date = original.localDay, hours.apply(to: &updated) else {
-                            problem = "Saatleri kontrol et. Geceyi aşan etkinlikte ertesi günü onayla."; return
-                        }
-                        if model.saveCalendarEdit(updated, on: date, original: original) {
-                            original = updated
-                            if let warning = model.eventPlanWarning {
-                                problem = "Etkinlik kaydedildi. " + warning
-                            } else { dismiss() }
-                        }
-                        else { problem = model.message ?? "Etkinlik kaydedilemedi." }
-                    }
-                }
-            }
+        .sheet(isPresented: $editing) {
+            if let day = event.localDay { EventEditorSheet(model: model, day: day, event: event) }
         }
     }
 }
 
 
-struct DaySheet: View {
+
+
+
+struct EventEditorSheet: View {
     @Bindable var model: LifePilotScreenModel
     let day: LocalDay
-    var prepareCoachPrompt: ((String) -> Void)? = nil
-    @State private var title = ""
-    @State private var hours = EventHours()
-    @State private var remind = true
+    @State private var original: LifePilotState.EventRecord?
+    @State private var title: String
+    @State private var hours: EventHours
+    @State private var reminder: LifePilotState.EventReminder
     @State private var problem: String?
+    @State private var confirmDelete = false
     @Environment(\.dismiss) private var dismiss
 
+    static let names: [String] = ["Doktor", "Sınav", "Toplantı", "Doğum günü", "Randevu", "Seyahat"]
 
+    init(model: LifePilotScreenModel, day: LocalDay, event: LifePilotState.EventRecord? = nil) {
+        self.model = model
+        self.day = day
+        _original = State(initialValue: event)
+        _title = State(initialValue: event?.title ?? "")
+        let nextHour: Int = (Calendar.current.component(.hour, from: Date()) + 1) * 60
+        _hours = State(initialValue: event.map { EventHours($0) } ?? EventHours.fresh(at: nextHour))
+        _reminder = State(initialValue: event?.reminder ?? .eveningBefore)
+    }
+
+    private var isNew: Bool { original == nil }
+    private var name: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+
+    private var draft: LifePilotState.EventRecord? {
+        var event = original ?? LifePilotState.EventRecord(day: day, title: name.isEmpty ? "-" : name)
+        if !name.isEmpty { event.title = name }
+        guard hours.apply(to: &event) else { return nil }
+        event.reminder = reminder
+        event.keepReminderPossible()
+        return event
+    }
+
+    private var choices: [LifePilotState.EventReminder] {
+        var probe = LifePilotState.EventRecord(day: day, minute: hours.timed ? hours.minute(hours.start) : nil, title: "-")
+        probe.reminder = reminder
+        return probe.reminderChoices
+    }
+
+    static func name(_ reminder: LifePilotState.EventReminder) -> String {
+        switch reminder {
+        case .none: return "Yok"
+        case .hourBefore: return "1 saat önce"
+        case .eveningBefore: return "Önceki akşam 20:00"
+        case .morning: return "Sabah 09:00"
+        }
+    }
 
     var body: some View {
         NavigationStack {
             Form { Group {
                 Section {
-                    TextField("Etkinlik adı", text: $title)
+                    TextField("Etkinlik adı", text: $title).font(.title3.weight(.semibold))
                         .accessibilityLabel("Etkinlik adı")
-                    EventHoursFields(hours: $hours)
-                    Toggle("Önceki akşam 20.00’de hatırlat", isOn: $remind)
-                    Button { add() } label: {
-                        Label("Etkinliği ekle", systemImage: "plus.circle.fill").frame(maxWidth: .infinity, minHeight: 44)
+                    if isNew && name.isEmpty {
+                        ChoiceChips(options: Self.names.map { QuickOption(title: $0) }, selected: nil) { title = $0 }
                     }
-                    .buttonStyle(ThemePrimaryButtonStyle())
-                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                } header: {
-                    Text(Self.title(day)).font(.title2.bold()).textCase(nil).foregroundStyle(Theme.text)
+                }
+                Section { EventHoursFields(hours: $hours) }
+                Section("Hatırlat") {
+                    let shown: [LifePilotState.EventReminder] = choices
+                    let picked: LifePilotState.EventReminder = shown.contains(reminder) ? reminder : .eveningBefore
+                    ChoiceChips(options: shown.map { QuickOption(title: Self.name($0)) }, selected: Self.name(picked)) { tapped in
+                        if let choice = shown.first(where: { Self.name($0) == tapped }) { reminder = choice }
+                    }
                 }
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
-                if let warning = model.eventPlanWarning { Section { Text(warning).foregroundStyle(Theme.warning) } }
-                let list = model.events(on: day)
-                if !list.isEmpty {
-                Section("Etkinlikler") {
-                    ForEach(list, id: \.id) { e in
+                if let original {
+                    Section {
+                        #if canImport(EventKit)
                         HStack {
-                            VStack(alignment: .leading) {
-                                Text(e.title)
-                                Text(e.hoursText
-                                     + (e.remindEveningBefore ? " · önceki akşam 20:00 hatırlatma" : ""))
-                                    .font(.caption).foregroundStyle(Theme.muted)
-                                EventTimeButton(model: model, event: e)
-                            }
-                            Spacer()
-                            #if canImport(EventKit)
-                            CalendarWriteMenu(item: CalendarLink.item(for: e))
-                                .buttonStyle(.borderless)
-                            #endif
-                            Button(role: .destructive) { model.removeEvent(e.id) } label: {
-                                Image(systemName: "trash").frame(minWidth: 44, minHeight: 44)
-                            }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel("Sil: \(e.title)")
+                            Text("Apple Takvim")
+                            Spacer(minLength: 0)
+                            CalendarWriteMenu(item: CalendarLink.item(for: original)).buttonStyle(.borderless)
                         }
-                    }
-                }
-                }
-                Section("Gün nasıl geçti?") {
-                    let manual = model.state?.manualColor(on: day)
-                    ChoiceChips(options: [QuickOption(title: "Otomatik", systemImage: "wand.and.stars")]
-                                    + LifeCalendarCard.colourOptions,
-                                selected: manual.map(LifeCalendarCard.name) ?? "Otomatik") { picked in
-                        model.setDayColor(LifePilotState.DayColor.allCases.first { LifeCalendarCard.name($0) == picked }, on: day)
-                    }
-                    if let prepareCoachPrompt, let prompt = model.calendarCoachPrompt(on: day) {
-                        Button { dismiss(); prepareCoachPrompt(prompt) } label: {
-                            Label("Koçtan renk önerisi iste", systemImage: "sparkles")
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        #endif
+                        Button(role: .destructive) { confirmDelete = true } label: {
+                            Label("Etkinliği sil", systemImage: "trash").frame(minHeight: 44)
                         }
                     }
                 }
             }.listRowBackground(Theme.card) }
             .themedList()
-            .navigationTitle("Günü düzenle")
+            .navigationTitle(isNew ? "Yeni etkinlik" : "Etkinlik")
+            .navigationBarTitleDisplayMode(.inline)
             .onAppear { model.eventPlanWarning = nil }
             .onDisappear { model.eventPlanWarning = nil }
-            .onChange(of: day) { _, _ in model.eventPlanWarning = nil }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Tamam") {
-                if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { dismiss() }
-                else { add(); if problem == nil && model.eventPlanWarning == nil { dismiss() } }
-            } } }
-            .interactiveDismissDisabled(!title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(isNew ? "Ekle" : "Kaydet") { save() }.disabled(name.isEmpty)
+                }
+            }
+            .confirmationDialog("“\(original?.title ?? "")” silinsin mi?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Sil", role: .destructive) {
+                    if let original { model.removeEvent(original.id) }
+                    dismiss()
+                }
+            }
+            .interactiveDismissDisabled(isNew && !name.isEmpty)
         }
         .environment(\.locale, Locale(identifier: "tr_TR"))
     }
 
-    private func add() {
-        var event = LifePilotState.EventRecord(day: day, title: title, remindEveningBefore: remind)
-        guard hours.apply(to: &event) else { problem = "Saatleri kontrol et. Geceyi aşan etkinlikte ertesi günü onayla."; return }
-        if model.saveCalendarEdit(event, on: day, original: nil) {
-            title = ""; hours = EventHours(); problem = nil
-        } else {
-            problem = model.message
+    private func save() {
+        guard let event = draft else {
+            problem = "Saatleri kontrol et. Geceyi aşan etkinlikte ertesi günü onayla."; return
         }
-    }
+        guard model.saveCalendarEdit(event, on: day, original: original) else {
+            problem = model.message ?? "Etkinlik kaydedilemedi."; return
+        }
 
+        if let warning = model.eventPlanWarning {
+            original = event
+            problem = "Etkinlik kaydedildi. " + warning
+        } else { dismiss() }
+    }
+}
+
+
+enum DaySheet {
     static func explain(_ s: LifePilotState.DaySignals) -> String {
         var parts: [String] = []
         if s.workout { parts.append("spor") }

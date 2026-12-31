@@ -100,6 +100,8 @@ struct NotificationSettingsView: View {
     @AppStorage("coach.checkIn.on") private var coachWritesFirst = true
     @AppStorage(DailyNotifier.motivationKey) private var motivation = true
     @AppStorage(DailyNotifier.nightQuizKey) private var nightQuiz = true
+
+    @AppStorage(CoachNotifyDevice.key) private var coachHere = false
     @State private var status: String?
     @AppStorage(HomePlace.savedKey) private var homeSaved = false
     @AppStorage(HomePlace.onKey) private var homeOn = true
@@ -138,6 +140,14 @@ struct NotificationSettingsView: View {
                     }
                 } footer: {
                     Text(Self.switchFooter)
+                }
+                if UIDevice.current.userInterfaceIdiom != .phone {
+                    Section {
+                        Toggle("Koç bildirimleri bu cihaza da gelsin", isOn: $coachHere)
+                            .onChange(of: coachHere) { _, _ in resync() }
+                    } footer: {
+                        Text("Kapalıyken sabah, akşam, tekrar ve Koç hatırlatmaları yalnız telefona gelir. Planındaki işlerin başlangıç bildirimi ve uzun süren sayaç sorusu bundan etkilenmez.")
+                    }
                 }
                 Section {
                     Toggle("Öğleden sonra motivasyon sözü (14:30)", isOn: $motivation)

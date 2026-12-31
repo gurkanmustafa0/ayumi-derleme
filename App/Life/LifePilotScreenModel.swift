@@ -163,6 +163,24 @@ final class LifePilotScreenModel {
 
     @ObservationIgnored var onlyOn: LocalDay?
 
+
+
+    struct ScheduleRows: Identifiable {
+        let id = UUID()
+        let rows: [ScheduleImport.Row]
+
+        var notes: [String] = []
+    }
+    var scheduleRows: ScheduleRows?
+
+
+
+    @discardableResult
+    func addSchedule(rows: [ScheduleImport.Row], chosen: [UUID: String], outside: (LocalDay) -> [ScheduleImport.Kept]?) -> Bool {
+        let operation = Self.newOperation()
+        return perform { state, _ in try state.addSchedule(rows: rows, chosen: chosen, outside: outside, operationID: operation) }
+    }
+
     @discardableResult
     private func perform(_ change: (inout LifePilotState, LocalDay) throws -> Bool) -> Bool {
         let tally = writes
@@ -954,17 +972,34 @@ final class LifePilotScreenModel {
 
     func isOverdue(_ r: LifePilotState.ReminderRecord) -> Bool {
         guard let day else { return false }
-        return r.dueDay < day.description
+
+        guard let due = r.dueDay else { return false }
+        return due < day.description
     }
 
     func isDueSoon(_ r: LifePilotState.ReminderRecord) -> Bool {
         guard let day, let soon = try? day.adding(days: 7) else { return false }
-        return r.dueDay >= day.description && r.dueDay <= soon.description
+        guard let due = r.dueDay else { return false }
+        return due >= day.description && due <= soon.description
     }
 
+
+
+    @ObservationIgnored var keptOn: (LocalDay) -> [Range<Int>]? = { _ in nil }
+
     @discardableResult
-    func saveReminder(_ reminder: LifePilotState.ReminderRecord, again: Bool = false) -> Bool {
-        let saved = perform { s, _ in try s.saveReminder(reminder, again: again, operationID: Self.newOperation()) }
+    func saveReminder(_ reminder: LifePilotState.ReminderRecord, again: Bool = false,
+                      original: LifePilotState.ReminderRecord? = nil) -> Bool {
+        let operation = Self.newOperation(), minute = nowMinute, kept = keptOn
+
+
+
+
+
+        let saved = perform { s, day in
+            if again { return try s.saveReminder(reminder, again: true, operationID: operation) }
+            return try s.saveReminder(reminder, from: original, today: day, nowMinute: minute, kept: kept, operationID: operation)
+        }
         if saved { syncReminderNotifications(askPermission: true) }
         return saved
     }
@@ -1069,7 +1104,7 @@ final class LifePilotScreenModel {
     @discardableResult
     func saveEvent(_ event: LifePilotState.EventRecord) -> Bool {
         let saved = perform { s, _ in try s.saveEvent(event, operationID: Self.newOperation()) }
-        if saved { syncEventNotifications(askPermission: event.remindEveningBefore) }
+        if saved { syncEventNotifications(askPermission: event.reminder != .none) }
         return saved
     }
 
@@ -1091,7 +1126,9 @@ final class LifePilotScreenModel {
         let requests = (state?.events ?? []).compactMap { e -> LifeNotifier.Request? in
             guard let fire = LifePilotState.reminderDate(for: e, timeZone: timeZone, now: Date()) else { return nil }
             let time = e.minute.map { String(format: " · %02d:%02d", $0 / 60, $0 % 60) } ?? ""
-            return LifeNotifier.Request(id: LifeNotifier.prefix + e.id.uuidString, title: "Yarın: " + e.title,
+
+            let lead: String = e.reminder == .hourBefore ? "1 saat sonra: " : e.reminder == .morning ? "Bugün: " : "Yarın: "
+            return LifeNotifier.Request(id: LifeNotifier.prefix + e.id.uuidString, title: lead + e.title,
                                         body: "Unutma" + time, fire: fire)
         }
         Task { await LifeNotifier.replaceAll(requests, askPermission: askPermission) }
@@ -1105,7 +1142,8 @@ final class LifePilotScreenModel {
         calendar.timeZone = timeZone
         let now = Date()
         let requests = (state?.openReminders ?? []).compactMap { r -> LifeNotifier.Request? in
-            let parts = r.dueDay.split(separator: "-").compactMap { Int($0) }
+
+            let parts = (r.dueDay ?? "").split(separator: "-").compactMap { Int($0) }
             guard parts.count == 3 else { return nil }
             var hour = 9, minute = 0
             if let t = r.dueTime {
@@ -1129,6 +1167,10 @@ final class LifePilotScreenModel {
         case .invalidRecord: return "Kayıt bozuk görünüyor. Hiçbir şey değişmedi."
         case .invalidInput(let what):
             switch what {
+            case "scheduleChanged": return "Takvim ya da çizelge bu taslak açıkken değişti. Hiçbir şey yazılmadı; taslak yenilendi, yeniden bakıp seç."
+            case let place where place.hasPrefix("reminderPlace:"):
+                return "Konduğu yer tutmuyor: " + place.dropFirst("reminderPlace:".count) + " Hiçbir şey yazılmadı; yerini kaldırıp kaydedebilir ya da süreyi değiştirebilirsin."
+            case "reminderChanged": return "Bu hatırlatıcı açıldığından beri değişti ya da silindi. Hiçbir şey yazılmadı; listeden güncel hâlini aç."
             case "tooManyExercises": return "En fazla \(LifePilotState.maximumExercises) hareket eklenebilir."
             case "sets": return "Her harekette 1–\(LifePilotState.maximumSets) set olmalı."
             case "reps": return "Tekrar sayısı 1–200 arasında olmalı."
