@@ -86,6 +86,19 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
         public var answers: UUID?
 
 
+
+
+        public var charts: [String: [String]]?
+
+
+
+        public var chartConflicts: [String]?
+
+
+
+        public var selfStart: Bool?
+
+
         public var excludedStudyDate: String?
         public var excludedActivities: ActivityExclusion?
 
@@ -349,7 +362,7 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
         conversations[i].historyStart = start
         if conversations[i].title == Self.untitled,
            let first = kept.first(where: { !$0.fromCoach && !$0.isNote && !$0.text.isEmpty }) {
-            conversations[i].title = Self.title(from: first.text)
+            conversations[i].title = first.selfStart == true ? "Koç yazdı" : Self.title(from: first.text)
         }
     }
 
@@ -553,6 +566,16 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
 
                     chosen.answers = b.answers ?? a.answers
                     preserveDecisions(from: a, in: &chosen)
+
+
+
+
+                    let kept = CoachVisual.joined(.init(charts: a.charts ?? [:], conflicts: a.chartConflicts ?? []), text: a.text,
+                                                  .init(charts: b.charts ?? [:], conflicts: b.chartConflicts ?? []), text: b.text, chosen: b.text,
+                                                  ofCoachAnswer: a.selfStart != true && b.selfStart != true)
+                    chosen.charts = kept.charts.isEmpty ? nil : kept.charts
+                    chosen.chartConflicts = kept.conflicts.isEmpty ? nil : kept.conflicts
+                    chosen.selfStart = a.selfStart == true || b.selfStart == true ? true : nil
                 }
                 return chosen
             }
@@ -561,6 +584,16 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
         var m = a
         if preferringSecond { m.text = b.text }
         m.answers = a.answers ?? b.answers
+
+
+
+        let kept = CoachVisual.joined(.init(charts: a.charts ?? [:], conflicts: a.chartConflicts ?? []), text: a.text,
+                                      .init(charts: b.charts ?? [:], conflicts: b.chartConflicts ?? []), text: b.text, chosen: m.text,
+                                      ofCoachAnswer: m.fromCoach && !m.isNote && a.selfStart != true && b.selfStart != true)
+        m.charts = kept.charts.isEmpty ? nil : kept.charts
+        m.chartConflicts = kept.conflicts.isEmpty ? nil : kept.conflicts
+
+        m.selfStart = a.selfStart == true || b.selfStart == true ? true : nil
         m.excludedStudyDate = a.excludedStudyDate ?? b.excludedStudyDate
         m.excludedActivities = a.excludedActivities ?? b.excludedActivities
         m.exclusionOrigin = [a.exclusionOrigin, b.exclusionOrigin].compactMap { $0 }.min()

@@ -73,14 +73,34 @@ public enum StudyRecentLines {
                 if !pages.contains(text) { pages.append(text) }
             }
             if !pages.isEmpty { parts.append("s. " + pages.joined(separator: ", ")) }
+
+
             let seconds = rows.compactMap(\.totalSeconds).reduce(0, +)
-            if seconds >= 60 {
+            if !seconds.isFinite || seconds < 0 || seconds >= 366 * 86_400 {
+                parts.append("süre doğrulanamadı")
+            } else if seconds >= 60 {
                 let minutes = Int((seconds / 60).rounded(.down)), h = minutes / 60, m = minutes % 60
                 parts.append(h == 0 ? "\(m) dk" : (m == 0 ? "\(h) sa" : "\(h) sa \(m) dk"))
+            } else if seconds > 0 {
+
+                parts.append("1 dk'dan az")
             }
             let asked = rows.compactMap(\.questions)
             if !asked.isEmpty {
-                parts.append("soru \(asked.map(\.correct).reduce(0, +)) doğru, \(asked.map(\.incorrect).reduce(0, +)) yanlış, \(asked.map(\.blank).reduce(0, +)) boş")
+                func sum(_ values: [Int]) -> Int? {
+                    var total = 0
+                    for v in values {
+                        let (next, overflow) = total.addingReportingOverflow(v)
+                        if overflow { return nil }
+                        total = next
+                    }
+                    return total
+                }
+                if let c = sum(asked.map(\.correct)), let i = sum(asked.map(\.incorrect)), let b = sum(asked.map(\.blank)) {
+                    parts.append("soru \(c) doğru, \(i) yanlış, \(b) boş")
+                } else {
+                    parts.append("soru sayısı doğrulanamadı")
+                }
             }
             var notes: [String] = []
             for note in rows.map({ clean($0.note) }) where !note.isEmpty && !notes.contains(note) { notes.append(note) }

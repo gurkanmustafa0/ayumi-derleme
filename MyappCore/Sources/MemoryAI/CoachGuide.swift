@@ -112,6 +112,7 @@ public enum CoachGuide {
     Sağlık bağlantısını açıp kapatmaz.
 
     Koç:
+    - Üstteki ⋯ menüsünde «Öğrendiklerim»: kayıtlardan çıkan gözlemler; Kişi her birine «Doğru» ya da «Yanlış» der,     düzeltir ya da siler. «Kayıtlarımdan öğren» kapatılırsa yeni gözlem çıkarılmaz ve sana verilmez; doğruladıkları kalır.     Sohbette yazdığın grafik ve şema bloklarını uygulama çizer; kayıt grafiğinin sayılarını uygulama koyar.
     - Üstteki ⋯ menüsünde «Haftalık toplantı»: haftanın planı ve gerçekleşen kayıtları cihazda, ücretsiz gösterir; \
     «Koçla konuşmak için taslak hazırla» yazı kutusuna bir taslak koyar (kendiliğinden gitmez). \
     «Sohbet konuları» menüsü hazır konuları (sabah planı, haftayı yorumla, yorgunum) açar.

@@ -38,10 +38,11 @@ public enum CoachReplyStatus {
 
 
 
-    public static let dropped = "\n\n(Uygulama notu: bu yanıttaki plan ya da işlem alınmadı. Hiçbir kayıt yapılmadı, planın değişmedi.)"
+
+    public static let dropped = "\n\n(Uygulama notu: Koç'un bu yanıtla gönderdiği plan ya da işlem alınmadı; alınmayan hiçbir şey yapılmadı.)"
 
 
-    public static let droppedInPart = "\n\n(Uygulama notu: bu yanıttaki plan ya da işlemlerin bir kısmı alınmadı. Yalnız aşağıdaki kartlarda görünenler geçerli; kartta olmayan hiçbir şey yapılmadı.)"
+    public static let droppedInPart = "\n\n(Uygulama notu: Koç'un bu yanıtla gönderdiği plan ya da işlemlerin bir kısmı alınmadı; alınmayanlar yapılmadı. Alınanların durumu kendi kartında.)"
 
 
     public static let coming = "Yanıt geliyor. Henüz hiçbir şey kaydedilmedi, planın değişmedi."

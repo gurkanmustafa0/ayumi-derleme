@@ -23,6 +23,8 @@ struct CoachView: View {
 
     let context: () -> CoachContext
 
+    var chartRecords: (CoachVisual.Request) -> CoachVisual.Chart? = { _ in nil }
+
     let accept: (CoachSuggestion, UUID, Date) -> Bool
 
 
@@ -64,6 +66,12 @@ struct CoachView: View {
     @State private var showWeekly = false
 
     var brief: () -> (day: String, brief: CoachBriefing.Brief)? = { nil }
+
+
+    var checkIn: () -> CoachScreenModel.CheckIn? = { nil }
+
+    var learnedSent: () -> String? = { nil }
+    var learnedWithdrawn: () -> String? = { nil }
     var eventQuestion: () -> AnyView = { AnyView(EmptyView()) }
 
     @State private var tapID = UUID()
@@ -151,12 +159,17 @@ struct CoachView: View {
     private func prepareChat() {
         configureProfileAccess()
         model.liveContext = context
+        model.chartRecords = chartRecords
+        model.checkIn = checkIn
+        model.learnedSent = learnedSent
+        model.learnedWithdrawn = learnedWithdrawn
         model.learn = learn
         model.runner = runner
         undo?.bindLive(coach: model, link: link)
         if !model.isRehearsal { model.undo = undo }
         model.bringBackKeptReplies()
         if model.isRehearsal { model.sendNextQueued() }
+        else { model.startCheckIn(typing: !chatDraft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
     }
 
 
@@ -496,10 +509,12 @@ struct CoachView: View {
                 if let header = model.statusHeader(bubble) {
                     Text(header).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 }
-                CoachText(text: bubble.text)
+                CoachText(text: bubble.text, charts: bubble.charts)
                 if let status = model.statusCaption(bubble) {
                     Text(status).font(.footnote).foregroundStyle(Theme.muted)
                 }
+            } else if bubble.selfStart {
+                Label(CoachSelfStart.caption, systemImage: "sparkles").font(.footnote).foregroundStyle(Theme.onAccent)
             } else {
                 Text(bubble.text).foregroundStyle(bubble.note != nil ? Theme.muted : Theme.onAccent).textSelection(.enabled)
             }
@@ -830,6 +845,7 @@ struct CoachView: View {
             HStack(alignment: .bottom, spacing: 4) {
                 toolsMenu
                 TextField("Koça yaz…", text: chatDraft, axis: .vertical)
+                    .onChange(of: chatDraft.wrappedValue) { _, new in model.ownerIsTyping = !new.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                     .lineLimit(1...6)
                     .focused($typing)
                     .padding(10)

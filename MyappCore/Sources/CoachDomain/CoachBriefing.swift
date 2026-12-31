@@ -72,9 +72,6 @@ public enum CoachBriefing {
         case .midday:
             if let goal = f.goal, let studied = f.studied {
                 lines.append("Ders \(progress(studied, goal)).")
-                if let planned = f.plannedByNow, min(planned, goal) - studied >= 45 {
-                    lines.append("Kayıtlara göre plandan \(d(min(planned, goal) - studied)) geridesin. Kaydetmediğin çalışma var mı, kalan zamanı mı düzenleyelim?")
-                }
             } else if f.goal == nil {
                 lines.append("Bugün için ders süresi belirlenmedi.")
             } else { lines.append("Bugünkü ders süresinin tamamı bilinmiyor.") }

@@ -9,6 +9,8 @@ public enum CoachMarkdown {
         case numbered(depth: Int, number: String, String)
         case table(header: [String], rows: [[String]])
         case code(String)
+
+        case visual(CoachVisual)
         case quote(String)
         case rule
         case text(String)
@@ -80,7 +82,10 @@ public enum CoachMarkdown {
 
     static let maxTableCells = 4096
 
-    public static func blocks(_ source: String) -> [Block] {
+
+
+
+    public static func blocks(_ source: String, live: Bool = false, charts: [String: [String]] = [:]) -> [Block] {
         var out: [Block] = []
         var text: [String] = []
         func flush() {
@@ -97,7 +102,18 @@ public enum CoachMarkdown {
                 var code: [String] = []
                 i += 1
                 while i < lines.count, !lines[i].trimmingCharacters(in: .whitespaces).hasPrefix("```") { code.append(lines[i]); i += 1 }
-                out.append(.code(code.joined(separator: "\n")))
+
+
+                let fence = String(t.dropFirst(3))
+                let closed = i < lines.count && lines[i].trimmingCharacters(in: .whitespaces) == "```"
+                if closed, CoachVisual.kind(fence) == "grafik", let request = CoachVisual.request(code) {
+
+                    if let chart = charts[request.key].flatMap(CoachVisual.frozen) { out.append(.visual(.chart(chart))) }
+                    else { out.append(.text(live ? CoachVisual.drawing : CoachVisual.noRecords)) }
+                }
+                else if closed, let visual = CoachVisual.parse(fence: fence, body: code) { out.append(.visual(visual)) }
+                else if live, i >= lines.count, CoachVisual.kind(fence) != nil { out.append(.text(CoachVisual.drawing)) }
+                else { out.append(.code(code.joined(separator: "\n"))) }
             } else if t.isEmpty {
                 flush()
             } else if t.contains("|"), i + 1 < lines.count, let columns = divider(lines[i + 1]), cells(t).count == columns {

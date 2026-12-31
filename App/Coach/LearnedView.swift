@@ -16,6 +16,15 @@ struct LearnedView: View {
         let lines = model.state?.learned(read ?? .init()) ?? []
         let new = lines.filter { $0.state != .accepted }, known = lines.filter { $0.state == .accepted }
         List {
+
+
+            let learns = model.state?.learnsFromRecords ?? true
+            Section {
+                Toggle("Kayıtlarımdan öğren", isOn: Binding(get: { learns }, set: { model.setLearnsFromRecords($0) }))
+            } footer: {
+                Text(learns ? "Koç, son sekiz haftanın kaydından çıkan gözlemleri önerilerinde gözetir ve neye dayandığını söyler. Ders süreni, hedefini ve işlerin süresini ancak sen \"Doğru\" dersen değiştirir. Sildiğin ya da \"Yanlış\" dediğin gözlemi kullanmaz."
+                            : "Kapalı: kayıtlarından yeni bir şey çıkarılmıyor ve Koç'a verilmiyor. Daha önce doğruladıkların duruyor ve kullanılıyor.")
+            }.listRowBackground(Theme.card)
             if read == nil { Text("Kayıtlar şu an okunamıyor; bildiklerim aşağıda duruyor.").foregroundStyle(Theme.muted).listRowBackground(Theme.card) }
             if !new.isEmpty {
                 Section { ForEach(new) { ask($0) } } header: { Text("Doğru mu?") } footer: {

@@ -716,7 +716,7 @@ public enum CoachPrompt {
 
 
 
-    public static let stableSystem: String = system + "\n\n" + CoachCommand.catalogue + "\n\n" + CoachGuide.text
+    public static let stableSystem: String = system + "\n\n" + CoachVisual.instruction + "\n\n" + CoachCommand.catalogue + "\n\n" + CoachGuide.text
 
 
 

@@ -786,6 +786,9 @@ struct TodayView: View {
     }
 
     @ViewBuilder private var leftOutLines: some View {
+
+
+        let shownDay = model.day
         ForEach(leftOutFixed, id: \.id) { left in
             HStack(spacing: 8) {
                 Text("“\(left.title)” bugünden çıkarıldı").font(.footnote).foregroundStyle(Theme.muted)
@@ -793,7 +796,7 @@ struct TodayView: View {
 
 
                 Button("Geri al") {
-                    guard let shown = model.day else { return }
+                    guard let shown = shownDay else { return }
                     withAnimation(Theme.spring) {
                         _ = model.markFixed(left.id, nil, shownOn: shown) { s, today in s.fixedMark(left.id.rawValue, on: today) == .skipped }
                     }

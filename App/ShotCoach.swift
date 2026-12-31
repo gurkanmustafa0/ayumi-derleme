@@ -90,7 +90,7 @@ extension ShotCoach {
         for key in [CoachScreenModel.prepaidKey, CoachScreenModel.balanceKey, CoachScreenModel.rehearsalPassedKey, CoachScreenModel.approvalKey] {
             UserDefaults.standard.set(true, forKey: key)
         }
-        if CoachVault.apiKey() == nil { CoachVault.saveKey("sk-ant-SENTETIK-anahtar-000") }
+        if CoachVault.apiKey() == nil { CoachVault.saveKey("sk-ant-" + "uydurma-anahtar-000") }
         if case .fresh = CoachVault.ledger() { _ = CoachVault.saveLedger(AIBudgetLedger()) }
         return CoachScreenModel(transport: ShotCoach())
     }

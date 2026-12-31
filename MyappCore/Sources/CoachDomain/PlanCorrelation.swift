@@ -93,6 +93,49 @@ public enum PlanCorrelation {
     }
 }
 
+extension PlanCorrelation {
+
+    public static let coachWindow = 30, coachLeast = 0.3
+    public static let noMealTimes = "Öğünlerin saati kayıtlı değil: yemek saati ya da yemek sonrası verim hakkında kayıttan bir şey söylenemez."
+
+
+
+
+
+
+
+    public static func coachLines(through last: LocalDay, days: [LocalDay: Day], timedMeals: Int = 0) -> [String] {
+
+
+        var seen: [String] = [], thin: [String] = [], flat: [String] = []
+        for factor in Factor.allCases {
+            for lag in Lag.allCases {
+                let outcome = outcome(factor, lag: lag, window: coachWindow, through: last, days: days)
+                let name = "\(factor.title), \(lag == .sameDay ? "aynı gün" : "ertesi gün")"
+                switch outcome {
+                case .measured(let r, _): if abs(r) >= coachLeast { seen.append(outcome.text(factor, lag)) }
+                case .notEnough(let n): thin.append("\(name) (\(n)/\(enough) gün)")
+                case .noVariation(let n): flat.append("\(name) (\(n) gün)")
+                }
+            }
+        }
+        var lines: [String] = []
+        if !seen.isEmpty {
+            lines.append("Kayıtlarda birlikte görülenler, son \(coachWindow) kapanmış gün (\(disclaimer) «Plan» burada kabul ettiği plandaki işlerin tamamlanan payıdır; verim, odak ya da gerçek çalışma ölçüsü değil. Sporda planda olup işaretlenmeyen gün 0 sayılır; bu yapılmadığının kanıtı değil. Kesin bilgi gibi sunma; yalnız konu açılırsa ya da plan önerirken gözet ve neye dayandığını söyle. Bunlara dayanarak uykusunu, yemeğini ya da hedefini değiştirmesini isteme): " + seen.joined(separator: " "))
+        }
+        if !thin.isEmpty {
+            lines.append("Şunlar için yeterli eşleşen kayıt yok, bir örüntü söyleme: " + thin.joined(separator: ", ") + ".")
+        }
+        if !flat.isEmpty {
+            lines.append("Şunlarda eşleşen günlerin değeri hep aynı, karşılaştırılamıyor; bir örüntü söyleme: " + flat.joined(separator: ", ") + ".")
+        }
+
+        lines.append(timedMeals == 0 ? noMealTimes
+            : "Son \(coachWindow) günde \(timedMeals) öğünün yeme saatini kendisi yazdı; öteki öğünlerde doğrulanmış yeme saati yok. Yemek saati ile verim arasında uygulama bir ölçüm yapmıyor; bu konuda kayıttan örüntü ya da ilişki söyleme.")
+        return lines
+    }
+}
+
 extension CoachPilotState {
 
 

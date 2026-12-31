@@ -193,14 +193,55 @@ public struct CoachMemory: Codable, Equatable, Sendable {
     public var lessons: [Lesson]?
     public var thoughts: [Thought]?
 
-    public init() {}
-    static let recoveryLimit = 24
 
-    var isEmpty: Bool { (recoveries ?? []).isEmpty && (lessons ?? []).isEmpty && (thoughts ?? []).isEmpty }
+
+    public var hushed: [String: Int]?
+
+
+    public struct Learning: Codable, Equatable, Sendable {
+        public var off: Bool
+        public var turn: Int
+    }
+    public var learning: Learning?
+
+    public init() {}
+    static let recoveryLimit = 24, hushedLimit = 300, idLimit = 120, turnLimit = 1_000_000_000
+
+    var isEmpty: Bool { (recoveries ?? []).isEmpty && (lessons ?? []).isEmpty && (thoughts ?? []).isEmpty && (hushed ?? [:]).isEmpty && learning == nil }
+
+
+
+
+
+
 
 
 
     static func merged(base: CoachMemory?, _ l: CoachMemory?, _ r: CoachMemory?) -> CoachMemory? {
+        var out = mergedItems(base: base, l, r)
+        var hushed: [String: Int] = [:]
+        for side in [base?.hushed, l?.hushed, r?.hushed] { for (id, turn) in side ?? [:] { hushed[id] = max(hushed[id] ?? 0, turn) } }
+        if hushed.count > hushedLimit { hushed = Dictionary(uniqueKeysWithValues: hushed.sorted { $0.key < $1.key }.prefix(hushedLimit).map { ($0.key, $0.value) }) }
+        let learning = [base?.learning, l?.learning, r?.learning].compactMap { $0 }.max { a, b in (a.turn, a.off ? 1 : 0) < (b.turn, b.off ? 1 : 0) }
+        guard !hushed.isEmpty || learning != nil || out != nil else { return out }
+        var m = out ?? CoachMemory()
+        m.hushed = hushed.isEmpty ? nil : hushed
+        m.learning = learning
+        m.lessons = m.lessons?.filter { m.lives($0) }
+        if m.lessons?.isEmpty == true { m.lessons = nil }
+        out = m.isEmpty ? nil : m
+        return out
+    }
+
+
+    func lives(_ lesson: Lesson) -> Bool {
+        guard let gone = hushed?[lesson.id] else { return true }
+        return gone < Self.turnLimit && (lesson.turn ?? 0) >= gone
+    }
+
+
+
+    static func mergedItems(base: CoachMemory?, _ l: CoachMemory?, _ r: CoachMemory?) -> CoachMemory? {
         if l == r || r == base { return l }
         if l == base { return r }
         var out = CoachMemory()
@@ -260,6 +301,10 @@ public struct CoachMemory: Codable, Equatable, Sendable {
             && Set((lessons ?? []).map(\.id)).count == (lessons ?? []).count && (recoveries ?? []).allSatisfy { r in
             (try? CoachPilotState.day(fromKey: r.day)) != nil && r.added.keys.allSatisfy { (try? CoachPilotState.day(fromKey: $0)) != nil }
         }
+            && (hushed ?? [:]).count <= Self.hushedLimit
+            && (hushed ?? [:]).allSatisfy { !$0.key.isEmpty && $0.key.count <= Self.idLimit && (1...Self.turnLimit).contains($0.value) }
+            && (lessons ?? []).allSatisfy { (0...Self.turnLimit).contains($0.turn ?? 0) }
+            && (0...Self.turnLimit).contains(learning?.turn ?? 0)
     }
 }
 

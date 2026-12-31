@@ -383,6 +383,9 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
 
 
         public var isHeld: Bool { safetyHold ?? (attemptID != nil || mayHaveArrived == true || phase == .failed) }
+
+
+        public var selfStart: Bool?
     }
 
     public private(set) var items: [Item] = []
@@ -407,14 +410,14 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
 
 
     @discardableResult
-    public mutating func add(_ text: String, id: UUID, chat: UUID?, readOnly: Bool = false, delivery: Delivery = .chat, exitsTrial: Bool = false, learningPaused: Bool = false, planDay: String? = nil, safetyHold: Bool = false, now: Date = Date()) -> Bool {
+    public mutating func add(_ text: String, id: UUID, chat: UUID?, readOnly: Bool = false, delivery: Delivery = .chat, exitsTrial: Bool = false, learningPaused: Bool = false, planDay: String? = nil, safetyHold: Bool = false, selfStart: Bool = false, now: Date = Date()) -> Bool {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, items.count < Self.limit, !handled.contains(id), !items.contains(where: { $0.id == id }) else { return false }
         if let planDay {
             guard delivery == .chat, let day = try? LocalDay(planningDayContaining: now, in: .current),
                   day.description == planDay else { return false }
         }
-        items.append(Item(id: id, text: clean, chat: chat, phase: .waiting, enqueuedAt: now, readOnlyAtEnqueue: readOnly, learningPaused: learningPaused ? true : nil, exitsTrial: exitsTrial ? true : nil, delivery: delivery, planDay: planDay, safetyHold: safetyHold))
+        items.append(Item(id: id, text: clean, chat: chat, phase: .waiting, enqueuedAt: now, readOnlyAtEnqueue: readOnly, learningPaused: learningPaused ? true : nil, exitsTrial: exitsTrial ? true : nil, delivery: delivery, planDay: planDay, safetyHold: safetyHold, selfStart: selfStart ? true : nil))
         return true
     }
 

@@ -540,9 +540,18 @@ struct MealDraft: Identifiable {
     var fat: Double?
     var estimate = false
 
+
+    var timed = true
+    var time = Date()
+    var openedTimed = true
+    var openedMinute: Int?
+
     init() {}
 
     init(_ meal: LifePilotState.MealRecord) {
+        timed = meal.eatenMinute != nil
+        openedTimed = timed
+        openedMinute = meal.eatenMinute
         mealID = meal.id
         title = meal.title
         protein = meal.proteinGrams
@@ -570,6 +579,8 @@ struct MealSheet: View {
     @State private var portions = 1.0
 
     @State private var selectedRecipeID: UUID?
+
+    @State private var openedNow = 0
     @Environment(\.dismiss) private var dismiss
 
     static let meals: [String] = ["Kahvaltı", "Öğle", "Akşam", "Ara öğün", "Protein içeceği"]
@@ -614,9 +625,21 @@ struct MealSheet: View {
                                   range: 0...MealLog.maximumFatGrams, start: 15)
                     Toggle("Tahmini değer", isOn: $draft.estimate)
                 }
+                Section {
+                    Toggle("Yeme saati belli", isOn: $draft.timed)
+                    if draft.timed {
+                        DatePicker("Saat", selection: $draft.time, displayedComponents: .hourAndMinute)
+                    }
+                } footer: {
+                    Text("Dokunmazsan kaydettiğin an yazılır. Birkaç öğünü arka arkaya girersen saat boş kalır; Koç saati olmayan öğünden sonuç çıkarmaz.")
+                }
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
             }.listRowBackground(Theme.card) }
             .themedList()
+            .onAppear {
+                draft.time = draft.openedMinute.map(model.date(atMinute:)) ?? Date()
+                openedNow = model.minute(of: draft.time)
+            }
             .navigationTitle(draft.mealID == nil ? "Öğün ekle" : "Öğünü düzenle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -667,8 +690,12 @@ struct MealSheet: View {
             problem = "Bir öğün seç ya da bir değer gir."
             return
         }
+
+        let shown = draft.timed ? model.minute(of: draft.time) : nil
+        let opened = draft.openedTimed ? (draft.openedMinute ?? openedNow) : nil
+        let ownTime: Int?? = shown == opened ? nil : .some(shown)
         if model.saveMeal(id: draft.mealID, title: draft.title, protein: draft.protein, kcal: draft.kcal,
-                          carbs: draft.carbs, fat: draft.fat, estimate: draft.estimate) {
+                          carbs: draft.carbs, fat: draft.fat, estimate: draft.estimate, byHand: true, ownTime: ownTime) {
             dismiss()
         } else {
             problem = model.message

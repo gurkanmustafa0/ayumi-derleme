@@ -13,9 +13,13 @@ import MemoryAI
 struct CoachText: View {
     let text: String
 
+    var live = false
+
+    var charts: [String: [String]] = [:]
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(CoachMarkdown.blocks(text).enumerated()), id: \.offset) { _, block in view(block) }
+            ForEach(Array(CoachMarkdown.blocks(text, live: live, charts: charts).enumerated()), id: \.offset) { _, block in view(block) }
         }
         .foregroundStyle(Theme.text)
     }
@@ -31,6 +35,8 @@ struct CoachText: View {
         case .code(let t):
             ScrollView(.horizontal, showsIndicators: false) { Text(t).font(.callout.monospaced()).padding(10) }
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        case .visual(.chart(let chart)): CoachChartView(chart: chart)
+        case .visual(.diagram(let diagram)): CoachDiagramView(diagram: diagram)
         case .quote(let t):
             HStack(spacing: 10) {
                 Capsule().fill(Theme.separator).frame(width: 3)
@@ -292,7 +298,7 @@ struct CoachOutboxRows: View {
     var body: some View {
         ForEach(model.outbox.items.filter { $0.phase != .sending && $0.chat == model.chats.currentID }) { item in
             VStack(alignment: .trailing, spacing: 4) {
-                Text(item.text).foregroundStyle(Theme.text)
+                Text(item.selfStart == true ? CoachSelfStart.caption : item.text).foregroundStyle(Theme.text)
                     .padding(.vertical, 10).padding(.horizontal, 14)
                     .background(Theme.current, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 if item.delivery == nil {
@@ -354,14 +360,16 @@ struct CoachBriefCard: View {
 
     var body: some View {
         let key = day + brief.moment.rawValue
+        let shown = open
         if hidden != key, let first = brief.lines.first {
+            VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 4) {
                 Button { withAnimation(Theme.spring) { open.toggle() } } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).rotationEffect(.degrees(open ? 90 : 0))
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).rotationEffect(.degrees(shown ? 90 : 0))
                             .foregroundStyle(Theme.muted)
                         VStack(alignment: .leading, spacing: 4) {
-                            if open {
+                            if shown {
                                 Text(brief.title).fontWeight(.semibold)
                                 ForEach(brief.lines, id: \.self) { Text($0) }
                             } else { Text(first).lineLimit(1) }
@@ -372,10 +380,11 @@ struct CoachBriefCard: View {
                     .padding(.vertical, 12).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(brief.title + ". " + (open ? brief.lines.joined(separator: " ") : first))
-                .accessibilityHint(open ? "Kapatmak için dokun" : "Tamamını görmek için dokun")
+                .accessibilityLabel(brief.title + ". " + (shown ? brief.lines.joined(separator: " ") : first))
+                .accessibilityHint(shown ? "Kapatmak için dokun" : "Tamamını görmek için dokun")
                 Button { hidden = key } label: { Image(systemName: "xmark").font(.footnote.weight(.semibold)).frame(width: 44, height: 44) }
                     .buttonStyle(.plain).foregroundStyle(Theme.muted).accessibilityLabel("Günün gidişatını gizle")
+            }
             }
             .padding(.leading, 12)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -393,7 +402,7 @@ struct CoachLiveReply: View {
             HStack(spacing: 8) { ProgressView(); Text("Koç yazıyor…").foregroundStyle(Theme.muted) }
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                CoachText(text: visible)
+                CoachText(text: visible, live: true)
                 Text(CoachReplyStatus.coming).font(.footnote).foregroundStyle(Theme.muted)
             }
                 .padding(.vertical, 10).padding(.horizontal, 14)

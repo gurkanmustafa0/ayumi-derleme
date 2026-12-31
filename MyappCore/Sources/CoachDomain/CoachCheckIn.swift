@@ -1,0 +1,110 @@
+import Foundation
+import SharedKernel
+
+
+
+
+
+
+
+
+public enum CoachCheckIn {
+    public struct Facts: Equatable, Sendable {
+        public var nowMinute: Int
+        public var goal: Int?
+
+        public var studied: Int?
+
+        public var plannedByNow: Int?
+        public var trend: WeekTrend.Finding?
+
+        public var lastStudyEnd: Int?
+
+        public var plannedLater: Int?
+
+
+
+        public var plannedSinceLastStudy: Int?
+        public init(nowMinute: Int, goal: Int? = nil, studied: Int? = nil, plannedByNow: Int? = nil, trend: WeekTrend.Finding? = nil,
+                    lastStudyEnd: Int? = nil, plannedLater: Int? = nil, plannedSinceLastStudy: Int? = nil) {
+            self.nowMinute = nowMinute; self.goal = goal; self.studied = studied; self.plannedByNow = plannedByNow; self.trend = trend
+            self.lastStudyEnd = lastStudyEnd; self.plannedLater = plannedLater; self.plannedSinceLastStudy = plannedSinceLastStudy
+        }
+    }
+
+
+    public struct Sent: Codable, Equatable, Sendable {
+        public var day: String
+        public var minute: Int
+        public var id: String
+        public init(day: String, minute: Int, id: String) { self.day = day; self.minute = minute; self.id = id }
+    }
+
+    public struct Due: Equatable, Sendable {
+        public let id: String
+
+        public let noticed: String
+    }
+
+    public static let dailyLimit = 2, spacing = 180, behindLeast = 60, kept = 60
+
+    public static let longBreak = 90, breakLeast = 45, riskFrom = 16 * 60, riskLeast = 60, eveningFrom = 20 * 60 + 30
+
+    public static let hours = 9 * 60..<21 * 60 + 30
+
+    public static func trendID(_ f: WeekTrend.Finding) -> String {
+        "trend." + (f.direction == .falling ? "falling" : "rising") + "." + (f.weeks.last?.start.description ?? "")
+    }
+
+
+    public static func due(_ f: Facts, day: LocalDay, sent: [Sent]) -> Due? {
+        guard hours.contains(f.nowMinute) else { return nil }
+        let today = sent.filter { $0.day == day.description }
+        guard today.count < dailyLimit, today.allSatisfy({ abs(f.nowMinute - $0.minute) >= spacing }) else { return nil }
+        func d(_ m: Int) -> String { TodayText.duration(m) }
+        func clock(_ m: Int) -> String { String(format: "%02d:%02d", (m / 60) % 24, m % 60) }
+        func said(_ id: String) -> Bool { today.contains { $0.id == id } }
+
+        if let goal = f.goal, goal > 0, let studied = f.studied, studied >= goal, !said("done") {
+            return Due(id: "done", noticed: "Bugünkü kabul edilen TUS hedefi tamam: kayıtlı \(d(studied)), hedef \(d(goal)).")
+        }
+        if let goal = f.goal, goal > 0, let studied = f.studied, let planned = f.plannedByNow {
+            let gap = min(planned, goal) - studied
+
+            if studied > 0, let end = f.lastStudyEnd, f.nowMinute - end >= longBreak, gap >= breakLeast,
+               let since = f.plannedSinceLastStudy, since >= breakLeast, !said("break"), !said("behind") {
+                return Due(id: "break", noticed: "Son kayıtlı çalışma \(clock(end)) civarı bitti, \(d(f.nowMinute - end)) önce; zamanlı planda bu arada \(d(since)) ders vardı "
+                    + "(bugün kayıtlı \(d(studied)), plana göre şimdiye kadar \(d(min(planned, goal)))). Bu yalnız plandan sapma: dinlendiğinin ya da çalışmadığının kanıtı değil, sayaç açmadan çalışmış olabilir.")
+            }
+            if gap >= behindLeast {
+                let id = studied == 0 ? "notStarted" : "behind"
+
+                if !today.contains(where: { $0.id == id || $0.id == "behind" }) {
+                    let record = studied == 0 ? "Bugün henüz TUS kaydı yok" : "Bugün kayıtlı TUS \(d(studied))"
+                    return Due(id: id, noticed: "\(record); zamanlı plana göre şimdiye kadar \(d(min(planned, goal))) olacaktı (fark \(d(gap))). "
+                        + "Günün kabul edilen hedefi \(d(goal)).")
+                }
+            }
+        }
+        if let goal = f.goal, goal > 0, let studied = f.studied, studied < goal {
+            let left = goal - studied
+
+            if f.nowMinute >= riskFrom, f.nowMinute < eveningFrom, let later = f.plannedLater, left - later >= riskLeast, !said("risk") {
+                return Due(id: "risk", noticed: "Günün hedefinden \(d(left)) kaldı (kayıtlı \(d(studied)) / \(d(goal))); zamanlı planda bugün için kalan ders \(d(later)). "
+                    + "Plan böyle kalırsa hedeften \(d(left - later)) eksik kalır.")
+            }
+
+            if f.nowMinute >= eveningFrom, !said("evening"), !said("risk") {
+                return Due(id: "evening", noticed: "Gün kapanıyor: kayıtlı TUS \(d(studied)), hedef \(d(goal)), kalan \(d(left)). "
+                    + "Kayıt olmayan çalışma bu sayılarda yok.")
+            }
+        }
+        if let trend = f.trend {
+            let id = trendID(trend)
+            if !sent.contains(where: { $0.id == id }) { return Due(id: id, noticed: WeekTrend.coachLine(trend)) }
+        }
+        return nil
+    }
+
+    public static func adding(_ new: Sent, to sent: [Sent]) -> [Sent] { Array((sent + [new]).suffix(kept)) }
+}

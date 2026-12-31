@@ -253,7 +253,9 @@ final class JourneyUITests: XCTestCase {
         let wheel = app.pickerWheels.firstMatch
         XCTAssertTrue(wheel.waitForExistence(timeout: 5), "\(name) tekerleği açılmadı")
         wheel.adjust(toPickerWheelValue: hour)
-        app.navigationBars["Günü düzenle"].staticTexts.firstMatch.tap()
+
+
+        app.navigationBars["Günü düzenle"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(wheel.waitForNonExistence(timeout: 5), "\(name) tekerleği kapanmadı")
     }
 
