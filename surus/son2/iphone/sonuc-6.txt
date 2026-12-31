@@ -1,0 +1,28 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Kaynaklar ve konular, Kitap, konu, içindekiler
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	55,78	Kitaplarım
+1	404,78	Ekle
+düğme	404,78	Ekle
+43	404,78	Ekle
+yazı	183,124	Kaynaklar ve konular
+düğme	220,183	Örnek Fizyoloji, Fizyoloji · 2 konu · 420 sayfa
+yazı	98,173	Örnek Fizyoloji
+yazı	136,194	Fizyoloji · 2 konu · 420 sayfa
+düğme	220,236	Konular
+yazı	68,236	Konular
+düğme	220,324	Örnek Dahiliye, Dahiliye · 600 sayfa
+yazı	97,314	Örnek Dahiliye
+yazı	107,336	Dahiliye · 600 sayfa
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
