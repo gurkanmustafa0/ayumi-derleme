@@ -63,8 +63,9 @@ public struct WriteTally: Equatable, Sendable {
 
 
     public func lineResult(message: String?) -> String? {
-        if let message { return message }
+
         if uncertain > 0 { return message.flatMap { Self.uncertainTexts.contains($0) ? $0 : nil } ?? Self.changedText }
+        if let message { return message }
         if changed > 0 { return nil }
         if unavailable > 0 { return Self.unavailableText }
         return unchanged > 0 ? Self.unchangedText : Self.unverifiedText

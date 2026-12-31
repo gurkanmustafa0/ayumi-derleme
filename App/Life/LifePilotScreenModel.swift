@@ -182,16 +182,22 @@ final class LifePilotScreenModel {
             lastQuick = nil
             return true
         } catch LifePilotError.saveFailed(_) {
-
-            let end = WriteTally.FailedSave(readable: confirmed(), sameAsBefore: state == before)
-            if end.isUncertain { writes.uncertain += 1 }
-            message = end.text
+            failedSave(before: before)
         } catch let error as LifePilotError {
             message = Self.text(error)
         } catch {
             message = "Kaydedilemedi. Hiçbir şey değişmedi."
         }
         return false
+    }
+
+
+
+
+    func failedSave(before: LifePilotState?) {
+        let end = WriteTally.FailedSave(readable: confirmed(), sameAsBefore: state == before)
+        if end.isUncertain { writes.uncertain += 1 }
+        message = end.text
     }
 
 
@@ -530,7 +536,9 @@ final class LifePilotScreenModel {
                         confirmed: Bool, takenAt chosen: Date? = nil, fat: Double? = nil,
                         fatUnit: LifePilotState.FatUnit = .percent) -> MeasurementResult {
         refreshClock()
+        if writeGate.isClosed, !confirmed() { message = WriteTally.blockedText; writes.unavailable += 1; return .failed }
         guard var session else { return .failed }
+        let before = session.state
 
         let zone = timeZone
 
@@ -555,6 +563,8 @@ final class LifePilotScreenModel {
             return .saved
         } catch LifePilotError.invalidInput("needsConfirmation") {
             return .needsConfirmation
+        } catch LifePilotError.saveFailed(_) {
+            failedSave(before: before)
         } catch let error as LifePilotError {
             message = Self.text(error)
         } catch {
@@ -821,7 +831,11 @@ final class LifePilotScreenModel {
 
     func importHealth(_ samples: HealthImport.Samples, imported: Set<String>, options: HealthImport.Options,
                       now: Date) -> HealthImportResult {
+        if writeGate.isClosed, !confirmed() { return .unavailable }
         guard var session else { return .unavailable }
+
+
+        defer { if writeGate.isClosed { _ = confirmed() } }
         let result = session.importHealth(samples, imported: imported, options: options,
                                           now: now, timeZone: timeZone)
         if case .added = result {
@@ -1107,7 +1121,8 @@ final class LifePilotScreenModel {
 
     static func text(_ error: LifePilotError) -> String {
         switch error {
-        case .saveFailed: return "Kaydedilemedi. Hiçbir şey değişmedi."
+
+        case .saveFailed: return WriteTally.changedText
         case .noWorkout: return "Bugün için kayıtlı antrenman yok."
         case .unknownRecord: return "Kayıt bulunamadı; ekran yenilendi."
         case .invalidRecord: return "Kayıt bozuk görünüyor. Hiçbir şey değişmedi."

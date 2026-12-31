@@ -167,7 +167,10 @@ struct CoachCommandRunner {
         defer { if !pinned { today.onlyOn = nil; life.onlyOn = nil } }
         let said = runUnchecked(c)
 
-        if today.writes.uncertain + life.writes.uncertain > 0 { return said ?? WriteTally.changedText }
+
+        if today.writes.uncertain + life.writes.uncertain > 0 || said.map(WriteTally.uncertainTexts.contains) == true {
+            return said.flatMap { WriteTally.uncertainTexts.contains($0) ? $0 : nil } ?? WriteTally.changedText
+        }
         guard said == nil, today.writes.changed + life.writes.changed == 0 else { return said }
         if today.writes.unavailable + life.writes.unavailable > 0 { return WriteTally.unavailableText }
         if today.writes.unchanged + life.writes.unchanged > 0 { return WriteTally.unchangedText }
@@ -415,6 +418,7 @@ struct CoachCommandRunner {
         case .logWeight:
             guard let kg = c.amount else { return "Eksik bilgi." }
             life.message = nil
+
             switch life.addMeasurement(.weight, value: kg, condition: nil, confirmed: false, fat: c.number("fat")) {
             case .saved: return nil
             case .needsConfirmation: return "Önceki tartıdan çok farklı; Yaşam'dan elle onaylayarak kaydet."

@@ -296,7 +296,7 @@ final class HealthLink {
                 added = []
                 status = "Yeni kayıt yok. " + found
             case .saveFailed:
-                status = "Sağlık verisi okundu ancak kayıtlar kaydedilemedi. Yeniden dene."
+                status = "Sağlık verisi okundu ancak kaydın sonucu doğrulanamadı; bir kısmı yazılmış olabilir. Yaşam'dan kontrol et, sonra yeniden dene."
                 return
             case .unavailable:
                 status = "Yaşam kayıtları şu an kullanılamıyor. Sağlık aktarımı yapılmadı."
