@@ -1,0 +1,40 @@
+durum 4 · ekran (834.0, 1210.0)
+kaydırıldı [200.0, 900.0, 200.0, 500.0]
+dokunuldu: Günü düzenle
+beklendi
+bakıldı
+dokunuldu: Etkinlik ekle
+beklendi
+dokunuldu: Toplantı
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	179,313	Vazgeç
+düğme	179,313	Vazgeç
+yazı	417,313	Yeni etkinlik
+1	666,313	Ekle
+düğme	666,313	Ekle
+alan	417,398	Etkinlik adı = Toplantı
+anahtar	417,477	Tüm gün = 0
+yazı	200,477	Tüm gün
+anahtar	643,477	 = 0
+yazı	203,521	Başlangıç
+düğme	632,521	Saat Seçici = 11:00
+anahtar	417,565	Bitiş saati = 1
+yazı	203,565	Bitiş saati
+anahtar	643,565	 = 1
+yazı	183,609	Bitiş
+düğme	632,609	Saat Seçici = 12:00
+yazı	234,653	Gidiş süresi · 0 dk
+79	417,653	Gidiş süresi · 0 dk = 0
+düğme	596,653	[kapalı] Gidiş süresi · 0 dk, Azalt = 0
+düğme	643,653	Gidiş süresi · 0 dk, Artır = 0
+yazı	194,732	Hatırlat
+düğme	417,732	Hatırlat, Yok
+yazı	637,732	Yok
+yazı	190,811	Yinele
+düğme	417,811	Yinele, Hiçbir zaman
+yazı	601,811	Hiçbir zaman
+1	689,633	Düşey sarma çubuğu, 1 sayfa = %0
+1	689,633	Düşey sarma çubuğu, 1 sayfa = %0
