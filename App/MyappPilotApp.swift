@@ -1290,15 +1290,9 @@ struct MyappPilotApp: App {
         guard let day = today.day, let state = today.state, study.workspace != nil,
               !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty) else { return nil }
         let goals = today.studyGoals(days: WeekTrend.span * 7 + 8)
-        let weeks: [(start: LocalDay, days: [WeekTrend.Day])] = (1...WeekTrend.span).compactMap { back in
-            guard let start = try? day.startOfISOWeek.adding(days: -7 * back) else { return nil }
-            let days: [WeekTrend.Day] = (0..<7).compactMap { offset in
-                guard let d = try? start.adding(days: offset) else { return nil }
-                let studied: Int? = studyReading(d) == .noRecords ? nil : studyToday(d).exactMinutes
-                return WeekTrend.Day(studied: studied, goal: goals[d.description], away: state.isAway(d))
-            }
-            return (start, days)
-        }
+        let weeks = WeekTrend.closedWeeks(before: day,
+            studied: { studyReading($0) == .noRecords ? nil : studyToday($0).exactMinutes },
+            goal: { goals[$0.description] }, away: { state.isAway($0) })
         return WeekTrend.read(weeks)
     }
 

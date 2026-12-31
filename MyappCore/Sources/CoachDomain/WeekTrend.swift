@@ -52,6 +52,22 @@ public enum WeekTrend {
 
 
 
+
+
+    public static func closedWeeks(before day: LocalDay, studied: (LocalDay) -> Int?, goal: (LocalDay) -> Int?,
+                                   away: (LocalDay) -> Bool) -> [(start: LocalDay, days: [Day])] {
+        (1...span).compactMap { back in
+            guard let start = try? day.startOfISOWeek.adding(days: -7 * back) else { return nil }
+            let days: [Day] = (0..<7).compactMap { offset in
+                guard let d = try? start.adding(days: offset) else { return nil }
+                return Day(studied: studied(d), goal: goal(d), away: away(d))
+            }
+            return (start, days)
+        }
+    }
+
+
+
     public static func read(_ weeks: [(start: LocalDay, days: [Day])]) -> Finding? {
         let last = Array(weeks.sorted { $0.start < $1.start }.suffix(span))
         guard last.count == span, last.allSatisfy({ $0.start.isoWeekday == 1 }),
