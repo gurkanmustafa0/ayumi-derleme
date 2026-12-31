@@ -1,0 +1,27 @@
+durum 4 · ekran (834.0, 1210.0)
+kaydırıldı [300.0, 850.0, 300.0, 400.0]
+kaydırıldı [300.0, 850.0, 300.0, 400.0]
+bakıldı
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+düğme	198,313	Bugünün işleri
+yazı	417,313	Alışkanlık
+1	655,313	Kaydet
+düğme	655,313	Kaydet
+yazı	417,357	Bateri
+yazı	417,401	45 dk · Her gün
+yazı	417,460	KİM OLMAK İSTİYORSUN?
+yazı	417,541	Bugün ekranında alışkanlığın altında görünür. Her “yaptım” bu kimliğe bir oy.
+yazı	417,577	ALT SINIR (İKİ DAKİKA KURALI)
+yazı	417,666	Kötü günde bu iş bu küçük hâline iner. Onu yapınca da yapıldı sayılır; zincir kopmaz.
+yazı	417,710	ALIŞKANLIK ZİNCİRİ
+yazı	228,752	Neyin ardından?
+düğme	417,752	Neyin ardından?, Yok
+yazı	637,752	Yok
+yazı	417,791	Yeni işi var olanın arkasına bağla. Bugün ekranında bu sırayla görünür.
+yazı	417,827	HAZIRLIK
+yazı	417,908	Bir gece önceden hazırlayacağın şey; başlamayı kolaylaştırır.
+1	689,633	Düşey sarma çubuğu, 2 sayfa = %100
+1	689,633	Düşey sarma çubuğu, 2 sayfa = %100
