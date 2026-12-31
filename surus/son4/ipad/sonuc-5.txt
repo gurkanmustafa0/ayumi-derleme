@@ -1,0 +1,57 @@
+durum 4 · ekran (834.0, 1210.0)
+nokta [600.0, 800.0]
+beklendi
+dokunuldu: Haftalık değerlendirme
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	115,57	İlerleme
+düğme	35,57	Kenar Çubuğunu Göster
+yazı	201,106	Haftalık değerlendirme
+düğme	253,184	Bu hafta
+düğme	580,184	Geçen hafta
+düğme	733,224	Hesaba katılmayanlar
+yazı	196,308	TUS = 5 sa 30 dk, 4 gün
+43	196,285	book.closed.fill
+yazı	196,324	5 sa 30 dk
+yazı	196,347	4 gün
+yazı	417,308	Spor = 0/4, antrenman
+43	417,285	figure.strengthtraining.traditional
+yazı	417,324	0/4
+yazı	417,347	antrenman
+yazı	637,308	Bateri = 1 gün, 30 dk bateri
+43	637,285	Parça
+yazı	637,324	1 gün
+yazı	637,347	30 dk bateri
+yazı	131,389	TUS, gün gün
+1	134,445	Pzt = 1 sa 45 dk
+yazı	134,481	Pzt
+1	228,445	Sal = 1 sa 30 dk
+yazı	228,481	Sal
+1	322,445	Çar = 1 sa 15 dk
+yazı	322,481	Çar
+1	417,445	Per = 1 sa
+yazı	417,481	Per
+1	511,445	Cum
+yazı	511,481	Cum
+1	605,445	Cmt
+yazı	605,481	Cmt
+1	699,445	Paz
+yazı	699,481	Paz
+yazı	208,551	Bu haftanın öteki kayıtları
+düğme	733,551	Haftalık raporu paylaş
+yazı	419,584	Yeşil gün, 0 gün
+43	103,584	Alev
+yazı	161,584	Yeşil gün
+yazı	720,584	0 gün
+yazı	420,617	Protein (ort.), 40 g
+43	103,617	Yiyecek
+yazı	175,617	Protein (ort.)
+yazı	725,617	40 g
+yazı	420,650	Su (ort.), Kayıt yok
+43	103,650	Su Damlası
+yazı	158,650	Su (ort.)
+yazı	706,650	Kayıt yok
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
