@@ -1,0 +1,25 @@
+durum 4 · ekran (440.0, 956.0)
+yeniden açıldı ["AYUMI_SHOT": "koc-bekleyen", "AYUMI_FRESH": "1", "TZ": "Etc/GMT+11"]
+beklendi
+dokunuldu: Tekrar dene
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+5	220,813	Bu mesaj koça ulaşmış olabilir
+yazı	220,727	Bu mesaj koça ulaşmış olabilir
+yazı	220,758	Cevabı gelmedi ama ücreti yazılmış olabilir. Yeniden gönderirsen ikinci kez ücretlenebilir. İlk gönderimden hiçbir kayıt yapılmadı.
+1	414,752	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,781	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,752	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,781	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	220,828	Yine de gönder
+1	414,828	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,839	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,828	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,839	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	220,893	Vazgeç
+1	414,893	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,904	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,893	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,904	Yatay sarma çubuğu, 1 sayfa = %0
