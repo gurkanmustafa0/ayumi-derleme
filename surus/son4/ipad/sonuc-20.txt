@@ -1,0 +1,34 @@
+durum 4 · ekran (834.0, 1210.0)
+kaydırıldı [1.0, 700.0, 450.0, 700.0]
+beklendi
+dokunuldu: Bugün
+beklendi
+nokta [700.0, 1150.0]
+dokunuldu: Bugün menüsü
+beklendi
+dokunuldu: Bugünün işleri
+beklendi
+dokunuldu: Bateri, 45 dk · Her gün
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+düğme	198,313	Bugünün işleri
+yazı	417,313	Alışkanlık
+1	655,313	Kaydet
+düğme	655,313	Kaydet
+yazı	417,398	Bateri
+yazı	417,442	45 dk · Her gün
+yazı	417,501	KİM OLMAK İSTİYORSUN?
+yazı	417,581	Bugün ekranında alışkanlığın altında görünür. Her “yaptım” bu kimliğe bir oy.
+yazı	417,618	ALT SINIR (İKİ DAKİKA KURALI)
+yazı	417,706	Kötü günde bu iş bu küçük hâline iner. Onu yapınca da yapıldı sayılır; zincir kopmaz.
+yazı	417,751	ALIŞKANLIK ZİNCİRİ
+yazı	228,792	Neyin ardından?
+düğme	417,792	Neyin ardından?, Yok
+yazı	637,792	Yok
+yazı	417,831	Yeni işi var olanın arkasına bağla. Bugün ekranında bu sırayla görünür.
+yazı	417,868	HAZIRLIK
+1	689,633	Düşey sarma çubuğu, 2 sayfa = %0
+1	689,633	Düşey sarma çubuğu, 2 sayfa = %0
