@@ -1,0 +1,51 @@
+durum 4 · ekran (440.0, 956.0)
+bakıldı
+---
+2	220,478	Ayumi
+düğme	42,78	Yaşam
+yazı	98,127	Beslenme
+yazı	93,212	Beslenme
+düğme	334,212	Beslenme hedefleri
+düğme	386,212	Tariflerim
+düğme	220,271	Öğün ekle
+43	175,271	Ekle
+yazı	221,271	Öğün ekle
+düğme	160,327	Günlük hedef koy (kalori, protein, karbonhidrat, yağ)
+43	40,317	target
+yazı	160,327	Günlük hedef koy (kalori, protein, karbonhidrat, yağ)
+yazı	64,377	Protein
+yazı	254,377	Kalori
+yazı	66,399	40 g
+yazı	281,399	650 kcal
+yazı	99,421	2 öğünde bilinmiyor
+yazı	293,421	2 öğünde bilinmiyor
+yazı	73,471	Örnek öğle
+yazı	196,492	40 g protein · 650 kcal · K 70 g · Y 18 g · tahmini
+düğme	396,481	Öğün seçenekleri
+43	396,481	Daha Fazla
+yazı	61,527	Kahvaltı
+yazı	150,549	protein bilinmiyor · kalori bilinmiyor
+düğme	396,538	Öğün seçenekleri
+43	396,538	Daha Fazla
+yazı	57,584	Akşam
+yazı	150,605	protein bilinmiyor · kalori bilinmiyor
+düğme	396,594	Öğün seçenekleri
+43	396,594	Daha Fazla
+düğme	141,652	Bugünkü kayıt tamam
+43	55,652	Doğrulandı
+yazı	141,652	Bugünkü kayıt tamam
+düğme	220,699	Son 2 hafta: gün gün
+43	137,699	Takvim
+yazı	220,699	Son 2 hafta: gün gün
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	220,835	Ekle
+43	199,835	Ekle
+yazı	221,834	Ekle
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+43	219,891	heart.text.square.fill
+düğme	308,898	İlerleme
+düğme	396,898	Koç
