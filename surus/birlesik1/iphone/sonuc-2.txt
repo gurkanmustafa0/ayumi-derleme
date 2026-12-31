@@ -1,0 +1,25 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Kaydet
+beklendi
+bakıldı
+HATA bulunamadı: Bugün menüsü
+dokunuldu: Kalkış saati
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	220,478	açılır pencereyi kapat
+1	220,478	açılır pencereyi kapat
+1	46,474	Kapat
+düğme	46,474	Kapat
+yazı	220,473	Kalkış saati
+yazı	55,559	Gün
+yazı	220,559	Gün, 31 Aralık Perşembe, 2026-12-31
+yazı	86,603	Kayıtlı kalkış
+yazı	220,603	Kayıtlı kalkış, 11:37
+yazı	82,647	Kalkış saati
+düğme	365,647	Saat Seçici = 11:37
+yazı	220,685	Kalkış 11:37 kaydedildi (31 Aralık Perşembe).
+düğme	220,742	Kaydet
+1	422,701	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,701	Düşey sarma çubuğu, 1 sayfa = %0
