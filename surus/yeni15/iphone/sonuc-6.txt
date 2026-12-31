@@ -1,0 +1,20 @@
+durum 4 · ekran (440.0, 956.0)
+bakıldı
+---
+2	220,478	Ayumi
+5	220,838	Yazdığın plan silinsin mi?
+yazı	220,778	Yazdığın plan silinsin mi?
+1	414,777	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,785	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,777	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,785	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	220,828	Taslağı sil
+1	414,828	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,839	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,828	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,839	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	220,893	Yazmaya devam et
+1	414,893	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,904	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,893	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,904	Yatay sarma çubuğu, 1 sayfa = %0
