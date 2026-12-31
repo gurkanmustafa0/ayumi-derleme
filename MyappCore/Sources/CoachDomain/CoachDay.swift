@@ -673,7 +673,7 @@ extension DayIntent {
 
         let ahead = planningAhead || tomorrow == true || (forDate != nil && nowMinute == CoachPilotState.aheadNowMinute)
         let finished = Set(r.completed.map(\.taskID))
-        let unasked = unaskedPostponements(among: r.tasks.map(\.title), Self.spoken(ownerText), ahead: ahead) { name in
+        let unasked = unaskedPostponements(among: r.tasks.map(\.title), Self.spoken(ownerText), ahead: ahead, in: r.tasks.filter { !finished.contains($0.id) }) { name in
             WorkCode.named(name, in: r.tasks).contains { !finished.contains($0.id) }
         }
         if !unasked.isEmpty {
