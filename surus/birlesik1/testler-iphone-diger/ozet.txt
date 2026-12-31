@@ -1,0 +1,32 @@
+Test Case '-[MyappUITests.List26UITests testADayTakesHisColour]' passed (76.385 seconds).
+Test Case '-[MyappUITests.List26UITests testALaterDaysPlanIsChanged]' passed (22.401 seconds).
+Test Case '-[MyappUITests.List26UITests testAWeeklyTimeIsLeftOutOnOneDay]' passed (17.424 seconds).
+Test Case '-[MyappUITests.List26UITests testCardsGoOnPastTheDailyLimit]' passed (96.002 seconds).
+Test Case '-[MyappUITests.List26UITests testNoHelperBoxOnToday]' passed (12.833 seconds).
+Test Case '-[MyappUITests.List26UITests testStartingWorkUnderTheStopwatchSaysWhy]' passed (20.232 seconds).
+Test Case '-[MyappUITests.List26UITests testTheDateOpensACalendar]' passed (17.267 seconds).
+Test Case '-[MyappUITests.List26UITests testTheDaysEventsAreOnToday]' passed (22.152 seconds).
+Test Case '-[MyappUITests.List26UITests testTheMealHasNoHourAndWorkStartsNow]' passed (64.430 seconds).
+Test Case '-[MyappUITests.List26UITests testTheRunningSessionGetsABook]' passed (29.798 seconds).
+Test Case '-[MyappUITests.List26UITests testTheTUSPromptIsCopied]' passed (26.941 seconds).
+Test Case '-[MyappUITests.List26UITests testWaitingReviewsAreOneTapAway]' passed (13.948 seconds).
+Test Case '-[MyappUITests.List26UITests testWorkThatDoesNotFitIsRemovedInPlace]' passed (22.302 seconds).
+Test Case '-[MyappUITests.List26UITests testWorkWithoutATimeIsTicked]' passed (19.384 seconds).
+	 Executed 14 tests, with 0 failures (0 unexpected) in 461.498 (461.522) seconds
+Test Case '-[MyappUITests.NavigationUITests testARingOpensItsPageEveryTime]' passed (81.035 seconds).
+Test Case '-[MyappUITests.NavigationUITests testChangingTabsAtOnce]' passed (65.318 seconds).
+Test Case '-[MyappUITests.NavigationUITests testGoingBackAtOnceIsKept]' passed (51.426 seconds).
+Test Case '-[MyappUITests.NavigationUITests testPagesOneAfterAnother]' passed (31.713 seconds).
+Test Case '-[MyappUITests.NavigationUITests testRetryAsksFirst]' passed (24.850 seconds).
+Test Case '-[MyappUITests.NavigationUITests testTheStudyMenuOpensItsPageEveryTime]' passed (157.321 seconds).
+Test Case '-[MyappUITests.NavigationUITests testTheTalkHasRoomWithTheKeyboard]' passed (35.865 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 447.529 (447.535) seconds
+Test Case '-[MyappUITests.Stage26UITests testAnOldNoteFormAsksBeforeANewRecord]' passed (32.747 seconds).
+Test Case '-[MyappUITests.Stage26UITests testANoteBecomesWork]' passed (20.919 seconds).
+Test Case '-[MyappUITests.Stage26UITests testATempoIsKept]' passed (16.623 seconds).
+Test Case '-[MyappUITests.Stage26UITests testTheRecoveryPlanIsWritten]' passed (15.632 seconds).
+Test Case '-[MyappUITests.Stage26UITests testTheSimulationAnswers]' passed (13.683 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 99.603 (99.610) seconds
+	 Executed 26 tests, with 0 failures (0 unexpected) in 1008.630 (1008.668) seconds
+	 Executed 26 tests, with 0 failures (0 unexpected) in 1008.630 (1008.672) seconds
+** TEST EXECUTE SUCCEEDED **
