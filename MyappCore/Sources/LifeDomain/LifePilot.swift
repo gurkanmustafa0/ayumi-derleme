@@ -643,6 +643,13 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         return meals.filter { $0.timeByOwner == true && $0.eatenMinute != nil && $0.day >= first.description && $0.day <= last.description }.count
     }
 
+
+
+
+    public func ownerMealMinute(on day: LocalDay) -> Int? {
+        meals(on: day).filter { $0.timeByOwner == true }.compactMap(\.eatenMinute).max()
+    }
+
     public mutating func removeMeal(_ id: UUID, operationID: OperationID) throws -> Bool {
         guard meals.contains(where: { $0.id == id }) else {
             if appliedOperations.contains(operationID.rawValue) { return false }

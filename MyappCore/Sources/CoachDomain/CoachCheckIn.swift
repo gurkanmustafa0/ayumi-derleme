@@ -141,6 +141,20 @@ public enum CoachCheckIn {
 
 
 
+    public static func moment(_ date: Date, in zone: TimeZone) -> (day: LocalDay, minute: Int)? {
+        guard let day = try? LocalDay(planningDayContaining: date, in: zone) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let c = calendar.dateComponents([.hour, .minute], from: date)
+        guard let hour = c.hour, let minute = c.minute else { return nil }
+        let m = hour * 60 + minute
+        return (day, m < LocalDay.planningRolloverMinutes ? m + 24 * 60 : m)
+    }
+
+
+
+
+
 
 
     public static func roomLeft(day: LocalDay, minute: Int, sent: [Sent]) -> Bool {

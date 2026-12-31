@@ -766,7 +766,10 @@ public enum StudyCoachLines {
             parts += evidence.fillParts
             fillLine = "Doldurma: " + (parts.isEmpty ? "başladı" : parts.joined(separator: ", "))
         }
-        for source in catalog.sources.prefix(bookLimit) {
+
+
+
+        for source in catalog.sources {
             let id = RecordID(source.id)
             var parts: [String] = []
             var rank = 2
@@ -850,8 +853,9 @@ public enum StudyCoachLines {
         out.append(reviews)
         if let fillLine { out.append(fillLine) }
 
-        for rank in 0...2 { out += books.filter { $0.rank == rank }.map(\.line) }
-        if catalog.sources.count > bookLimit { out.append("(\(catalog.sources.count - bookLimit) kitap daha)") }
+        let ranked = (0...2).flatMap { rank in books.filter { $0.rank == rank }.map(\.line) }
+        out += ranked.prefix(bookLimit)
+        if ranked.count > bookLimit { out.append("(\(ranked.count - bookLimit) kitap daha)") }
         return out
     }
 

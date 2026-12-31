@@ -6,7 +6,7 @@ import SharedKernel
 
 public enum PlanCorrelation {
     public enum Factor: String, CaseIterable, Sendable {
-        case sleep, bedtime, workout, drums, internship
+        case sleep, bedtime, workout, drums, internship, mealTime
         public var title: String {
             switch self {
             case .sleep: return "Uyku süresi"
@@ -14,6 +14,7 @@ public enum PlanCorrelation {
             case .workout: return "Spor"
             case .drums: return "Bateri"
             case .internship: return "Staj/ders günü"
+            case .mealTime: return "Öğün saati"
             }
         }
 
@@ -24,6 +25,7 @@ public enum PlanCorrelation {
             case .workout: return "Planda spor olan günlerde yapıldı (1) ya da yapılmadı (0). Planda spor olmayan ve kaydı olmayan gün sayılmaz."
             case .drums: return "Kayıtlı bateri dakikası. Planda bateri olup yapılmayan gün 0; kaydı ve planı olmayan gün sayılmaz."
             case .internship: return "Senin seçtiğin gün türü: staj/ders (1) ya da boş (0). Seçilmeyen gün sayılmaz."
+            case .mealTime: return "O gün saatini kendin yazdığın son öğünün saati; geç saat daha büyük sayılır. Saati uygulamanın kaydettiği andan alınan ya da saati olmayan öğün sayılmaz; öyle bir öğünü olmayan gün de sayılmaz."
             }
         }
     }
@@ -112,6 +114,8 @@ extension PlanCorrelation {
             for lag in Lag.allCases {
                 let outcome = outcome(factor, lag: lag, window: coachWindow, through: last, days: days)
                 let name = "\(factor.title), \(lag == .sameDay ? "aynı gün" : "ertesi gün")"
+
+                if factor == .mealTime, timedMeals == 0 { continue }
                 switch outcome {
                 case .measured(let r, _): if abs(r) >= coachLeast { seen.append(outcome.text(factor, lag)) }
                 case .notEnough(let n): thin.append("\(name) (\(n)/\(enough) gün)")
@@ -131,7 +135,8 @@ extension PlanCorrelation {
         }
 
         lines.append(timedMeals == 0 ? noMealTimes
-            : "Son \(coachWindow) günde \(timedMeals) öğünün yeme saatini kendisi yazdı; öteki öğünlerde doğrulanmış yeme saati yok. Yemek saati ile verim arasında uygulama bir ölçüm yapmıyor; bu konuda kayıttan örüntü ya da ilişki söyleme.")
+            : "Son \(coachWindow) günde \(timedMeals) öğünün yeme saatini kendisi yazdı. «Öğün saati» yalnız bunlara dayanır (günün, saatini yazdığı son öğünü) ve yalnız planın tamamlanan payıyla yan yana konur; "
+                + "uygulamanın kaydettiği andan alınan saat yeme saati sayılmaz, saati olmayan öğün ve öyle öğünü olmayan gün hesaba girmez. Yemekten sonraki odak ya da verim ölçülmüyor; bu konuda kayıttan bir şey söylenemez.")
         return lines
     }
 }
@@ -166,7 +171,7 @@ extension CoachPilotState {
 
 
     public func correlationDay(_ day: LocalDay, sleepMinutes: Int?, bedMinute: Int?, workoutRecorded: Bool,
-                               drumsMinutes: Int?) -> PlanCorrelation.Day {
+                               drumsMinutes: Int?, mealMinute: Int? = nil) -> PlanCorrelation.Day {
         var out = PlanCorrelation.Day()
         if let sleepMinutes { out.values[.sleep] = Double(sleepMinutes) }
 
@@ -176,6 +181,9 @@ extension CoachPilotState {
         if let drumsMinutes, drumsMinutes > 0 { out.values[.drums] = Double(drumsMinutes) }
         else if plannedAndDone(.drums, on: day) == false { out.values[.drums] = 0 }
         if let kind = studyDayKind(on: day) { out.values[.internship] = kind == .classDay ? 1 : 0 }
+
+
+        if let mealMinute, (0..<(24 * 60 + LocalDay.planningRolloverMinutes)).contains(mealMinute) { out.values[.mealTime] = Double(mealMinute) }
         for f in PlanCorrelation.Factor.allCases {
             let leaving: TimedKind? = f == .workout ? .workout : f == .drums ? .drums : nil
             if let p = planPerformance(on: day, leaving: leaving) { out.performance[f] = p }

@@ -24,7 +24,9 @@ public struct StudyCoachEstimateEvidence: Equatable, Sendable {
             fillParts.append("hız tahmini, okul/izin takvimi dahil değil")
         }
 
-        let sourceIDs = Set(facts.catalog.sources.prefix(StudyCoachLines.bookLimit).map { RecordID($0.id) })
+
+
+        let sourceIDs = Set(facts.catalog.sources.map { RecordID($0.id) })
         let grouped = Dictionary(grouping: facts.records, by: \.sourceID)
         var bookParts: [RecordID: [String]] = [:]
         for book in shelf.books where sourceIDs.contains(book.id) {

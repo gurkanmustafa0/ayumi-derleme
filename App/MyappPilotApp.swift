@@ -1230,7 +1230,7 @@ struct MyappPilotApp: App {
             guard let d = try? last.adding(days: -back), !coach.isAway(d) else { continue }
             let night = state.sleep(on: d)
             days[d] = coach.correlationDay(d, sleepMinutes: night?.minutes, bedMinute: night?.bed, workoutRecorded: state.workout(on: d) != nil,
-                                           drumsMinutes: state.practice(.drums, on: d)?.minutes)
+                                           drumsMinutes: state.practice(.drums, on: d)?.minutes, mealMinute: state.ownerMealMinute(on: d))
         }
         return PlanCorrelation.coachLines(through: last, days: days, timedMeals: state.timedMealCount(through: day, days: PlanCorrelation.coachWindow))
             + state.mealTimeLines(on: day)
@@ -2422,7 +2422,8 @@ struct MyappPilotApp: App {
             let night = state.sleep(on: d)
             return today.state?.correlationDay(d, sleepMinutes: night?.minutes, bedMinute: night?.bed,
                                                workoutRecorded: state.workout(on: d) != nil,
-                                               drumsMinutes: state.practice(.drums, on: d)?.minutes) ?? PlanCorrelation.Day()
+                                               drumsMinutes: state.practice(.drums, on: d)?.minutes,
+                                               mealMinute: state.ownerMealMinute(on: d)) ?? PlanCorrelation.Day()
         })
     }
 
@@ -2540,13 +2541,16 @@ struct MyappPilotApp: App {
 
 
 
-            let live = today.nowMinute
-            guard let now = Self.checkInLog, today.day == day, (0...5).contains(live - minute),
-                  NotificationCoordinator.quietHours?.contains(minuteOfDay: live % 1440) != true,
+
+
+            let stamp = Date()
+            guard let now = Self.checkInLog, let at = CoachCheckIn.moment(stamp, in: .current),
+                  at.day == day, (0...5).contains(at.minute - minute),
+                  NotificationCoordinator.quietHours?.contains(minuteOfDay: at.minute % 1440) != true,
                   !now.contains(where: { $0.token == token }),
-                  CoachCheckIn.mayReserve(due.id, day: day, minute: live, sent: now),
-                  !illnessPause(on: day, now: Date()),
-                  let data = try? JSONEncoder().encode(CoachCheckIn.adding(.init(day: day.description, minute: live, id: due.id, token: token), to: now)) else { return false }
+                  CoachCheckIn.mayReserve(due.id, day: day, minute: at.minute, sent: now),
+                  !illnessPause(on: day, now: stamp),
+                  let data = try? JSONEncoder().encode(CoachCheckIn.adding(.init(day: day.description, minute: at.minute, id: due.id, token: token), to: now)) else { return false }
             defaults.set(data, forKey: Self.checkInLogKey)
             return true
         } back: {
