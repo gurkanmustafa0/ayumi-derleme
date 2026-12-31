@@ -1,0 +1,85 @@
+durum 4 · ekran (834.0, 1210.0)
+nokta [400.0, 1155.0]
+beklendi
+yazıldı
+beklendi
+dokunuldu: Gönder
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	35,57	Kenar Çubuğunu Göster
+yazı	417,57	Koç
+düğme	688,57	Yeni sohbet
+düğme	744,57	Sohbetler
+düğme	799,57	Daha Fazla
+düğme	399,119	Sabah brifingi. Bugün için ders süresi belirlenmedi.
+43	70,120	İleri
+yazı	204,119	Bugün için ders süresi belirlenmedi.
+düğme	759,120	Günün gidişatını gizle
+yazı	524,178	Bugünkü listeme ve notlarıma göre günümün tam planını hazırla.
+yazı	147,234	Merhaba, buradayım.
+43	76,290	Uyarı
+yazı	139,290	Yanıt yarım kaldı
+yazı	378,315	Hiçbir plan veya işlem uygulanmadı. Ücret doğrulanamadı. Yeniden gönderirsen yeni bir ücret oluşabilir.
+yazı	134,349	Yarım kalan örnek
+yazı	728,406	yarıda kes
+yazı	283,438	Bağlantı koptu. Ücretlendirilmiş olabilir; tutar ayrılmış olarak duruyor.
+düğme	691,472	Ücreti kontrol et
+düğme	767,472	İptal
+1	816,417	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,417	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	417,790	Ücret doğrulanamadı: önceki bir isteğin cevabı gelmedi. Yazdığın duruyor, gönderim bekliyor. Dokun, tutarı seçip kapat
+43	24,789	Uyarı
+yazı	417,790	Ücret doğrulanamadı: önceki bir isteğin cevabı gelmedi. Yazdığın duruyor, gönderim bekliyor. Dokun, tutarı seçip kapat
+düğme	38,840	Ekle ve seçenekler
+43	38,840	Ekle
+1	417,842	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	796,840	[kapalı] Gönder
+düğme	35,897	[kapalı] geri al
+düğme	80,897	[kapalı] Yinele
+düğme	125,897	[kapalı] Yapıştır
+1	417,897	Yazım Tahminleri
+1	262,897	I
+1	417,897	The
+1	571,897	I’m
+düğme	47,964	Tab
+20	121,964	Q
+20	187,964	W
+20	254,964	E
+20	320,964	R
+20	386,964	T
+20	452,964	Y
+20	518,964	U
+20	584,964	I
+20	650,964	O
+20	716,964	P
+20	790,964	delete
+20	57,1028	Büyük Harf Kilidi
+20	141,1028	A
+20	207,1028	S
+20	273,1028	D
+20	339,1028	F
+20	405,1028	G
+20	472,1028	H
+20	538,1028	J
+20	604,1028	K
+20	670,1028	L
+düğme	767,1028	return
+düğme	72,1093	shift
+20	171,1093	Z
+20	237,1093	X
+20	303,1093	C
+20	369,1093	V
+20	435,1093	B
+20	501,1093	N
+20	567,1093	M
+20	633,1093	,
+20	700,1093	.
+20	782,1093	shift
+düğme	40,1157	Sonraki klavye = Türkçe
+20	110,1157	numbers
+düğme	180,1157	Dictate
+20	424,1157	 
+20	683,1157	numbers
+düğme	782,1157	Klavyeyi gizle
