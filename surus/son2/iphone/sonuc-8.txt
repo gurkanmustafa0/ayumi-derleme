@@ -1,0 +1,24 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Kitap ekle
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	33,78	Kaynaklar ve konular
+yazı	98,124	Kitap ekle
+yazı	57,174	Ders
+düğme	220,174	Ders, Seç
+yazı	368,174	Seç
+yazı	52,218	Tür
+düğme	220,218	Tür, Ders notu
+yazı	346,218	Ders notu
+düğme	220,350	[kapalı] Kaydet
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
