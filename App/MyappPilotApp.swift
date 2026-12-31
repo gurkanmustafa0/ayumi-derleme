@@ -2289,6 +2289,23 @@ struct MyappPilotApp: App {
         return WeeklyReview.make(this: week(shift), last: week(shift + 7), base: base, proteinTarget: state.proteinTarget, newLessons: newLessonCount, syncUnsettled: unsettled)
     }
 
+
+
+    private func weeklyDigest(lastWeek: Bool) -> WeeklyReview.Digest? {
+        guard let base = weeklyEvaluation(lastWeek: lastWeek), let day = today.day ?? life.day, let state = life.state else { return nil }
+        let goals: [String: Int] = today.studyGoals(days: 22)
+        let shift = lastWeek ? 7 : 0, count = lastWeek ? 7 : day.isoWeekday
+        func week(_ back: Int) -> [WeeklyReview.Day] {
+            guard let start = try? day.startOfISOWeek.adding(days: -back) else { return [] }
+            return (0..<count).compactMap { n in (try? start.adding(days: n)).map { reviewDay($0, planningDay: day, goals: goals, state: state) } }
+        }
+        let unsettled: Bool = deviceSync.enabled && (!deviceSync.waiting.isEmpty || !deviceSync.quarantined.isEmpty)
+        guard let start = try? day.startOfISOWeek.adding(days: -shift) else { return nil }
+        let capacity = min(state.weeklyWorkoutTarget, today.gymAccess(start) ?? state.weeklyWorkoutTarget)
+        let target = today.state?.workoutDayTarget(capacity, weekOf: start) ?? capacity
+        return WeeklyReview.digest(this: week(shift), last: week(shift + 7), base: base, workoutTarget: target, proteinTarget: state.proteinTarget, syncUnsettled: unsettled)
+    }
+
     private func reviewDay(_ d: LocalDay, planningDay: LocalDay, goals: [String: Int], state: LifePilotState) -> WeeklyReview.Day {
         let gate = studyToday(d), has = (studyReadings.activity(study.workspace, on: d)?.savedRecordCount ?? 0) > 0
         let own = today.state?.learningDay(d, studied: has ? gate.exactMinutes : nil, runs: [], goal: goals[d.description])
@@ -2310,17 +2327,16 @@ struct MyappPilotApp: App {
         let facts = book.flatMap { b in TUSExam.day.flatMap { StudySimulation.facts(b, exam: $0, away: away) } }
         let learned = learnedNow?.lessons ?? []
         func minutes(_ kind: CoachLearning.DayKind) -> Int? { today.state?.lesson("study." + kind.rawValue)?.value ?? learned.first { $0.id == "study." + kind.rawValue }?.value }
+
+        let confirmed = today.state?.lesson("study.ward")?.value != nil || today.state?.lesson("study.free")?.value != nil
         let ward = minutes(.ward), free = minutes(.free)
 
 
         let studied = Set((studyReadings.savedSeconds(study.workspace) ?? [:]).filter { $0.value > 0 }.keys)
         let gone = Set((1...56).compactMap { n in day.flatMap { try? $0.adding(days: -n) } }.filter { today.state?.isAway($0) ?? false })
         let rhythm = day.flatMap { StudySimulation.rhythm(studied, today: $0, away: gone) }
-        let days = rhythm.map { "Son \($0.of) günün \($0.days) tanesinde süreli ders kaydın var; ötekileri çalışılmamış saydım, değilse azalt. " } ?? "Kaç gün çalıştığın henüz bilinmiyor; yılda 30 gün ara varsaydım. "
-        let note = days + (ward != nil && free != nil ? "Süreler, ders çalıştığın günlerin gerçek süresi."
-            : "Gerçek çalışma süren henüz tam bilinmiyor; bilinmeyen gün türünde 4 saat (staj) ve 7 saat (boş) varsaydım.")
-        return TUSSimulationView(facts: facts, measured: .init(wardMinutes: ward ?? 240, freeMinutes: free ?? 420, offPerYear: rhythm.map { StudySimulation.restDays($0) } ?? 30, reviewShare: facts?.reviewShare ?? 20),
-                                 measuredNote: note, examText: TUSExam.label)
+        return TUSSimulationView(facts: facts, ward: ward, free: free, rhythm: rhythm, confirmed: confirmed, examText: TUSExam.label,
+                                 openBook: { study.requestedBook = $0; selectedTab = .study })
     }
 
     private func evaluationDay(_ d: LocalDay, planningDay: LocalDay, goals: [String: Int],
@@ -2545,7 +2561,7 @@ struct MyappPilotApp: App {
 
             ProgressScreen(life: life, plans: today, tusText: { Self.studyTimeText(studyReading($0)) },
                            awayNote: { awayNote($0) }, report: progressReport,
-                           evaluation: { weeklyEvaluation(lastWeek: $0) }, review: { weeklyReviewSections(lastWeek: $0) },
+                           digest: { weeklyDigest(lastWeek: $0) },
                            simulation: { AnyView(simulationView) },
                            prepareCoachPrompt: { prepareCoachDraft($0) },
                            goalsCard: AnyView(GoalsCard(model: today, context: goalsContext)), allTime: allTime,

@@ -64,6 +64,8 @@ struct TodayView: View {
     @State private var showHabits = false
     @State private var showWake = false
     @State private var showCalendarExport = false
+
+    @State private var agendaDay: LifeCalendarCard.SelectedDay?
     @State private var deleting: Deleting?
     @State private var fixTarget: FixTimeSheet.Target?
 
@@ -117,6 +119,9 @@ struct TodayView: View {
             }
             #endif
             .sheet(isPresented: $showAway) { AwaySheet(model: model) }
+            .sheet(item: $agendaDay) { shown in
+                if let eventModel { DayAgendaSheet(life: eventModel, plans: model, day: shown.day, openMonth: openCalendar) }
+            }
             .sheet(isPresented: $showWake) { WakeSheet(model: model) }
             .sheet(item: $fixTarget) { FixTimeSheet(model: model, target: $0) }
             .sheet(isPresented: $showDaySettings) {
@@ -248,7 +253,13 @@ struct TodayView: View {
             Spacer(minLength: 0)
             if model.canUndo { headerIcon("arrow.uturn.backward", "Planı geri al") { model.undo() } }
             if let openThoughts { headerIcon("lightbulb", "Aklıma geldi", action: openThoughts) }
-            if let openCalendar { headerIcon("calendar", "Takvim", action: openCalendar) }
+
+
+            if let openCalendar {
+                headerIcon("calendar", "Takvim") {
+                    if eventModel != nil, let day = model.day { agendaDay = LifeCalendarCard.SelectedDay(day: day) } else { openCalendar() }
+                }
+            }
             Menu {
                 Button("Ana ekranı düzenle", systemImage: "square.grid.2x2") { showLayout = true }
                 Button("Günün ayarları", systemImage: "slider.horizontal.3") { showDaySettings = true }
@@ -393,18 +404,30 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Etkinlikler").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
                 ForEach(events) { event in
-                    HStack(spacing: 10) {
-                        Text(eventTime(event))
-                            .font(.subheadline.monospacedDigit()).foregroundStyle(Theme.muted)
-                        Image(systemName: "calendar.badge.clock").foregroundStyle(Theme.accent)
-                            .accessibilityHidden(true)
-                        Text(event.title).font(.subheadline).foregroundStyle(Theme.text)
-                        if let start = event.event.minute, let length = event.event.durationMinutes {
-                            Text("– " + TodayText.clock((start + length) % 1440)).font(.subheadline).foregroundStyle(Theme.muted)
+
+                    Button { agendaDay = event.event.localDay.map { LifeCalendarCard.SelectedDay(day: $0) } } label: {
+                        HStack(spacing: 10) {
+                            Text(eventTime(event))
+                                .font(.subheadline.monospacedDigit()).foregroundStyle(Theme.muted)
+                            Image(systemName: "calendar.badge.clock").foregroundStyle(Theme.accent)
+                                .accessibilityHidden(true)
+                            Text(event.title).font(.subheadline).foregroundStyle(Theme.text)
+                            if let start = event.event.minute, let length = event.event.durationMinutes {
+                                Text("– " + TodayText.clock((start + length) % 1440)).font(.subheadline).foregroundStyle(Theme.muted)
+                            }
+                            Spacer(minLength: 0)
+                            if eventModel != nil {
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                                    .accessibilityHidden(true)
+                            }
                         }
-                        Spacer(minLength: 0)
+                        .frame(minHeight: 36)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .disabled(eventModel == nil)
                     .accessibilityElement(children: .combine)
+                    .accessibilityHint("Takvimde bu günü açar")
                     if let eventModel, event.event.minute != nil {
                         EventTimeButton(model: eventModel, event: event.event)
                     }
@@ -825,11 +848,17 @@ struct TodayView: View {
     @ViewBuilder private var allDayLine: some View {
         let names = model.appleCalendar.allDay
         if !names.isEmpty {
-            Label("Tüm gün: " + names.joined(separator: " · "), systemImage: "calendar")
-                .font(.subheadline)
-                .foregroundStyle(Theme.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, 8)
+            Button { agendaDay = model.day.map { LifeCalendarCard.SelectedDay(day: $0) } } label: {
+                Label("Tüm gün: " + names.joined(separator: " · "), systemImage: "calendar")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(eventModel == nil)
+            .accessibilityHint("Takvimde bu günü açar")
+            .padding(.bottom, 8)
         }
     }
 

@@ -25,6 +25,10 @@ final class StudyPilotScreenModel {
     @ObservationIgnored var formOpen = false
 
 
+
+    var requestedBook: UUID?
+
+
     var focusOpen = false
     var finishOpen = false
 

@@ -1095,7 +1095,11 @@ final class LifePilotScreenModel {
 
     private func updateEventPlans(before: LifePilotState, date: LocalDay) {
         guard let state else { return }
-        let dates = (-2...1).compactMap { try? date.adding(days: $0) }.filter { day in
+
+
+        var near: [LocalDay] = (-2...1).compactMap { try? date.adding(days: $0) }
+        if let today = self.day { near += (-1...1).compactMap { try? today.adding(days: $0) }.filter { !near.contains($0) } }
+        let dates = near.filter { day in
             before.reservations(on: day) != state.reservations(on: day)
         }
         eventPlanWarning = dates.isEmpty ? nil : eventsChanged(dates)
@@ -1117,30 +1121,89 @@ final class LifePilotScreenModel {
     @discardableResult
     func saveEvent(_ event: LifePilotState.EventRecord) -> Bool {
         let saved = perform { s, _ in try s.saveEvent(event, operationID: Self.newOperation()) }
-        if saved { syncEventNotifications(askPermission: event.remindEveningBefore) }
+        if saved { syncEventNotifications(askPermission: event.reminder != .none) }
         return saved
     }
 
-    func removeEvent(_ id: UUID) {
+
+
+
+
+
+
+
+    @discardableResult
+    func removeEvent(_ id: UUID, wholeSeries: Bool = false, shown: LifePilotState.EventRecord? = nil) -> Bool {
         guard let original = state?.events.first(where: { $0.id == id }), confirmed(),
               let before = state, before.events.first(where: { $0.id == id }) == original else {
             eventPlanWarning = "Etkinlik değişmiş. Güncel kaydı kontrol et."
-            return
+            return false
         }
-        if perform({ s, _ in try s.removeEvent(id, operationID: Self.newOperation()) }) {
-            if let date = original.localDay { updateEventPlans(before: before, date: date) }
-            syncEventNotifications(askPermission: false)
+        if let shown, shown != original {
+            message = Self.changedElsewhere
+            return false
         }
+        guard !original.isRepeating || wholeSeries else {
+            message = "“\(original.title)” yineleyen bir etkinlik. Tek bir gününü ya da hepsini silmek için takvimde etkinliği aç."
+            eventPlanWarning = message
+            return false
+        }
+        guard perform({ s, _ in try s.removeEvent(id, operationID: Self.newOperation()) }) else { return false }
+        if let date = original.localDay { updateEventPlans(before: before, date: date) }
+        syncEventNotifications(askPermission: false)
+        return true
     }
+
+    static let changedElsewhere = "Etkinlik başka bir yerde değişti. Hiçbir şey silinmedi; güncel kaydı açıp tekrar dene."
+
+
+
+    @discardableResult
+    func skipEvent(_ id: UUID, on day: LocalDay, shown: LifePilotState.EventRecord) -> Bool {
+        guard confirmed(), let before = state else { return false }
+        guard before.events.first(where: { $0.id == id }) == shown else {
+            message = Self.changedElsewhere
+            return false
+        }
+        guard perform({ s, _ in try s.skipEvent(id, on: day, operationID: Self.newOperation()) }) else {
+            if message == nil { message = "Bu gün silinemedi. Etkinliği yeniden aç." }
+            return false
+        }
+        updateEventPlans(before: before, date: day)
+        syncEventNotifications(askPermission: false)
+        return true
+    }
+
+
+
+    static let seriesRemindersAhead = 8
+    static let eventRemindersAhead = 36
 
 
 
     func syncEventNotifications(askPermission: Bool) {
-        let requests = (state?.events ?? []).compactMap { e -> LifeNotifier.Request? in
-            guard let fire = LifePilotState.reminderDate(for: e, timeZone: timeZone, now: Date()) else { return nil }
+
+
+
+        let now = Date()
+        let coming: [(fire: Date, row: LifePilotState.EventRecord)] = (state?.events ?? []).flatMap { stored in
+            LifePilotState.upcomingReminders(for: stored, timeZone: timeZone, now: now, limit: Self.seriesRemindersAhead)
+        }.sorted { $0.fire < $1.fire }
+        let requests: [LifeNotifier.Request] = coming.prefix(Self.eventRemindersAhead).map { next in
+            let fire: Date = next.fire, e: LifePilotState.EventRecord = next.row
             let time = e.minute.map { String(format: " · %02d:%02d", $0 / 60, $0 % 60) } ?? ""
-            return LifeNotifier.Request(id: LifeNotifier.prefix + e.id.uuidString, title: "Yarın: " + e.title,
-                                        body: "Unutma" + time, fire: fire)
+            let lead: String
+            var when: String = ""
+            switch e.reminder {
+            case .hourBefore: lead = "1 saat sonra: "
+            case .morning: lead = "Bugün: "
+            case .weekBefore: lead = "1 hafta sonra: "
+            case .custom: lead = ""; when = " · " + MyappPilotApp.shortDay(e.day)
+            case .eveningBefore, .none: lead = "Yarın: "
+            }
+
+            return LifeNotifier.Request(id: LifeNotifier.prefix + e.id.uuidString + (e.isRepeating ? "@" + e.day : ""),
+                                        title: lead + e.title, body: "Unutma" + when + time, fire: fire)
         }
         Task { await LifeNotifier.replaceAll(requests, askPermission: askPermission) }
         syncReminderNotifications(askPermission: askPermission)

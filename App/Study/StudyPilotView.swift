@@ -216,6 +216,9 @@ struct StudyPilotView: View {
         .onChange(of: hasUnsavedInput, initial: true) { _, open in onUnsavedInput(open) }
 
         .onChange(of: study.openTimer?.sessionID) { _, id in if id != nil { path.removeAll() } }
+        .onChange(of: study.requestedBook, initial: true) { _, id in
+            if let id { path = [.book(id)]; study.requestedBook = nil }
+        }
     }
 
 

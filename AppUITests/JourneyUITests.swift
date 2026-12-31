@@ -159,21 +159,24 @@ final class JourneyUITests: XCTestCase {
         writeDay("19:00-19:30 Kitap okuma")
         XCTAssertTrue(app.staticTexts["Bugünün planı"].waitForExistence(timeout: 5))
         openDay()
+
+        let plus = app.navigationBars["Takvim"].buttons["Etkinlik ekle"].firstMatch
+        XCTAssertTrue(plus.waitForExistence(timeout: 5), "Etkinlik ekle yok"); plus.tap()
+        XCTAssertTrue(app.navigationBars["Yeni etkinlik"].waitForExistence(timeout: 5), "Yeni etkinlik açılmadı")
         let name = app.textFields["Etkinlik adı"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 5)); name.tap(); name.typeText("Doğum günü\n")
-        turnOn("Saat ekle")
         setClock("Başlangıç", hour: "20")
-        turnOn("Bitiş saati")
         setClock("Bitiş", hour: "22")
         let travel = app.steppers.matching(NSPredicate(format: "label BEGINSWITH 'Gidiş süresi'")).firstMatch
         show(travel, "Gidiş süresi")
         for _ in 0..<6 { travel.buttons.element(boundBy: 1).tap() }
         XCTAssertTrue(any("Gidiş süresi · 30 dk").waitForExistence(timeout: 5), "yol 30 dk olmadı")
-        let add = app.buttons["Etkinliği ekle"].firstMatch
-        show(add, "Etkinliği ekle"); add.tap()
+        let add = app.navigationBars["Yeni etkinlik"].buttons["Ekle"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Ekle yok"); add.tap()
+
+        XCTAssertTrue(app.navigationBars["Yeni etkinlik"].waitForNonExistence(timeout: 5), "19:30'da biten iş çakışma sayıldı")
         XCTAssertTrue(any("20:00–22:00 · 30 dk yol").waitForExistence(timeout: 5), "etkinlik saatleriyle eklenmedi")
-        XCTAssertFalse(any("çakış").exists, "19:30'da biten iş çakışma sayıldı")
-        app.navigationBars["Günü düzenle"].buttons["Tamam"].tap()
+        app.navigationBars["Takvim"].buttons["Kapat"].tap()
         reopen()
         eventHasItsHours()
         tab("Bugün")
@@ -209,7 +212,7 @@ final class JourneyUITests: XCTestCase {
         show(app.buttons["Günü düzenle"].firstMatch, "Günü düzenle")
         Thread.sleep(forTimeInterval: 1)
         app.buttons["Günü düzenle"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Günü düzenle"].waitForExistence(timeout: 5), "Günü düzenle açılmadı")
+        XCTAssertTrue(app.navigationBars["Takvim"].waitForExistence(timeout: 5), "günün takvimi açılmadı")
     }
 
     private func eventHasItsHours() {
@@ -217,8 +220,8 @@ final class JourneyUITests: XCTestCase {
         let row = any("20:00–22:00 · 30 dk yol")
         for _ in 0..<4 where !row.exists { app.swipeUp() }
         XCTAssertTrue(row.exists, "bitiş ya da yol kalmadı")
-        app.navigationBars["Günü düzenle"].buttons["Tamam"].tap()
-        XCTAssertTrue(app.navigationBars["Günü düzenle"].waitForNonExistence(timeout: 5))
+        app.navigationBars["Takvim"].buttons["Kapat"].tap()
+        XCTAssertTrue(app.navigationBars["Takvim"].waitForNonExistence(timeout: 5))
         tab("Bugün")
         for _ in 0..<6 { app.swipeDown() }
     }
@@ -255,7 +258,7 @@ final class JourneyUITests: XCTestCase {
         wheel.adjust(toPickerWheelValue: hour)
 
 
-        app.navigationBars["Günü düzenle"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        app.navigationBars["Yeni etkinlik"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(wheel.waitForNonExistence(timeout: 5), "\(name) tekerleği kapanmadı")
     }
 

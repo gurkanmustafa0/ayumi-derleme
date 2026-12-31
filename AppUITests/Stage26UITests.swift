@@ -76,6 +76,8 @@ final class Stage26UITests: XCTestCase {
 
     func testTheSimulationAnswers() {
         let app = start("sayfa-simulasyon")
-        XCTAssertTrue(app.staticTexts["Boş günde"].waitForExistence(timeout: 20) || app.steppers.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Sınav'")).firstMatch.waitForExistence(timeout: 20))
+
+        XCTAssertFalse(app.steppers.firstMatch.exists)
     }
 }
