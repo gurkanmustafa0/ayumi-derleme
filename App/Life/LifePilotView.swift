@@ -130,6 +130,7 @@ struct LifePilotView: View {
             Button("Su", systemImage: "drop") { model.path.append(.water) }
             Button("Hatırlatıcılar", systemImage: "bell") { model.path.append(.reminders) }
             Button("Geçmiş", systemImage: "clock.arrow.circlepath") { model.path.append(.history) }
+            Button("Kartlarım", systemImage: "square.grid.2x2") { model.path.append(.cards) }
         } label: {
             Image(systemName: "ellipsis").font(.title3.weight(.semibold)).foregroundStyle(Theme.text).frame(width: 44, height: 44)
         }
