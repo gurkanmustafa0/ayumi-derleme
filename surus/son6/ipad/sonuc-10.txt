@@ -1,0 +1,46 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Aktif kart rengi
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+düğme	170,313	Ayarlar
+yazı	417,313	Tema Stüdyosu
+yazı	187,377	Bugün
+yazı	402,379	Örnek ekran
+yazı	218,422	00:42:10
+43	415,422	Duraklat
+yazı	191,499	TUS
+yazı	244,499	Bateri
+yazı	297,499	Spor
+yazı	349,499	Beslenme
+yazı	402,499	Uyku
+yazı	209,550	Dahiliye
+yazı	227,567	40 sayfa · 18:00
+yazı	393,558	Başla
+düğme	89,628	Arka plan rengi
+düğme	192,628	Kartlar rengi
+düğme	296,628	Aktif kart rengi
+düğme	398,628	Vurgu rengi
+düğme	481,628	TUS rengi
+düğme	564,628	Bateri rengi
+düğme	649,628	Spor rengi
+düğme	747,628	Beslenme rengi
+düğme	846,628	Uyku rengi
+yazı	529,385	Aktif kart
+düğme	603,385	[kapalı] Geri al
+düğme	657,385	Bitti
+1	579,517	Aktif kart için renk tekerleği
+33	579,649	Aktif kart açıklığı = %81
+alan	639,703	Aktif kart HEX = #7954CE
+düğme	250,805	Sistem
+düğme	417,805	Açık
+düğme	584,805	Koyu
+düğme	291,849	Açık palet
+düğme	542,849	Koyu palet
+yazı	417,895	Açık ve koyu görünümün paletleri ayrıdır. Yazılar, okunabilsin diye kendiliğinden koyulaşır ya da açılır.
+yazı	417,940	HAZIR TEMALAR
+düğme	417,1154	Varsayılana dön
+1	689,836	Düşey sarma çubuğu, 3 sayfa = %0
+1	689,836	Düşey sarma çubuğu, 3 sayfa = %0
