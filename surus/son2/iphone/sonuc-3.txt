@@ -1,0 +1,30 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: İlerleme
+beklendi
+dokunuldu: TUS simülasyonu
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	47,78	İlerleme
+yazı	156,124	TUS simülasyonu
+yazı	220,171	Sınav: Ağustos 2028 (tahmini)
+43	47,219	Süre
+yazı	165,218	Henüz yeterli kayıt yok
+1	127,284	Eklediğin kitaplarda kalan iş = 469 sa
+43	127,263	Kitap Rafı
+yazı	127,286	469 sa
+yazı	127,307	kalan iş (kabaca)
+1	312,283	Yetişmesi için çalıştığın gün en az = 54 dk
+43	312,262	Sayaç
+yazı	312,285	54 dk
+yazı	312,306	günde en az
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+43	307,891	chart.bar.xaxis
+düğme	396,898	Koç
