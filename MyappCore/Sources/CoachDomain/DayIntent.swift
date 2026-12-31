@@ -147,41 +147,23 @@ public struct DayIntent: Codable, Equatable, Sendable {
 
 
 
+
         let text = TaskShaping.fold(spoken(ownerText) ?? "")
             .replacingOccurrences(of: #"([0-9])[.]([0-9])"#, with: "$1:$2", options: .regularExpression)
-        func tokens(_ c: String) -> [String] {
-            c.split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == ":") }).map(String.init)
-        }
-        func wakes(_ w: [String]) -> Bool { w.contains { $0.hasPrefix("kalk") || $0.hasPrefix("uyan") } }
+        let words = text.split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == ":") }).map(String.init)
         let did: Set<String> = ["kalktim", "uyandim", "kalkmistim", "uyanmistim", "kalkabildim", "uyanabildim"]
-        let plain: Set<String> = ["bugun", "sabah", "sabahleyin", "saat", "ben", "aslinda", "da", "de", "ta", "te"]
-        let justNow: Set<String> = ["yeni", "simdi", "demin", "az", "once"]
-        let all = tokens(text)
+        let justNow: Set<String> = ["yeni", "simdi", "demin"]
+        let plain: Set<String> = ["bugun", "sabah", "sabahleyin", "saat", "ben", "aslinda", "da", "de", "ta", "te",
+                                  "gunaydin", "selam", "merhaba", "lutfen", "gunumu", "gunu", "plan", "plani", "planla", "planlar",
+                                  "misin", "yap", "hazirla", "kur", "evdeyim", "bosum", "biraz", "cok", "yorgunum", "uykuluyum", "ders"]
 
-        guard !all.contains(where: { ["hayir", "yok", "yanlis", "pardon", "degil", "duzelt", "sakin"].contains($0) }) else { return false }
-        let sentences = text.components(separatedBy: CharacterSet(charactersIn: ".;!?\n"))
-        let clauses = sentences.flatMap { $0.components(separatedBy: ",") }.map(tokens)
-        guard !text.contains("?"), clauses.filter(wakes).count == 1 else { return false }
-        for s in sentences {
+        let numbers = words.filter { $0.range(of: #"^[0-9]{1,2}(:[0-9]{2})?$"#, options: .regularExpression) != nil }
+        guard words.filter(did.contains).count == 1,
+              words.allSatisfy({ did.contains($0) || justNow.contains($0) || plain.contains($0) || numbers.contains($0) }) else { return false }
+        let said = clocks(in: text)
+        if said.count == 1 { return said.contains(at % (24 * 60)) }
 
-            let parts = s.components(separatedBy: ",")
-            guard let i = parts.firstIndex(where: { tokens($0).contains(where: did.contains) }) else { continue }
-            let first = tokens(parts[i])
-            guard parts[..<i].allSatisfy({ tokens($0).allSatisfy(["gunaydin", "selam", "merhaba"].contains) }) else { return false }
-            let hours = first.filter { $0.range(of: #"^[0-9]{1,2}(:[0-9]{2})?$"#, options: .regularExpression) != nil }
-            let known = first.allSatisfy { did.contains($0) || plain.contains($0) || justNow.contains($0) || hours.contains($0) }
-
-            let now = zip(first, first.dropFirst()).contains { justNow.contains($0) && did.contains($1) }
-            guard known || (now && hours.isEmpty) else { return false }
-
-            let rest = tokens(s)
-            let off = ["dun", "yarin", "gecen", "evvel", "dedi", "demis", "diyor", "soyled", "soyluyor", "galiba", "sanirim", "hatirlam", "bilmiyorum", "acaba"]
-            guard !rest.contains(where: { x in off.contains { x == $0 || ($0.count > 3 && x.hasPrefix($0)) } }) else { return false }
-            let said = clocks(in: parts[i])
-            if hours.count == 1, said.count == 1, said.contains(at % (24 * 60)) { return true }
-            if hours.isEmpty, now, nowMinute - at <= 30 { return true }
-        }
-        return false
+        return said.isEmpty && numbers.isEmpty && zip(words, words.dropFirst()).contains { justNow.contains($0) && did.contains($1) } && nowMinute - at <= 30
     }
 
 
