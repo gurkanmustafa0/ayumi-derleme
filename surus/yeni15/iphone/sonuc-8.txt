@@ -1,0 +1,45 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Etkinliği ekle
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+yazı	220,99	Günü düzenle
+1	387,100	Tamam
+düğme	387,100	Tamam
+yazı	220,152	30 Aralık Çarşamba
+alan	220,199	Etkinlik adı
+anahtar	220,243	Saat ekle = 0
+yazı	74,243	Saat ekle
+anahtar	376,243	 = 0
+anahtar	220,287	Önceki akşam 20.00’de hatırlat = 1
+yazı	157,287	Önceki akşam 20.00’de hatırlat
+anahtar	376,287	 = 1
+düğme	220,345	[kapalı] Etkinliği ekle
+43	162,345	[kapalı] Ekle
+yazı	221,345	[kapalı] Etkinliği ekle
+yazı	220,418	ETKİNLİKLER
+yazı	89,458	Doğum günü
+yazı	141,486	09:00 · Bitiş belirsiz · önceki akşam 20:00 hatırlatma
+düğme	113,529	Doğum günü. 09:00 · Bitiş belirsiz. Saatleri düzenle
+düğme	326,498	Takvime ekle: Doğum günü
+43	326,498	Takvim’e Ekle
+düğme	378,498	Sil: Doğum günü
+yazı	220,596	GÜN NASIL GEÇTİ?
+düğme	100,649	Otomatik
+43	61,649	wand.and.stars
+yazı	113,649	Otomatik
+düğme	200,649	İyi
+43	189,649	Daire
+yazı	212,649	İyi
+düğme	281,649	Orta
+43	262,649	Daire
+yazı	293,649	Orta
+düğme	81,701	Kötü
+43	61,701	Daire
+yazı	93,701	Kötü
+düğme	220,767	Koçtan renk önerisi iste
+43	54,767	Pırıltı
+yazı	152,767	Koçtan renk önerisi iste
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
