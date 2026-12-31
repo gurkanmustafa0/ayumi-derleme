@@ -176,6 +176,7 @@ struct StudyPilotView: View {
             dashboard
                 .navigationTitle("TUS")
                 .toolbar(.hidden, for: .navigationBar)
+                .sidebarOpener()
                 #if AYUMI_SHOTS
                 .onAppear { ShotRoute.note("tus kök göründü, yol \(path.count)") }
                 .onDisappear { ShotRoute.note("tus kök gitti, yol \(path.count)") }

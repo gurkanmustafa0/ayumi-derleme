@@ -52,6 +52,7 @@ struct LifePilotView: View {
             }
             .navigationTitle("Yaşam")
             .toolbar(model.loadProblem == nil ? .hidden : .automatic, for: .navigationBar)
+            .modifier(LifeRootOpener(on: model.loadProblem == nil))
             .sheet(isPresented: $showLayout) { LifeLayoutSheet(layout: $layout) }
             .sheet(item: $editingCard) { kind in LifeCardEditorSheet(layout: $layout, kind: kind) }
             .sheet(isPresented: $showTargets) { NutritionTargetsSheet(model: model) }
@@ -1245,5 +1246,13 @@ struct LifeAmountDetail: View {
         let saved = model.saveCustomAmount(n, correction: correction, water: kind == .water,
             expectedDay: shownDay, expectedWater: shownValue, expectedPractice: shownPractice)
         if saved { dismiss() } else { problem = model.message ?? "Kaydedilemedi." }
+    }
+}
+
+
+private struct LifeRootOpener: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.sidebarOpener() } else { content }
     }
 }

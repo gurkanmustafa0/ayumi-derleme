@@ -30,12 +30,18 @@ struct ThemeStudioView: View {
 
     var body: some View {
         GeometryReader { geo in
-            VStack(spacing: 0) {
 
-                studio(wide: geo.size.width >= 600, wheel: geo.size.width >= 600 ? 252 : min(252, max(176, geo.size.height - 464)))
-                    .fixedSize(horizontal: false, vertical: true)
-                Rectangle().fill(Theme.separator).frame(height: 0.5).accessibilityHidden(true)
-                settings
+            let layout = ThemeStudioLayout(width: geo.size.width, height: geo.size.height, open: selected != nil)
+            if layout.scrolls {
+
+
+                ScrollView { studio(layout) }.defaultScrollAnchor(.bottom)
+            } else {
+                VStack(spacing: 0) {
+                    studio(layout).fixedSize(horizontal: false, vertical: true)
+                    Rectangle().fill(Theme.separator).frame(height: 0.5).accessibilityHidden(true)
+                    settings
+                }
             }
         }
         .background(Theme.background)
@@ -52,7 +58,7 @@ struct ThemeStudioView: View {
 
 
 
-    @ViewBuilder private func studio(wide: Bool, wheel: CGFloat) -> some View {
+    @ViewBuilder private func studio(_ layout: ThemeStudioLayout) -> some View {
         let stage = VStack(spacing: 8) {
             ThemePreview(palette: palette, selected: selected, select: select)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -60,15 +66,15 @@ struct ThemeStudioView: View {
             chips
         }
         Group {
-            if wide {
+            if layout.sideBySide {
                 HStack(alignment: .top, spacing: 16) {
                     stage.frame(maxWidth: .infinity)
-                    Group { if let selected { panel(selected, wheel: wheel) } else { hint } }.frame(width: 300)
+                    Group { if let selected { panel(selected, layout) } else { hint } }.frame(width: layout.panelWidth)
                 }
             } else {
                 VStack(spacing: 10) {
                     stage
-                    if let selected { panel(selected, wheel: wheel) } else { hint }
+                    if let selected { panel(selected, layout) } else { hint }
                 }
             }
         }
@@ -114,8 +120,8 @@ struct ThemeStudioView: View {
         }
     }
 
-    private func panel(_ slot: ThemePalette.Slot, wheel: CGFloat) -> some View {
-        ThemeWheelPanel(title: slot.title, color: palette[slot], canUndo: before != nil && before != palette[slot], size: wheel,
+    private func panel(_ slot: ThemePalette.Slot, _ layout: ThemeStudioLayout) -> some View {
+        ThemeWheelPanel(title: slot.title, color: palette[slot], canUndo: before != nil && before != palette[slot], size: layout.wheel, hexBelow: layout.hexBelow,
                         set: { color in edit { $0[slot] = color } }, before: before,
                         undo: { if let before { edit { $0[slot] = before } } },
                         done: close)
@@ -275,6 +281,8 @@ private struct ThemeWheelPanel: View {
     let color: ThemeColor
     let canUndo: Bool
     let size: CGFloat
+
+    let hexBelow: Bool
     let set: (ThemeColor) -> Void
 
     let before: ThemeColor?
@@ -310,21 +318,12 @@ private struct ThemeWheelPanel: View {
             .tint(Theme.accent)
             .frame(minHeight: 44)
             wheel
-            HStack(spacing: 12) {
+            if hexBelow {
                 shade
-                TextField("#RRGGBB", text: $pick.draft.text)
-                    .font(.footnote.monospaced())
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .multilineTextAlignment(.trailing)
-                    .frame(width: 80).frame(minHeight: 44)
-                    .foregroundStyle(typing && pick.draft.bad ? Theme.warning : Theme.muted)
-                    .focused($typing)
-                    .submitLabel(.done)
-                    .onSubmit(commit)
-                    .accessibilityLabel("\(title) HEX")
+                HStack { Spacer(minLength: 0); hexField }
+            } else {
+                HStack(spacing: 12) { shade; hexField }.frame(minHeight: 44)
             }
-            .frame(minHeight: 44)
         }
         .padding(12)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -332,6 +331,20 @@ private struct ThemeWheelPanel: View {
         .onAppear { pick.take(color) }
         .onChange(of: color) { _, new in pick.show(new) }
         .onChange(of: typing) { _, now in if !now { commit() } }
+    }
+
+    private var hexField: some View {
+        TextField("#RRGGBB", text: $pick.draft.text)
+            .font(.footnote.monospaced())
+            .textInputAutocapitalization(.characters)
+            .autocorrectionDisabled()
+            .multilineTextAlignment(.trailing)
+            .frame(width: 80).frame(minHeight: 44)
+            .foregroundStyle(typing && pick.draft.bad ? Theme.warning : Theme.muted)
+            .focused($typing)
+            .submitLabel(.done)
+            .onSubmit(commit)
+            .accessibilityLabel("\(title) HEX")
     }
 
     private var wheel: some View {

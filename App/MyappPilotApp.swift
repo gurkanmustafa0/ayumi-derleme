@@ -53,6 +53,8 @@ struct MyappPilotApp: App {
     @State private var recoveryCache = RecoveryCache()
     @State private var selectedTab: PilotTab = .today
 
+    @State private var sidebarColumns: NavigationSplitViewVisibility = .automatic
+
 
     @State private var lastMainTab: PilotTab = .today
 
@@ -2049,7 +2051,7 @@ struct MyappPilotApp: App {
                 .onChange(of: selectedTab, initial: true) { _, tab in openSettingsTabAsSheet(tab) }
         } regular: {
 
-                NavigationSplitView {
+                NavigationSplitView(columnVisibility: $sidebarColumns) {
                     List(selection: Binding<PilotTab?>(get: { selectedTab },
                                                        set: { if let t = $0 { selectedTab = t } })) {
                         Section {
@@ -2073,6 +2075,7 @@ struct MyappPilotApp: App {
                     .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
                 } detail: {
                     swipeableScreen(selectedTab).softAppear()
+                        .environment(\.sidebarAction, SidebarAction { withAnimation { sidebarColumns = .all } })
                 }
         }
     }
