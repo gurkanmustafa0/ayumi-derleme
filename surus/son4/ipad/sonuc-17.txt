@@ -1,0 +1,21 @@
+durum 4 · ekran (834.0, 1210.0)
+kaydırıldı [2.0, 600.0, 400.0, 600.0]
+beklendi
+dokunuldu: Yaşam
+beklendi
+nokta [700.0, 1100.0]
+dokunuldu: Beslenme, 650 kcal · 40 g protein
+beklendi
+dokunuldu: Öğün seçenekleri
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	636,465	Düzenle
+43	733,465	düzenle
+düğme	636,509	Sil
+43	733,509	çöp sepeti
+1	743,487	Düşey sarma çubuğu, 1 sayfa = %0
+1	636,502	Yatay sarma çubuğu, 1 sayfa = %0
+1	743,487	Düşey sarma çubuğu, 1 sayfa = %0
+1	636,502	Yatay sarma çubuğu, 1 sayfa = %0
