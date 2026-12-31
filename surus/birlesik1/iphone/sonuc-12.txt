@@ -1,0 +1,78 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: İlerleme
+beklendi
+kaydırıldı [30.0, 750.0, 30.0, 250.0]
+dokunuldu: Haftalık değerlendirme
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	47,78	İlerleme
+yazı	201,127	Haftalık değerlendirme
+düğme	126,208	Bu hafta
+düğme	313,208	Geçen hafta
+düğme	396,248	Hesaba katılmayanlar
+yazı	124,348	TUS = 5 sa 30 dk, 4 gün, biten 2 günde 2 sa 45 dk, geçen hafta 6 sa 15 dk
+43	124,309	book.closed.fill
+yazı	124,348	5 sa 30 dk
+yazı	124,370	4 gün
+43	55,396	Aşağı
+yazı	131,396	biten 2 günde 2 sa 45 dk, geçen hafta 6 sa 15 dk
+yazı	315,348	Bateri = 1 gün, 30 dk bateri, biten 3 günde 0 gün, geçen hafta 0 gün
+43	315,309	Parça
+yazı	315,348	1 gün
+yazı	315,370	30 dk bateri
+yazı	315,396	biten 3 günde 0 gün, geçen hafta 0 gün
+yazı	73,445	TUS, gün gün
+1	57,500	Pzt = 1 sa 45 dk
+yazı	57,536	Pzt
+1	111,500	Sal = 1 sa 30 dk
+yazı	111,536	Sal
+1	165,500	Çar = 1 sa 15 dk
+yazı	165,536	Çar
+1	220,500	Per = 1 sa
+yazı	220,536	Per
+1	274,500	Cum
+yazı	274,536	Cum
+1	328,500	Cmt
+yazı	328,536	Cmt
+1	382,500	Paz
+yazı	382,536	Paz
+yazı	84,606	Bu hafta
+düğme	396,606	Haftalık raporu paylaş
+yazı	220,656	TUS, 5 sa 30 dk, geçen hafta aynı günlerde 9 sa, geçen haftanın tamamı: 13 sa 45 dk
+43	46,656	books.vertical
+yazı	86,656	TUS
+yazı	364,639	5 sa 30 dk
+yazı	319,659	geçen hafta aynı günlerde 9 sa
+yazı	305,675	geçen haftanın tamamı: 13 sa 45 dk
+yazı	221,735	Spor, 0/4 · %0, geçen hafta aynı günlerde 0/4 · %0, geçen haftanın tamamı: 0/4 · %0, İki haftada da aynı günlere kadar olan kayıtlar gösterilir. İzin günleri haftalık hedeften düşebilir.
+43	46,735	figure.strengthtraining.traditional
+yazı	88,735	Spor
+yazı	372,704	0/4 · %0
+yazı	307,724	geçen hafta aynı günlerde 0/4 · %0
+yazı	314,740	geçen haftanın tamamı: 0/4 · %0
+yazı	279,762	İki haftada da aynı günlere kadar olan kayıtlar gösterilir. İzin günleri haftalık hedeften düşebilir.
+yazı	223,828	Bateri, 1 gün, geçen hafta aynı günlerde 0 gün, geçen haftanın tamamı: 0 gün, Yalnız kaydedilen günler; kaydı olmayan gün bilinmiyor
+43	46,828	Parça
+yazı	92,828	Bateri
+yazı	383,798	1 gün
+yazı	314,817	geçen hafta aynı günlerde 0 gün
+yazı	321,833	geçen haftanın tamamı: 0 gün
+yazı	301,856	Yalnız kaydedilen günler; kaydı olmayan gün bilinmiyor
+yazı	222,915	Yeşil gün, 0 gün, geçen hafta aynı günlerde 2 gün, geçen haftanın tamamı: 2 gün, 3/4 gün kayıtlı
+43	46,915	Alev
+yazı	104,915	Yeşil gün
+yazı	383,891	0 gün
+yazı	315,910	geçen hafta aynı günlerde 2 gün
+yazı	322,927	geçen haftanın tamamı: 2 gün
+yazı	369,943	3/4 gün kayıtlı
+1	422,489	Düşey sarma çubuğu, 2 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 2 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+43	307,891	chart.bar.xaxis
+düğme	396,898	Koç
