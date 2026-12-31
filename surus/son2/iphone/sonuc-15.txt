@@ -1,0 +1,46 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Bugün
+beklendi
+dokunuldu: Bugün menüsü
+beklendi
+dokunuldu: Ana ekranı düzenle
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+yazı	220,99	Ana ekran
+1	387,100	Tamam
+düğme	387,100	Tamam
+anahtar	220,185	Kronometre = 1
+yazı	85,185	Kronometre
+anahtar	344,185	 = 1
+düğme	388,185	Yeniden düzenle: Kronometre
+43	388,185	sürükle
+anahtar	220,229	Günlük ilerleme = 1
+yazı	98,229	Günlük ilerleme
+anahtar	344,229	 = 1
+düğme	388,229	Yeniden düzenle: Günlük ilerleme
+43	388,229	sürükle
+anahtar	220,273	Bugünün planı = 1
+yazı	94,273	Bugünün planı
+anahtar	344,273	 = 1
+düğme	388,273	Yeniden düzenle: Bugünün planı
+43	388,273	sürükle
+anahtar	220,317	Alışkanlıklar = 0
+yazı	84,317	Alışkanlıklar
+anahtar	344,317	 = 0
+düğme	388,317	Yeniden düzenle: Alışkanlıklar
+43	388,317	sürükle
+anahtar	220,361	Günün notları = 0
+yazı	91,361	Günün notları
+anahtar	344,361	 = 0
+düğme	388,361	Yeniden düzenle: Günün notları
+43	388,361	sürükle
+yazı	220,399	Sırayı değiştirmek için tutamaçtan sürükle.
+anahtar	220,456	Akıllı düzen = 0
+yazı	83,456	Akıllı düzen
+anahtar	376,456	 = 0
+yazı	220,503	Çalışırken kronometreyi ve planı üste alır. Gizlediğin bölümü açmaz, sıranı değiştirmez.
+düğme	220,567	Varsayılana dön
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
