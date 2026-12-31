@@ -997,7 +997,9 @@ extension DayIntent {
 
         let until = min(out.until ?? 0, MinuteRange.maxEnd)
         let end = max(state.windowEnd(on: day), until), studyEnd = min(end, max(state.studyEnd(on: day), until))
-        let from = max(try start.map(Self.minute) ?? 0, try woke.map(Self.minute) ?? 0)
+
+
+        let from = max(try start.map(Self.minute) ?? 0, r.woke ?? 0)
         let off = Set(out.removingBlocks + out.skippingFixed)
         let back = state.settings.fixed(on: day) + r.fixed
         typealias Busy = (start: Int, end: Int, title: String)
