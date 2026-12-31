@@ -816,7 +816,7 @@ struct CoachView: View {
         VStack(alignment: .leading, spacing: 6) {
             if !model.unknownEntries.isEmpty && !model.awaitingProfile {
                 Button { showSettings = true } label: {
-                    Label("Ücret doğrulanamadı. Gönderim bekliyor. Ayarları aç", systemImage: "exclamationmark.triangle")
+                    Label("Ücret doğrulanamadı: önceki bir isteğin cevabı gelmedi. Yazdığın duruyor, gönderim bekliyor. Dokun, tutarı seçip kapat", systemImage: "exclamationmark.triangle")
                         .font(.footnote).multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
@@ -889,9 +889,10 @@ struct CoachView: View {
 
 
                     let started = Date()
-                    let task = model.task(for: text)
+                    let (task, web) = CoachTask.forPhoto(text, lessonMode: model.lessonMode, schedule: schedulePage,
+                                                         namesWeb: CoachPrompt.looksLikeWeb(text))
                     model.send(task, text: text, context: context(), image: image,
-                               web: task == .lesson && CoachPrompt.looksLikeWeb(text), importOnly: schedulePage, contextStarted: started) {
+                               web: web, importOnly: schedulePage, contextStarted: started) {
                         guard selection.id == token else { return }
                         if draft == text { draft = "" }
                         clearPhoto()
@@ -1098,6 +1099,15 @@ struct CoachView: View {
                      : "Bağlantı gelince fotoğrafı gönderebilirsin.").font(.caption).foregroundStyle(Theme.muted)
             }
             Spacer()
+
+
+
+            if photo != nil, photoProblem == nil, !selection.loading {
+                Button(schedulePage ? "Çizelge ✓" : "Çizelge mi?") { setSchedulePhoto(!schedulePage) }
+                    .font(.caption).buttonStyle(.bordered).disabled(model.isSending)
+                    .accessibilityLabel("Bu fotoğraf bir ders çizelgesi")
+                    .accessibilityAddTraits(schedulePage ? .isSelected : [])
+            }
             Button { clearPhoto() } label: {
                 Image(systemName: "xmark.circle.fill")
                     .frame(minWidth: 44, minHeight: 44)
@@ -1192,6 +1202,21 @@ struct CoachView: View {
     }
     #endif
 
+    private static let scheduleAsk = "Bu çizelge sayfasındaki dersleri satır satır oku ve taslağa çevir."
+
+
+    private func setSchedulePhoto(_ on: Bool) {
+        schedulePage = on
+        let text = chatDraft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if on {
+            photoNote = "Çizelge fotoğrafı. Gönderirsen Koç yalnız okur ve taslak açar; başka hiçbir şey yapmaz, takvime sen onaylayınca yazılır."
+            if text.isEmpty { chatDraft.wrappedValue = Self.scheduleAsk }
+        } else {
+            photoNote = nil
+            if text == Self.scheduleAsk { chatDraft.wrappedValue = "" }
+        }
+    }
+
     private func clearPhoto() {
         selection = CoachScreenModel.PhotoSelection()
         photo = nil
@@ -1242,6 +1267,28 @@ struct CoachSettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form { Group {
+
+
+                if !model.unknownEntries.isEmpty {
+                    Section {
+                        ForEach(model.unknownEntries, id: \.operationID) { entry in
+                            Menu {
+                                ForEach(model.billingMonths(for: entry), id: \.self) { month in
+                                    Menu("Faturada \(month)") {
+                                        ForEach(0...200, id: \.self) { lira in
+                                            Button("\(lira) TL") { model.resolve(entry, lira: lira, billedMonth: month) }
+                                        }
+                                    }
+                                }
+                            } label: {
+                                LabeledContent("Ayrılan \(entry.reserved.description)", value: "Gerçek tutarı seç")
+                            }
+                        }
+                    } header: { Text("Sonucu belli olmayan istekler") } footer: {
+                        Text("Bir istek gönderildi ama cevabı gelmedi; ücret kesilmiş olabilir, uygulama bunu bilemiyor. O yüzden yeni mesaj bekliyor; yazdıkların ve sohbetin duruyor. Satıra dokun, sağlayıcının kullanım sayfasındaki ayı ve tutarı seç; küsuratı her zaman yukarı yuvarla (0,40 TL → 1 TL). İki aya bölünmüşse toplamı sonraki aya yaz. Kapatılana kadar yeni istek gönderilmez.")
+                    }
+                }
+
                 Section {
                     if model.hasKey {
                         Label("Anahtar bu cihazda kayıtlı", systemImage: "key.fill")
@@ -1342,26 +1389,6 @@ struct CoachSettingsSheet: View {
                 CoachTimingSection(timings: model.timings)
                 if !model.isRehearsal && !model.faults.recorded.isEmpty {
                     CoachFaultSection(faults: model.faults)
-                }
-
-                if !model.unknownEntries.isEmpty {
-                    Section {
-                        ForEach(model.unknownEntries, id: \.operationID) { entry in
-                            Menu {
-                                ForEach(model.billingMonths(for: entry), id: \.self) { month in
-                                    Menu("Faturada \(month)") {
-                                        ForEach(0...200, id: \.self) { lira in
-                                            Button("\(lira) TL") { model.resolve(entry, lira: lira, billedMonth: month) }
-                                        }
-                                    }
-                                }
-                            } label: {
-                                LabeledContent("Ayrılan \(entry.reserved.description)", value: "Gerçek tutarı seç")
-                            }
-                        }
-                    } header: { Text("Sonucu belli olmayan istekler") } footer: {
-                        Text("Sağlayıcının kullanım sayfasındaki ayı ve tutarı seç; küsuratı her zaman yukarı yuvarla (0,40 TL → 1 TL). İki aya bölünmüşse toplamı sonraki aya yaz. Kapatılana kadar yeni istek gönderilmez.")
-                    }
                 }
 
                 Section {

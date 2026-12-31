@@ -1,6 +1,7 @@
 import SwiftUI
 #if canImport(StudyDomain)
 import StudyDomain
+import SharedKernel
 #endif
 
 
@@ -79,6 +80,11 @@ struct LongTimerSheet: View {
                                            displayedComponents: Calendar.current.isDateInToday(ask.startedAt) ? [.hourAndMinute] : [.date, .hourAndMinute])
 
                                 Text("Bitiş: " + Self.stamp(end)).font(.footnote).foregroundStyle(Theme.muted)
+
+                                if let preview = preview(at: end), preview.count > 1 {
+                                    Text("İki güne yazılır: " + preview.map { "\($0.day.description) · \(TodayText.duration($0.minutes))" }.joined(separator: ", "))
+                                        .font(.footnote).foregroundStyle(Theme.muted)
+                                }
                                 Button("Bu saatte bitir") { finish(at: end) }
                             } else {
                                 Text("Cihazın saati sayacın başlangıcından önce görünüyor. Saati düzeltince ya da TUS ekranından bitirebilirsin; şimdi bir şey yazmadım.")
@@ -102,6 +108,10 @@ struct LongTimerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])
+    }
+
+    private func preview(at end: Date) -> [(day: LocalDay, minutes: Int)]? {
+        try? study.workspace?.finishTimerEarlierPreview(at: end, session: ask.id, clock: PilotStudyClockSource.clock(), in: .current)
     }
 
 

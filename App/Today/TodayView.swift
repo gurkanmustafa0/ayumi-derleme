@@ -253,7 +253,13 @@ struct TodayView: View {
             Spacer(minLength: 0)
             if model.canUndo { headerIcon("arrow.uturn.backward", "Planı geri al") { model.undo() } }
             if let openThoughts { headerIcon("lightbulb", "Aklıma geldi", action: openThoughts) }
-            if let openCalendar { headerIcon("calendar", "Takvim", action: openCalendar) }
+
+
+            if let openCalendar {
+                headerIcon("calendar", "Takvim") {
+                    if eventModel != nil, let day = model.day { agendaDay = LifeCalendarCard.SelectedDay(day: day) } else { openCalendar() }
+                }
+            }
             Menu {
                 Button("Ana ekranı düzenle", systemImage: "square.grid.2x2") { showLayout = true }
                 Button("Günün ayarları", systemImage: "slider.horizontal.3") { showDaySettings = true }

@@ -559,8 +559,13 @@ final class TodayScreenModel {
             message = "Süre 1 dakika ile 12 saat arasında olmalı."
             return false
         }
-        let entry = UUID()
-        return perform { s, day in try s.logHabit(id, minutes: minutes, on: day, id: entry, operationID: Self.newOperation()) }
+
+
+
+        return perform { s, day in
+            let operation = Self.newOperation()
+            return try s.logHabit(id, minutes: minutes, on: day, id: operation.rawValue, operationID: operation)
+        }
     }
 
 
@@ -1442,14 +1447,21 @@ final class TodayScreenModel {
         var question: String?
         var initial: DayDraft
         if fromClaude {
-            initial = try intent.draft(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText,
-                                       studyTimerRunning: timer, replacingEarlierPlan: replacingEarlierPlan,
-                                       fromClaude: true, calendar: calendarBusy)
 
-            let facts = coachFacts(day), night = state.nightStudy(facts, on: day)
-            initial.studyParts = state.claudeStudyParts(initial, facts: facts, on: day)
-            if night > 0, initial.tasks.contains(where: { $0.module == "study" }) {
-                initial.notes.append("05:00'ten sonra süren \(TodayText.duration(night)) gece çalışması bunun dışında; geceden sayıldı.")
+
+            let facts = coachFacts(day)
+            let remote = try intent.remoteDay(on: day, in: state, nowMinute: nowMinute, facts: facts,
+                                              studyTimerRunning: timer, replacingEarlierPlan: replacingEarlierPlan,
+                                              calendar: calendarBusy, nextCalendar: calendarBusy(after: day))
+            initial = remote.draft
+            question = remote.question
+            if remote.placedByApp {
+
+                let night = state.nightStudy(facts, on: day)
+                initial.studyParts = state.claudeStudyParts(initial, facts: facts, on: day)
+                if night > 0, initial.tasks.contains(where: { $0.module == "study" }) {
+                    initial.notes.append("05:00'ten sonra süren \(TodayText.duration(night)) gece çalışması bunun dışında; geceden sayıldı.")
+                }
             }
         } else {
             let coached = try intent.coachedDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText,
@@ -1502,9 +1514,14 @@ final class TodayScreenModel {
         let busy = calendarBusy(on: day)
         let made: DayDraft
         var question: String?
+        var placedByApp = false
         if fromClaude {
-            made = try intent.draft(on: day, in: base, nowMinute: start, ownerText: ownerText, studyTimerRunning: false,
-                                    replacingEarlierPlan: replacingEarlierPlan, fromClaude: true, calendar: busy)
+            let remote = try intent.remoteDay(on: day, in: base, nowMinute: start, facts: coachFacts(day),
+                                              replacingEarlierPlan: replacingEarlierPlan, calendar: busy,
+                                              nextCalendar: calendarBusy(after: day), planningAhead: true)
+            made = remote.draft
+            question = remote.question
+            placedByApp = remote.placedByApp
         } else {
             let coached = try intent.coachedDay(on: day, in: base, nowMinute: start, ownerText: ownerText, facts: coachFacts(day),
                                                 calendar: busy, nextCalendar: calendarBusy(after: day), planningAhead: true,
@@ -1514,7 +1531,7 @@ final class TodayScreenModel {
         }
         var given = made
 
-        if fromClaude { given.studyParts = base.claudeStudyParts(made, facts: coachFacts(day), on: day) }
+        if placedByApp { given.studyParts = base.claudeStudyParts(made, facts: coachFacts(day), on: day) }
 
         let draft = try given.isReturned ? given
             : base.stretched(given, on: day, nowMinute: start, calendar: busy, nextCalendar: calendarBusy(after: day))

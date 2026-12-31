@@ -59,6 +59,10 @@ public enum WeeklyEvaluation {
 
         public let notes: [String]
 
+
+        public var goalMet: String? = nil
+        public var slips: [String] = []
+
         public static let achievedTitle = "Neler başardın?"
         public static let slippedTitle = "Nerede aksadın?"
         public static let priorityTitle = "Gelecek hafta neye öncelik vermelisin?"
@@ -111,8 +115,12 @@ public enum WeeklyEvaluation {
             slipped = [notEnough]
             priority = achieved == [noRecords] ? noPriority : keepGoing
         }
-        return Result(achieved: achieved, slipped: slipped, priority: priority, notes: notes(days))
+        let met: Int = days.filter { d in judged(d) && (d.tusMinutes ?? 0) >= (d.tusGoal ?? 0) }.count
+        return Result(achieved: achieved, slipped: slipped, priority: priority, notes: notes(days), goalMet: met > 0 ? goalMetLine(met) : nil,
+                      slips: syncUnsettled || under.isEmpty ? [] : slipped)
     }
+
+    static func goalMetLine(_ days: Int) -> String { "Günlük TUS hedefini \(days) günde tuttun." }
 
     static func achievements(_ days: [Day], target: Int?) -> [String] {
         var lines: [String] = []
@@ -122,7 +130,7 @@ public enum WeeklyEvaluation {
             lines.append("TUS: \(timed.count) günde ölçülen \(TodayText.duration(total)).")
         }
         let met: Int = days.filter { d in judged(d) && (d.tusMinutes ?? 0) >= (d.tusGoal ?? 0) }.count
-        if met > 0 { lines.append("Günlük TUS hedefini \(met) günde tuttun.") }
+        if met > 0 { lines.append(goalMetLine(met)) }
         let workouts: Int = days.filter(\.workout).count
         if workouts > 0 {
             if let target, target > 0 {

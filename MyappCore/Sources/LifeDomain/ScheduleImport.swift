@@ -48,6 +48,10 @@ public enum ScheduleImport {
 
 
 
+        case unsureSession(String)
+
+
+
         public var blocks: Bool {
             switch self {
             case .overlapsCalendar, .overlapsRow, .calendarUnread: return false
@@ -67,6 +71,7 @@ public enum ScheduleImport {
             case .unclear(let what): return "belirsiz: " + what
             case .overlapsCalendar(let title): return "aynı saatte \"\(title)\" var"
             case .overlapsRow: return "çizelgenin başka bir satırıyla aynı saatte"
+            case .unsureSession(let there): return "bu dersin o gün daha önce eklenmiş oturumu var (\(there)); bu satır onun yeni saati mi, ayrı bir oturum mu belli değil. Çizelgenin o günü tam okunursa ya da takvimden elle düzeltirsen çözülür"
             case .calendarUnread: return "o günün takvimi okunamadı; çakışma olup olmadığı bilinmiyor"
             }
         }
@@ -97,6 +102,10 @@ public enum ScheduleImport {
         public let row: Row
         public let problems: [Problem]
         public let status: Status
+
+
+
+        public var basis: String = ""
         public var blocked: Bool { problems.contains(where: \.blocks) }
 
         public var canAdd: Bool {
@@ -110,7 +119,7 @@ public enum ScheduleImport {
         public var preselected: Bool { status == .new && problems.isEmpty }
         public var title: String { (row.kind.map { $0.name + " · " } ?? "") + row.title }
 
-        public var stamp: String { "\(eventID)|\(status)|\(problems)|" + ScheduleImport.signature(row) }
+        public var stamp: String { "\(eventID)|\(status)|\(problems)|\(basis)|" + ScheduleImport.signature(row) }
     }
 
     public struct Draft: Equatable, Sendable {
@@ -134,13 +143,55 @@ public enum ScheduleImport {
     }
 
 
+
+
+
+
+    public struct Picks: Equatable, Sendable {
+        public private(set) var seen: [UUID: String] = [:]
+        public init() {}
+        public init(_ entries: [Entry]) { for e in entries where e.canAdd { seen[e.eventID] = e.stamp } }
+
+        public func has(_ entry: Entry) -> Bool { seen[entry.eventID] == entry.stamp }
+        public mutating func toggle(_ entry: Entry) {
+            if has(entry) { seen[entry.eventID] = nil } else if entry.canAdd { seen[entry.eventID] = entry.stamp }
+        }
+        public mutating func add(_ entries: [Entry]) { for e in entries where e.canAdd { seen[e.eventID] = e.stamp } }
+
+
+
+        public func stale(in draft: Draft) -> [UUID] {
+            seen.filter { id, stamp in !draft.entries.contains { $0.eventID == id && $0.canAdd && $0.stamp == stamp } }.map(\.key).sorted { $0.uuidString < $1.uuidString }
+        }
+
+        public mutating func dropStale(in draft: Draft) { for id in stale(in: draft) { seen[id] = nil } }
+    }
+
+
     public struct Kept: Equatable, Sendable {
         public let title: String
         public let range: Range<Int>
         public init(title: String, range: Range<Int>) { self.title = title; self.range = range }
+
+
+
+
+        public init?(title: String, start: Int, end: Int) {
+            let low = max(0, start), high = min(1440, end)
+            guard low < high else { return nil }
+            self.title = title; self.range = low..<high
+        }
     }
 
     public static let rowLimit = 400
+
+    static let sessionLimit = 12
+
+
+    static func start(_ signature: String) -> Int {
+        let parts = signature.split(separator: "|", omittingEmptySubsequences: false)
+        return parts.count > 1 ? Int(parts[1]) ?? Int.max : Int.max
+    }
 
     static func key(_ text: String) -> String {
         text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "tr_TR")).lowercased()
@@ -202,25 +253,71 @@ public enum ScheduleImport {
             if seen.contains(where: { var s = $0; s.page = 0; return s == plain }) { repeated += 1 } else { seen.append(r) }
         }
 
+
+
+        let ledger = state.scheduleImports ?? []
         let sessions = seen.map(session)
         var ids: [UUID] = Array(repeating: UUID(), count: seen.count)
+        var unsure: [Int: String] = [:]
         for (name, group) in Dictionary(grouping: seen.indices, by: { sessions[$0] }) {
-            let ordered = group.sorted { (seen[$0].start ?? Int.max, $0) < (seen[$1].start ?? Int.max, $1) }
-            for (n, i) in ordered.enumerated() { ids[i] = id(name + "#\(n)") }
+            func byStart(_ a: Int, _ b: Int) -> Bool { (seen[a].start ?? Int.max, a) < (seen[b].start ?? Int.max, b) }
+
+            let numbers = (0..<sessionLimit).map { id(name + "#\($0)") }
+            var known: [(id: UUID, seen: String)] = numbers.compactMap { n in ledger.last(where: { $0.id == n }).map { (n, $0.seen) } }
+            var left: [Int] = []
+
+
+            for i in group.sorted(by: byStart) {
+                let r = seen[i], title = String(((r.kind.map { $0.name + " · " } ?? "") + r.title).prefix(LifePilotState.maximumTextLength))
+                if let k = known.firstIndex(where: { k in
+                    k.seen == signature(r) || state.events.contains { e in
+                        guard let mine = range(r) else { return false }
+                        return e.id == k.id && e.day == r.day?.description && e.minute == mine.lowerBound && e.durationMinutes == mine.count && e.title == title
+                    }
+                }) {
+                    ids[i] = known[k].id; known.remove(at: k)
+                } else {
+                    left.append(i)
+                }
+            }
+            if known.isEmpty {
+
+                var free = numbers.filter { n in !ledger.contains { $0.id == n } }.makeIterator()
+                for i in left { ids[i] = free.next() ?? id(name + "?" + signature(seen[i]) + "#\(i)") }
+            } else if left.count == known.count, group.count == numbers.filter({ n in ledger.contains { $0.id == n } }).count {
+
+
+                let order = known.sorted { (start($0.seen), $0.id.uuidString) < (start($1.seen), $1.id.uuidString) }
+                for (i, k) in zip(left, order) { ids[i] = k.id }
+            } else {
+
+
+
+                let there = known.map { k in state.events.first { $0.id == k.id }.map(describe) ?? "kaldırılmış oturum" }.joined(separator: "; ")
+                for i in left { ids[i] = id(name + "?" + signature(seen[i]) + "#\(i)"); unsure[i] = there }
+            }
         }
-        let ledger = state.scheduleImports ?? []
 
 
 
         func events(on day: LocalDay, except: UUID) -> [Kept] {
-            let before = (try? day.adding(days: -1))?.description
-            return state.events.compactMap { e -> Kept? in
+
+
+            func kept(_ e: LifePilotState.EventRecord, carried: Bool) -> Kept? {
                 guard e.id != except, let m = e.minute else { return nil }
                 let start = m - (e.travelMinutes ?? 0), end = e.durationMinutes.map { m + $0 } ?? 1440
-                if e.day == day.description { return Kept(title: e.title, range: max(0, start)..<max(max(0, start) + 1, min(1440, end))) }
-                if e.day == before, end > 1440 { return Kept(title: e.title, range: 0..<min(1440, end - 1440)) }
-                return nil
+                if !carried { return Kept(title: e.title, range: max(0, start)..<max(max(0, start) + 1, min(1440, end))) }
+                return end > 1440 ? Kept(title: e.title, range: 0..<min(1440, end - 1440)) : nil
             }
+            let before: [LifePilotState.EventRecord] = (try? day.adding(days: -1)).map { state.events(on: $0) } ?? []
+            return state.events(on: day).compactMap { kept($0, carried: false) } + before.compactMap { kept($0, carried: true) }
+        }
+
+
+        func held(_ i: Int) -> Range<Int>? {
+            guard let mine = range(seen[i]) else { return nil }
+            let travel = state.events.first { $0.id == ids[i] }?.travelMinutes ?? 0
+            return max(0, mine.lowerBound - max(0, travel))..<mine.upperBound
         }
         let entries = seen.enumerated().map { i, r -> Entry in
             var problems: [Problem] = []
@@ -232,11 +329,15 @@ public enum ScheduleImport {
             else if range(r) == nil { problems.append(.endNotAfterStart) }
             if r.kind == nil { problems.append(.unknownKind) }
             if key(r.title).isEmpty { problems.append(.noTitle) }
+            if let there = unsure[i] { problems.append(.unsureSession(there)) }
             guard problems.isEmpty, let d = r.day, let mine = range(r) else {
                 return Entry(id: i, eventID: ids[i], row: r, problems: problems, status: .new)
             }
             let title = String(((r.kind.map { $0.name + " · " } ?? "") + r.title).prefix(LifePilotState.maximumTextLength))
             var status = Status.new
+
+
+            let hold = held(i) ?? mine
             if let there = state.events.first(where: { $0.id == ids[i] }) {
                 if there.day == d.description, there.minute == mine.lowerBound, there.durationMinutes == mine.count, there.title == title {
                     status = .same
@@ -251,17 +352,18 @@ public enum ScheduleImport {
             switch status {
             case .same, .editedByHim: break
             case .new, .changed, .removedEarlier:
-                if let other = events(on: d, except: ids[i]).first(where: { $0.range.overlaps(mine) }) { problems.append(.overlapsCalendar(other.title)) }
+                if let other = events(on: d, except: ids[i]).first(where: { $0.range.overlaps(hold) }) { problems.append(.overlapsCalendar(other.title)) }
                 if let kept = outside(d) {
-                    if let other = kept.first(where: { $0.range.overlaps(mine) }) { problems.append(.overlapsCalendar(other.title)) }
+                    if let other = kept.first(where: { $0.range.overlaps(hold) }) { problems.append(.overlapsCalendar(other.title)) }
                 } else {
                     problems.append(.calendarUnread)
                 }
-                if seen.indices.contains(where: { $0 != i && seen[$0].day == d && ids[$0] != ids[i] && (range(seen[$0])?.overlaps(mine) ?? false) }) {
+                if seen.indices.contains(where: { $0 != i && seen[$0].day == d && ids[$0] != ids[i] && (held($0)?.overlaps(hold) ?? false) }) {
                     problems.append(.overlapsRow)
                 }
             }
-            return Entry(id: i, eventID: ids[i], row: r, problems: problems, status: status)
+            return Entry(id: i, eventID: ids[i], row: r, problems: problems, status: status,
+                         basis: state.events.first { $0.id == ids[i] }.map(whole) ?? "")
         }
         return Draft(entries: entries, repeated: repeated, cut: all.count - rows.count)
     }
@@ -273,10 +375,48 @@ public enum ScheduleImport {
         return draft(rows: rows, state: state, outside: { _ in [] })
     }
 
-    static func event(_ e: Entry) -> LifePilotState.EventRecord? {
+
+
+    public static func touchedDays(before: LifePilotState, after: LifePilotState) -> [LocalDay] {
+        let ids = Set(before.events.map(\.id)).union(after.events.map(\.id))
+        var days = Set<LocalDay>()
+        for id in ids {
+            let was = before.events.first { $0.id == id }, now = after.events.first { $0.id == id }
+            guard was != now else { continue }
+            for d in [was?.localDay, now?.localDay].compactMap({ $0 }) {
+                for offset in -1...1 { if let n = try? d.adding(days: offset) { days.insert(n) } }
+            }
+        }
+        return days.filter { before.reservations(on: $0) != after.reservations(on: $0) }.sorted()
+    }
+
+
+
+
+    public static func afterAdd(planWarning: String?) -> String? {
+        guard let w = planWarning?.trimmingCharacters(in: .whitespacesAndNewlines), !w.isEmpty else { return nil }
+        return "Dersler takvime kaydedildi. Ama o günlerin planı düzenlenemedi: " + w
+    }
+
+
+    static func whole(_ e: LifePilotState.EventRecord) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return (try? encoder.encode(e)).flatMap { String(data: $0, encoding: .utf8) } ?? "\(e)"
+    }
+
+
+
+
+
+    static func event(_ e: Entry, over there: LifePilotState.EventRecord? = nil) -> LifePilotState.EventRecord? {
         guard let day = e.row.day, let mine = range(e.row) else { return nil }
-        var event = LifePilotState.EventRecord(id: e.eventID, day: day, minute: mine.lowerBound,
-                                               title: String(e.title.prefix(LifePilotState.maximumTextLength)), remindEveningBefore: false)
+        let title = String(e.title.prefix(LifePilotState.maximumTextLength))
+        if var event = there {
+            event.day = day.description; event.minute = mine.lowerBound; event.durationMinutes = mine.count; event.title = title
+            return event
+        }
+        var event = LifePilotState.EventRecord(id: e.eventID, day: day, minute: mine.lowerBound, title: title, remindEveningBefore: false)
         event.durationMinutes = mine.count
         event.travelMinutes = 0
         return event
@@ -315,7 +455,7 @@ extension LifePilotState {
             picked.append(entry)
         }
         let events = try picked.sorted { $0.id < $1.id }.map { entry -> EventRecord in
-            guard let event = ScheduleImport.event(entry) else { throw LifePilotError.invalidInput("scheduleChanged") }
+            guard let event = ScheduleImport.event(entry, over: self.events.first { $0.id == entry.eventID }) else { throw LifePilotError.invalidInput("scheduleChanged") }
             try Self.checkEvent(event)
             return event
         }

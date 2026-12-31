@@ -91,6 +91,26 @@ public struct DayAgenda: Equatable, Sendable {
 
     public static let dayMinutes = 24 * 60
 
+    public static let carriedMark = "@before"
+
+
+
+
+
+    public static func fixedEntry(id: String, title: String, start: Int, end: Int, struck: Bool,
+                                  fromPlanDayBefore: Bool) -> Entry? {
+        guard end > start else { return nil }
+        if fromPlanDayBefore {
+            guard end > dayMinutes else { return nil }
+            return Entry(id: id + carriedMark, kind: .fixed, title: title, start: start - dayMinutes, end: end - dayMinutes, struck: struck)
+        }
+        guard start < dayMinutes else { return nil }
+        return Entry(id: id, kind: .fixed, title: title, start: start, end: end, struck: struck)
+    }
+
+
+    public static func eventID(_ id: String) -> UUID? { UUID(uuidString: String(id.prefix(36))) }
+
     public static let unknownLength = 60
 
     public static let shortestDrawn = 30
@@ -229,7 +249,8 @@ extension LifePilotState {
         let before = (try? day.adding(days: -1)).map { events(on: $0) } ?? []
         let carried: [DayAgenda.Entry] = before.compactMap { e in
             guard let start = e.minute, let length = e.durationMinutes, start + length > DayAgenda.dayMinutes else { return nil }
-            return DayAgenda.Entry(id: e.id.uuidString, kind: .event, title: e.title,
+
+            return DayAgenda.Entry(id: e.id.uuidString + DayAgenda.carriedMark, kind: .event, title: e.title,
                                    start: start - DayAgenda.dayMinutes, end: start + length - DayAgenda.dayMinutes)
         }
         return carried + own

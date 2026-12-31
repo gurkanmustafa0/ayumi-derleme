@@ -304,7 +304,10 @@ struct EventTimeButton: View {
         .buttonStyle(.borderless)
         .accessibilityLabel(event.title + ". " + event.hoursText + ". Saatleri düzenle")
         .sheet(isPresented: $editing) {
-            if let day = event.localDay { EventEditorSheet(model: model, day: day, event: event) }
+
+            if let stored = model.state?.events.first(where: { $0.id == event.id }), let day = stored.localDay {
+                EventEditorSheet(model: model, day: day, event: stored, occurrence: event.localDay)
+            }
         }
     }
 }
@@ -320,20 +323,105 @@ struct EventEditorSheet: View {
     @State private var title: String
     @State private var hours: EventHours
     @State private var reminder: LifePilotState.EventReminder
+
+    @State private var customAt: Date
+    @State private var repeats: Repeat
+    @State private var everyCount: Int
+    @State private var everyUnit: LifePilotState.EventRepeat
+    @State private var ends: Bool
+    @State private var until: Date
+
+    private let occurrence: LocalDay?
     @State private var problem: String?
     @State private var confirmDelete = false
     @Environment(\.dismiss) private var dismiss
 
+
+
+    enum Repeat: String, CaseIterable, Hashable {
+        case never, daily, weekly, twoWeeks, monthly, yearly, custom
+
+        var title: String {
+            switch self {
+            case .never: return "Hiçbir zaman"
+            case .daily: return "Her gün"
+            case .weekly: return "Her hafta"
+            case .twoWeeks: return "2 haftada bir"
+            case .monthly: return "Her ay"
+            case .yearly: return "Her yıl"
+            case .custom: return "Özel"
+            }
+        }
+
+        var rule: (Int, LifePilotState.EventRepeat)? {
+            switch self {
+            case .never, .custom: return nil
+            case .daily: return (1, .day)
+            case .weekly: return (1, .week)
+            case .twoWeeks: return (2, .week)
+            case .monthly: return (1, .month)
+            case .yearly: return (1, .year)
+            }
+        }
+
+        static func of(_ event: LifePilotState.EventRecord?) -> Repeat {
+            guard let rule = event?.repeatRule else { return .never }
+            return allCases.first { $0.rule.map { $0.0 == rule.every && $0.1 == rule.unit } ?? false } ?? .custom
+        }
+    }
+
+    static func name(_ unit: LifePilotState.EventRepeat) -> String {
+        switch unit {
+        case .day: return "gün"
+        case .week: return "hafta"
+        case .month: return "ay"
+        case .year: return "yıl"
+        }
+    }
+
+
+
+    private func closeIfDone(_ done: Bool) {
+        if done { dismiss() } else { problem = model.message ?? LifePilotScreenModel.changedElsewhere }
+    }
+
     static let names: [String] = ["Doktor", "Sınav", "Toplantı", "Doğum günü", "Randevu", "Seyahat"]
 
-    init(model: LifePilotScreenModel, day: LocalDay, event: LifePilotState.EventRecord? = nil) {
+    init(model: LifePilotScreenModel, day: LocalDay, event: LifePilotState.EventRecord? = nil, occurrence: LocalDay? = nil) {
         self.model = model
         self.day = day
+        self.occurrence = occurrence
+        _repeats = State(initialValue: Repeat.of(event))
+        _everyCount = State(initialValue: event?.repeatRule?.every ?? 3)
+        _everyUnit = State(initialValue: event?.repeatRule?.unit ?? .day)
+        _ends = State(initialValue: event?.repeatUntil != nil)
+
+        let last: LocalDay? = event?.repeatUntilDay ?? (try? day.adding(days: 90))
+        _until = State(initialValue: last.flatMap { try? $0.start(in: .current) }?.addingTimeInterval(12 * 3600) ?? Date())
         _original = State(initialValue: event)
         _title = State(initialValue: event?.title ?? "")
-        let nextHour: Int = (Calendar.current.component(.hour, from: Date()) + 1) * 60
-        _hours = State(initialValue: event.map { EventHours($0) } ?? EventHours.fresh(at: nextHour))
+
+
+
+        let clock = DayAgenda.clock(at: Date(), in: .current)
+        let nextHour: Int = ((clock?.minute ?? 0) / 60 + 1) * 60
+        let start: Int = clock?.day == day && nextHour <= 23 * 60 - 60 ? nextHour : 9 * 60
+        _hours = State(initialValue: event.map { EventHours($0) } ?? EventHours.fresh(at: start))
         _reminder = State(initialValue: event?.reminder ?? .eveningBefore)
+
+        let fallback: Date = (try? day.adding(days: -7)).flatMap { try? $0.start(in: .current) }?.addingTimeInterval(9 * 3600) ?? Date()
+        _customAt = State(initialValue: event?.remindAt.flatMap(Self.date) ?? fallback)
+    }
+
+
+    private static func date(_ text: String) -> Date? {
+        guard let moment = LifePilotState.reminderMoment(text), let start = try? moment.day.start(in: .current) else { return nil }
+        return Calendar.current.date(bySettingHour: moment.minute / 60, minute: moment.minute % 60, second: 0, of: start)
+    }
+
+    private static func text(_ date: Date) -> String? {
+        guard let clock = DayAgenda.clock(at: date, in: .current) else { return nil }
+        return LifePilotState.reminderMoment(day: clock.day, minute: clock.minute)
     }
 
     private var isNew: Bool { original == nil }
@@ -345,7 +433,15 @@ struct EventEditorSheet: View {
         if !name.isEmpty { event.title = name }
         guard hours.apply(to: &event) else { return nil }
         event.reminder = reminder
+        if reminder == .custom { event.remindAt = Self.text(customAt) ?? event.remindAt }
         event.keepReminderPossible()
+        let rule: (Int, LifePilotState.EventRepeat)? = repeats == .custom ? (everyCount, everyUnit) : repeats.rule
+        event.repeatEvery = rule?.0
+        event.repeatUnit = rule?.1.rawValue
+
+        let last: LocalDay? = ends ? DayAgenda.clock(at: until, in: .current)?.day : nil
+        event.repeatUntil = rule == nil ? nil : last.map { max($0, day).description }
+        if rule == nil { event.skippedDays = nil }
         return event
     }
 
@@ -361,6 +457,8 @@ struct EventEditorSheet: View {
         case .hourBefore: return "1 saat önce"
         case .eveningBefore: return "Önceki akşam 20:00"
         case .morning: return "Sabah 09:00"
+        case .weekBefore: return "1 hafta önce"
+        case .custom: return "Özel"
         }
     }
 
@@ -375,21 +473,58 @@ struct EventEditorSheet: View {
                     }
                 }
                 Section { EventHoursFields(hours: $hours) }
-                Section("Hatırlat") {
+
+
+                Section {
                     let shown: [LifePilotState.EventReminder] = choices
-                    let picked: LifePilotState.EventReminder = shown.contains(reminder) ? reminder : .eveningBefore
-                    ChoiceChips(options: shown.map { QuickOption(title: Self.name($0)) }, selected: Self.name(picked)) { tapped in
-                        if let choice = shown.first(where: { Self.name($0) == tapped }) { reminder = choice }
+                    Picker("Hatırlat", selection: $reminder) {
+                        ForEach(shown, id: \.self) { choice in Text(Self.name(choice)).tag(choice) }
+                    }
+                    .pickerStyle(.menu)
+                    .onChange(of: shown) { _, now in
+
+                        if !now.contains(reminder) { reminder = .eveningBefore }
+                    }
+                    if reminder == .custom {
+                        DatePicker("Zaman", selection: $customAt, displayedComponents: [.date, .hourAndMinute])
+                    }
+                }
+                Section {
+                    Picker("Yinele", selection: $repeats) {
+                        ForEach(Repeat.allCases, id: \.self) { choice in Text(choice.title).tag(choice) }
+                    }
+                    .pickerStyle(.menu)
+                    if repeats == .custom {
+                        Stepper("Her \(everyCount) \(Self.name(everyUnit))", value: $everyCount, in: LifePilotState.repeatEveryRange)
+                        Picker("Birim", selection: $everyUnit) {
+                            ForEach(LifePilotState.EventRepeat.allCases, id: \.self) { unit in Text(Self.name(unit)).tag(unit) }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                    if repeats != .never {
+                        Picker("Bitiş", selection: $ends) {
+                            Text("Yok").tag(false)
+                            Text("Tarih seç").tag(true)
+                        }
+                        .pickerStyle(.menu)
+                        if ends { DatePicker("Son gün", selection: $until, displayedComponents: .date) }
                     }
                 }
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
+                if original?.isRepeating == true {
+                    Section { Text("Değişiklikler bütün yinelemelere uygulanır.").font(.footnote).foregroundStyle(.secondary) }
+                }
                 if let original {
                     Section {
+
+
                         #if canImport(EventKit)
-                        HStack {
-                            Text("Apple Takvim")
-                            Spacer(minLength: 0)
-                            CalendarWriteMenu(item: CalendarLink.item(for: original)).buttonStyle(.borderless)
+                        if !original.isRepeating {
+                            HStack {
+                                Text("Apple Takvim")
+                                Spacer(minLength: 0)
+                                CalendarWriteMenu(item: CalendarLink.item(for: original)).buttonStyle(.borderless)
+                            }
                         }
                         #endif
                         Button(role: .destructive) { confirmDelete = true } label: {
@@ -410,9 +545,20 @@ struct EventEditorSheet: View {
                 }
             }
             .confirmationDialog("“\(original?.title ?? "")” silinsin mi?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Sil", role: .destructive) {
-                    if let original { model.removeEvent(original.id) }
-                    dismiss()
+                if let original, original.isRepeating {
+
+                    if let occurrence, original.occurs(on: occurrence) {
+                        Button("Yalnız " + MyappPilotApp.shortDay(occurrence.description) + " gününü sil", role: .destructive) {
+                            closeIfDone(model.skipEvent(original.id, on: occurrence, shown: original))
+                        }
+                    }
+                    Button("Bütün yinelemeleri sil", role: .destructive) {
+                        closeIfDone(model.removeEvent(original.id, wholeSeries: true, shown: original))
+                    }
+                } else {
+                    Button("Sil", role: .destructive) {
+                        if let original { closeIfDone(model.removeEvent(original.id, shown: original)) }
+                    }
                 }
             }
             .interactiveDismissDisabled(isNew && !name.isEmpty)

@@ -82,7 +82,10 @@ public enum ReminderPlacement {
             if let start = current.start {
 
 
-                if current.day > today || start >= nowMinute, !kept.contains(where: { $0.overlaps(start..<start + minutes) }) {
+
+
+                if current.day > today || start >= nowMinute, !kept.contains(where: { $0.overlaps(start..<start + minutes) }),
+                   fits(kept + [start..<start + minutes], loose: others(current.day), from: from(current.day), hours: hours) {
                     return .keep(current.day, start: start)
                 }
             } else if fits(kept, loose: others(current.day) + [minutes], from: from(current.day), hours: hours) {
@@ -251,6 +254,16 @@ extension LifePilotState {
             guard let p = r.planned, p.day == day, let start = p.start else { return nil }
             return (r.id, r.title, start, min(24 * 60, start + (r.minutes ?? Self.reminderDefaultMinutes)))
         }.sorted { ($0.start, $0.id.uuidString) < ($1.start, $1.id.uuidString) }
+    }
+}
+
+extension LifePilotState {
+
+
+
+    public func heldRanges(on day: LocalDay) -> [Range<Int>] {
+        reservations(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
+            + jobReservations(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
     }
 }
 

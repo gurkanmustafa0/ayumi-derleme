@@ -39,8 +39,26 @@ public enum ClaudeBridge {
 
         public let sharedRev: Int?
 
+
+
+        public let seq: Int?
+
+
+
+
+        public let basis: [String: String]?
+
+
+
+
+        public let seesPlan: Bool?
+
         public init(device: String, planningDay: LocalDay, timeZone: TimeZone, generatedAt: Date, text: String, openTasks: [String],
-                    shared: HelperShare.Shared? = nil, sharedRev: Int? = nil) {
+                    shared: HelperShare.Shared? = nil, sharedRev: Int? = nil, seq: Int? = nil, basis: [String: String]? = nil,
+                    seesPlan: Bool = false) {
+            self.seesPlan = seesPlan ? true : nil
+            self.seq = seq.flatMap { $0 >= 0 ? $0 : nil }
+            self.basis = Self.checked(basis)
             self.shared = shared
             self.sharedRev = shared == nil ? nil : sharedRev
             self.device = device
@@ -51,6 +69,43 @@ public enum ClaudeBridge {
 
             var seen = Set<String>()
             self.openTasks = openTasks.filter { $0.count <= 60 && seen.insert($0).inserted }.prefix(300).map { $0 }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+        public static func atOnce(device: String, now: Date, timeZone: TimeZone,
+                                  screenDay: (() -> LocalDay?)? = nil,
+                                  summary: (LocalDay, Date) -> (text: String, openTasks: [String])?,
+                                  basis: () -> [String: String]?, seq: () -> Int,
+                                  shared: HelperShare.Shared? = nil, sharedRev: Int? = nil,
+                                  seesPlan: () -> Bool = { false }) -> Snapshot? {
+            guard let day = try? LocalDay(planningDayContaining: now, in: timeZone) else { return nil }
+            if let screenDay, screenDay() != day { return nil }
+            guard let s = summary(day, now) else { return nil }
+            let held = basis()
+            return Snapshot(device: device, planningDay: day, timeZone: timeZone, generatedAt: now, text: s.text, openTasks: s.openTasks,
+                            shared: shared, sharedRev: sharedRev, seq: seq(), basis: held, seesPlan: seesPlan())
+        }
+
+
+
+
+        static func checked(_ basis: [String: String]?) -> [String: String]? {
+            guard let basis, !basis.isEmpty, basis.count <= 8,
+                  basis.allSatisfy({ name, rev in
+                      !name.isEmpty && name.count <= 24 && name.allSatisfy { ("a"..."z").contains($0) || $0 == "-" } && UUID(uuidString: rev) != nil
+                  }) else { return nil }
+            return basis.mapValues { $0.lowercased() }
         }
 
 
@@ -98,7 +153,15 @@ public enum ClaudeBridge {
 
 
 
-    public static let capabilities = ["duzelt", "taskStart", "aheadTask", "planAhead", "askAgain"]
+
+
+    public static let capabilities = ["duzelt", "taskStart", "aheadTask", "planAhead", "askAgain", "dayFields"]
+
+
+    public static func returnedReason(_ problems: [String]) -> String {
+        let text = problems.isEmpty ? "Plan yazıldığı gibi uygulanamadı." : problems.joined(separator: " ")
+        return text.count <= noteLimit ? text : String(text.prefix(noteLimit - 1)) + "…"
+    }
 
 
     public struct Item: Decodable, Equatable, Sendable {

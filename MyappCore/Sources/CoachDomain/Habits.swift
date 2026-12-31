@@ -640,7 +640,10 @@ public enum HabitText {
 
 
     public static func coachLines(_ state: CoachPilotState, weekOf day: LocalDay) -> String? {
-        let items = state.routine?.items ?? []
+
+
+        let all = state.routine?.items ?? []
+        let items = all.filter { $0.weekly != nil || $0.habit != nil } + all.filter { $0.weekly == nil && $0.habit == nil }
         guard !items.isEmpty else { return nil }
         return "Alışkanlıklar (işaretli günün süresi planlanan süredir, ölçüm değil; \"kendi girdiği\" dakikalar gerçektir): "
             + items.prefix(20).map { coachLine($0, state.habitWeek($0, weekOf: day)) }.joined(separator: "; ")

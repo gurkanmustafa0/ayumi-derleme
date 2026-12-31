@@ -159,6 +159,21 @@ extension PilotStudyWorkspace {
     }
 }
 
+extension PilotStudyWorkspace {
+
+
+
+    public func finishTimerEarlierPreview(at end: Date, session: UUID? = nil, clock: PilotStudyClock,
+                                          in zone: TimeZone) throws -> [(day: LocalDay, minutes: Int)] {
+        var copy = self
+        guard let open = StudyCoachEdit.openSession(try journal.projection()) else { throw StudyCoachRefusal("Açık bir TUS sayacı yok.") }
+        _ = try copy.finishTimerEarlier(at: end, session: session, clock: clock, in: zone)
+        let ids = LongTimerCheck.recordIDs(open.sessionID.rawValue)
+        return try copy.journal.projection().records.filter { ids.contains($0.id.rawValue) }.sorted { $0.day < $1.day }
+            .map { ($0.day, Int((StudyDayShare.total($0.secondsByPhase) / 60).rounded())) }
+    }
+}
+
 extension LongTimerCheck {
 
     public static let note = "Sayaç açık kalmış, bitişi kendisi söyledi"

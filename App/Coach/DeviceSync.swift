@@ -197,6 +197,10 @@ struct ServerSyncTransport: SyncTransport {
     let server: URL
     let key: String
 
+
+
+    var liveEpoch: UInt64? = nil
+
     func pull() async throws -> (epoch: UInt64, envelopes: [SyncEnvelope]) {
         let (data, status) = try await call("GET", "/app/sync", body: nil)
         if status == SyncProtocol.outdatedStatus { throw ClaudeLink.LinkError(text: SyncProtocol.outdatedMessage, status: status) }
@@ -233,30 +237,42 @@ struct ServerSyncTransport: SyncTransport {
 
 
     func readLive() async throws -> Data {
-        let (data, status) = try await call("GET", "/app/sync/live", body: nil)
+        let (data, status) = try await call("GET", "/app/sync/live", body: nil, live: true)
         guard status == 200 else { throw ClaudeLink.LinkError(text: "Sayaç bilgisi okunamadı.", status: status) }
         return data
     }
 
 
-    func sendLive(_ timer: LiveTimer?, deviceID: UUID) async throws {
+
+
+    func sendLive(_ timer: LiveTimer?, deviceID: UUID, seq: Int) async throws {
         let status: Int
-        if let timer {
+        if var timer {
             struct Body: Encodable { let timer: LiveTimer }
-            (_, status) = try await call("PUT", "/app/sync/live", body: try LiveTimer.encoder().encode(Body(timer: timer)))
+            timer.seq = seq
+            (_, status) = try await call("PUT", "/app/sync/live", body: try LiveTimer.encoder().encode(Body(timer: timer)), live: true)
         } else {
-            (_, status) = try await call("DELETE", "/app/sync/live?device=" + deviceID.uuidString, body: nil)
+            (_, status) = try await call("DELETE", "/app/sync/live?device=" + deviceID.uuidString + "&seq=" + String(seq), body: nil, live: true)
         }
         guard status == 200 else { throw ClaudeLink.LinkError(text: "Sayaç bilgisi gönderilemedi.", status: status) }
     }
 
-    private func call(_ method: String, _ path: String, body: Data?) async throws -> (Data, Int) {
+
+
+
+    func sendLiveAnswer(_ answer: LiveTimer.Answer) async throws {
+        let (_, status) = try await call("PUT", "/app/sync/live/answer", body: try LiveTimer.encoder().encode(answer), live: true)
+        guard status == 200 else { throw ClaudeLink.LinkError(text: "Yanıt gönderilemedi.", status: status) }
+    }
+
+    private func call(_ method: String, _ path: String, body: Data?, live: Bool = false) async throws -> (Data, Int) {
         guard let url = URL(string: path, relativeTo: server) else { throw ClaudeLink.LinkError(text: "Bağlantı ayarı eksik.") }
         var request = URLRequest(url: url, timeoutInterval: 45)
         request.httpMethod = method
         request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
 
         request.setValue(SyncProtocol.version, forHTTPHeaderField: SyncProtocol.header)
+        if live, let liveEpoch { request.setValue(String(liveEpoch), forHTTPHeaderField: "X-Data-Epoch") }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = body
@@ -354,6 +370,13 @@ final class DeviceSync {
 
 
     var enabled: Bool { switches.mayRun }
+
+
+
+    var summaryBasis: [String: String]? {
+        guard enabled, waiting.isEmpty, quarantined.isEmpty else { return nil }
+        return SyncModules.summaryBasis(replica.state)
+    }
     var chatEnabled: Bool { switches.chat }
 
     func setEnabled(_ on: Bool) {
@@ -398,6 +421,33 @@ final class DeviceSync {
     @ObservationIgnored private var sentTimer: LiveTimer??
     @ObservationIgnored private var liveRunning = false
 
+    private(set) var otherAnswers: [UUID: Double] = [:]
+
+
+    private static let unsentAnswerKey = "sync.liveAnswer.unsent"
+    private var unsentAnswer: LiveTimer.PendingAnswer? {
+        get { LiveTimer.PendingAnswer.read(UserDefaults.standard.string(forKey: Self.unsentAnswerKey)) }
+        set {
+            if let text = newValue?.text { UserDefaults.standard.set(text, forKey: Self.unsentAnswerKey) }
+            else { UserDefaults.standard.removeObject(forKey: Self.unsentAnswerKey) }
+        }
+    }
+
+
+
+    func noteContinued(session: UUID, at net: Double) {
+        unsentAnswer = .keeping(unsentAnswer, .init(answer: .init(session: session, continued: net), epoch: replica.state.epoch))
+        Task { await liveRound() }
+    }
+
+
+    private static func nextLiveSeq() -> Int {
+        let key = "sync.liveSeq"
+        let next = UserDefaults.standard.integer(forKey: key) + 1
+        UserDefaults.standard.set(next, forKey: key)
+        return next
+    }
+
 
     nonisolated static var liveDeviceID: UUID {
         let key = "myapp.liveTimer.deviceID"
@@ -428,7 +478,8 @@ final class DeviceSync {
             if case .some(.some(_)) = sentTimer, serverWiped == nil, !isHeld(), let link = credentials() {
                 liveRunning = true
                 defer { liveRunning = false }
-                if (try? await ServerSyncTransport(server: link.server, key: link.key).sendLive(nil, deviceID: me)) != nil {
+                if (try? await ServerSyncTransport(server: link.server, key: link.key, liveEpoch: replica.state.epoch)
+                        .sendLive(nil, deviceID: me, seq: Self.nextLiveSeq())) != nil {
                     sentTimer = .some(nil)
                 }
             }
@@ -445,7 +496,7 @@ final class DeviceSync {
             if background != .invalid { UIApplication.shared.endBackgroundTask(background) }
             #endif
         }
-        let transport = ServerSyncTransport(server: link.server, key: link.key)
+        let transport = ServerSyncTransport(server: link.server, key: link.key, liveEpoch: replica.state.epoch)
         let mine = currentTimer()
         let changed: Bool = {
             guard let sent = sentTimer else { return true }
@@ -456,11 +507,25 @@ final class DeviceSync {
             }
         }()
         if changed {
-            do { try await transport.sendLive(mine, deviceID: me); sentTimer = .some(mine) } catch {}
+            do { try await transport.sendLive(mine, deviceID: me, seq: Self.nextLiveSeq()); sentTimer = .some(mine) } catch {}
+        }
+
+
+        if let waiting = unsentAnswer {
+            if !waiting.isSendable(epoch: replica.state.epoch) {
+
+                unsentAnswer = nil
+            } else if (try? await transport.sendLiveAnswer(waiting.answer)) != nil, unsentAnswer == waiting {
+                unsentAnswer = nil
+            }
         }
 
         let data = try? await transport.readLive()
         otherTimer = data.flatMap { LiveTimer.other(from: $0, me: me, now: Date()) }
+        if let data {
+            let answers = LiveTimer.answers(from: data)
+            if answers != otherAnswers { otherAnswers = answers }
+        }
     }
 
 

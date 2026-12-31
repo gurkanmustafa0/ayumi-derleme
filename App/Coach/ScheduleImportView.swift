@@ -28,9 +28,11 @@ struct ScheduleDraftSheet: View {
 
     var outside: (LocalDay) -> [ScheduleImport.Kept]? = { _ in nil }
     @Environment(\.dismiss) private var dismiss
-    @State private var chosen: Set<UUID> = []
+
+    @State private var chosen = ScheduleImport.Picks()
     @State private var started = false
     @State private var problem: String?
+    @State private var added: String?
 
     private func draft() -> ScheduleImport.Draft? {
         model.state.map { ScheduleImport.draft(rows: rows, state: $0, outside: outside) }
@@ -44,6 +46,9 @@ struct ScheduleDraftSheet: View {
                 }
             }
             .navigationTitle("Çizelge taslağı")
+            .alert("Dersler kaydedildi, plan uymuyor", isPresented: Binding(get: { added != nil }, set: { if !$0 { added = nil; model.eventPlanWarning = nil; dismiss() } })) {
+                Button("Tamam") { added = nil; model.eventPlanWarning = nil; dismiss() }
+            } message: { Text(added ?? "") }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
@@ -55,13 +60,13 @@ struct ScheduleDraftSheet: View {
             .onAppear {
                 guard !started, let draft = draft() else { return }
                 started = true
-                chosen = Set(draft.addable.map(\.eventID))
+                chosen = ScheduleImport.Picks(draft.addable)
             }
         }
     }
 
     private func picked(_ draft: ScheduleImport.Draft?) -> [ScheduleImport.Entry] {
-        (draft?.entries ?? []).filter { $0.canAdd && chosen.contains($0.eventID) }
+        (draft?.entries ?? []).filter { $0.canAdd && chosen.has($0) }
     }
 
     @ViewBuilder
@@ -122,11 +127,11 @@ struct ScheduleDraftSheet: View {
             Section {
                 ForEach(entries) { entry in
                     Button {
-                        if chosen.contains(entry.eventID) { chosen.remove(entry.eventID) } else { chosen.insert(entry.eventID) }
+                        chosen.toggle(entry)
                     } label: {
                         HStack(alignment: .firstTextBaseline) {
-                            Image(systemName: chosen.contains(entry.eventID) ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(chosen.contains(entry.eventID) ? Theme.accent : Theme.muted)
+                            Image(systemName: chosen.has(entry) ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(chosen.has(entry) ? Theme.accent : Theme.muted)
                             VStack(alignment: .leading, spacing: 2) {
                                 Self.row(entry)
                                 if case .changed(let was) = entry.status {
@@ -140,10 +145,10 @@ struct ScheduleDraftSheet: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityAddTraits(chosen.contains(entry.eventID) ? .isSelected : [])
+                    .accessibilityAddTraits(chosen.has(entry) ? .isSelected : [])
                 }
                 if all, entries.count > 1 {
-                    Button("Bu bölümdekilerin hepsini seç") { chosen.formUnion(entries.map(\.eventID)) }
+                    Button("Bu bölümdekilerin hepsini seç") { chosen.add(entries) }
                 }
             } header: { Text(title) } footer: { if let footer { Text(footer) } }
         }
@@ -153,10 +158,20 @@ struct ScheduleDraftSheet: View {
         problem = nil
 
 
-        let entries = picked(draft())
-        guard !entries.isEmpty else { return }
-        let stamps = Dictionary(entries.map { ($0.eventID, $0.stamp) }, uniquingKeysWith: { first, _ in first })
-        if model.addSchedule(rows: rows, chosen: stamps, outside: outside) { dismiss() }
+
+
+        guard let draft = draft(), !chosen.seen.isEmpty else { return }
+        let stale = chosen.stale(in: draft)
+        guard stale.isEmpty else {
+            chosen.dropStale(in: draft)
+            problem = "Seçtiğin \(stale.count) satır sen seçtikten sonra değişti. Hiçbir şey yazılmadı; listeye yeniden bakıp seç."
+            return
+        }
+        if model.addSchedule(rows: rows, chosen: chosen.seen, outside: outside) {
+
+
+            if let warning = ScheduleImport.afterAdd(planWarning: model.eventPlanWarning) { added = warning } else { dismiss() }
+        }
         else { problem = model.message ?? "Eklenemedi. Hiçbir şey yazılmadı." }
     }
 

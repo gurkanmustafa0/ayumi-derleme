@@ -41,7 +41,8 @@ struct DayAgendaSheet: View {
     @Environment(CalendarLink.self) private var link: CalendarLink?
     #endif
 
-    struct OpenedEvent: Identifiable { let id: UUID }
+
+    struct OpenedEvent: Identifiable { let id: UUID; let date: LocalDay }
 
     private static let gutter: CGFloat = 54
     private static let weekdays: [String] = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
@@ -94,8 +95,9 @@ struct DayAgendaSheet: View {
             .sheet(isPresented: $editing) { EventEditorSheet(model: life, day: day) }
             .sheet(item: $openedEvent) { opened in
 
+
                 if let event = life.state?.events.first(where: { $0.id == opened.id }), let own = event.localDay {
-                    EventEditorSheet(model: life, day: own, event: event)
+                    EventEditorSheet(model: life, day: own, event: event, occurrence: opened.date)
                 }
             }
             .sheet(item: $crowd, onDismiss: {
@@ -220,7 +222,7 @@ struct DayAgendaSheet: View {
                 ForEach(shown.allDay) { item in
                     let tint: Color = Self.tint(item.kind)
                     Button {
-                        if item.kind == .event, let id = UUID(uuidString: item.id) { openedEvent = OpenedEvent(id: id) }
+                        if item.kind == .event, let id = DayAgenda.eventID(item.id) { openedEvent = OpenedEvent(id: id, date: day) }
                     } label: {
                         Text("Tüm gün · " + item.title).font(.footnote.weight(.semibold)).foregroundStyle(Theme.text).lineLimit(1)
                             .padding(.horizontal, 10).frame(minHeight: 32)
@@ -318,7 +320,7 @@ struct DayAgendaSheet: View {
 
 
     private func hoursText(_ item: DayAgenda.Item) -> String {
-        guard item.kind == .event, !item.fromDayBefore, !item.intoNextDay, let id = UUID(uuidString: item.id),
+        guard item.kind == .event, !item.fromDayBefore, !item.intoNextDay, let id = DayAgenda.eventID(item.id),
               let event = life.state?.events.first(where: { $0.id == id }) else { return Self.hours(item) }
         return event.hoursText
     }
@@ -398,11 +400,17 @@ struct DayAgendaSheet: View {
 
     private var fixedEntries: [DayAgenda.Entry] {
         guard let state = plans?.state else { return [] }
-        let blocks: [CoachPilotState.BlockRecord] = state.settings.fixed(on: day) + state.record(for: day).fixed
-        return blocks.filter { $0.kind != "sleepRest" }.map { b in
-            DayAgenda.Entry(id: "fixed-" + b.id.uuidString, kind: .fixed, title: b.title, start: b.start, end: b.end,
-                            struck: state.fixedMark(b.id, on: day) == .skipped)
+
+
+        func entries(of planDay: LocalDay, carried: Bool) -> [DayAgenda.Entry] {
+            let blocks: [CoachPilotState.BlockRecord] = state.settings.fixed(on: planDay) + state.record(for: planDay).fixed
+            return blocks.filter { $0.kind != "sleepRest" }.compactMap { b in
+                DayAgenda.fixedEntry(id: "fixed-" + b.id.uuidString, title: b.title, start: b.start, end: b.end,
+                                     struck: state.fixedMark(b.id, on: planDay) == .skipped, fromPlanDayBefore: carried)
+            }
         }
+        let before: [DayAgenda.Entry] = (try? day.adding(days: -1)).map { entries(of: $0, carried: true) } ?? []
+        return before + entries(of: day, carried: false)
     }
 
     private func appleEntries(_ day: LocalDay) -> [DayAgenda.Entry] {
@@ -423,7 +431,10 @@ struct DayAgendaSheet: View {
     }
 
     private func open(_ item: DayAgenda.Item) {
-        if item.kind == .event, let id = UUID(uuidString: item.id) { openedEvent = OpenedEvent(id: id) } else { info = item }
+        guard item.kind == .event, let id = DayAgenda.eventID(item.id) else { info = item; return }
+
+        let date: LocalDay = item.fromDayBefore ? ((try? day.adding(days: -1)) ?? day) : day
+        openedEvent = OpenedEvent(id: id, date: date)
     }
 
     private func step(_ days: Int) {

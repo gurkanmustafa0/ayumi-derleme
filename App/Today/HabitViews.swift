@@ -112,6 +112,16 @@ struct HabitsCard: View {
             .accessibilityLabel(habit.done ? "\(habit.item.task.title): yaptım" : "\(habit.item.task.title): yaptım olarak işaretle")
             .accessibilityHint(canUndo ? "Dokununca geri alınır; bugün kayıttan yeniden işaretlenmez" : "")
             HabitRowText(habit: habit)
+
+
+                .contextMenu {
+                    ForEach([5, 10, 15, 20, 30], id: \.self) { m in
+                        Button("\(m) dk yaptım (ayrı giriş)") { model.logHabit(habit.id, minutes: m) }
+                    }
+                    if let last = habit.logs.last {
+                        Button("Son girişi geri al (\(last.minutes) dk)", role: .destructive) { model.removeHabitLog(last.id) }
+                    }
+                }
             Spacer(minLength: 4)
             Text(HabitText.week(habit.week))
                 .font(.caption.weight(.semibold)).monospacedDigit()
