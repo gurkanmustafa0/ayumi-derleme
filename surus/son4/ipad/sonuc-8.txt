@@ -1,0 +1,44 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Ekle
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+1	173,313	Kapat
+düğme	173,313	Kapat
+yazı	417,313	Takvim
+1	671,313	Etkinlik ekle
+düğme	671,313	Etkinlik ekle
+düğme	157,363	Önceki gün
+yazı	417,363	31 Aralık Perşembe
+düğme	677,363	Sonraki gün
+düğme	177,412	28 Aralık Pazartesi
+yazı	177,396	Pzt
+yazı	177,416	28
+düğme	257,412	29 Aralık Salı
+yazı	257,396	Sal
+yazı	257,416	29
+düğme	337,412	30 Aralık Çarşamba
+yazı	337,396	Çar
+yazı	337,416	30
+düğme	417,412	31 Aralık Perşembe, etkinlik var, bugün
+yazı	417,396	Per
+yazı	417,416	31
+düğme	497,412	1 Ocak Cuma
+yazı	497,396	Cum
+yazı	497,416	1
+düğme	577,412	2 Ocak Cumartesi
+yazı	577,396	Cmt
+yazı	577,416	2
+düğme	657,412	3 Ocak Pazar
+yazı	657,396	Paz
+yazı	657,416	3
+düğme	417,469	Günün rengi, değiştir
+yazı	197,469	Günün rengi
+yazı	650,469	Değiştir
+düğme	438,605	Toplantı, 11:00–12:00
+yazı	216,597	Toplantı
+yazı	222,613	11:00–12:00
+1	689,712	Düşey sarma çubuğu, 4 sayfa = %58
+1	689,712	Düşey sarma çubuğu, 4 sayfa = %58
