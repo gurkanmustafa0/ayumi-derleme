@@ -268,7 +268,10 @@ extension CoachCommand {
             return Spec(kind, .life, "Hatırlatıcı ekle (muayene, fatura, abonelik…)",
                         [.init("title", "", required: true), .init("date", "YYYY-AA-GG", required: true),
                          .init("start", "SS:DD"), .init("every", "sayı"), .init("unit", "gun|hafta|ay|yil"),
-                         .init("amount", "TL"), .init("category", "arac|ev|butce|abonelik|diger")],
+                         .init("amount", "TL"), .init("category", "arac|ev|butce|abonelik|diger"),
+                         .init("from", "YYYY-AA-GG: iki gün arasında yapılacak işte ilk gün; date son gün, ikisi de dahil"),
+                         .init("minutes", "5-720: işin süresi"), .init("priority", "onemli|normal|dusuk"),
+                         .init("place", "en çok 80 harf"), .init("note", "en çok 300 harf")],
                         bridge: true, modules: life)
         case .completeReminder:
             return Spec(kind, .life, "Hatırlatıcıyı tamamlandı say", [.init("title", "kayıttaki adıyla", required: true)],
@@ -287,8 +290,11 @@ extension CoachCommand {
                         tier: .b, modules: life)
 
         case .addGoal:
-            return Spec(kind, .today, "Uzun dönem hedef ekle (en çok 3)",
-                        [.init("title", "en çok 60 harf", required: true), .init("month", "YYYY-AA")], bridge: true,
+            return Spec(kind, .today, "Uzun dönem ya da günü belli hedef ekle (en çok 3)",
+                        [.init("title", "en çok 60 harf", required: true), .init("month", "YYYY-AA"),
+                         .init("date", "YYYY-AA-GG, gününü kendisi söylediyse; month yazılmaz"),
+                         .init("book", "date varsa: ilerlemesi izlenecek TUS kitabı"),
+                         .init("wish", "evet|hayir; date varsa: söz değil dilekse evet")], bridge: true,
                         modules: coach)
         case .removeGoal:
             return Spec(kind, .today, "Uzun dönem hedefi kaldır", [.init("title", "kayıttaki adıyla", required: true)],
@@ -364,9 +370,11 @@ extension CoachCommand {
                         [.init("metric", "kilo|bel", required: true), .init("date", "YYYY-AA-GG, boş: bugün")],
                         tier: .b, modules: life)
         case .editReminder:
-            return Spec(kind, .life, "Hatırlatıcıyı düzelt (ad, tarih, saat, tutar)",
+            return Spec(kind, .life, "Hatırlatıcıyı düzelt (ad, tarih, saat, tutar) ya da bekleyen işi günlerinin içinde bir güne koy",
                         [.init("title", "kayıttaki adıyla", required: true), .init("newTitle", ""),
-                         .init("date", "YYYY-AA-GG"), .init("start", "SS:DD"), .init("amount", "TL")], bridge: true,
+                         .init("date", "YYYY-AA-GG"), .init("start", "SS:DD"), .init("amount", "TL"),
+                         .init("planDate", "YYYY-AA-GG: işin konacağı gün, aralığının içinde"),
+                         .init("planStart", "SS:DD, planDate ile; uygulama boş olduğunu denetler")], bridge: true,
                         modules: life)
 
         case .setWakeWindow:

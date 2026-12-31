@@ -12,6 +12,7 @@ extension CoachCommand {
     static let postponeReasons = ["yorgun", "zamanyok", "unuttum", "istemedim", "diger"]
     static let practiceAreas = ["bateri", "ingilizce"]
     static let reminderAreas = ["arac", "ev", "butce", "abonelik", "diger"]
+    static let reminderPriorities = ["onemli", "normal", "dusuk"]
     static let repeatUnits = ["gun", "hafta", "ay", "yil"]
     static let dayColors = ["iyi", "orta", "kotu", "yok"]
     static let taskTiers = ["minimum", "normal", "ideal"]
@@ -161,11 +162,23 @@ extension CoachCommand {
                 args["unit"] = .string(unit)
                 args["every"] = .number(Double(every))
             }
-            if let a = amount {
-                guard (0...10_000_000).contains(a) else { return nil }
-                return CoachCommand(kind: kind, title: t, amount: a.rounded(), start: start, date: date, args: args)
+
+
+            if self.args["from"] != nil {
+                guard let from = Self.day(string("from")), from <= d, d >= today, args["every"] == nil else { return nil }
+                args["from"] = .string(from.description)
             }
-            return with(title: t, start: start, date: date, args: args)
+            if minutes != nil { guard let m = minutes, (5...720).contains(m) else { return nil } }
+            if self.args["priority"] != nil {
+                guard let p = choice("priority", Self.reminderPriorities) else { return nil }
+                args["priority"] = .string(p)
+            }
+            for (key, limit) in [("place", 80), ("note", 300)] where self.args[key] != nil {
+                guard let text = Self.cleanText(string(key), limit: limit) else { return nil }
+                args[key] = .string(text)
+            }
+            if let a = amount { guard (0...10_000_000).contains(a) else { return nil } }
+            return CoachCommand(kind: kind, title: t, minutes: minutes, amount: amount.map { $0.rounded() }, start: start, date: date, args: args)
         case .setDayColor:
             guard let d = Self.day(date), d <= today, let first = try? today.adding(days: -366), d >= first,
                   let color = choice("color", Self.dayColors) else { return nil }
@@ -176,6 +189,24 @@ extension CoachCommand {
             return with(title: t, date: date)
         case .addGoal:
             guard let t = Self.cleanText(title, limit: 60) else { return nil }
+
+
+
+            if date != nil {
+                guard let d = Self.day(date), d >= today, let last = try? today.adding(days: 1100), d <= last,
+                      self.args["month"] == nil else { return nil }
+                var args: [String: JSONValue] = [:]
+                if self.args["book"] != nil {
+                    guard let book = Self.cleanText(string("book"), limit: Self.studyNameLimit) else { return nil }
+                    args["book"] = .string(book)
+                }
+                if self.args["wish"] != nil {
+                    guard let w = choice("wish", ["evet", "hayir"]) else { return nil }
+                    if w == "evet" { args["wish"] = .string(w) }
+                }
+                return with(title: t, date: d.description, args: args)
+            }
+            guard self.args["book"] == nil, self.args["wish"] == nil else { return nil }
             if let m = string("month") {
                 guard Self.day(m + "-01") != nil, m.count == 7 else { return nil }
                 return with(title: t, args: ["month": .string(m)])
@@ -291,6 +322,10 @@ extension CoachCommand {
                 line += " · her \(every) " + (["gun": "gün", "hafta": "hafta", "ay": "ay", "yil": "yıl"][unit] ?? unit)
             }
             if let a = amount { line += " · \(Int(a)) TL" }
+            if let from = Self.day(string("from")) { line = "Bekleyen iş: \(t) · \(dayName(from)) – \(when) arası" }
+            if let m = minutes { line += " · \(m) dk" }
+            if let p = string("priority"), p != "normal" { line += p == "onemli" ? " · önemli" : " · düşük öncelik" }
+            if let p = string("place") { line += " · \(p)" }
             return line
         case .completeReminder:
             return "Hatırlatıcı tamam: \(t)"
@@ -302,6 +337,10 @@ extension CoachCommand {
         case .removeEvent:
             return "Takvimden sil: \(when) · \(t)"
         case .addGoal:
+            if let d = Self.day(date) {
+                return "Tarihli hedef ekle: \(t) · \(dayName(d))" + (string("book").map { " · \($0)" } ?? "")
+                    + (string("wish") == "evet" ? " · dilek" : "")
+            }
             return "Uzun dönem hedef ekle: \(t)" + (string("month").map { " (\($0))" } ?? "")
         case .removeGoal:
             return "Uzun dönem hedefi kaldır: \(t)"

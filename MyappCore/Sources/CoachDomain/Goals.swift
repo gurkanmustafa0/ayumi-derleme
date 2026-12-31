@@ -60,10 +60,81 @@ extension CoachPilotState {
 
         public var month: String?
 
-        public init(id: UUID = UUID(), title: String, month: String? = nil) {
+
+
+
+
+        public var day: String?
+
+
+        public var bookID: UUID?
+
+
+        public var wish: Bool?
+
+        public init(id: UUID = UUID(), title: String, month: String? = nil, day: String? = nil,
+                    bookID: UUID? = nil, wish: Bool? = nil) {
             self.id = id
             self.title = title
             self.month = month
+            self.day = day
+            self.bookID = bookID
+            self.wish = wish
+        }
+
+
+        public var dueDay: LocalDay? { day.flatMap(GoalText.day) }
+    }
+
+
+
+
+    public enum DatedGoalStanding: Equatable, Sendable {
+
+        case done
+
+        case overdue(left: Int?)
+
+        case unknownLeft
+
+        case unknownPace(left: Int, days: Int, needed: Double)
+        case onTrack(left: Int, days: Int, needed: Double, pace: Double)
+        case behind(left: Int, days: Int, needed: Double, pace: Double)
+
+
+
+
+
+        public static func make(left: Int?, pace: Double?, samples: Int, today: LocalDay, due: LocalDay) -> Self {
+            if left == 0 { return .done }
+            if due < today { return .overdue(left: left) }
+            guard let left, left > 0 else { return .unknownLeft }
+
+            let days = due.days(since: today) + 1
+            let needed = Double(left) / Double(days)
+            guard let pace, pace.isFinite, pace > 0, samples >= 2 else { return .unknownPace(left: left, days: days, needed: needed) }
+            return pace >= needed ? .onTrack(left: left, days: days, needed: needed, pace: pace)
+                : .behind(left: left, days: days, needed: needed, pace: pace)
+        }
+
+
+
+        static let caveat = " (takvim günü; okul, izin ve boş saat hesapta yok)"
+
+
+        public func line(unit: String) -> String? {
+            switch self {
+            case .done: return nil
+            case .overdue(let left):
+                return "tarihi geçti, hedef açık" + (left.map { ", kalan \($0) \(unit)" } ?? ", kalan bilinmiyor")
+            case .unknownLeft: return "kalan miktar bilinmiyor; gidişat hesaplanamadı"
+            case .unknownPace(let left, let days, let needed):
+                return "kalan \(left) \(unit), \(days) gün; günde ~\(GoalText.number(needed)) \(unit) gerekir; hız için yeterli kayıt yok (bilinmiyor)" + Self.caveat
+            case .onTrack(let left, let days, let needed, let pace):
+                return "kalan \(left) \(unit), \(days) gün; günde ~\(GoalText.number(needed)) gerekir, kayıtlı hız ~\(GoalText.number(pace)): yolunda" + Self.caveat
+            case .behind(let left, let days, let needed, let pace):
+                return "kalan \(left) \(unit), \(days) gün; günde ~\(GoalText.number(needed)) gerekir, kayıtlı hız ~\(GoalText.number(pace)): GERİDE" + Self.caveat
+            }
         }
     }
 
@@ -298,6 +369,9 @@ extension CoachPilotState {
     static func checkLongTerm(_ g: LongTermGoal) throws {
         guard try cleanGoalText(g.title, limit: goalTitleLimit) == g.title else { throw CoachPilotError.invalidRecord("goals") }
         if let m = g.month { try checkMonth(m) }
+        if let d = g.day {
+            guard GoalText.day(d) != nil, g.month == String(d.prefix(7)) else { throw CoachPilotError.invalidRecord("goals") }
+        }
     }
 
     static func checkGoal(_ g: PeriodGoal) throws {
@@ -599,7 +673,22 @@ public enum GoalText {
 
 
     public static func longTerm(_ g: CoachPilotState.LongTermGoal) -> String {
-        month(g.month).map { "\(g.title) — \($0)" } ?? g.title
+        if let d = g.dueDay { return "\(g.title) — \(d.day) \(months[d.month - 1]) \(d.year)" }
+        return month(g.month).map { "\(g.title) — \($0)" } ?? g.title
+    }
+
+
+    public static func day(_ stored: String) -> LocalDay? {
+        let p = stored.split(separator: "-", omittingEmptySubsequences: false)
+        guard p.count == 3, p[0].count == 4, p[1].count == 2, p[2].count == 2,
+              let y = Int(p[0]), let m = Int(p[1]), let d = Int(p[2]), (2000...2200).contains(y) else { return nil }
+        return try? LocalDay(year: y, month: m, day: d)
+    }
+
+
+    public static func daysLeft(_ due: LocalDay, today: LocalDay) -> String {
+        let left = due.days(since: today)
+        return left < 0 ? "geçti" : left == 0 ? "bugün" : "\(left) gün kaldı"
     }
 
 

@@ -956,8 +956,30 @@ struct MyappPilotApp: App {
         if life.state != nil { lines.append("Spor bu hafta: " + workoutText(Self.weekDays(day).this)) }
         if life.goodStreak > 1 { lines.append("Yeşil gün serisi: \(life.goodStreak) gün") }
         if let next = life.upcomingEvents.first { lines.append("Yaklaşan · \(Self.shortDay(next.day)): \(next.title)") }
+        lines += waitingJobLines(day)
         lines += dayFactLines(day)
         return lines
+    }
+
+
+
+
+
+    private func keptRanges(on day: LocalDay) -> [Range<Int>]? {
+        guard let state = today.state else { return nil }
+        var kept = today.calendarBusy(on: day).entries.map { $0.start..<$0.end }
+        kept += state.fixedBlocks(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
+        if day == today.day { kept += (today.board()?.items ?? []).filter { $0.state != .done }.map { $0.range.start..<$0.range.end } }
+        return kept
+    }
+
+
+
+    private func waitingJobLines(_ day: LocalDay) -> [String] {
+        guard let state = life.state else { return [] }
+        return state.waitingJobs.prefix(5).compactMap {
+            state.waitingLine($0, today: day, nowMinute: today.nowMinute, kept: { keptRanges(on: $0) })
+        }
     }
 
 
@@ -1124,7 +1146,7 @@ struct MyappPilotApp: App {
         let runner = CoachCommandRunner(today: today, life: life, coach: coach, profile: profile, link: link,
                                         open: openScreen, sync: deviceSync,
                                         backup: { CoachStrongBackup.make(store) },
-                                        restorePrevious: restorePreviousCopy, study: study, goalBooks: goalBooks)
+                                        restorePrevious: restorePreviousCopy, study: study, goalBooks: goalBooks, keptOn: { keptRanges(on: $0) })
         return CoachLineRunner(run: { command, card, item in await runner.runLine(command, card: card, item: item) },
                                stamp: { runner.stamp($0) }, stale: { runner.staleTarget($0, expected: $1) })
     }
@@ -1317,11 +1339,42 @@ struct MyappPilotApp: App {
 
 
 
+    private func datedStanding(_ goal: CoachPilotState.LongTermGoal, due: LocalDay, on day: LocalDay) -> CoachPilotState.DatedGoalStanding {
+        var progress: StudyGoalProgress?
+        if let book = goal.bookID, let workspace = study.workspace, let facts = try? StudyBookFacts.read(workspace, on: day) {
+            progress = StudyGoalProgress.make(facts: facts, shelf: StudyBookShelf.make(facts), book: book)
+        }
+        return .make(left: progress?.pagesLeft, pace: progress?.pagesPerDay, samples: progress?.paceDays ?? 0, today: day, due: due)
+    }
+
+
+    private func lateGoal(_ day: LocalDay) -> CoachCheckIn.LateGoal? {
+        for g in today.goalBook.longTerm {
+            guard let due = g.dueDay else { continue }
+            let standing = datedStanding(g, due: due, on: day)
+            if case .behind = standing, let line = standing.line(unit: "s.") {
+                return .init(goal: g.id, due: due, title: g.title, wish: g.wish == true, standing: line)
+            }
+        }
+        return nil
+    }
+
+
+
+
     private var coachGoalLines: [String] {
         var lines: [String] = []
         let book = today.goalBook
         let day = today.day
         for g in book.longTerm {
+
+
+            if let due = g.dueDay, let day {
+                guard let line = datedStanding(g, due: due, on: day).line(unit: "s.") else { continue }
+                lines.append("Günü belli hedef" + (g.wish == true ? " (söz değil, dilek)" : "") + ": " + GoalText.longTerm(g)
+                             + " (" + GoalText.daysLeft(due, today: day) + "): " + line)
+                continue
+            }
             let left = day.flatMap { GoalText.timeLeft(g.month, today: $0) }
             lines.append("Uzun dönem hedef: " + GoalText.longTerm(g) + (left.map { " (\($0))" } ?? ""))
         }
@@ -1674,7 +1727,7 @@ struct MyappPilotApp: App {
 
 
 
-        link.run = { CoachCommandRunner(today: today, life: life, study: study, goalBooks: goalBooks, fromAfar: true).run($0) }
+        link.run = { CoachCommandRunner(today: today, life: life, study: study, goalBooks: goalBooks, keptOn: { keptRanges(on: $0) }, fromAfar: true).run($0) }
 
         link.stamp = { CoachCommandRunner(today: today, life: life, study: study, goalBooks: goalBooks).bridgeStamp($0) }
 
@@ -2439,7 +2492,7 @@ struct MyappPilotApp: App {
         guard let due = CoachCheckIn.due(.init(
             nowMinute: minute, goal: today.dailyStudyGoal.minutes, studied: today.coachFacts(day).studiedMinutes,
             plannedByNow: !rang && timed ? byNow : nil, trend: weekTrend, lastStudyEnd: lastEnd, plannedLater: timed ? later : nil,
-            plannedSinceLastStudy: !rang && timed ? since : nil),
+            plannedSinceLastStudy: !rang && timed ? since : nil, lateGoal: lateGoal(day)),
                                          day: day, sent: log) else { return nil }
         return .init(id: due.id, noticed: due.noticed) {
 

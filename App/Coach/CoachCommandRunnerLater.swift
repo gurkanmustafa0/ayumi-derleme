@@ -121,6 +121,18 @@ extension CoachCommandRunner {
                 }
                 if let s = c.start { r.dueTime = s }
                 if let a = c.amount { r.amount = a }
+
+                if let p = r.plannedDay, p > r.dueDay || r.fromDay.map({ p < $0 }) ?? (p != r.dueDay) { r.plannedDay = nil; r.plannedStart = nil }
+
+
+                if let plan = CoachCommand.day(c.string("planDate")) {
+                    guard let state = life.state, let now = life.day else { return "Kayıtlar okunamadı." }
+                    let start = CoachCommand.minute(c.string("planStart"))
+                    switch state.planning(r, on: plan, start: start, today: now, nowMinute: life.nowMinute, kept: start == nil ? [] : keptOn?(plan)) {
+                    case .success(let planned): r = planned
+                    case .failure(let why): return why.text
+                    }
+                }
                 life.message = nil
                 return life.saveReminder(r) ? nil : (life.message ?? "Kaydedilemedi.")
             case .failure(let f): return f.text

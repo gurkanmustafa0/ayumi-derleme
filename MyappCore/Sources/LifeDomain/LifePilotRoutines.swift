@@ -129,6 +129,21 @@ extension LifePilotState {
 
         public var endDay: String?
 
+
+
+
+        public var fromDay: String?
+
+        public var minutes: Int?
+
+        public var priority: Int?
+        public var place: String?
+        public var note: String?
+
+        public var plannedDay: String?
+
+        public var plannedStart: String?
+
         public init(id: UUID = UUID(), area: Area, title: String, dueDay: LocalDay, repeatMonths: Int? = nil,
                     amount: Double? = nil, repeatEvery: Int? = nil, repeatUnit: RepeatUnit? = nil,
                     anchorDay: Int? = nil, dueTime: String? = nil, endDay: LocalDay? = nil) {
@@ -147,6 +162,22 @@ extension LifePilotState {
         }
 
         public var isRepeating: Bool { repeatMonths != nil || repeatEvery != nil }
+
+
+
+        public var window: ClosedRange<LocalDay>? {
+            guard let from = fromDay.flatMap({ try? LifePilotState.day($0) }), let due = try? LifePilotState.day(dueDay), from <= due else { return nil }
+            return from...due
+        }
+
+        public var planned: (day: LocalDay, start: Int?)? {
+            guard let day = plannedDay.flatMap({ try? LifePilotState.day($0) }) else { return nil }
+            let start = plannedStart.flatMap { t -> Int? in
+                let p = t.split(separator: ":").compactMap { Int($0) }
+                return p.count == 2 ? p[0] * 60 + p[1] : nil
+            }
+            return (day, start)
+        }
 
 
 
@@ -205,7 +236,26 @@ extension LifePilotState {
             guard r.isRepeating, end >= due else { throw LifePilotError.invalidInput("reminderEnd") }
         }
         if let a = r.amount { guard a.isFinite, a >= 0, a <= maximumAmount else { throw LifePilotError.invalidInput("amount") } }
+
+        var first = due
+        if let f = r.fromDay {
+            first = try day(f)
+            guard !r.isRepeating, first <= due else { throw LifePilotError.invalidInput("reminderWindow") }
+        }
+        if let m = r.minutes { guard reminderMinutes.contains(m) else { throw LifePilotError.invalidInput("reminderMinutes") } }
+        if let p = r.priority { guard (1...3).contains(p) else { throw LifePilotError.invalidInput("reminderPriority") } }
+        for (text, limit) in [(r.place, reminderPlaceLimit), (r.note, reminderNoteLimit)] {
+            guard let text else { continue }
+            guard try cleanText(text, allowEmpty: false) == text, text.count <= limit else { throw LifePilotError.invalidInput("reminderText") }
+        }
+        if let p = r.plannedDay {
+            let planned = try day(p)
+            guard !r.isRepeating, (first...due).contains(planned) else { throw LifePilotError.invalidInput("reminderPlanned") }
+        }
+        if let t = r.plannedStart { guard r.plannedDay != nil, checkTime(t) else { throw LifePilotError.invalidInput("reminderPlanned") } }
     }
+
+    public static let reminderMinutes = 5...720, reminderPlaceLimit = 80, reminderNoteLimit = 300
 
 
     public var openReminders: [ReminderRecord] {

@@ -51,6 +51,10 @@ struct CoachCommandRunner {
 
 
 
+    var keptOn: ((LocalDay) -> [Range<Int>]?)? = nil
+
+
+
     var fromAfar = false
 
     static let noBackupText = "Önce kayıtların yedeği alınmalı; burada alınamıyor. Elle yap."
@@ -471,10 +475,16 @@ struct CoachCommandRunner {
                                                         "abonelik": .subscription, "diger": .other]
             let units: [String: LifePilotState.RepeatUnit] = ["gun": .day, "hafta": .week, "ay": .month, "yil": .year]
             let unit = c.string("unit").flatMap { units[$0] }
-            let reminder = LifePilotState.ReminderRecord(area: c.string("category").flatMap { areas[$0] } ?? .other,
+            var reminder = LifePilotState.ReminderRecord(area: c.string("category").flatMap { areas[$0] } ?? .other,
                                                           title: title, dueDay: day, amount: c.amount,
                                                           repeatEvery: unit == nil ? nil : c.int("every"), repeatUnit: unit,
                                                           dueTime: c.start)
+
+            reminder.fromDay = CoachCommand.day(c.string("from"))?.description
+            reminder.minutes = c.minutes
+            reminder.priority = c.string("priority").flatMap { ["onemli": 1, "dusuk": 3][$0] }
+            reminder.place = c.string("place")
+            reminder.note = c.string("note")
             life.message = nil
             return life.saveReminder(reminder) ? nil : (life.message ?? "Kaydedilemedi.")
         case .completeReminder, .removeReminder:
@@ -501,7 +511,24 @@ struct CoachCommandRunner {
             guard goals.count < CoachPilotState.longTermLimit else {
                 return "En çok \(CoachPilotState.longTermLimit) uzun dönem hedef olur; önce birini kaldır."
             }
-            goals.append(CoachPilotState.LongTermGoal(title: title, month: c.string("month")))
+            guard !goals.contains(where: { Self.same($0.title, title) }) else { return "\"\(title)\" hedefi zaten var." }
+            if let due = CoachCommand.day(c.date) {
+
+
+
+                var bookID: UUID?
+                if let name = c.string("book") {
+                    guard let books = goalBooks?() else { return "TUS kitapları okunamadı; hedefi kitapsız ekle ya da sonra dene." }
+                    switch Self.one(books, named: name, { $0.title }, where: "TUS kitaplarında") {
+                    case .success(let book): bookID = book.id
+                    case .failure(let f): return f.text
+                    }
+                }
+                goals.append(CoachPilotState.LongTermGoal(title: title, month: String(due.description.prefix(7)), day: due.description,
+                                                          bookID: bookID, wish: c.string("wish") == "evet" ? true : nil))
+            } else {
+                goals.append(CoachPilotState.LongTermGoal(title: title, month: c.string("month")))
+            }
             today.message = nil
             return today.setLongTermGoals(goals) ? nil : (today.message ?? "Kaydedilemedi.")
         case .removeGoal:

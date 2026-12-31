@@ -144,6 +144,17 @@ extension CoachCommand {
             }
             if start != nil { guard Self.minute(start) != nil else { return nil } }
             if let a = amount { guard (0...10_000_000).contains(a) else { return nil } }
+
+
+
+            if self.args["planDate"] != nil {
+                guard let p = Self.day(string("planDate")), p >= today else { return nil }
+                args["planDate"] = .string(p.description)
+            }
+            if self.args["planStart"] != nil {
+                guard args["planDate"] != nil, let s = string("planStart"), Self.minute(s) != nil else { return nil }
+                args["planStart"] = .string(s)
+            }
             guard !args.isEmpty || date != nil || start != nil || amount != nil else { return nil }
             return make(title: t, amount: amount.map { $0.rounded() }, start: start, date: date, args: args)
         default:
@@ -196,6 +207,7 @@ extension CoachCommand {
             if let d = Self.day(date) { parts.append("tarih: \(dayName(d))") }
             if let s = start { parts.append("saat: \(s)") }
             if let a = amount { parts.append("\(Int(a)) TL") }
+            if let p = Self.day(string("planDate")) { parts.append("konacağı gün: \(dayName(p))" + (string("planStart").map { " " + $0 } ?? "")) }
             return "Hatırlatıcıyı düzelt: \(t) · " + parts.joined(separator: ", ")
         case .addPeriodGoal:
             var line = "Dönem hedefi ekle: \(t)"
