@@ -1,0 +1,21 @@
+Test Case '-[MyappUITests.JourneyUITests testABrokenAnswerWritesNothing]' passed (144.188 seconds).
+Test Case '-[MyappUITests.JourneyUITests testADoubleTapSendsOnce]' passed (39.369 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAMessageBecomesThePlanAndStays]' passed (82.123 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventOnAcceptedWorkIsSaid]' passed (99.816 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (126.502 seconds).
+    t =    87.97s         Failed: Failed to scroll to visible (by AX action) StaticText, {{165.3, 89.7}, {109.3, 20.3}}, error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 23125, elementOrHash.elementID: 4693255680.439
+    t =    89.56s             Failed: Failed to scroll to visible (by AX action) StaticText, {{165.3, 89.7}, {109.3, 20.3}}, error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 23125, elementOrHash.elementID: 4693255680.439
+    t =    91.50s             Failed: Failed to scroll to visible (by AX action) StaticText, {{165.3, 89.7}, {109.3, 20.3}}, error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 23125, elementOrHash.elementID: 4693255680.439
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:256: error: -[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel] : Failed to failed to scroll to visible (by AX action) StaticText, {{165.3, 89.7}, {109.3, 20.3}}, error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 23125, elementOrHash.elementID: 4693255680.439. (Underlying Error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 23125, elementOrHash.elementID: 4693255680.439)
+Test Case '-[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel]' failed (94.556 seconds).
+Test Case '-[MyappUITests.JourneyUITests testATickedLessonTakesHisTime]' passed (96.119 seconds).
+Test Case '-[MyappUITests.JourneyUITests testNoSportAndACorrection]' passed (72.647 seconds).
+Test Case '-[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen]' passed (36.580 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheAppliedPlanIsTakenBack]' passed (55.076 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheDayIsWrittenByHand]' passed (67.439 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheStopwatchIsSaved]' passed (76.087 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTomorrowsPlanIsNotToday]' passed (46.864 seconds).
+	 Executed 13 tests, with 1 failure (0 unexpected) in 1037.366 (1037.388) seconds
+	 Executed 13 tests, with 1 failure (0 unexpected) in 1037.366 (1037.389) seconds
+	 Executed 13 tests, with 1 failure (0 unexpected) in 1037.366 (1037.390) seconds
+** TEST EXECUTE FAILED **

@@ -1,0 +1,34 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3770E897-1AAE-41A7-A72D-8807736CE1A2",
+        "deviceName" : "test",
+        "exportedFileName" : "AE536E3D-3155-4494-965C-9E90E7957727.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "Complete Issue Description.txt"
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3770E897-1AAE-41A7-A72D-8807736CE1A2",
+        "deviceName" : "test",
+        "exportedFileName" : "B04CB4B5-D89F-4B6E-B91F-D2D474290BC1.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_E19C00D5-D5C2-4CE1-92FA-2F991613C176.myapp",
+        "timestamp" : 1798675967.413
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3770E897-1AAE-41A7-A72D-8807736CE1A2",
+        "deviceName" : "test",
+        "exportedFileName" : "2EE47A71-E3AB-4A75-A058-853C6465E857",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-31 at 12.12.47 AM",
+        "timestamp" : 1798675967.413
+      }
+    ],
+    "testIdentifier" : "JourneyUITests/testAnEventWrittenByHandKeepsItsEndAndTravel()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testAnEventWrittenByHandKeepsItsEndAndTravel"
+  }
+]
