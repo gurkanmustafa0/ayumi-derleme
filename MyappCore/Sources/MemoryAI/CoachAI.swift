@@ -622,6 +622,12 @@ public enum CoachPrompt {
 
     static func isEmptyDay(_ day: JSONValue) -> Bool {
         guard case .object(let o) = withoutEmptyFacts(day) else { return day == .null }
+
+
+
+        if o["whole"] != .bool(true) {
+            return o["studyMinutes"] == nil && o.values.allSatisfy { if case .array(let a) = $0 { return a.isEmpty } else { return true } }
+        }
         return o.allSatisfy { key, value in
             if case .array(let a) = value { return a.isEmpty }
             return ["forDate", "tomorrow"].contains(key) || value == .null

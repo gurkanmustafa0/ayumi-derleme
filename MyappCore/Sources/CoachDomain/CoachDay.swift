@@ -627,14 +627,96 @@ extension DayIntent {
     public func coachedDay(on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,
                            facts: CoachDayFacts, studyTimerRunning: Bool = false, calendar: CalendarBusy = .none,
                            nextCalendar: CalendarBusy = .none, planningAhead: Bool = false,
+                           writtenByCoach: Bool = false,
                            makeID: () -> UUID = { UUID() }) throws -> CoachedDay {
-        let made = try builtDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, facts: facts,
+
+
+        let made: CoachedDay
+        if writtenByCoach, !isWhole {
+            try validate()
+            made = hasPlanContent
+                ? try refused([Self.partialPlanProblem], nil, on: day, in: state, nowMinute: nowMinute,
+                              studied: facts.studiedMinutes ?? 0, makeID: makeID)
+                : try coachNews(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, facts: facts,
+                                studyTimerRunning: studyTimerRunning, calendar: calendar, planningAhead: planningAhead,
+                                makeID: makeID)
+        } else {
+            made = try builtDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, facts: facts,
                                 studyTimerRunning: studyTimerRunning, calendar: calendar, nextCalendar: nextCalendar,
                                 planningAhead: planningAhead, makeID: makeID)
+        }
 
         let ahead = planningAhead || tomorrow == true || (forDate != nil && nowMinute == CoachPilotState.aheadNowMinute)
         return try withinHisLimits(made, on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, ahead: ahead,
                                    calendar: calendar, makeID: makeID)
+    }
+
+
+
+
+
+    private func coachNews(on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,
+                           facts: CoachDayFacts, studyTimerRunning: Bool, calendar: CalendarBusy,
+                           planningAhead: Bool, makeID: () -> UUID) throws -> CoachedDay {
+        var r = state.record(for: day)
+        let asIs = r, base = state
+        let studied = facts.studiedMinutes ?? 0
+        func back(_ why: [String]) throws -> CoachedDay {
+            try refused(why, nil, on: day, in: base, nowMinute: nowMinute, studied: studied, makeID: makeID)
+        }
+        guard !postpone.isEmpty else { return try back([Self.newsOnlyProblem]) }
+        let ahead = planningAhead || tomorrow == true || (forDate != nil && nowMinute == CoachPilotState.aheadNowMinute)
+        let finished = Set(r.completed.map(\.taskID))
+        let unasked = unaskedPostponements(among: r.tasks.map(\.title), Self.spoken(ownerText), ahead: ahead) { name in
+            WorkCode.named(name, in: r.tasks).contains { !finished.contains($0.id) }
+        }
+        if !unasked.isEmpty { return try back(unasked) }
+
+        let atNow = Set((try? state.acceptedPlan(for: day))?.items.filter { $0.range.start <= nowMinute && nowMinute < $0.range.end }.map(\.taskID.rawValue) ?? [])
+        let released = Set(postpone.flatMap { WorkCode.named($0, in: r.tasks) }.filter {
+            !finished.contains($0.id) && !(atNow.contains($0.id) && Self.hasBegun($0, r, studyTimerRunning: studyTimerRunning))
+        }.map(\.id)).intersection(Set(r.locks.map(\.taskID)).union(atNow))
+        r.locks.removeAll { released.contains($0.taskID) }
+        var state = state
+        if !released.isEmpty { state.days[day.description] = r }
+        var only = DayIntent(postpone: postpone)
+        only.tomorrow = tomorrow; only.forDate = forDate
+        var draft = try only.draft(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText,
+                                   studyTimerRunning: studyTimerRunning, calendar: calendar, released: released, makeID: makeID)
+        if !released.isEmpty {
+
+
+            draft.whole = true
+            draft.writtenAt = nowMinute
+            draft.released = released
+            draft.originalDay = .init(asIs)
+        }
+
+
+
+        let going = Set(draft.moving)
+        guard !going.isEmpty, draft.tasks.isEmpty, draft.blocks.isEmpty, draft.skipping.isEmpty, draft.replacing.isEmpty,
+              draft.resizing.isEmpty, draft.removingBlocks.isEmpty, draft.nextPins.isEmpty, draft.dayType == nil, draft.until == nil else {
+            return try back([Self.postponeMovesPlanProblem])
+        }
+        func rows(_ plan: DailyPlan?) -> [String] {
+            (plan?.items ?? []).filter { !going.contains($0.taskID.rawValue) }.map { "\($0.taskID.rawValue) \($0.range.start) \($0.range.end)" }.sorted()
+        }
+        let shown = try base.previewing(draft, on: day, nowMinute: nowMinute, calendar: calendar).plan
+        guard rows(shown) == rows(try? base.acceptedPlan(for: day)), !shown.items.contains(where: { going.contains($0.taskID.rawValue) }) else {
+            return try back([Self.postponeMovesPlanProblem])
+        }
+        return CoachedDay(draft: draft, goal: nil, studied: studied, placed: 0, unplaced: 0, earlyPlaced: nil, question: nil)
+    }
+
+    static let newsOnlyProblem = "Bu bir plan değil, yalnız bilgi; uygulanacak bir şey yok."
+    static let postponeMovesPlanProblem = "Bu erteleme kabul edilmiş planın gerisini de değiştiriyor; günün kalanı whole true ile yeniden yazılır."
+    static let partialPlanProblem = "Plan günün tamamı olarak yazılmadı; iş ya da süre içeren plan whole true ve bütün işler saatleriyle yazılır."
+
+
+
+    var hasPlanContent: Bool {
+        !tasks.isEmpty || !fixed.isEmpty || !resize.isEmpty || studyMinutes != nil
     }
 
     private func builtDay(on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,

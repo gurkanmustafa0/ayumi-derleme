@@ -617,7 +617,7 @@ extension CoachCommand {
             if let results {
                 let done = results.filter { $0 == nil }.count
                 let uncertain = zip(commands, results).compactMap { c, r in
-                    r == CoachActionCard.interruptedReason ? c.line() : nil
+                    CoachActionCard.isUncertainReason(r) ? c.line() : nil
                 }
                 if uncertain.isEmpty {
                     parts.append("önceki cevabındaki \(commands.count) işlemden \(done) tanesi yapıldı")
@@ -627,7 +627,7 @@ extension CoachCommand {
                 }
                 let failed = zip(commands, results).compactMap { pair -> String? in
                     let (c, r) = pair
-                    guard let r, r != CoachActionCard.interruptedReason else { return nil }
+                    guard let r, !CoachActionCard.isUncertainReason(r) else { return nil }
                     return "\(c.line()) — \(r)"
                 }
                 if !failed.isEmpty { parts.append("yapılmayan: " + failed.joined(separator: "; ")) }

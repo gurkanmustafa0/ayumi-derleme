@@ -73,7 +73,9 @@ final class StudyPilotScreenModel {
             try save(expected: current, candidate: candidate, shownGeneration: generation)
             return nil
         } catch {
-            return CoachCommandRunner.studyProblem(error)
+
+
+            return session == nil ? WriteTally.studyUncertainText : CoachCommandRunner.studyProblem(error)
         }
     }
 

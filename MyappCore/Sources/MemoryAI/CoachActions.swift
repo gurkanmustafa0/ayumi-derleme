@@ -26,6 +26,14 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
 
 
+
+
+        public var uncertain: Bool?
+        public var isUncertain: Bool { done != true && (uncertain == true || CoachActionCard.isUncertainReason(reason)) }
+
+
+
+
         public var expected: String?
 
         public init(command: CoachCommand, tier: CoachCommand.Tier, selected: Bool, done: Bool? = nil, reason: String? = nil,
@@ -71,9 +79,12 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
     public static let dayChangedReason = "Gün değişti; yapılmadı. İstersen yeniden söyle."
 
     public static let interruptedReason = "Uygulama bu kart yapılırken kapandı; yapılmış olabilir. Kontrol et, gerekirse elle düzelt."
-    private var hasUncertainResult: Bool {
-        items.contains { $0.done != true && $0.reason == Self.interruptedReason }
+
+    public static func isUncertainReason(_ reason: String?) -> Bool {
+        guard let reason else { return false }
+        return reason == interruptedReason || WriteTally.uncertainTexts.contains(reason)
     }
+    private var hasUncertainResult: Bool { items.contains { $0.isUncertain } }
     public var needsUndoReview: Bool { state == .ran && !undone && undoNote != nil }
 
     public func resultLabel(for item: Item) -> String? {
@@ -226,6 +237,7 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
                 items[i].done = CoachLineResult.isDone(r)
                 items[i].reason = r
+                if items[i].done != true, Self.isUncertainReason(r) { items[i].uncertain = true }
             } else {
                 items[i].done = false
                 items[i].reason = items[i].selected ? "Yapılmadı." : Self.notSelectedReason
@@ -244,6 +256,7 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
         for i in items.indices {
             items[i].done = false
             items[i].reason = items[i].selected ? Self.interruptedReason : Self.notSelectedReason
+            if items[i].selected { items[i].uncertain = true }
         }
         state = .ran
         self.journalID = journalID
@@ -312,7 +325,7 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
         if m.state == .ran, other.state == .ran {
             for i in m.items.indices where m.items[i].done != true {
                 let alternate = other.items[i]
-                if alternate.done == true || (alternate.reason == interruptedReason && m.items[i].reason != interruptedReason) {
+                if alternate.done == true || (alternate.isUncertain && !m.items[i].isUncertain) {
                     m.items[i] = alternate
                 }
             }
@@ -336,7 +349,8 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
             if m.state == .ran {
                 for i in m.items.indices where m.items[i].done != true {
                     m.items[i].done = false
-                    m.items[i].reason = interruptedReason
+                    if !m.items[i].isUncertain { m.items[i].reason = interruptedReason }
+                    m.items[i].uncertain = true
                 }
             }
         }

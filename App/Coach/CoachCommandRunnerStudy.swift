@@ -238,6 +238,8 @@ extension CoachCommandRunner {
         case let r as StudyCoachRefusal: return r.message
         case PilotStudyOwnerError.staleWorkspace, PilotStudyOwnerError.changedOnDisk:
             return "TUS verisi bu arada değişti; hiçbir şey yazılmadı. Yeniden dene."
+        case UnassignedStudyError.alreadyWritten:
+            return "Bu işlerden birinin süresi bu arada yazılmış; yeni süre eklenmedi. TUS › Kayıtlar'dan bak."
         case is CardStoreError, is PilotCardError: return TUSCards.problemText(error)
         default: return "TUS'ta kaydedilemedi; hiçbir şey yazılmadı."
         }

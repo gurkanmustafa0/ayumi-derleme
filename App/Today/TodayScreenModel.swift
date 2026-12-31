@@ -11,8 +11,10 @@ import CoachDomain
 struct PilotCoachSink: CoachStateSink {
     let store: PilotFileStore
 
+    let gate: WriteGate
+
     func save(_ data: Data, schemaVersion: Int) throws {
-        try store.save(data, module: .coach, schemaVersion: schemaVersion)
+        try gate.save { try store.save(data, module: .coach, schemaVersion: schemaVersion) }
     }
 }
 
@@ -113,6 +115,9 @@ final class TodayScreenModel {
     func refreshClock() {
         let next = Date()
         if Self.minuteStamp(next) != Self.minuteStamp(now) { now = next }
+
+
+        if writeGate.isClosed { _ = confirmed() }
         applyRoutineIfNewDay()
     }
 
@@ -130,17 +135,23 @@ final class TodayScreenModel {
             let stored = try store.load(.coach, supportedSchema: CoachPilotState.schemaVersion)
             let fresh = try stored.map { try CoachPilotSession.decode($0.payload) } ?? CoachPilotState()
             if fresh != state { load() }
+
+            if state == fresh { writeGate.open() }
             return state == fresh
         } catch { return false }
     }
+
+
+
+    @ObservationIgnored let writeGate = WriteGate()
 
     func load() {
         do {
             if let stored = try store.load(.coach, supportedSchema: CoachPilotState.schemaVersion) {
                 let state = try CoachPilotSession.decode(stored.payload)
-                session = CoachPilotSession(state: state, sink: PilotCoachSink(store: store))
+                session = CoachPilotSession(state: state, sink: PilotCoachSink(store: store, gate: writeGate))
             } else {
-                session = CoachPilotSession(state: CoachPilotState(), sink: PilotCoachSink(store: store))
+                session = CoachPilotSession(state: CoachPilotState(), sink: PilotCoachSink(store: store, gate: writeGate))
             }
             loadProblem = nil
 
@@ -847,8 +858,20 @@ final class TodayScreenModel {
 
     @discardableResult
     func correctDone(_ id: RecordID, start: Int, end: Int) -> Bool {
-        perform { s, day in try s.correctDone(id, start: start, end: end, on: day, operationID: Self.newOperation()) }
-        return message == nil
+        written { s, day in try s.correctDone(id, start: start, end: end, on: day, operationID: Self.newOperation()) }
+    }
+
+
+
+
+    func written(_ change: @escaping (inout CoachPilotState, LocalDay) throws -> Bool) -> Bool {
+        let before = writes
+        guard perform(change) else { return false }
+        guard writes.changed > before.changed else {
+            message = "Kayıt değişmedi: iş zaten bu durumdaydı ya da artık listede değil. Listeyi kontrol et."
+            return false
+        }
+        return true
     }
 
 
@@ -1266,7 +1289,8 @@ final class TodayScreenModel {
 
 
     func propose(_ intent: DayIntent, madeAt: Date, ownerText: String, expectedDay: LocalDay? = nil,
-                 replacingEarlierPlan: Bool = false, fromClaude: Bool = false) -> DayProposal? {
+                 replacingEarlierPlan: Bool = false, fromClaude: Bool = false,
+                 writtenByCoach: Bool = false) -> DayProposal? {
         refreshClock()
         guard let day, let state else { message = "Plan şu an hazırlanamıyor."; return nil }
         let said: LocalDay?
@@ -1290,7 +1314,7 @@ final class TodayScreenModel {
             do {
                 let proposal = try buildAhead(intent, day: expectedDay, state: state, ownerText: ownerText,
                                               replacingEarlierPlan: replacingEarlierPlan,
-                                              fromClaude: fromClaude)
+                                              fromClaude: fromClaude, writtenByCoach: writtenByCoach)
                 message = nil
                 return proposal
             } catch is DayIntent.Problem {
@@ -1307,7 +1331,7 @@ final class TodayScreenModel {
         do {
             let proposal = try buildProposal(intent, day: day, state: state, ownerText: ownerText,
                                              replacingEarlierPlan: replacingEarlierPlan,
-                                             fromClaude: fromClaude)
+                                             fromClaude: fromClaude, writtenByCoach: writtenByCoach)
             message = nil
             return proposal
         } catch is DayIntent.Problem {
@@ -1382,7 +1406,8 @@ final class TodayScreenModel {
 
     private func buildProposal(_ intent: DayIntent, day: LocalDay, state: CoachPilotState,
                                ownerText: String, morningRoutineChoices: [MorningRoutineTimingChoice] = [],
-                               replacingEarlierPlan: Bool = false, fromClaude: Bool = false) throws -> DayProposal {
+                               replacingEarlierPlan: Bool = false, fromClaude: Bool = false,
+                               writtenByCoach: Bool = false) throws -> DayProposal {
         let timer = studyTimerRunning()
 
 
@@ -1401,7 +1426,7 @@ final class TodayScreenModel {
         } else {
             let coached = try intent.coachedDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText,
                                                 facts: coachFacts(day), studyTimerRunning: timer, calendar: calendarBusy,
-                                                nextCalendar: calendarBusy(after: day))
+                                                nextCalendar: calendarBusy(after: day), writtenByCoach: writtenByCoach)
             initial = coached.draft
             question = coached.question
         }
@@ -1435,7 +1460,7 @@ final class TodayScreenModel {
 
     private func buildAhead(_ intent: DayIntent, day: LocalDay, state: CoachPilotState,
                             ownerText: String, replacingEarlierPlan: Bool = false,
-                            fromClaude: Bool = false) throws -> DayProposal {
+                            fromClaude: Bool = false, writtenByCoach: Bool = false) throws -> DayProposal {
         let start = CoachPilotState.aheadNowMinute
         let copies = aheadRoutineCopies(on: day, state: state)
         var base = state
@@ -1450,7 +1475,8 @@ final class TodayScreenModel {
                                     replacingEarlierPlan: replacingEarlierPlan, fromClaude: true, calendar: busy)
         } else {
             let coached = try intent.coachedDay(on: day, in: base, nowMinute: start, ownerText: ownerText, facts: coachFacts(day),
-                                                calendar: busy, nextCalendar: calendarBusy(after: day), planningAhead: true)
+                                                calendar: busy, nextCalendar: calendarBusy(after: day), planningAhead: true,
+                                                writtenByCoach: writtenByCoach)
             made = coached.draft
             question = coached.aheadQuestion
         }
@@ -1703,7 +1729,7 @@ final class TodayScreenModel {
 
     private func markDoneTimed(_ id: RecordID, start: Int, end: Int, actual: Bool) -> Bool {
         let before = completedTaskIDs.contains(id.rawValue)
-        let done = perform { s, day in try s.markDone(id, start: start, end: end, on: day, operationID: Self.newOperation()) }
+        let done = written { s, day in try s.markDone(id, start: start, end: end, on: day, operationID: Self.newOperation()) }
         if done { ticked(id, actual: actual ? end - start : nil, hint: end - start, again: before) }
         syncPlanNotifications(askPermission: false)
         return done
@@ -1714,7 +1740,7 @@ final class TodayScreenModel {
     @discardableResult
     func markDoneSaid(_ id: RecordID, minutes: Int) -> Bool {
         let before = completedTaskIDs.contains(id.rawValue)
-        let done = perform { s, day in try s.markDoneSaid(id, minutes: minutes, on: day, operationID: Self.newOperation()) }
+        let done = written { s, day in try s.markDoneSaid(id, minutes: minutes, on: day, operationID: Self.newOperation()) }
         if done { ticked(id, actual: minutes, hint: minutes, again: before) }
         syncPlanNotifications(askPermission: false)
         return done
@@ -1802,6 +1828,9 @@ final class TodayScreenModel {
         guard let day, let state, let tus = studyTickRecords(day),
               state.studyTickAsks(id.rawValue, on: day, runs: tus.runs) else { return }
         let title = state.title(of: id, on: day) ?? "TUS"
+
+
+        if ([studyTimeAsk].compactMap { $0 } + waitingStudyAsks).contains(where: { $0.day == day && $0.pieces.contains { $0.id == id.rawValue } }) { return }
         if let shown = studyTimeAsk, shown.day == day, shown.title == title, !shown.said, said == nil {
             studyTimeAsk?.minutes += hint
             studyTimeAsk?.pieces.append(.init(id: id.rawValue, minutes: hint))
@@ -1831,11 +1860,25 @@ final class TodayScreenModel {
             message = "Süre yazılmadı: 1 ile 600 dakika arasında olmalı. TUS › Kayıtlar'dan ekleyebilirsin."
             return
         }
+
+
+
+
+        _ = confirmed()
+        let ids = ask.pieces.map(\.id)
+        guard let state, let tus = studyTickRecords(ask.day), Set(ids).count == ids.count,
+              ids.allSatisfy({ id in
+                  state.record(for: ask.day).completed.contains { $0.taskID.rawValue == id }
+                      && state.studyTickAsks(id, on: ask.day, runs: tus.runs)
+              }) else {
+            message = "Süre yazılmadı: soru sorulduktan sonra bu işlerden biri değişti (geri alındı, süresi başka yerden yazıldı ya da sayaç açık). İşi yeniden işaretleyip süresini ver ya da TUS › Kayıtlar'dan ekle."
+            return
+        }
         let records = StudyTick.divided(minutes, over: ask.pieces.map { ($0.id, $0.minutes) })
             .map { (id: StudyTick.recordID($0.id, on: ask.day), minutes: $0.minutes) }
-        if let problem = saveStudyTick(records, ask.day, ask.title) {
-            message = "Süre yazılmadı. " + problem
-        }
+
+
+        if let problem = saveStudyTick(records, ask.day, ask.title) { message = problem }
     }
 
     private func aheadDone(_ id: RecordID, actual: Int?, hint: Int) {
@@ -2441,12 +2484,28 @@ final class TodayScreenModel {
         }
     }
 
+
+
+
+    @ObservationIgnored var writes = WriteTally()
+
+
+
+    @ObservationIgnored var onlyOn: LocalDay?
+
     func perform(_ change: @escaping (inout CoachPilotState, LocalDay) throws -> Bool) -> Bool {
-        refreshClock()
-        guard var session, let day else { return false }
+
+
+        let tally = writes
+        CoachOperation.outside { refreshClock() }
+        writes = tally
+        if writeGate.isClosed, !confirmed() { message = WriteTally.blockedText; writes.unavailable += 1; return false }
+        guard var session, let day else { writes.unavailable += 1; return false }
+        if let onlyOn, onlyOn != day { message = WriteTally.dayTurnedText; writes.unavailable += 1; return false }
+        let before = session.state
         do {
             let typed = studyRuns(day).filter(\.ranges.isEmpty).compactMap(\.session)
-            try session.apply { s in
+            let changed = try session.apply { s in
                 let before = Set(s.record(for: day).tasks.map(\.id))
                 guard try change(&s, day) else { return false }
                 s.noteTypedRecords(typed, before: before, on: day)
@@ -2454,9 +2513,16 @@ final class TodayScreenModel {
             }
             self.session = session
             message = nil
+            if changed { writes.changed += 1 } else { writes.unchanged += 1 }
             return true
         } catch CoachPilotError.saveFailed(_) {
-            message = "Kaydedilemedi; değişiklik uygulanmadı. Tekrar dene."
+
+
+
+            let end = WriteTally.FailedSave(readable: confirmed(), sameAsBefore: state == before)
+
+            if end.isUncertain { writes.uncertain += 1 }
+            message = end.text
         } catch CoachPilotError.invalidTask(let what) {
             message = what == "title" ? "İşin adı boş olamaz." : "Süre 1 dakika ile 24 saat arasında olmalı."
         } catch CoachPilotError.invalidRecord(let what) where what == "move" || what == "lock" {
