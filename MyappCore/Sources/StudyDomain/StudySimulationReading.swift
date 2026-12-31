@@ -71,7 +71,7 @@ extension StudySimulation {
 
         guard known != nil else {
             let left = f.books.reduce(0.0) { $0 + $1.left }
-            if left > 0 { rows.append(.init(.left, label: "Eklediğin kitaplarda kalan iş", value: "kabaca " + duration(roundedMinutes(left)))) }
+            if left > 0 { rows.append(.init(.left, label: "Eklediğin kitaplarda kalan iş", value: duration(roundedMinutes(left)))) }
             if let need { rows.append(need) }
 
             return Reading(tone: .unknown, headline: "Henüz yeterli kayıt yok", detail: nil,

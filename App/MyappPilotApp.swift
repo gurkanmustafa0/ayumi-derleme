@@ -2303,7 +2303,7 @@ struct MyappPilotApp: App {
         guard let start = try? day.startOfISOWeek.adding(days: -shift) else { return nil }
         let capacity = min(state.weeklyWorkoutTarget, today.gymAccess(start) ?? state.weeklyWorkoutTarget)
         let target = today.state?.workoutDayTarget(capacity, weekOf: start) ?? capacity
-        return WeeklyReview.digest(this: week(shift), last: week(shift + 7), base: base, workoutTarget: target, proteinTarget: state.proteinTarget, syncUnsettled: unsettled)
+        return WeeklyReview.digest(this: week(shift), last: week(shift + 7), base: base, workoutTarget: target, proteinTarget: state.proteinTarget, syncUnsettled: unsettled, weekOver: lastWeek)
     }
 
     private func reviewDay(_ d: LocalDay, planningDay: LocalDay, goals: [String: Int], state: LifePilotState) -> WeeklyReview.Day {

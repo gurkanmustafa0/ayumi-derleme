@@ -111,7 +111,9 @@ struct ProgressScreen: View {
             page("Haftalık değerlendirme", "text.badge.checkmark") {
                 scroll {
                     WeeklyEvaluationCard(digest: digest(lastWeek), lastWeek: $lastWeek)
-                    if let report { WeeklyReportCard(report: report) }
+
+
+                    if let report, !lastWeek { WeeklyReportCard(report: report, lean: true, hidden: ["TUS", "Spor", "Bateri"]) }
                 }
             }
             Divider().padding(.leading, 66)
