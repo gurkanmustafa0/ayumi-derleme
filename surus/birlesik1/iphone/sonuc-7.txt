@@ -1,0 +1,60 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Ekle
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	52,100	Vazgeç
+düğme	52,100	Vazgeç
+yazı	220,99	Hatırlatıcı ekle
+1	388,100	Kaydet
+düğme	388,100	Kaydet
+yazı	220,147	ALAN
+düğme	84,199	Araç
+43	63,199	Araba
+yazı	99,199	Araç
+düğme	171,199	Ev
+43	160,199	Ev
+yazı	186,199	Ev
+düğme	260,199	Bütçe
+43	236,199	turkishlirasign.circle
+yazı	272,199	Bütçe
+düğme	95,251	Abonelik
+43	61,251	repeat.circle
+yazı	108,251	Abonelik
+düğme	203,251	Diğer
+43	180,251	Bildirimler
+yazı	215,251	Diğer
+yazı	220,321	NE?
+düğme	84,374	Muayene
+düğme	203,374	Trafik sigortası
+düğme	310,374	Kasko
+düğme	91,426	Yağ bakımı
+düğme	216,426	Lastik değişimi
+düğme	319,426	MTV
+düğme	220,481	Kendi adını yaz
+43	54,481	Klavye
+yazı	118,481	Kendi adını yaz
+yazı	220,539	NE ZAMAN?
+anahtar	220,581	Son günü yok = 0
+yazı	91,581	Son günü yok
+anahtar	376,581	 = 0
+yazı	58,625	Tarih
+düğme	341,625	Tarih Seçici = 31 Ara 2026
+anahtar	220,669	Saat de ekle = 0
+yazı	86,669	Saat de ekle
+anahtar	376,669	 = 0
+düğme	77,724	Bir kez
+düğme	158,724	Her ay
+düğme	249,724	3 ayda bir
+düğme	87,776	6 ayda bir
+düğme	178,776	Her yıl
+düğme	250,776	Özel
+yazı	108,829	Tutar (isteğe bağlı)
+yazı	192,829	TL
+düğme	65,868	Tutar (isteğe bağlı) azalt 100
+alan	220,868	Tutar (isteğe bağlı), TL
+düğme	374,868	Tutar (isteğe bağlı) artır 100
+yazı	220,957	Tekrarlayan hatırlatıcı "yapıldı" deyince bir sonraki tarihe geçer; ayın 31'i gibi günler kısa aylarda ayın son gününe kayar, sonra yerine döner. Son tarihten sonrası eklenmez. Bildirim tarihin gününde seçtiğin saatte, saat seçmediysen 09:00'da gelir (bu cihazda Bildirimler açık olmalı; günlük sınır ve sessiz saatler geçerli).
+1	422,514	Düşey sarma çubuğu, 2 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 2 sayfa = %0
