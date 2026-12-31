@@ -1,0 +1,54 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Ayrılan 60,95 TL, Gerçek tutarı seç
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	417,498	Faturada 2026-12
+43	531,498	İleri
+düğme	417,542	Faturada 2027-01
+43	531,542	İleri
+1	530,520	Düşey sarma çubuğu, 1 sayfa = %0
+1	417,535	Yatay sarma çubuğu, 1 sayfa = %0
+1	530,520	Düşey sarma çubuğu, 1 sayfa = %0
+1	417,535	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	47,964	Tab
+20	121,964	q
+20	187,964	w
+20	254,964	e
+20	320,964	r
+20	386,964	t
+20	452,964	y
+20	518,964	u
+20	584,964	i
+20	650,964	o
+20	716,964	p
+20	790,964	delete
+20	57,1028	Büyük Harf Kilidi
+20	141,1028	a
+20	207,1028	s
+20	273,1028	d
+20	339,1028	f
+20	405,1028	g
+20	472,1028	h
+20	538,1028	j
+20	604,1028	k
+20	670,1028	l
+düğme	767,1028	return
+düğme	72,1093	shift
+20	171,1093	z
+20	237,1093	x
+20	303,1093	c
+20	369,1093	v
+20	435,1093	b
+20	501,1093	n
+20	567,1093	m
+20	633,1093	,
+20	700,1093	.
+20	782,1093	shift
+düğme	40,1157	Sonraki klavye = Türkçe
+20	110,1157	numbers
+düğme	180,1157	Dictate
+20	424,1157	 
+20	683,1157	numbers
+düğme	782,1157	Klavyeyi gizle
