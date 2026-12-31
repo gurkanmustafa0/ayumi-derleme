@@ -302,21 +302,15 @@ private struct ThemeWheelPanel: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                Circle().fill(c(color)).frame(width: 22, height: 22)
-                    .overlay(Circle().strokeBorder(Theme.separator, lineWidth: 1))
-                    .accessibilityHidden(true)
-                Text(title).font(.headline).foregroundStyle(Theme.text).lineLimit(1)
-                Spacer(minLength: 8)
-                Button("Geri al") { if let before { pick.take(before) }; undo() }.disabled(!canUndo)
-                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                    .accessibilityHint("\(title) dokunmadan önceki rengine döner")
+            if hexBelow {
 
-                Button("Bitti") { commit(); done() }.fontWeight(.semibold)
-                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                HStack(spacing: 10) { name; Spacer(minLength: 0) }.frame(minHeight: 32)
+                HStack(spacing: 10) { undoButton; Spacer(minLength: 8); doneButton }.tint(Theme.accent)
+            } else {
+                HStack(spacing: 10) { name; Spacer(minLength: 8); undoButton; doneButton }
+                    .tint(Theme.accent)
+                    .frame(minHeight: 44)
             }
-            .tint(Theme.accent)
-            .frame(minHeight: 44)
             wheel
             if hexBelow {
                 shade
@@ -331,6 +325,27 @@ private struct ThemeWheelPanel: View {
         .onAppear { pick.take(color) }
         .onChange(of: color) { _, new in pick.show(new) }
         .onChange(of: typing) { _, now in if !now { commit() } }
+    }
+
+    @ViewBuilder private var name: some View {
+        Circle().fill(c(color)).frame(width: 22, height: 22)
+            .overlay(Circle().strokeBorder(Theme.separator, lineWidth: 1))
+            .accessibilityHidden(true)
+        Text(title).font(.headline).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
+    }
+
+    private var undoButton: some View {
+        Button("Geri al") { if let before { pick.take(before) }; undo() }.disabled(!canUndo)
+            .lineLimit(1).fixedSize()
+            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            .accessibilityHint("\(title) dokunmadan önceki rengine döner")
+    }
+
+
+    private var doneButton: some View {
+        Button("Bitti") { commit(); done() }.fontWeight(.semibold)
+            .lineLimit(1).fixedSize()
+            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }
 
     private var hexField: some View {

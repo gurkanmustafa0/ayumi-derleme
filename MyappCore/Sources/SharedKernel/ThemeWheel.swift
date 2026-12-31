@@ -212,6 +212,8 @@ public struct ThemeStudioLayout: Equatable, Sendable {
 
     public let panelWidth: Double
 
+
+
     public let hexBelow: Bool
 
 
@@ -219,7 +221,7 @@ public struct ThemeStudioLayout: Equatable, Sendable {
 
 
 
-    static let stackedRest = 464.0, besideRest = 210.0, smallestWheel = 176.0
+    static let stackedRest = 464.0, besideRest = 210.0, narrowPanelExtra = 54.0, smallestWheel = 176.0
 
     public init(width: Double, height: Double, open: Bool) {
         if width >= 500 {
@@ -227,7 +229,7 @@ public struct ThemeStudioLayout: Equatable, Sendable {
             wheel = width >= 700 ? 252 : 200
             panelWidth = wheel + 24
             hexBelow = wheel < 252
-            scrolls = open && height < wheel + Self.besideRest
+            scrolls = open && height < wheel + Self.besideRest + (hexBelow ? Self.narrowPanelExtra : 0)
         } else {
             sideBySide = false
             let room = height - Self.stackedRest
