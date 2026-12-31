@@ -96,10 +96,6 @@ public struct DayIntent: Codable, Equatable, Sendable {
     var approvedActivities: [DayRefusal] = []
 
     var spokenRefusals: [DayRefusal] = []
-
-
-
-    var offeredPostpones: [String] = []
     private enum CodingKeys: String, CodingKey {
         case start, studyMinutes, studyQuote, energy, fixed, tasks, postpone, resize
         case place, leave, returnFrom, returnBy, back, breakFrom, breakTo, travel

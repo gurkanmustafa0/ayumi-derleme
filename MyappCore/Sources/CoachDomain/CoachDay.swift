@@ -459,7 +459,6 @@ extension DayIntent {
             if forDate == nil, tomorrow == nil, oldDay != day { updated.forDate = oldDay.description }
             let newDay = try updated.laterDay(saidOn: day) ?? day
             guard oldDay == newDay else { return self }
-            updated.offeredPostpones = previous.postpone.map { WorkCode.split($0).title }
             updated.approvedActivityDay = nil
             updated.approvedActivities = Self.restoredActivities(previousWords)
             if !updated.approvedActivities.isEmpty { updated.approvedActivityDay = newDay }

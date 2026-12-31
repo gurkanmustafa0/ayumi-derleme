@@ -226,17 +226,17 @@ extension DayIntent {
 
 
     func unaskedPostponements(among titles: [String], _ text: String?, ahead: Bool, moves: (String) -> Bool = { _ in true }) -> [String] {
-        postpone.filter(moves).map { WorkCode.split($0).title }.filter { !Self.postpones($0, among: titles, text, ahead: ahead, offered: offeredPostpones) }
+        postpone.filter(moves).map { WorkCode.split($0).title }.filter { !Self.postpones($0, among: titles, text, ahead: ahead) }
             .map { "\($0) yarına yazılmış; bunu açıkça istemedin." }
     }
 
 
 
 
-    private static func postpones(_ title: String, among titles: [String], _ text: String?, ahead: Bool, offered: [String]) -> Bool {
-        guard let text else { return false }
+    private static func postpones(_ title: String, among titles: [String], _ text: String?, ahead: Bool) -> Bool {
 
-        if acknowledges(text) { return offered.contains(title) }
+
+        guard let text, !acknowledges(text) else { return false }
         let verbs = ["ertele", "otele", "al", "at", "tasi", "kaydir", "birak", "koy", "aktar"]
         let ends = ["", "yelim", "yalim", "alim", "elim", "yayim", "yeyim", "ayim", "eyim", "sana", "sene", "ir", "r", "acagim", "yacagim", "yecegim"]
         func moves(_ w: String) -> Bool {
