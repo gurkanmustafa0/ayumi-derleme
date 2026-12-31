@@ -1,0 +1,23 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Günün ayarları
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	220,478	açılır pencereyi kapat
+1	220,478	açılır pencereyi kapat
+yazı	220,473	Günün ayarları
+1	387,474	Tamam
+düğme	387,474	Tamam
+yazı	55,555	Enerji
+düğme	129,584	Normal
+düğme	310,584	Yorgun
+yazı	51,618	Gün
+düğme	99,647	Seçilmedi
+düğme	219,647	Staj/ders günü
+düğme	340,647	Boş gün
+yazı	114,691	Bu gece kaça kadar
+düğme	220,691	Bu gece kaça kadar, Her zamanki gibi
+yazı	320,691	Her zamanki gibi
+1	422,701	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,701	Düşey sarma çubuğu, 1 sayfa = %0
