@@ -1,0 +1,26 @@
+durum 4 · ekran (440.0, 956.0)
+nokta [368.0, 174.0]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	258,218	Seç
+43	152,218	seçili
+yazı	266,265	Temel bilimler
+düğme	258,302	Anatomi
+düğme	258,346	Fizyoloji
+düğme	258,390	Histoloji ve Embriyoloji
+düğme	258,434	Biyokimya
+düğme	258,478	Mikrobiyoloji
+düğme	258,522	Patoloji
+düğme	258,566	Farmakoloji
+yazı	266,613	Klinik bilimler
+düğme	258,651	Dahiliye
+düğme	258,695	Pediatri
+düğme	258,739	Genel Cerrahi
+düğme	258,794	Kadın Hastalıkları ve Doğum
+düğme	258,849	Küçük Stajlar
+1	365,533	Düşey sarma çubuğu, 1 sayfa = %0
+1	258,842	Yatay sarma çubuğu, 1 sayfa = %0
+1	365,533	Düşey sarma çubuğu, 1 sayfa = %0
+1	258,842	Yatay sarma çubuğu, 1 sayfa = %0
