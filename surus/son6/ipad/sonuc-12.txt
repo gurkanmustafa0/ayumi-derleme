@@ -1,0 +1,31 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Geri al
+beklendi
+yeniden açıldı ["TZ": "Etc/GMT+12", "AYUMI_SHOT": "akis", "AYUMI_FRESH": "1"]
+beklendi
+dokunuldu: Kenar Çubuğunu Göster
+beklendi
+dokunuldu: Koç
+beklendi
+nokta [650.0, 1000.0]
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	35,57	Kenar Çubuğunu Göster
+yazı	417,57	Koç
+düğme	688,57	[kapalı] Yeni sohbet
+düğme	744,57	Sohbetler
+düğme	799,57	Daha Fazla
+düğme	399,119	Sabah brifingi. Bugün için ders süresi belirlenmedi.
+43	70,120	İleri
+yazı	204,119	Bugün için ders süresi belirlenmedi.
+düğme	759,120	Günün gidişatını gizle
+düğme	119,175	Bugünü planla
+düğme	270,175	Haftamı yorumla
+1	816,599	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,599	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	38,1155	Ekle ve seçenekler
+43	38,1155	Ekle
+1	417,1157	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	796,1155	[kapalı] Gönder
