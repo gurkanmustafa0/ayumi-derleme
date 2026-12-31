@@ -1232,7 +1232,8 @@ struct MyappPilotApp: App {
             days[d] = coach.correlationDay(d, sleepMinutes: night?.minutes, bedMinute: night?.bed, workoutRecorded: state.workout(on: d) != nil,
                                            drumsMinutes: state.practice(.drums, on: d)?.minutes, mealMinute: state.ownerMealMinute(on: d))
         }
-        return PlanCorrelation.coachLines(through: last, days: days, timedMeals: state.timedMealCount(through: day, days: PlanCorrelation.coachWindow))
+
+        return PlanCorrelation.coachLines(through: last, days: days, timedMeals: days.keys.reduce(0) { $0 + state.timedMealCount(through: $1, days: 1) })
             + state.mealTimeLines(on: day)
     }
 
@@ -2500,22 +2501,21 @@ struct MyappPilotApp: App {
 
 
 
-    private var coachCheckIn: CoachScreenModel.CheckIn? {
+
+    private func checkInDue(minute: Int, stamp: Date, log: [CoachCheckIn.Sent]) -> (day: LocalDay, due: CoachCheckIn.Due)? {
         let defaults = UserDefaults.standard
         guard UIDevice.current.userInterfaceIdiom == .phone, defaults.object(forKey: Self.checkInKey) as? Bool ?? true,
               let day = today.day, let state = today.state, today.awayToday == nil, today.localConflict == nil,
               !state.hasRefused(.study, on: day),
               !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty),
               study.syncHoldReason == nil, studyReading(day) != .unavailable, activeStudyTimer == nil,
-              !illnessPause(on: day, now: Date()),
-              let log = Self.checkInLog else { return nil }
-        let minute = today.nowMinute
+              !illnessPause(on: day, now: stamp) else { return nil }
         if NotificationCoordinator.quietHours?.contains(minuteOfDay: minute % 1440) == true { return nil }
         let board = today.board()
         var busy = today.calendarBusy.entries.map { $0.start..<$0.end }
         busy += state.fixedBlocks(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
         busy += (board?.items ?? []).filter { !today.isStudyTask($0.taskID) && $0.state != .done }.map { $0.range.start..<$0.range.end }
-        guard !busy.contains(where: { $0.contains(minute) }) else { return nil }
+        guard CoachCheckIn.isFree(minute, of: busy) else { return nil }
         let night = Set(state.carriedStudy(on: day).map(\.id))
         let lessons = (board?.items ?? []).filter { today.isStudyTask($0.taskID) && ($0.state == .done || !night.contains($0.taskID.rawValue)) }
         let byNow = lessons.reduce(0) { $0 + max(0, min($1.range.end, minute) - $1.range.start) }
@@ -2526,16 +2526,33 @@ struct MyappPilotApp: App {
         let since = lastEnd.map { end in lessons.filter { $0.state != .done }.reduce(0) { $0 + max(0, min($1.range.end, minute) - max($1.range.start, end)) } }
         let timed = state.planForm(on: day).showsTimes && board != nil
 
-        let rang = DailyNotifier.followUpOn && [840, 930, 1080].contains { (0..<45).contains(minute - $0) }
+        let rang = CoachCheckIn.justRang(minute, followUpOn: DailyNotifier.followUpOn)
         guard let due = CoachCheckIn.due(.init(
             nowMinute: minute, goal: today.dailyStudyGoal.minutes, studied: today.coachFacts(day).studiedMinutes,
             plannedByNow: !rang && timed ? byNow : nil, trend: weekTrend, lastStudyEnd: lastEnd, plannedLater: timed ? later : nil,
             plannedSinceLastStudy: !rang && timed ? since : nil, lateGoal: lateGoal(day)),
                                          day: day, sent: log) else { return nil }
+        return (day, due)
+    }
+
+
+
+
+
+
+
+
+    private var coachCheckIn: CoachScreenModel.CheckIn? {
+        guard let log = Self.checkInLog, let (day, due) = checkInDue(minute: today.nowMinute, stamp: Date(), log: log) else { return nil }
+        let minute = today.nowMinute, defaults = UserDefaults.standard
 
 
         let token = UUID().uuidString
         return .init(id: due.id, noticed: due.noticed) {
+
+
+
+
 
 
 
@@ -2549,7 +2566,7 @@ struct MyappPilotApp: App {
                   NotificationCoordinator.quietHours?.contains(minuteOfDay: at.minute % 1440) != true,
                   !now.contains(where: { $0.token == token }),
                   CoachCheckIn.mayReserve(due.id, day: day, minute: at.minute, sent: now),
-                  !illnessPause(on: day, now: stamp),
+                  CoachCheckIn.sameOffer(due, on: day, as: checkInDue(minute: at.minute, stamp: stamp, log: now)),
                   let data = try? JSONEncoder().encode(CoachCheckIn.adding(.init(day: day.description, minute: at.minute, id: due.id, token: token), to: now)) else { return false }
             defaults.set(data, forKey: Self.checkInLogKey)
             return true

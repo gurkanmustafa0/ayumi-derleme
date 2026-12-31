@@ -81,6 +81,28 @@ public enum CoachCheckIn {
     }
 
 
+
+
+
+    public static func isFree(_ minute: Int, of busy: [Range<Int>]) -> Bool {
+        !busy.contains { $0.contains(minute) }
+    }
+
+
+
+    public static func justRang(_ minute: Int, followUpOn: Bool) -> Bool {
+        followUpOn && [840, 930, 1080].contains { (0..<45).contains(minute - $0) }
+    }
+
+
+
+
+    public static func sameOffer(_ offered: Due, on day: LocalDay, as again: (day: LocalDay, due: Due)?) -> Bool {
+        guard let again else { return false }
+        return again.day == day && again.due.id == offered.id
+    }
+
+
     public static func due(_ f: Facts, day: LocalDay, sent: [Sent]) -> Due? {
         guard hours.contains(f.nowMinute) else { return nil }
 
