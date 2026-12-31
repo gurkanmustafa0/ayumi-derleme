@@ -59,8 +59,15 @@ public enum CoachCheckIn {
 
     public static func due(_ f: Facts, day: LocalDay, sent: [Sent]) -> Due? {
         guard hours.contains(f.nowMinute) else { return nil }
+
+
+
+        let durations = [f.goal, f.studied, f.plannedByNow, f.plannedLater, f.plannedSinceLastStudy]
+        guard durations.allSatisfy({ $0.map { (0...24 * 60).contains($0) } ?? true }),
+              f.lastStudyEnd.map({ (0...f.nowMinute).contains($0) }) ?? true else { return nil }
         let today = sent.filter { $0.day == day.description }
-        guard today.count < dailyLimit, today.allSatisfy({ abs(f.nowMinute - $0.minute) >= spacing }) else { return nil }
+        guard today.count < dailyLimit,
+              today.allSatisfy({ hours.contains($0.minute) && abs(f.nowMinute - $0.minute) >= spacing }) else { return nil }
         func d(_ m: Int) -> String { TodayText.duration(m) }
         func clock(_ m: Int) -> String { String(format: "%02d:%02d", (m / 60) % 24, m % 60) }
         func said(_ id: String) -> Bool { today.contains { $0.id == id } }

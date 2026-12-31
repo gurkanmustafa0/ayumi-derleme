@@ -538,6 +538,10 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
     public mutating func retry(_ id: UUID, knowing: Bool = false, legacyDelivery: Delivery = .chat, now: Date = Date()) -> Bool {
         guard let i = items.firstIndex(where: { $0.id == id }), items[i].phase == .failed,
               knowing || items[i].mayHaveArrived != true else { return false }
+
+
+
+        guard items[i].selfStart != true else { return false }
         if let planDay = items[i].planDay {
             guard let day = try? LocalDay(planningDayContaining: now, in: .current),
                   day.description == planDay, items[i].delivery == .chat else {
