@@ -55,6 +55,8 @@ struct MyappPilotApp: App {
 
     @State private var sidebarColumns: NavigationSplitViewVisibility = .automatic
 
+    @State private var sidebarBeside = false
+
 
     @State private var lastMainTab: PilotTab = .today
 
@@ -2076,6 +2078,19 @@ struct MyappPilotApp: App {
                 } detail: {
                     swipeableScreen(selectedTab).softAppear()
                         .environment(\.sidebarAction, SidebarAction { withAnimation { sidebarColumns = .all } })
+                }
+
+
+
+
+                .background(GeometryReader { geo in
+                    Color.clear.onChange(of: geo.size.width > geo.size.height, initial: true) { _, wide in
+                        sidebarBeside = wide
+                        sidebarColumns = wide ? .all : .detailOnly
+                    }
+                })
+                .onChange(of: selectedTab) { _, _ in
+                    if !sidebarBeside { sidebarColumns = .detailOnly }
                 }
         }
     }
