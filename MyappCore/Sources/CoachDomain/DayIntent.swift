@@ -124,50 +124,6 @@ public struct DayIntent: Codable, Equatable, Sendable {
 
 
 
-    static func clocks(in text: String) -> Set<Int> {
-        var hours: Set<Int> = []
-        guard let clock = try? NSRegularExpression(pattern: #"(?<![0-9:.])(?:([0-9]{1,2})[:.]([0-9]{2})|saat ([0-9]{1,2})|([0-9]{1,2})(?=['’ ]?(?:da|de|ta|te)\b))(?![0-9])"#) else { return [] }
-        let line = text as NSString
-        for m in clock.matches(in: text, range: NSRange(location: 0, length: line.length)) {
-            let at = [1, 3, 4].first { m.range(at: $0).location != NSNotFound } ?? 1
-            let h = Int(line.substring(with: m.range(at: at))) ?? 99
-            let minutes = m.range(at: 2).location == NSNotFound ? 0 : Int(line.substring(with: m.range(at: 2))) ?? 99
-            if h < 24, minutes < 60 { hours.insert(h * 60 + minutes) }
-        }
-        return hours
-    }
-
-
-
-
-
-
-    static func confirmsWoke(_ at: Int, ownerText: String?, nowMinute: Int, ahead: Bool) -> Bool {
-        guard !ahead, at <= nowMinute else { return false }
-
-
-
-
-        let text = TaskShaping.fold(spoken(ownerText) ?? "")
-            .replacingOccurrences(of: #"([0-9])[.]([0-9])"#, with: "$1:$2", options: .regularExpression)
-        let words = text.split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == ":") }).map(String.init)
-        let did: Set<String> = ["kalktim", "uyandim", "kalkmistim", "uyanmistim", "kalkabildim", "uyanabildim"]
-        let justNow: Set<String> = ["yeni", "simdi", "demin"]
-        let plain: Set<String> = ["bugun", "sabah", "sabahleyin", "saat", "ben", "aslinda", "da", "de", "ta", "te",
-                                  "gunaydin", "selam", "merhaba", "lutfen", "gunumu", "gunu", "plan", "plani", "planla", "planlar",
-                                  "misin", "yap", "hazirla", "kur", "evdeyim", "bosum", "biraz", "cok", "yorgunum", "uykuluyum", "ders"]
-
-        let numbers = words.filter { $0.range(of: #"^[0-9]{1,2}(:[0-9]{2})?$"#, options: .regularExpression) != nil }
-        guard words.filter(did.contains).count == 1,
-              words.allSatisfy({ did.contains($0) || justNow.contains($0) || plain.contains($0) || numbers.contains($0) }) else { return false }
-        let said = clocks(in: text)
-        if said.count == 1 { return said.contains(at % (24 * 60)) }
-
-        return said.isEmpty && numbers.isEmpty && zip(words, words.dropFirst()).contains { justNow.contains($0) && did.contains($1) } && nowMinute - at <= 30
-    }
-
-
-
 
 
     public static func openEndQuestion(_ day: Data?, today: LocalDay?) -> String? {

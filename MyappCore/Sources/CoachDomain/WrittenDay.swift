@@ -716,7 +716,8 @@ extension DayIntent {
         let said = try whereabouts(r, nowMinute: nowMinute)
         var patch = said.patch
 
-        if let at = patch.woke, at != r.woke, !Self.confirmsWoke(at, ownerText: ownerText, nowMinute: nowMinute, ahead: planningAhead || tomorrow == true || forDate.map { $0 != day.description } == true || nowMinute == CoachPilotState.aheadNowMinute) { patch.woke = r.woke }
+
+        patch.woke = r.woke
         var notes: [String] = [], changes: [String] = [], problems: [String] = []
         let study = Codes.module(.study), life = Codes.module(.life)
 
