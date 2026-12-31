@@ -1,0 +1,26 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Toplantı, 12:00–13:00
+beklendi
+kaydırıldı [30.0, 750.0, 30.0, 300.0]
+dokunuldu: Etkinliği sil
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+5	220,810	“Toplantı” silinsin mi?
+yazı	220,720	“Toplantı” silinsin mi?
+1	414,720	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,728	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,720	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,728	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	220,771	Yalnız 7 Oca gününü sil
+düğme	220,828	Bütün yinelemeleri sil
+1	414,799	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,839	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,799	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,839	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	220,893	Vazgeç
+1	414,893	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,904	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,893	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,904	Yatay sarma çubuğu, 1 sayfa = %0
