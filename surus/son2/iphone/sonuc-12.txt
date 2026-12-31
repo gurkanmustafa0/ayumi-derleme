@@ -1,0 +1,89 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Ayarlar
+beklendi
+dokunuldu: Tema Stüdyosu
+beklendi
+dokunuldu: Vurgu rengi
+beklendi
+dokunuldu: Vurgu HEX
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	43,100	Ayarlar
+yazı	220,99	Tema Stüdyosu
+yazı	60,164	Bugün
+yazı	375,166	Örnek ekran
+yazı	91,209	00:42:10
+43	388,209	Duraklat
+yazı	74,286	TUS
+yazı	147,286	Bateri
+yazı	220,286	Spor
+yazı	292,286	Beslenme
+yazı	365,286	Uyku
+yazı	82,336	Dahiliye
+yazı	100,353	40 sayfa · 18:00
+yazı	366,344	Başla
+düğme	17,415	Kartlar rengi
+düğme	119,415	Aktif kart rengi
+düğme	220,415	Vurgu rengi
+düğme	304,415	TUS rengi
+düğme	387,415	Bateri rengi
+düğme	471,415	Spor rengi
+yazı	84,481	Vurgu
+düğme	333,481	[kapalı] Geri al
+düğme	390,481	Bitti
+1	220,601	Vurgu için renk tekerleği
+33	174,721	Vurgu açıklığı = %91
+alan	372,720	Vurgu HEX = #9670E7
+düğme	99,823	Sistem
+düğme	219,823	Açık
+düğme	340,823	Koyu
+düğme	129,867	Açık palet
+düğme	310,867	Koyu palet
+yazı	220,913	Açık ve koyu görünümün paletleri ayrıdır. Yazılar, okunabilsin diye kendiliğinden koyulaşır ya da açılır.
+yazı	220,957	HAZIR TEMALAR
+1	421,765	Düşey sarma çubuğu, 0 sayfa = %0
+1	421,765	Düşey sarma çubuğu, 0 sayfa = %0
+1	220,632	Yazım Tahminleri
+20	0,655	Padding-Left
+20	23,690	Q
+20	67,690	W
+20	111,690	E
+20	155,690	R
+20	199,690	T
+20	242,690	Y
+20	286,690	U
+20	330,690	I
+20	374,690	O
+20	418,690	P
+20	0,655	Padding-Right
+20	0,655	Padding-Left
+20	45,746	A
+20	89,746	S
+20	133,746	D
+20	177,746	F
+20	221,746	G
+20	264,746	H
+20	308,746	J
+20	352,746	K
+20	396,746	L
+20	0,655	Padding-Right
+düğme	30,802	shift
+20	0,655	Padding-Left
+20	89,802	Z
+20	133,802	X
+20	177,802	C
+20	221,802	V
+20	264,802	B
+20	308,802	N
+20	352,802	M
+20	0,655	Padding-Right
+20	411,802	delete
+20	29,858	numbers
+düğme	84,858	Emoji
+20	221,858	space
+düğme	385,858	done
+düğme	42,922	Sonraki klavye = Türkçe
+düğme	397,921	Dikte Et
+düğme	397,921	Dikte Et
