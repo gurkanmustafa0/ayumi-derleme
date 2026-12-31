@@ -92,6 +92,37 @@ public struct LiveTimer: Codable, Equatable, Sendable {
 
 
 
+
+    public struct PendingAnswer: Codable, Equatable, Sendable {
+        public var answer: Answer
+
+        public var epoch: UInt64
+
+        public init(answer: Answer, epoch: UInt64) { self.answer = answer; self.epoch = epoch }
+
+
+
+
+        public static func keeping(_ old: PendingAnswer?, _ new: PendingAnswer) -> PendingAnswer {
+            guard let old, old.answer.session == new.answer.session, old.epoch == new.epoch else { return new }
+            return old.answer.continued >= new.answer.continued ? old : new
+        }
+
+
+        public func isSendable(epoch now: UInt64) -> Bool { epoch == now }
+
+        public static func read(_ text: String?) -> PendingAnswer? {
+            guard let text, let p = try? JSONDecoder().decode(PendingAnswer.self, from: Data(text.utf8)),
+                  p.answer.continued.isFinite, (0...(48 * 3600)).contains(p.answer.continued) else { return nil }
+            return p
+        }
+
+        public var text: String? { (try? JSONEncoder().encode(self)).map { String(decoding: $0, as: UTF8.self) } }
+    }
+
+
+
+
     public static func answers(from data: Data) -> [UUID: Double] {
         guard let wire = try? decoder().decode(Wire.self, from: data) else { return [:] }
         var out: [UUID: Double] = [:]

@@ -679,6 +679,11 @@ final class ClaudeLink {
         guard let p = proposeDay(intent, day) else { return .init(failure: dayMessage() ?? "Plan hazırlanamadı.") }
         guard p.day == day else { return .init(failure: ClaudeBridge.dayChangedReason) }
 
+
+        if p.draft.isReturned {
+            return .init(failure: ClaudeBridge.returnedReason(p.draft.problems), waits: false)
+        }
+
         if p.draft.changesNothing, !p.draft.unmet.isEmpty {
             return .init(failure: p.draft.unmet.joined(separator: " "), waits: false)
         }
@@ -1055,9 +1060,14 @@ final class ClaudeLink {
                         guard current() else { return }
                         shared = gptOn == true ? gptLines(gptShare.subtracting(gptHeld)) : nil
                     }
-                    let snapshot = ClaudeBridge.Snapshot(device: device, planningDay: day, timeZone: .current,
-                                                         generatedAt: Date(), text: s.text, openTasks: s.openTasks, shared: shared, sharedRev: gptRev,
-                                                         seq: nextSummarySeq(), basis: summaryBasis())
+
+
+
+
+                    if !uploadsHeld,
+                          let snapshot = ClaudeBridge.Snapshot.atOnce(device: device, now: Date(), timeZone: .current,
+                                                                      summary: { self.summary(share) }, basis: { self.summaryBasis() },
+                                                                      seq: { self.nextSummarySeq() }, shared: shared, sharedRev: gptRev) {
                     do {
                         try await sendAck("PUT", "/app/snapshot", snapshot)
                     } catch {
@@ -1070,9 +1080,10 @@ final class ClaudeLink {
                         throw error
                     }
                     guard current() else { return }
-                    lastSummary = s.text
+                    lastSummary = snapshot.text
                     lastShared = shared
                     lastSummaryAt = Date()
+                    }
                 }
             }
             if let deliveryProblem {

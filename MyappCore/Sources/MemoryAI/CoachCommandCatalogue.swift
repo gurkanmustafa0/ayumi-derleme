@@ -300,7 +300,7 @@ extension CoachCommand {
                         [.init("title", "en çok 60 harf", required: true), .init("month", "YYYY-AA"),
                          .init("date", "YYYY-AA-GG, gününü kendisi söylediyse; month yazılmaz"),
                          .init("book", "date varsa: ilerlemesi izlenecek TUS kitabı"),
-                         .init("measure", "ilktur|doldurma; book varsa: neyle ölçülecek (söylemediyse ilktur)"),
+                         .init("measure", "ilktur|doldurma|tekrar; neyle ölçülecek (book varsa, söylemediyse ilktur). tekrar: tekrar edilen sayfalar; book yazılmazsa bütün TUS kitapları"),
                          .init("wish", "evet|hayir; date varsa: söz değil dilekse evet")], bridge: true,
                         modules: coach)
         case .removeGoal:

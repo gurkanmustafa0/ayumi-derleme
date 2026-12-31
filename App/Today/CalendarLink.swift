@@ -241,11 +241,12 @@ final class CalendarLink {
         guard isAvailable, reading, hasFullAccess, EKEventStore.authorizationStatus(for: .event) == .fullAccess,
               let start = try? day.start(in: zone), let after = try? day.adding(days: 1),
               let afterStart = try? after.start(in: zone) else { return nil }
+
         return busyEvents(store.calendars(for: .event), from: start,
-                          to: afterStart.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60)))
+                          to: afterStart.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60)), limit: Int.max)
     }
 
-    private func busyEvents(_ all: [EKCalendar], from start: Date, to end: Date) -> [CalendarEvent] {
+    private func busyEvents(_ all: [EKCalendar], from start: Date, to end: Date, limit: Int = 200) -> [CalendarEvent] {
         let own = verifiedCalendarID(), previous = UserDefaults.standard.string(forKey: Self.previousLocalKey)
         let chosen = all.filter { !excluded.contains($0.calendarIdentifier) }
 
@@ -261,7 +262,7 @@ final class CalendarLink {
                 !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: own, marker: $0.url)
                     && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: previous, marker: $0.url)
                     && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: adoptable, marker: $0.url)
-            }.prefix(200).map {
+            }.prefix(limit).map {
                 CalendarEvent(title: $0.title ?? "", start: $0.startDate, end: $0.endDate, isAllDay: $0.isAllDay)
             }
     }

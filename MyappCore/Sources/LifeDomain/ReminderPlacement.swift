@@ -261,6 +261,16 @@ extension LifePilotState {
 
 
 
+    public func heldRanges(on day: LocalDay) -> [Range<Int>] {
+        reservations(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
+            + jobReservations(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
+    }
+}
+
+extension LifePilotState {
+
+
+
 
 
 

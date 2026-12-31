@@ -50,6 +50,18 @@ public enum CoachTask: String, Codable, CaseIterable, Sendable {
 
 
 
+
+
+
+
+
+
+    public static func forPhoto(_ text: String, lessonMode: Bool, schedule: Bool, namesWeb: Bool) -> (task: CoachTask, web: Bool) {
+        if schedule { return (.chat, false) }
+        let task = forTyped(text, lessonMode: lessonMode)
+        return (task, task == .lesson && namesWeb)
+    }
+
     public static func forTyped(_ text: String, lessonMode: Bool) -> CoachTask {
         let teaches = looksLikeLesson(text)
         switch CoachRecordAsk.read(text) {

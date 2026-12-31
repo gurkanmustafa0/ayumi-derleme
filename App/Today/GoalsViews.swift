@@ -393,6 +393,14 @@ private struct LongTermEditor: View {
         var wish: Bool?
 
         var fills = false
+
+
+        var reviews = false
+
+        var measure: Int {
+            get { reviews ? 2 : fills ? 1 : 0 }
+            set { reviews = newValue == 2; fills = newValue == 1 }
+        }
     }
 
     @State private var drafts: [Draft] = []
@@ -443,7 +451,7 @@ private struct LongTermEditor: View {
             let parts = (g.month ?? "").split(separator: "-").compactMap { Int($0) }
             return Draft(id: g.id, title: g.title, dated: parts.count == 2,
                          year: parts.count == 2 ? parts[0] : 2028, month: parts.count == 2 ? parts[1] : 8,
-                         dayOfMonth: g.dueDay?.day ?? 0, bookID: g.bookID, wish: g.wish, fills: g.fills == true)
+                         dayOfMonth: g.dueDay?.day ?? 0, bookID: g.bookID, wish: g.wish, fills: g.fills == true, reviews: g.reviews == true)
         }
     }
 
@@ -465,7 +473,8 @@ private struct LongTermEditor: View {
 
             let book = day == nil ? nil : d.bookID
             goals.append(.init(id: d.id, title: d.title, month: month, day: day, bookID: book,
-                               wish: day == nil ? nil : d.wish, fills: book != nil && d.fills ? true : nil))
+                               wish: day == nil ? nil : d.wish, fills: book != nil && d.fills && !d.reviews ? true : nil,
+                               reviews: day != nil && d.reviews ? true : nil))
         }
         if model.setLongTermGoals(goals, expecting: base) { dismiss() }
     }
@@ -675,17 +684,22 @@ private struct LongTermDraftSection: View {
 
 
                     Picker("İzlenecek kitap", selection: $draft.bookID) {
-                        Text("Yok (yalnız söz)").tag(UUID?.none)
+                        Text(draft.reviews ? "Bütün kitaplar" : "Yok (yalnız söz)").tag(UUID?.none)
                         ForEach(books) { book in Text(book.title).tag(UUID?.some(book.id)) }
                         if let id = draft.bookID, !books.contains(where: { $0.id == id }) {
                             Text("Listede olmayan kitap").tag(UUID?.some(id))
                         }
                     }
+
+
                     if draft.bookID != nil {
-                        Picker("Ölçü", selection: $draft.fills) {
-                            Text("İlk tur (sayfa)").tag(false)
-                            Text("Doldurma (bölüm)").tag(true)
+                        Picker("Ölçü", selection: $draft.measure) {
+                            Text("İlk tur (sayfa)").tag(0)
+                            Text("Doldurma (bölüm)").tag(1)
+                            Text("Tekrar (sayfa)").tag(2)
                         }
+                    } else {
+                        Toggle("Tekrarları izle (bütün kitaplar)", isOn: $draft.reviews)
                     }
                 }
             }

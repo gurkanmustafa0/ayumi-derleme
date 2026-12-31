@@ -169,6 +169,18 @@ public struct CalendarBusy: Equatable, Sendable {
 
 
 
+    public static func allTimed(events: [CalendarEvent], day: LocalDay, timeZone: TimeZone) -> [Entry] {
+        events.compactMap { e -> Entry? in
+            guard !e.isAllDay, e.end > e.start else { return nil }
+            let s = min(max(minute(of: e.start, on: day, timeZone: timeZone, roundUp: false), 0), MinuteRange.maxEnd)
+            let t = min(max(minute(of: e.end, on: day, timeZone: timeZone, roundUp: true), 0), MinuteRange.maxEnd)
+            return s < t ? Entry(title: clean(e.title), start: s, end: t) : nil
+        }.sorted { ($0.start, $0.end, $0.title) < ($1.start, $1.end, $1.title) }
+    }
+
+
+
+
 
 
     public func ranges(in window: MinuteRange, standing: [MinuteRange] = []) -> [MinuteRange] {

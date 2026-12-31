@@ -94,6 +94,13 @@ public enum CoachCheckIn {
 
 
 
+
+    public static func calendarRanges(_ fresh: [CalendarBusy.Entry]?) -> [Range<Int>]? {
+        fresh.map { $0.filter { $0.start < $0.end }.map { $0.start..<$0.end } }
+    }
+
+
+
     public static func justRang(_ minute: Int, followUpOn: Bool) -> Bool {
         followUpOn && [840, 930, 1080].contains { (0..<45).contains(minute - $0) }
     }

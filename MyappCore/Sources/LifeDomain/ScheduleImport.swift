@@ -102,6 +102,10 @@ public enum ScheduleImport {
         public let row: Row
         public let problems: [Problem]
         public let status: Status
+
+
+
+        public var basis: String = ""
         public var blocked: Bool { problems.contains(where: \.blocks) }
 
         public var canAdd: Bool {
@@ -115,7 +119,7 @@ public enum ScheduleImport {
         public var preselected: Bool { status == .new && problems.isEmpty }
         public var title: String { (row.kind.map { $0.name + " · " } ?? "") + row.title }
 
-        public var stamp: String { "\(eventID)|\(status)|\(problems)|" + ScheduleImport.signature(row) }
+        public var stamp: String { "\(eventID)|\(status)|\(problems)|\(basis)|" + ScheduleImport.signature(row) }
     }
 
     public struct Draft: Equatable, Sendable {
@@ -168,6 +172,15 @@ public enum ScheduleImport {
         public let title: String
         public let range: Range<Int>
         public init(title: String, range: Range<Int>) { self.title = title; self.range = range }
+
+
+
+
+        public init?(title: String, start: Int, end: Int) {
+            let low = max(0, start), high = min(1440, end)
+            guard low < high else { return nil }
+            self.title = title; self.range = low..<high
+        }
     }
 
     public static let rowLimit = 400
@@ -337,7 +350,8 @@ public enum ScheduleImport {
                     problems.append(.overlapsRow)
                 }
             }
-            return Entry(id: i, eventID: ids[i], row: r, problems: problems, status: status)
+            return Entry(id: i, eventID: ids[i], row: r, problems: problems, status: status,
+                         basis: state.events.first { $0.id == ids[i] }.map(whole) ?? "")
         }
         return Draft(entries: entries, repeated: repeated, cut: all.count - rows.count)
     }
@@ -349,10 +363,40 @@ public enum ScheduleImport {
         return draft(rows: rows, state: state, outside: { _ in [] })
     }
 
-    static func event(_ e: Entry) -> LifePilotState.EventRecord? {
+
+
+    public static func touchedDays(before: LifePilotState, after: LifePilotState) -> [LocalDay] {
+        let ids = Set(before.events.map(\.id)).union(after.events.map(\.id))
+        var days = Set<LocalDay>()
+        for id in ids {
+            let was = before.events.first { $0.id == id }, now = after.events.first { $0.id == id }
+            guard was != now else { continue }
+            for d in [was?.localDay, now?.localDay].compactMap({ $0 }) {
+                for offset in -1...1 { if let n = try? d.adding(days: offset) { days.insert(n) } }
+            }
+        }
+        return days.filter { before.reservations(on: $0) != after.reservations(on: $0) }.sorted()
+    }
+
+
+    static func whole(_ e: LifePilotState.EventRecord) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return (try? encoder.encode(e)).flatMap { String(data: $0, encoding: .utf8) } ?? "\(e)"
+    }
+
+
+
+
+
+    static func event(_ e: Entry, over there: LifePilotState.EventRecord? = nil) -> LifePilotState.EventRecord? {
         guard let day = e.row.day, let mine = range(e.row) else { return nil }
-        var event = LifePilotState.EventRecord(id: e.eventID, day: day, minute: mine.lowerBound,
-                                               title: String(e.title.prefix(LifePilotState.maximumTextLength)), remindEveningBefore: false)
+        let title = String(e.title.prefix(LifePilotState.maximumTextLength))
+        if var event = there {
+            event.day = day.description; event.minute = mine.lowerBound; event.durationMinutes = mine.count; event.title = title
+            return event
+        }
+        var event = LifePilotState.EventRecord(id: e.eventID, day: day, minute: mine.lowerBound, title: title, remindEveningBefore: false)
         event.durationMinutes = mine.count
         event.travelMinutes = 0
         return event
@@ -391,7 +435,7 @@ extension LifePilotState {
             picked.append(entry)
         }
         let events = try picked.sorted { $0.id < $1.id }.map { entry -> EventRecord in
-            guard let event = ScheduleImport.event(entry) else { throw LifePilotError.invalidInput("scheduleChanged") }
+            guard let event = ScheduleImport.event(entry, over: self.events.first { $0.id == entry.eventID }) else { throw LifePilotError.invalidInput("scheduleChanged") }
             try Self.checkEvent(event)
             return event
         }

@@ -56,6 +56,40 @@ public struct StudyGoalProgress: Equatable, Sendable {
 
 
 
+    static func isReview(_ record: StudyWorkRecord) -> Bool {
+        guard record.pages != nil else { return false }
+        let timed = record.secondsByPhase.filter { $0.value > 0 }
+        return (timed.isEmpty ? Set(record.secondsByPhase.keys) : Set(timed.keys)).contains(.review)
+    }
+
+
+
+
+
+
+
+    public static func review(facts: StudyBookFacts, book: UUID?) -> StudyGoalProgress {
+        let sources = facts.catalog.sources.filter { book == nil || $0.id == book }
+        let window = 14, start = (try? facts.today.adding(days: -(window - 1))) ?? facts.today
+        var total = 0, done = 0, before = 0, counted = false
+        var recent: [StudyWorkRecord] = []
+        for s in sources {
+            guard let count = s.pageCount, count > 0 else { continue }
+            counted = true
+            let mine = facts.records.filter { $0.sourceID == RecordID(s.id) && $0.day <= facts.today && isReview($0) }
+            total += count
+            done += StudyFinishEstimate.covered(mine.compactMap(\.pages), within: count)
+            before += StudyFinishEstimate.covered(mine.filter { $0.day < start }.compactMap(\.pages), within: count)
+            recent += mine.filter { $0.day >= start }
+        }
+        guard counted else { return .init(pagesLeft: nil, pagesPerDay: nil, paceDays: 0) }
+        let new = done - before
+        return .init(pagesLeft: max(0, total - done), pagesPerDay: new > 0 ? Double(new) / Double(window) : nil,
+                     paceDays: Set(recent.map(\.day)).count, minutesPerPage: rate(records: recent, today: facts.today))
+    }
+
+
+
 
 
     public static func fill(facts: StudyBookFacts, book: UUID) -> StudyGoalProgress {

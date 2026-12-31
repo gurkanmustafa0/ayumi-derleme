@@ -178,7 +178,17 @@ final class LifePilotScreenModel {
     @discardableResult
     func addSchedule(rows: [ScheduleImport.Row], chosen: [UUID: String], outside: (LocalDay) -> [ScheduleImport.Kept]?) -> Bool {
         let operation = Self.newOperation()
-        return perform { state, _ in try state.addSchedule(rows: rows, chosen: chosen, outside: outside, operationID: operation) }
+        guard let before = state else { return false }
+        guard perform({ state, _ in try state.addSchedule(rows: rows, chosen: chosen, outside: outside, operationID: operation) }) else { return false }
+
+
+
+        if let state {
+            let dates = ScheduleImport.touchedDays(before: before, after: state)
+            eventPlanWarning = dates.isEmpty ? nil : eventsChanged(dates)
+        }
+        syncEventNotifications(askPermission: false)
+        return true
     }
 
     @discardableResult
@@ -1000,7 +1010,8 @@ final class LifePilotScreenModel {
             if again { return try s.saveReminder(reminder, again: true, operationID: operation) }
 
 
-            return try s.saveReminder(reminder, from: original, today: day, nowMinute: nowMinute, kept: kept, operationID: operation)
+
+            return try s.saveReminder(reminder, from: original, today: day, nowMinute: self.minute(of: self.now), kept: kept, operationID: operation)
         }
         if saved { syncReminderNotifications(askPermission: true) }
         return saved

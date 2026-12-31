@@ -889,9 +889,10 @@ struct CoachView: View {
 
 
                     let started = Date()
-                    let task = model.task(for: text)
+                    let (task, web) = CoachTask.forPhoto(text, lessonMode: model.lessonMode, schedule: schedulePage,
+                                                         namesWeb: CoachPrompt.looksLikeWeb(text))
                     model.send(task, text: text, context: context(), image: image,
-                               web: task == .lesson && CoachPrompt.looksLikeWeb(text), importOnly: schedulePage, contextStarted: started) {
+                               web: web, importOnly: schedulePage, contextStarted: started) {
                         guard selection.id == token else { return }
                         if draft == text { draft = "" }
                         clearPhoto()

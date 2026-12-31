@@ -14,6 +14,8 @@ extension CoachCommand {
     static let reminderAreas = ["arac", "ev", "butce", "abonelik", "diger"]
     static let reminderPriorities = ["onemli", "normal", "dusuk"]
     public static let undatedWord = "tarihsiz"
+
+    public static let reviewMeasure = "tekrar"
     static let repeatUnits = ["gun", "hafta", "ay", "yil"]
     static let dayColors = ["iyi", "orta", "kotu", "yok"]
     static let taskTiers = ["minimum", "normal", "ideal"]
@@ -215,9 +217,12 @@ extension CoachCommand {
                 }
 
 
+
+
                 if self.args["measure"] != nil {
-                    guard args["book"] != nil, let m = choice("measure", ["ilktur", "doldurma"]) else { return nil }
-                    if m == "doldurma" { args["measure"] = .string(m) }
+                    guard let m = choice("measure", ["ilktur", "doldurma", Self.reviewMeasure]) else { return nil }
+                    guard args["book"] != nil || m == Self.reviewMeasure else { return nil }
+                    if m != "ilktur" { args["measure"] = .string(m) }
                 }
                 return with(title: t, date: d.description, args: args)
             }
@@ -358,7 +363,8 @@ extension CoachCommand {
             return "Takvimden sil: \(when) · \(t)"
         case .addGoal:
             if let d = Self.day(date) {
-                return "Tarihli hedef ekle: \(t) · \(dayName(d))" + (string("book").map { " · \($0)" + (string("measure") == "doldurma" ? " (doldurma)" : " (ilk tur)") } ?? "")
+                return "Tarihli hedef ekle: \(t) · \(dayName(d))" + (string("book").map { " · \($0)" + (string("measure") == "doldurma" ? " (doldurma)" : string("measure") == Self.reviewMeasure ? " (tekrar)" : " (ilk tur)") }
+                                                                    ?? (string("measure") == Self.reviewMeasure ? " · bütün kitapların tekrarı" : ""))
                     + (string("wish") == "evet" ? " · dilek" : "")
             }
             return "Uzun dönem hedef ekle: \(t)" + (string("month").map { " (\($0))" } ?? "")

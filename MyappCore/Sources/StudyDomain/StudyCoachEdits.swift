@@ -382,14 +382,18 @@ extension PilotStudyWorkspace {
 
 
 
+
+
             if let twin = projection.records.first(where: {
-                $0.day == day && $0.sourceID.rawValue == b.id
+                $0.day == day
+                    && ($0.sourceID.rawValue == b.id || named == nil || UnassignedStudy.isUnassigned($0.sourceID.rawValue))
                     && Int((StudyDayShare.total($0.secondsByPhase) / 60).rounded()) == minutes
                     && ($0.topicID == nil || t == nil || $0.topicID?.rawValue == t?.id)
                     && ($0.pages == nil || pages == nil || $0.pages == pages)
             }) {
                 let how = ChatStudyTime.isSaid(twin, in: projection) ? "elle söylenmiş" : "kayıtlı"
-                throw StudyCoachRefusal("\(day.description) günü \"\(b.title)\" için \(minutes) dk zaten \(how); aynı çalışma olabilir diye ikinci kez yazmadım. Gerçekten ayrı bir çalışmaysa TUS ekranındaki kayıt formundan elle ekle.")
+                let of = journal.catalog.sources.first { $0.id == twin.sourceID.rawValue }?.title ?? b.title
+                throw StudyCoachRefusal("\(day.description) günü \"\(of)\" için \(minutes) dk zaten \(how); aynı çalışma olabilir diye ikinci kez yazmadım. Gerçekten ayrı bir çalışmaysa TUS ekranındaki kayıt formundan elle ekle.")
             }
             let p = phase ?? fillingPhase(for: RecordID(b.id), on: day)
                 ?? (named == nil ? UnassignedStudy.phase : .bookFilling)

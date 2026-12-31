@@ -540,7 +540,8 @@ struct CoachCommandRunner {
                 }
                 goals.append(CoachPilotState.LongTermGoal(title: title, month: String(due.description.prefix(7)), day: due.description,
                                                           bookID: bookID, wish: c.string("wish") == "evet" ? true : nil,
-                                                          fills: bookID != nil && c.string("measure") == "doldurma" ? true : nil))
+                                                          fills: bookID != nil && c.string("measure") == "doldurma" ? true : nil,
+                                                          reviews: c.string("measure") == CoachCommand.reviewMeasure ? true : nil))
             } else {
                 goals.append(CoachPilotState.LongTermGoal(title: title, month: c.string("month")))
             }

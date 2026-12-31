@@ -423,11 +423,20 @@ final class DeviceSync {
 
     private(set) var otherAnswers: [UUID: Double] = [:]
 
-    @ObservationIgnored private var unsentAnswer: LiveTimer.Answer?
+
+    private static let unsentAnswerKey = "sync.liveAnswer.unsent"
+    private var unsentAnswer: LiveTimer.PendingAnswer? {
+        get { LiveTimer.PendingAnswer.read(UserDefaults.standard.string(forKey: Self.unsentAnswerKey)) }
+        set {
+            if let text = newValue?.text { UserDefaults.standard.set(text, forKey: Self.unsentAnswerKey) }
+            else { UserDefaults.standard.removeObject(forKey: Self.unsentAnswerKey) }
+        }
+    }
+
 
 
     func noteContinued(session: UUID, at net: Double) {
-        unsentAnswer = LiveTimer.Answer(session: session, continued: net)
+        unsentAnswer = .keeping(unsentAnswer, .init(answer: .init(session: session, continued: net), epoch: replica.state.epoch))
         Task { await liveRound() }
     }
 
@@ -502,8 +511,13 @@ final class DeviceSync {
         }
 
 
-        if let answer = unsentAnswer, (try? await transport.sendLiveAnswer(answer)) != nil, unsentAnswer == answer {
-            unsentAnswer = nil
+        if let waiting = unsentAnswer {
+            if !waiting.isSendable(epoch: replica.state.epoch) {
+
+                unsentAnswer = nil
+            } else if (try? await transport.sendLiveAnswer(waiting.answer)) != nil, unsentAnswer == waiting {
+                unsentAnswer = nil
+            }
         }
 
         let data = try? await transport.readLive()

@@ -67,6 +67,22 @@ public enum ClaudeBridge {
 
 
 
+
+
+
+        public static func atOnce(device: String, now: Date, timeZone: TimeZone,
+                                  summary: () -> (text: String, openTasks: [String])?,
+                                  basis: () -> [String: String]?, seq: () -> Int,
+                                  shared: HelperShare.Shared? = nil, sharedRev: Int? = nil) -> Snapshot? {
+            guard let day = try? LocalDay(planningDayContaining: now, in: timeZone), let s = summary() else { return nil }
+            let held = basis()
+            return Snapshot(device: device, planningDay: day, timeZone: timeZone, generatedAt: now, text: s.text, openTasks: s.openTasks,
+                            shared: shared, sharedRev: sharedRev, seq: seq(), basis: held)
+        }
+
+
+
+
         static func checked(_ basis: [String: String]?) -> [String: String]? {
             guard let basis, !basis.isEmpty, basis.count <= 8,
                   basis.allSatisfy({ name, rev in
@@ -120,7 +136,15 @@ public enum ClaudeBridge {
 
 
 
-    public static let capabilities = ["duzelt", "taskStart", "aheadTask", "planAhead", "askAgain"]
+
+
+    public static let capabilities = ["duzelt", "taskStart", "aheadTask", "planAhead", "askAgain", "dayFields"]
+
+
+    public static func returnedReason(_ problems: [String]) -> String {
+        let text = problems.isEmpty ? "Plan yazıldığı gibi uygulanamadı." : problems.joined(separator: " ")
+        return text.count <= noteLimit ? text : String(text.prefix(noteLimit - 1)) + "…"
+    }
 
 
     public struct Item: Decodable, Equatable, Sendable {

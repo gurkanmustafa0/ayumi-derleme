@@ -34,15 +34,37 @@ public enum DailyNudges {
         hasPlan && studyTasks > 0 && studyDone >= studyTasks && !timerOpen && studiedToday
     }
 
+    public static let nightQuizTitle = "Gece soruları 🌙"
+    public static let nightQuizBody = "Bugünün konularından soru promptu hazır. Dokun, kopyala; kendi sohbetinde çöz."
 
 
 
 
-    public static func nightQuizFire(fixed: Date, overSince: Date?, now: Date) -> Date? {
-        guard let overSince else { return fixed }
-        let fire = overSince.addingTimeInterval(60)
-        return fire > now ? fire : nil
+
+
+
+    public static func nightQuizOverSince(stored: Date?, over: Bool, now: Date) -> Date? {
+        guard let stored else { return over ? now : nil }
+        if !over, stored.addingTimeInterval(60) > now { return nil }
+        return stored
     }
+
+
+
+
+
+
+    public static func nightQuizNote(day: LocalDay, fixed: Date?, overSince: Date?, now: Date) -> Nudge? {
+        let fire: Date?
+        if let overSince {
+            let soon = overSince.addingTimeInterval(60)
+            fire = soon > now ? soon : nil
+        } else {
+            fire = fixed.flatMap { $0 > now ? $0 : nil }
+        }
+        return fire.map { Nudge(id: nightQuizPrefix + day.description, title: nightQuizTitle, body: nightQuizBody, fire: $0) }
+    }
+
 
 
 
@@ -94,8 +116,7 @@ public enum DailyNudges {
             }
         }
         if nightQuiz {
-            add(nightQuizPrefix + today.description, "Gece soruları 🌙", "Bugünün konularından soru promptu hazır. Dokun, kopyala; kendi sohbetinde çöz.",
-                at(today, nightQuizMinute))
+            add(nightQuizPrefix + today.description, nightQuizTitle, nightQuizBody, at(today, nightQuizMinute))
         }
 
         if let last = lastStudyDay, let gapDay = gapDay(after: last, isAway: isAway), !declinedStudy(gapDay) {

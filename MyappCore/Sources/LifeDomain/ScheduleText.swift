@@ -34,6 +34,12 @@ public enum ScheduleText {
         return found.count == 1 ? found.first : nil
     }
 
+
+    static func looksLikeDate(_ token: Substring) -> Bool {
+        let parts = token.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "." || $0 == "/" || $0 == "-" })
+        return parts.count == 3 && parts.allSatisfy { !$0.isEmpty && $0.allSatisfy(\.isNumber) }
+    }
+
     struct DateRead { var day: LocalDay?; var weekday: Int?; var rest: [Substring]; var found: Bool; var note: String? = nil }
 
 
@@ -48,7 +54,19 @@ public enum ScheduleText {
         func takeWeekday() {
             if let first = t.first, let w = weekdays.firstIndex(of: fold(String(first)).filter(\.isLetter)) { weekday = w + 1; t.removeFirst() }
         }
+        func names(_ token: Substring) -> [Int] {
+            token.split(whereSeparator: { !$0.isLetter }).compactMap { weekdays.firstIndex(of: fold(String($0)).filter(\.isLetter)) }
+        }
         takeWeekday()
+
+
+
+
+        if let first = t.first, weekday == nil ? names(first).count > 1 : !names(first).isEmpty {
+            let written = (weekday.map { weekdays[$0 - 1] + " " } ?? "") + first
+            return .init(day: nil, weekday: nil, rest: Array(t.dropFirst()).filter { names($0).isEmpty && !Self.looksLikeDate($0) }, found: true,
+                         note: "birden çok gün yazılmış (\(written))")
+        }
         guard let first = t.first else { return .init(day: nil, weekday: weekday, rest: tokens, found: false) }
         var d: Int?, m: Int?, y: Int?, used = 0
         let parts = first.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "." || $0 == "/" || $0 == "-" })
@@ -70,9 +88,6 @@ public enum ScheduleText {
 
 
 
-        func names(_ token: Substring) -> [Int] {
-            token.split(whereSeparator: { !$0.isLetter }).compactMap { weekdays.firstIndex(of: fold(String($0)).filter(\.isLetter)) }
-        }
         if let next = t.first, !names(next).isEmpty {
             t.removeFirst()
             if weekday == nil || names(next) != [weekday! - 1] {

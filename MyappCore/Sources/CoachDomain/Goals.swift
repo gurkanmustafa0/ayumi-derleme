@@ -75,9 +75,16 @@ extension CoachPilotState {
 
         public var fills: Bool?
 
+
+
+
+
+        public var reviews: Bool?
+
         public init(id: UUID = UUID(), title: String, month: String? = nil, day: String? = nil,
-                    bookID: UUID? = nil, wish: Bool? = nil, fills: Bool? = nil) {
+                    bookID: UUID? = nil, wish: Bool? = nil, fills: Bool? = nil, reviews: Bool? = nil) {
             self.fills = fills
+            self.reviews = reviews
             self.id = id
             self.title = title
             self.month = month
@@ -479,6 +486,7 @@ extension CoachPilotState {
             guard GoalText.day(d) != nil, g.month == String(d.prefix(7)) else { throw CoachPilotError.invalidRecord("goals") }
         }
         if g.fills != nil { guard g.fills == true, g.bookID != nil else { throw CoachPilotError.invalidRecord("goals") } }
+        if g.reviews != nil { guard g.reviews == true, g.day != nil, g.fills == nil else { throw CoachPilotError.invalidRecord("goals") } }
     }
 
     static func checkGoal(_ g: PeriodGoal) throws {
