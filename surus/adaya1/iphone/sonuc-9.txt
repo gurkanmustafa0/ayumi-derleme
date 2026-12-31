@@ -1,0 +1,55 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Öğün ekle
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	52,100	Vazgeç
+düğme	52,100	Vazgeç
+yazı	220,99	Öğün ekle
+1	388,100	Kaydet
+düğme	388,100	Kaydet
+yazı	220,147	SON YEDİKLERİN
+düğme	220,198	Örnek öğle · 40 g protein
+yazı	220,268	TARİFLERİM
+düğme	84,310	×0,5
+düğme	174,310	×1
+düğme	264,310	×1,5
+düğme	355,310	×2
+düğme	220,363	Örnek köfte
+43	66,363	Yiyecek
+yazı	74,363	Örnek köfte
+yazı	220,432	HANGİ ÖĞÜN?
+düğme	80,484	Kahvaltı
+düğme	158,484	Öğle
+düğme	231,484	Akşam
+düğme	321,484	Ara öğün
+düğme	105,536	Protein içeceği
+düğme	220,591	Kendi adını yaz
+43	54,591	Klavye
+yazı	118,591	Kendi adını yaz
+yazı	65,668	Protein
+yazı	104,668	g
+düğme	62,707	Protein azalt 20
+düğme	114,707	Protein azalt 5
+alan	220,707	Protein, g
+düğme	326,707	Protein artır 5
+düğme	378,707	Protein artır 20
+yazı	60,760	Kalori
+yazı	102,760	kcal
+düğme	65,799	Kalori azalt 200
+düğme	121,799	Kalori azalt 50
+alan	220,799	Kalori, kcal
+düğme	319,799	Kalori artır 50
+düğme	374,799	Kalori artır 200
+yazı	86,852	Karbonhidrat
+yazı	146,852	g
+düğme	62,891	Karbonhidrat azalt 20
+düğme	114,891	Karbonhidrat azalt 5
+alan	220,891	Karbonhidrat, g
+düğme	326,891	Karbonhidrat artır 5
+düğme	378,891	Karbonhidrat artır 20
+yazı	53,944	Yağ
+yazı	79,944	g
+1	422,514	Düşey sarma çubuğu, 2 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 2 sayfa = %0
