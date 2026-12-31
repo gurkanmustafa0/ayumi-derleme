@@ -520,6 +520,9 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
         public var refused: [String]?
 
+
+        public var habitLogs: [HabitLog]?
+
         public var form: String?
 
 
@@ -1136,6 +1139,7 @@ extension CoachPilotState {
             for a in r.accepted { _ = try Self.input(a.input, day: day) }
             try r.notes?.validate()
             if let bad = r.badDay { try validateBadDay(bad) }
+            try Self.validateHabitLogs(r.habitLogs)
             if let k = r.studyDay, StudyDayKind(rawValue: k) == nil { throw CoachPilotError.invalidRecord("studyDay") }
             for (id, mark) in r.fixedMarks ?? [:] where UUID(uuidString: id) == nil || FixedMark(rawValue: mark) == nil {
                 throw CoachPilotError.invalidRecord("fixedMarks")
@@ -2002,7 +2006,7 @@ extension CoachPilotState {
 extension CoachPilotState.DayRecord {
     private enum CodingKeys: String, CodingKey {
         case dayType, level, tasks, fixed, completed, locks, accepted, notes, badDay, ownerUnticked, studyDay, postponeReasons, fixedMarks,
-             woke, outing, refused, form, studyAsked, studyBefore, studyNight, timerLinks, tickedBy, typedBefore, until
+             woke, outing, refused, habitLogs, form, studyAsked, studyBefore, studyNight, timerLinks, tickedBy, typedBefore, until
     }
 
 
@@ -2120,6 +2124,7 @@ extension CoachPilotState.DayRecord {
         woke = try c.decodeIfPresent(Int.self, forKey: .woke)
         outing = try c.decodeIfPresent(DayOuting.self, forKey: .outing)
         refused = try c.decodeIfPresent([String].self, forKey: .refused)
+        habitLogs = try c.decodeIfPresent([CoachPilotState.HabitLog].self, forKey: .habitLogs)
         form = try c.decodeIfPresent(String.self, forKey: .form)
         studyAsked = try c.decodeIfPresent(Int.self, forKey: .studyAsked)
         studyBefore = try c.decodeIfPresent(Int.self, forKey: .studyBefore)
@@ -2148,6 +2153,7 @@ extension CoachPilotState.DayRecord {
         try c.encodeIfPresent(woke, forKey: .woke)
         try c.encodeIfPresent(outing, forKey: .outing)
         try c.encodeIfPresent(refused, forKey: .refused)
+        try c.encodeIfPresent(habitLogs, forKey: .habitLogs)
         try c.encodeIfPresent(form, forKey: .form)
         try c.encodeIfPresent(studyAsked, forKey: .studyAsked)
         try c.encodeIfPresent(studyBefore, forKey: .studyBefore)

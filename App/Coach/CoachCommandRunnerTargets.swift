@@ -69,8 +69,8 @@ extension CoachCommandRunner {
             return Self.stampOne("period|" + period.id.uuidString, found)
         case .habitDone:
             guard let title = c.cleanTitle else { return nil }
-            let found = today.habitsToday.filter { Self.same($0.item.task.title, title) }
-            let marks = found.map { HabitMark(item: $0.item, done: $0.done, byRecord: $0.doneByRecord) }
+            let found = (today.habitsToday + today.flexHabitsToday).filter { Self.same($0.item.task.title, title) }
+            let marks = found.map { HabitMark(item: $0.item, done: $0.done, byRecord: $0.doneByRecord, logs: $0.logs.map(\.id)) }
             return Self.stampOne("habit", marks)
         case .addVideo, .setWatched, .setRemaining, .setBookVideo, .setFilled, .setQuestionCounts:
             guard let workspace = study?.workspace else { return nil }
@@ -106,6 +106,7 @@ private struct HabitMark: Encodable {
     let item: DailyRoutine.Item
     let done: Bool
     let byRecord: Bool
+    let logs: [UUID]
 }
 
 

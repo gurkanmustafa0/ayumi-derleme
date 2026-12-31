@@ -1787,6 +1787,15 @@ struct MyappPilotApp: App {
                     .tint(Theme.accent)
             }
             .task(id: longTimerKey) { await watchLongTimer() }
+            .onChange(of: study.stopProposal) { _, proposal in
+
+
+                guard let proposal else { return }
+                study.stopProposal = nil
+                guard let timer = activeStudyTimer, timer.sessionID.rawValue == proposal.session else { return }
+                longTimerAsk = LongTimerAsk(id: proposal.session, startedAt: timer.startedAt,
+                                            proposed: LongTimerCheck.first(minute: proposal.minute, after: timer.startedAt, in: .current))
+            }
             #if AYUMI_SHOTS
             Color.clear.sheet(isPresented: $shotPage) { shotPageView }
             #endif
@@ -2476,7 +2485,10 @@ struct MyappPilotApp: App {
 
 
     private static var checkInLog: [CoachCheckIn.Sent]? {
-        guard let data = UserDefaults.standard.data(forKey: checkInLogKey) else { return [] }
+
+
+        guard UserDefaults.standard.object(forKey: checkInLogKey) != nil else { return [] }
+        guard let data = UserDefaults.standard.data(forKey: checkInLogKey) else { return nil }
         return try? JSONDecoder().decode([CoachCheckIn.Sent].self, from: data)
     }
 
@@ -2519,22 +2531,29 @@ struct MyappPilotApp: App {
             plannedByNow: !rang && timed ? byNow : nil, trend: weekTrend, lastStudyEnd: lastEnd, plannedLater: timed ? later : nil,
             plannedSinceLastStudy: !rang && timed ? since : nil, lateGoal: lateGoal(day)),
                                          day: day, sent: log) else { return nil }
+
+
+        let token = UUID().uuidString
         return .init(id: due.id, noticed: due.noticed) {
 
 
 
 
-            guard let now = Self.checkInLog, today.day == day, (0...5).contains(today.nowMinute - minute),
-                  CoachCheckIn.mayReserve(due.id, day: day, minute: minute, sent: now),
+
+            let live = today.nowMinute
+            guard let now = Self.checkInLog, today.day == day, (0...5).contains(live - minute),
+                  NotificationCoordinator.quietHours?.contains(minuteOfDay: live % 1440) != true,
+                  !now.contains(where: { $0.token == token }),
+                  CoachCheckIn.mayReserve(due.id, day: day, minute: live, sent: now),
                   !illnessPause(on: day, now: Date()),
-                  let data = try? JSONEncoder().encode(CoachCheckIn.adding(.init(day: day.description, minute: minute, id: due.id), to: now)) else { return false }
+                  let data = try? JSONEncoder().encode(CoachCheckIn.adding(.init(day: day.description, minute: live, id: due.id, token: token), to: now)) else { return false }
             defaults.set(data, forKey: Self.checkInLogKey)
             return true
         } back: {
 
-            guard var now = Self.checkInLog, let i = now.lastIndex(where: { $0.id == due.id && $0.day == day.description && $0.minute == minute }) else { return }
-            now.remove(at: i)
-            if let data = try? JSONEncoder().encode(now) { defaults.set(data, forKey: Self.checkInLogKey) }
+            guard let now = Self.checkInLog, let rest = CoachCheckIn.removing(token: token, from: now),
+                  let data = try? JSONEncoder().encode(rest) else { return }
+            defaults.set(data, forKey: Self.checkInLogKey)
         }
     }
 

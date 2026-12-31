@@ -75,6 +75,11 @@ extension CoachCommand {
             guard let t = cleanTitle else { return nil }
             let done = bool("done") ?? true
             if self.args["done"] != nil, bool("done") == nil { return nil }
+
+            if let m = minutes {
+                guard done, (1...720).contains(m) else { return nil }
+                return CoachCommand(kind: kind, title: t, minutes: m, args: ["done": .bool(true)])
+            }
             return make(title: t, args: ["done": .bool(done)])
         case .carryOver, .dismissLeftovers:
             guard let titles = titlesOrAll() else { return nil }
@@ -203,6 +208,7 @@ extension CoachCommand {
         case .undoDone:
             return "Bitti işaretini geri al: \(t)"
         case .habitDone:
+            if let m = minutes { return "Alışkanlığa bugün yapılan süre: \(t) · \(m) dk (ayrı giriş)" }
             return bool("done") == false ? "Alışkanlık işaretini geri al: \(t)" : "Alışkanlık yapıldı: \(t)"
         case .carryOver:
             return "Önceki günlerden kalanları bugüne ekle: \(list())"

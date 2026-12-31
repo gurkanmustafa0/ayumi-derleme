@@ -390,15 +390,15 @@ struct CoachCommandRunner {
             today.leavePassedForTomorrow()
             return nil
         case .addRoutine:
-            let monthDay = c.int("ayin")
+            let monthDay = c.int("ayin"), weekly = c.int("haftada")
             guard let title = c.cleanTitle, let minutes = c.minutes,
-                  let days = monthDay != nil ? [] : c.strings("days")?.compactMap({ Int($0) })
+                  let days = monthDay != nil || weekly != nil ? [] : c.strings("days")?.compactMap({ Int($0) })
             else { return "Eksik bilgi." }
             let tier: TaskTier = c.string("tier") == "minimum" ? .minimum : (c.string("tier") == "ideal" ? .ideal : .normal)
             let module: OwnerModule? = c.area == "tus" ? .study : (c.area == "yasam" ? .life : nil)
             today.message = nil
             return today.addRoutine(title: title, minutes: minutes, priority: 5, tier: tier, weekdays: days, module: module,
-                                    monthDay: monthDay)
+                                    monthDay: monthDay, weekly: weekly)
                 ? nil : (today.message ?? "Kaydedilemedi.")
         case .removeRoutine:
             guard let title = c.cleanTitle else { return "Eksik bilgi." }

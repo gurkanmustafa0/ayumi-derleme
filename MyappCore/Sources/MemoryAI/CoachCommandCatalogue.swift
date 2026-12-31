@@ -214,10 +214,11 @@ extension CoachCommand {
                         [.init("reason", "yorgun|zamanyok|unuttum|istemedim|diger")], tier: .b, modules: coach,
                         defaults: ["today.overdue.deferredDay"])
         case .addRoutine:
-            return Spec(kind, .today, "Kendiliğinden eklenecek iş (haftanın günleri ya da her ayın bir günü)",
+            return Spec(kind, .today, "Kendiliğinden eklenecek iş (haftanın günleri ya da her ayın bir günü) ya da günü serbest haftalık alışkanlık",
                         [.init("title", "", required: true), .init("minutes", "5-720", required: true),
-                         .init("days", "hergun|haftaici|haftasonu ya da [1-7], 1=Pzt (örn. her çarşamba [3]); ya da ayin"),
+                         .init("days", "hergun|haftaici|haftasonu ya da [1-7], 1=Pzt (örn. her çarşamba [3]); ya da ayin ya da haftada"),
                          .init("ayin", "1-31: her ayın o günü (kısa ayda ayın son günü); days ile birlikte değil"),
+                         .init("haftada", "1-7: haftada o kadar kez, sabit günü yok; günün listesine kendiliğinden girmez, yaptığı dakikalar habitDone minutes ile yazılır; days ve ayin ile birlikte değil"),
                          .init("tier", "minimum|normal|ideal"), .init("area", "tus|yasam")],
                         modules: coach)
         case .removeRoutine:
@@ -337,8 +338,10 @@ extension CoachCommand {
             return Spec(kind, .today, "Bitti işaretini geri al", [.init("title", "listedeki adıyla", required: true)],
                         modules: coach)
         case .habitDone:
-            return Spec(kind, .today, "Bugünkü alışkanlığı yapıldı say ya da geri al",
-                        [.init("title", "alışkanlığın adı", required: true), .init("done", "true|false")], bridge: true,
+            return Spec(kind, .today, "Bugünkü alışkanlığı yapıldı say ya da geri al; minutes ile bugün gerçekten yaptığı dakikayı ayrı giriş olarak yaz",
+                        [.init("title", "alışkanlığın adı", required: true), .init("done", "true|false"),
+                         .init("minutes", "1-720: kendi söylediği dakika (5 dk, sonra 10 dk: iki ayrı giriş); done false ile bugünkü son giriş geri alınır")],
+                        bridge: true,
                         modules: coach)
         case .carryOver:
             return Spec(kind, .today, "Önceki günlerden kalan işleri bugüne ekle",
@@ -469,17 +472,17 @@ extension CoachCommand {
         case .setBookOrder:
             return Spec(kind, .study, "Kitap (çalışma) sırası", [books], tier: .b, modules: study)
         case .studyTimer:
-            return Spec(kind, .study, "TUS sayacı; bitir ölçülen süreyi kaydeder (söylediği sayfa ve D/Y/B ile), sil kaydetmeden kapatır. Sayaç açık kalmışsa bitir + stoppedAt: bıraktığını söylediği saat (söylemediyse sor)",
+            return Spec(kind, .study, "TUS sayacı; bitir ölçülen süreyi kaydeder (söylediği sayfa ve D/Y/B ile), sil kaydetmeden kapatır. Sayaç açık kalmışsa bitir + stoppedAt: bıraktığını söylediği saat; bu yazmaz, bitiş sayfasını o saat önerisiyle açar ve saati orada kendisi onaylar",
                         [.init("action", "baslat|duraklat|devam|bitir|sil", required: true), .init("book", "baslat için"),
                          .init("topic", ""), .init("phase", studyPhases.joined(separator: "|")), .init("firstPage", "bitir"),
                          .init("lastPage", ""), .init("correct", ""), .init("incorrect", ""), .init("blank", ""),
-                         .init("stoppedAt", "SS:DD, yalnız bitir ve yalnız söylediği saat")], modules: study)
+                         .init("stoppedAt", "SS:DD, yalnız bitir; öneridir, kayıt onun onayıyla")], modules: study)
         case .logStudy:
             return Spec(kind, .study, "Elle TUS kaydı: sayfa, D/Y/B, not ya da söylediği süre (minutes; elle söylendi diye işaretlenir). Kitap söylemediyse yalnız minutes yaz, kitabı sorma ve uydurma",
                         [.init("book", "yalnız söylediyse"), .init("topic", ""), .init("date", "boş: bugün"), .init("minutes", "1-720, yalnız söylediği"),
                          .init("phase", studyPhases.joined(separator: "|")), .init("firstPage", ""), .init("lastPage", ""),
                          .init("correct", "D"), .init("incorrect", "Y"), .init("blank", "B"), .init("exam", "deneme: true"),
-                         .init("note", ""), .init("again", "true: aynı gün aynı süreli ayrı ikinci çalışma, yalnız açıkça söylediyse")], bridge: true, modules: study)
+                         .init("note", "")], bridge: true, modules: study)
         case .editStudyRecord:
             return Spec(kind, .study, "O günkü tek TUS kaydını düzelt; minutes: sohbetten yazılan sürenin yenisi (0 = süreyi sil; sayfa, soru ya da not varsa kayıt onlarla kalır). Sayacın süresi değişmez",
                         [book, .init("date", "", required: true), .init("minutes", "0-720"), .init("firstPage", ""),

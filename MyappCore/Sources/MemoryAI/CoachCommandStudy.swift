@@ -217,6 +217,7 @@ extension CoachCommand {
 
 
 
+
             if action == "bitir" {
                 guard minutes == nil, pages(), questions() else { return nil }
                 if args["stoppedAt"] != nil {
@@ -230,15 +231,13 @@ extension CoachCommand {
 
 
 
-
-
             guard args["seconds"] == nil else { return nil }
             if let m = minutes { guard Self.saidStudyMinutes.contains(m) else { return nil } }
 
 
             if args["book"] == nil, minutes != nil, args["topic"] == nil, args["firstPage"] == nil, args["correct"] == nil { }
             else { guard needBook() else { return nil } }
-            guard optional("topic"), pages(), questions(), optional("note", limit: 200), flag("exam"), flag("again") else { return nil }
+            guard optional("topic"), pages(), questions(), optional("note", limit: 200), flag("exam") else { return nil }
             if args["phase"] != nil {
                 guard minutes != nil, let p = choice("phase", Self.studyPhases) else { return nil }
                 a["phase"] = .string(p)
@@ -432,7 +431,7 @@ extension CoachCommand {
             case "duraklat": return "TUS sayacını duraklat"
             case "devam": return "TUS sayacına devam et"
             case "bitir" where string("stoppedAt") != nil:
-                return "TUS sayacını \(string("stoppedAt") ?? "")'da bırakılmış say: o saate kadarki süreyi kaydet"
+                return "TUS sayacının bitişini düzelt: \(string("stoppedAt") ?? "") önerisiyle sayfa açılır, saati orada sen onaylarsın"
             case "bitir":
                 let extra = [span, q()].compactMap { $0 }
                 return "TUS sayacını bitir ve ölçtüğü süreyi kaydet" + (extra.isEmpty ? " (sayfasız)" : ": " + extra.joined(separator: " · "))
@@ -450,7 +449,6 @@ extension CoachCommand {
             if let q = q() { parts.append(q) }
             if bool("exam") == true { parts.append("deneme sınavı") }
             if let n = string("note") { parts.append("not: \(n)") }
-            if bool("again") == true { parts.append("aynı gün ayrı ikinci çalışma") }
             return (minutes == nil ? "TUS kaydı (süresiz): " : "TUS süresi (elle söylendi): ") + parts.joined(separator: " · ")
         case .editStudyRecord:
             var parts: [String] = []

@@ -400,7 +400,9 @@ final class CoachScreenModel {
                       let row = outbox.items.first(where: { $0.id == id }),
                       row.phase == .sending, row.attemptID != nil, row.previewOnly != true,
                       row.chat == chats.currentID, let snapshot = outboxBytes,
-                      (try? Self.readOutboxBytes()) == snapshot else { return false }
+                      (try? Self.readOutboxBytes()) == snapshot,
+
+                      row.isStillItsDay(now: Date(), zone: .current) else { return false }
             }
         }
         if !isRehearsal, !CoachReplyStore.owns(replyID) {
@@ -1888,8 +1890,11 @@ final class CoachScreenModel {
             notice(reason)
             return
         }
+
+
         guard let requestDay = try? LocalDay(planningDayContaining: Date(), in: .current),
-              item.preparedDay == requestDay, queuedPlanDay.map({ $0 == requestDay.description }) ?? true else {
+              item.preparedDay == requestDay, queuedPlanDay.map({ $0 == requestDay.description }) ?? true,
+              leavingID.map({ !outbox.hasLeftItsDay($0) }) ?? true else {
             startAction = nil
             let reason = "Gün değişti. Mesaj gönderilmedi. Güncel planla tekrar deneyebilirsin."
             failQueued(reason, mayHaveArrived: false)

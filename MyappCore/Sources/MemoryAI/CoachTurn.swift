@@ -73,29 +73,6 @@ public struct CoachTurn: Sendable {
         }
     }
 
-
-
-
-
-
-    func saysClock(_ text: String) -> Bool {
-        guard let minute = CoachCommand.minute(text) else { return false }
-        let h = minute / 60, m = minute % 60
-        let tokens = line.split(whereSeparator: { $0 == " " || $0 == ":" || $0 == "." }).map(String.init)
-        func digits(_ t: String) -> Int? {
-            let d = t.prefix { $0.isNumber }
-            return d.isEmpty || d.count > 2 ? nil : Int(d)
-        }
-        for (i, t) in tokens.enumerated() where digits(t) == h {
-            let next = i + 1 < tokens.count ? tokens[i + 1] : ""
-            let whole = t.allSatisfy(\.isNumber)
-            let minutes: Int? = whole && next.count == 2 && next.allSatisfy(\.isNumber) ? Int(next) : nil
-            if m == 0 { if minutes == nil || minutes == 0 { if !(whole && next.hasPrefix("bucuk")) { return true } } }
-            else if minutes == m || (m == 30 && whole && next.hasPrefix("bucuk")) { return true }
-        }
-        return false
-    }
-
     var reportsPastStop: Bool {
         if has("kapatmayi unuttum", "acik kalmis") { return true }
         guard has("biraktim", "birakmistim") else { return false }
@@ -317,10 +294,7 @@ public struct CoachTurn: Sendable {
 
 
 
-            if command.string("action") == "bitir", let stopped = command.string("stoppedAt") {
-                guard saysClock(stopped) else { return "Bıraktığın saati bu mesajda söylemedin; saat uydurmadım" }
-                return nil
-            }
+            if command.string("action") == "bitir", command.string("stoppedAt") != nil { return nil }
             if reportsPastStop || has("biraktim", "birakmistim") {
                 return "Geçmiş bitiş saatini sayaçtan düzelt, şu anı bitiş olarak almadım"
             }

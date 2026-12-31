@@ -88,7 +88,10 @@ extension CoachCommand {
             guard let t = cleanTitle, let m = minutes, (5...720).contains(m) else { return nil }
             var out: [String: JSONValue]
 
-            if self.args["ayin"] != nil {
+            if self.args["haftada"] != nil {
+                guard self.args["days"] == nil, self.args["ayin"] == nil, let n = int("haftada"), (1...7).contains(n) else { return nil }
+                out = ["haftada": .number(Double(n))]
+            } else if self.args["ayin"] != nil {
                 guard self.args["days"] == nil, let d = int("ayin"), (1...31).contains(d) else { return nil }
                 out = ["ayin": .number(Double(d))]
             } else {
@@ -260,7 +263,9 @@ extension CoachCommand {
             let full = ["pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi", "pazar"]
             let days = (strings("days") ?? []).compactMap { Int($0) }.filter { (1...7).contains($0) }
             let dayText: String
-            if let d = int("ayin") {
+            if let n = int("haftada") {
+                return "Günü serbest haftalık alışkanlık: \(t) (haftada \(n) kez, \(minutes ?? 0) dk; günün listesine kendiliğinden girmez)"
+            } else if let d = int("ayin") {
 
                 let suffix: String
                 switch d % 10 {

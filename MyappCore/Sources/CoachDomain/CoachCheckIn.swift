@@ -55,7 +55,13 @@ public enum CoachCheckIn {
         public var day: String
         public var minute: Int
         public var id: String
-        public init(day: String, minute: Int, id: String) { self.day = day; self.minute = minute; self.id = id }
+
+
+
+        public var token: String?
+        public init(day: String, minute: Int, id: String, token: String? = nil) {
+            self.day = day; self.minute = minute; self.id = id; self.token = token
+        }
     }
 
     public struct Due: Equatable, Sendable {
@@ -142,10 +148,11 @@ public enum CoachCheckIn {
         for row in sent {
             let parts = row.day.split(separator: "-", omittingEmptySubsequences: false).map { Int($0) }
             guard parts.count == 3, let y = parts[0], let m = parts[1], let d = parts[2],
-                  let its = try? LocalDay(year: y, month: m, day: d), its.description == row.day, its <= day else { return false }
+                  let its = try? LocalDay(year: y, month: m, day: d), its.description == row.day, its <= day,
+                  hours.contains(row.minute) else { return false }
         }
         let today = sent.filter { $0.day == day.description }
-        return today.count < dailyLimit && today.allSatisfy { hours.contains($0.minute) && minute - $0.minute >= spacing }
+        return today.count < dailyLimit && today.allSatisfy { minute - $0.minute >= spacing }
     }
 
 
@@ -154,6 +161,15 @@ public enum CoachCheckIn {
     public static func mayReserve(_ id: String, day: LocalDay, minute: Int, sent: [Sent]) -> Bool {
         guard roomLeft(day: day, minute: minute, sent: sent) else { return false }
         return !sent.contains { $0.id == id && (id.hasPrefix("trend.") || LateGoal.isOne(id) || $0.day == day.description) }
+    }
+
+
+
+    public static func removing(token: String, from sent: [Sent]) -> [Sent]? {
+        guard let i = sent.lastIndex(where: { $0.token == token }) else { return nil }
+        var rest = sent
+        rest.remove(at: i)
+        return rest
     }
 
     public static func adding(_ new: Sent, to sent: [Sent]) -> [Sent] { Array((sent + [new]).suffix(kept)) }

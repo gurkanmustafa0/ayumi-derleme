@@ -31,6 +31,13 @@ final class StudyPilotScreenModel {
 
     var promptDay: LocalDay?
 
+
+    struct StopProposal: Equatable {
+        let session: UUID
+        let minute: Int
+    }
+    var stopProposal: StopProposal?
+
     @ObservationIgnored var finishAfterFocus = false
     var clockProblem: String?
 

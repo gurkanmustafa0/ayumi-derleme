@@ -394,9 +394,13 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
 
 
 
+        public var composedOffset: Int?
+
+
+
+
         public func isStillItsDay(now: Date, zone: TimeZone) -> Bool {
-            guard let composedDay, let composedZone, let was = TimeZone(identifier: composedZone),
-                  was.secondsFromGMT(for: now) == zone.secondsFromGMT(for: now),
+            guard let composedDay, let composedOffset, zone.secondsFromGMT(for: now) == composedOffset,
                   let day = try? LocalDay(planningDayContaining: now, in: zone) else { return false }
             return day.description == composedDay
         }
@@ -408,6 +412,14 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
     public static let limit = 20
 
     public init() {}
+
+
+
+
+    public func hasLeftItsDay(_ id: UUID, now: Date = Date(), zone: TimeZone = .current) -> Bool {
+        guard let row = items.first(where: { $0.id == id }) else { return false }
+        return !row.isStillItsDay(now: now, zone: zone)
+    }
 
 
     public var isConsistent: Bool {
@@ -431,7 +443,7 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
         if let planDay {
             guard delivery == .chat, composed.description == planDay else { return false }
         }
-        items.append(Item(id: id, text: clean, chat: chat, phase: .waiting, enqueuedAt: now, readOnlyAtEnqueue: readOnly, learningPaused: learningPaused ? true : nil, exitsTrial: exitsTrial ? true : nil, delivery: delivery, planDay: planDay, safetyHold: safetyHold, selfStart: selfStart ? true : nil, composedDay: composed.description, composedZone: zone.identifier))
+        items.append(Item(id: id, text: clean, chat: chat, phase: .waiting, enqueuedAt: now, readOnlyAtEnqueue: readOnly, learningPaused: learningPaused ? true : nil, exitsTrial: exitsTrial ? true : nil, delivery: delivery, planDay: planDay, safetyHold: safetyHold, selfStart: selfStart ? true : nil, composedDay: composed.description, composedZone: zone.identifier, composedOffset: zone.secondsFromGMT(for: now)))
         return true
     }
 
@@ -492,11 +504,11 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
               items[i].isStillItsDay(now: now, zone: zone),
               items[i].planDay.map({ $0 == items[i].composedDay && items[i].delivery == .chat }) ?? true else {
             items[i].phase = .failed
-            if let queued = items[i].enqueuedAt, now >= queued, now.timeIntervalSince(queued) <= 900, items[i].composedDay == nil {
+            if let queued = items[i].enqueuedAt, now >= queued, now.timeIntervalSince(queued) <= 900,
+               items[i].composedDay == nil || items[i].composedOffset == nil {
                 items[i].reason = "Bu mesaj güncellemeden önce yazılmış, hangi gün için yazıldığı kayıtlı değil. Hâlâ göndermek istiyorsan tekrar dene."
             } else if let queued = items[i].enqueuedAt, now >= queued, now.timeIntervalSince(queued) <= 900,
-                      let was = items[i].composedZone.flatMap(TimeZone.init(identifier:)),
-                      was.secondsFromGMT(for: now) != zone.secondsFromGMT(for: now) {
+                      let was = items[i].composedOffset, was != zone.secondsFromGMT(for: now) {
                 items[i].reason = "Mesajı yazdıktan sonra saat dilimi değişti. İçindeki \"bugün\" başka güne düşebilir. Hâlâ göndermek istiyorsan tekrar dene."
             } else if let sent = items[i].enqueuedAt, (901...86_400).contains(now.timeIntervalSince(sent)) {
                 let elapsed = Int(now.timeIntervalSince(sent) / 60)
@@ -587,7 +599,10 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
         if items[i].delivery == nil { items[i].delivery = legacyDelivery }
         settleHold(i)
         items[i].enqueuedAt = now
-        if renew { items[i].composedDay = today.description; items[i].composedZone = zone.identifier }
+        if renew {
+            items[i].composedDay = today.description; items[i].composedZone = zone.identifier
+            items[i].composedOffset = zone.secondsFromGMT(for: now)
+        }
         items[i].previewOnly = nil
         items[i].attemptID = nil
         items[i].phase = .waiting; items[i].reason = nil; items[i].mayHaveArrived = nil

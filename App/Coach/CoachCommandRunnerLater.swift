@@ -26,14 +26,28 @@ extension CoachCommandRunner {
             }
         case .habitDone:
             guard let title = c.cleanTitle else { return "Eksik bilgi." }
-            switch Self.one(today.habitsToday, named: title, { $0.item.task.title }, where: "Bugünün alışkanlıklarında") {
+            switch Self.one(today.habitsToday + today.flexHabitsToday, named: title, { $0.item.task.title },
+                            where: "Alışkanlıklarda") {
             case .success(let habit):
+
+                if let minutes = c.minutes {
+                    return todayDid { today.logHabit(habit.item.id, minutes: minutes) }
+                }
                 if c.bool("done") == false {
+
+                    if !today.canUndoHabit(habit.item.id), let last = habit.logs.last {
+                        return todayDid { today.removeHabitLog(last.id) }
+                    }
                     guard habit.done else { return "\"\(title)\" zaten işaretli değil." }
                     guard today.canUndoHabit(habit.item.id) else {
                         return "Bu işareti uygulama kayıttan koydu; kaydın kendisini düzelt."
                     }
                     return todayDid { today.undoHabitDone(habit.item.id) }
+                }
+
+                if habit.item.weekly != nil {
+                    guard !habit.done else { return "\"\(title)\" için bugün zaten giriş var; ayrıca eklenecekse dakikasını söyle." }
+                    return todayDid { today.logHabit(habit.item.id, minutes: habit.item.task.minutes) }
                 }
                 guard !habit.done else { return "\"\(title)\" bugün zaten yapıldı." }
                 return todayDid { today.markHabitDone(habit.item.id) }

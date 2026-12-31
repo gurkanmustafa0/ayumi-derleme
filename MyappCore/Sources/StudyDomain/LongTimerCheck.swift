@@ -102,7 +102,7 @@ extension PilotStudyWorkspace {
 
 
     @discardableResult
-    public mutating func finishTimerEarlier(_ stop: LongTimerCheck.Stop, session expected: UUID? = nil, clock: PilotStudyClock,
+    public mutating func finishTimerEarlier(at end: Date, session expected: UUID? = nil, clock: PilotStudyClock,
                                             in zone: TimeZone) throws -> (startedAt: Date, end: Date, minutes: Int) {
         let projection = try journal.projection()
         guard let open = StudyCoachEdit.openSession(projection), open.status != .finished else {
@@ -115,17 +115,6 @@ extension PilotStudyWorkspace {
             throw StudyCoachRefusal("Oturumun kitabı bulunamadı; TUS ekranından kaydet.")
         }
         let (now, evidence) = try clock.values()
-        let end: Date
-        switch stop {
-        case .at(let date): end = date
-        case .clock(let minute):
-
-
-            guard let first = LongTimerCheck.first(minute: minute, after: open.startedAt, in: zone) else {
-                throw StudyCoachRefusal("Saat anlaşılamadı.")
-            }
-            end = first
-        }
         let parts: [StudyInterval]
         do {
             parts = try LongTimerCheck.cut(open, endingAt: end, now: now, evidence: evidence)
@@ -134,33 +123,37 @@ extension PilotStudyWorkspace {
         } catch {
             throw StudyCoachRefusal("Bu oturumun önceki bir bölümü onayını bekliyor; TUS ekranında süreyi onaylayıp kaydet.")
         }
+
+
         let shares = try StudyDayShare.shares(parts, in: zone).filter { StudyDayShare.total($0.value) > 0 }
-        guard shares.count <= 1 else {
-            throw StudyCoachRefusal("Bu oturum 05:00'i aşıyor; iki güne bölünen süreyi TUS ekranında bitirip düzelt.")
+            .sorted { $0.key < $1.key }
+        guard shares.count <= 2 else {
+            throw StudyCoachRefusal("Bu oturum ikiden çok güne yayılıyor; TUS ekranından düzelt.")
         }
 
         let total = parts.reduce(0) { $0 + $1.seconds }
         guard total >= 60, total <= TimeInterval((ChatStudyTime.minutes.upperBound) * 60) else {
             throw StudyCoachRefusal("Kalan süre 1 dakika ile 12 saat arasında olmalı; TUS ekranından düzelt.")
         }
-        let day = try shares.first?.key ?? LocalDay(planningDayContaining: end, in: zone)
-        var seconds: [StudyPhase: TimeInterval] = [:]
-        if let phase = binding.phase {
-            seconds[phase.domain] = total
-        } else {
-
-            for part in parts { seconds[part.phase, default: 0] += part.seconds }
-        }
-        let id = ChatStudyTime.chatStudyID(open.sessionID.rawValue)
-        guard !projection.records.contains(where: { $0.id.rawValue == id }) else {
+        let ids = LongTimerCheck.recordIDs(open.sessionID.rawValue)
+        guard !projection.records.contains(where: { ids.contains($0.id.rawValue) }) else {
             throw StudyCoachRefusal("Bu oturumun süresi zaten yazılmış.")
         }
-        let record = try StudyWorkRecord(id: RecordID(id), day: day, sourceID: RecordID(binding.source),
-                                         topicID: binding.topic.map { RecordID($0) }, pages: nil, secondsByPhase: seconds,
-                                         questions: nil, note: ChatStudyTime.markedNote(LongTimerCheck.note))
         var next = self
         try next.appendStudy(PilotStudyEvent(operation: UUID(), mutation: .discard(session: open.sessionID.rawValue, clock: clock)))
-        try next.appendStudy(PilotStudyEvent(operation: id, mutation: .save(record: PilotStudyRecord(record), fromTimer: false)))
+        for (index, share) in shares.enumerated() {
+            var seconds: [StudyPhase: TimeInterval] = [:]
+            if let phase = binding.phase {
+                seconds[phase.domain] = StudyDayShare.total(share.value)
+            } else {
+
+                seconds = share.value.filter { $0.value > 0 }
+            }
+            let record = try StudyWorkRecord(id: RecordID(ids[index]), day: share.key, sourceID: RecordID(binding.source),
+                                             topicID: binding.topic.map { RecordID($0) }, pages: nil, secondsByPhase: seconds,
+                                             questions: nil, note: ChatStudyTime.markedNote(LongTimerCheck.note))
+            try next.appendStudy(PilotStudyEvent(operation: ids[index], mutation: .save(record: PilotStudyRecord(record), fromTimer: false)))
+        }
         self = next
         return (open.startedAt, end, Int((total / 60).rounded()))
     }
@@ -174,11 +167,13 @@ extension LongTimerCheck {
 extension LongTimerCheck {
 
 
-    public enum Stop: Equatable, Sendable {
-        case at(Date)
 
-        case clock(Int)
+    public static func recordIDs(_ session: UUID) -> [UUID] {
+        var u = session.uuid
+        u.15 ^= 0x5A
+        return [ChatStudyTime.chatStudyID(session), ChatStudyTime.chatStudyID(UUID(uuid: u))]
     }
+
 
 
 

@@ -24,6 +24,9 @@ struct LongTimerAsk: Identifiable, Equatable {
 
     let id: UUID
     let startedAt: Date
+
+
+    var proposed: Date? = nil
 }
 
 
@@ -57,7 +60,8 @@ struct LongTimerSheet: View {
                     Section { Button("Tamam") { dismiss() } }
                 } else if stands {
                     Section {
-                        Text("Hâlâ çalışıyor musun, yoksa sayaç açık mı kaldı?")
+                        Text(ask.proposed == nil ? "Hâlâ çalışıyor musun, yoksa sayaç açık mı kaldı?"
+                                                 : "Sayacı ne zaman bıraktığını onayla. Onaylayana kadar hiçbir şey yazılmaz.")
                         Text("\(Self.clock(ask.startedAt))'de başladı. Cevap verene kadar saymaya devam eder.")
                             .font(.footnote).foregroundStyle(Theme.muted)
                     }
@@ -73,6 +77,8 @@ struct LongTimerSheet: View {
                             if let range = Self.range(from: ask.startedAt) {
                                 DatePicker("Bıraktığım saat", selection: $end, in: range,
                                            displayedComponents: Calendar.current.isDateInToday(ask.startedAt) ? [.hourAndMinute] : [.date, .hourAndMinute])
+
+                                Text("Bitiş: " + Self.stamp(end)).font(.footnote).foregroundStyle(Theme.muted)
                                 Button("Bu saatte bitir") { finish(at: end) }
                             } else {
                                 Text("Cihazın saati sayacın başlangıcından önce görünüyor. Saati düzeltince ya da TUS ekranından bitirebilirsin; şimdi bir şey yazmadım.")
@@ -86,7 +92,13 @@ struct LongTimerSheet: View {
                     Section { Button("Tamam") { dismiss() } }
                 }
             }
-            .navigationTitle("Sayaç 3 saattir açık")
+            .navigationTitle(ask.proposed == nil ? "Sayaç 3 saattir açık" : "Sayacın bitişi")
+            .onAppear {
+                guard let proposed = ask.proposed, !earlier else { return }
+
+                end = Self.range(from: ask.startedAt).map { min(max(proposed, $0.lowerBound), $0.upperBound) } ?? proposed
+                earlier = true
+            }
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])
@@ -98,7 +110,7 @@ struct LongTimerSheet: View {
         var done: (startedAt: Date, end: Date, minutes: Int)?
         let clock = PilotStudyClockSource.clock()
         let session = ask.id
-        problem = study.clockEdit { done = try $0.finishTimerEarlier(.at(end), session: session, clock: clock, in: .current) }
+        problem = study.clockEdit { done = try $0.finishTimerEarlier(at: end, session: session, clock: clock, in: .current) }
         guard problem == nil, let done else { return }
         saved = "\(Self.clock(done.startedAt))'de başlamıştın. Bitiş \(Self.clock(done.end)) yazıldı, net \(TodayText.duration(done.minutes)). Yanlışsa TUS kayıtlarından düzeltebilirsin."
     }
@@ -107,6 +119,14 @@ struct LongTimerSheet: View {
         let f = DateFormatter()
         f.locale = Locale(identifier: "tr_TR")
         f.dateFormat = "HH:mm"
+        return f.string(from: date)
+    }
+
+
+    private static func stamp(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "tr_TR")
+        f.dateFormat = "d MMMM EEEE HH:mm"
         return f.string(from: date)
     }
 
