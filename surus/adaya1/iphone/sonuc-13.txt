@@ -1,0 +1,41 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Vazgeç
+beklendi
+dokunuldu: Yaşam
+dokunuldu: Ayarlar
+beklendi
+dokunuldu: Bildirimler
+beklendi
+kaydırıldı [30.0, 750.0, 30.0, 200.0]
+bakıldı
+---
+2	220,478	Ayumi
+düğme	43,100	Ayarlar
+yazı	220,99	Bildirimler
+yazı	220,91	Varsayılan: açık. Kapalıyken 23:30 bildirimi rakam yazmaz, yalnız “Bugün nasıldı? Takvimde gününü işaretle, yarının işlerini ekle.” der; yarın için hazırlık varsa altına “Yarına hazırlık: …” satırı eklenir. Pazar raporu da rakamsız gelir. Açıkken TUS süresi, spor, yemek (protein), su ve uyku rakamları, Sağlık bağlıysa bugünkü adım ve aktif enerji (son okuma saatiyle; veri yoksa hiç yazılmaz) ve haftalık rapor rakamları bildirimin içinde yazar; kilit ekranında başkası görebilir.
+yazı	220,191	EVE GELİNCE HATIRLAT
+düğme	220,232	Şu an evdeyim — burayı ev olarak kaydet
+43	53,232	Konum Servisleri
+yazı	217,232	Şu an evdeyim — burayı ev olarak kaydet
+yazı	220,351	Eve geldiğinde günün kalan işini söyler, ör. “Eve geldin. Oturma, direkt spora: 1 saat.” Evin çevresindeki yaklaşık 150 m sayılır; günde en fazla bir kez çalar. Hatırlatma uygulama 06:00–23:00 arasında açıldığında, o anki metniyle kurulur ve sonra metni değişmez; bugün iş kalmadıysa kurulmaz. 23:00'ten sonra ya da sessiz saatte uygulama açılınca kaldırılır. Uygulamayı gün içinde sonra hiç açmazsan bildirim geç saatte, sessiz saatte ya da ertesi gün eski metniyle gelebilir. Evin konumu yalnız bu cihazda kalır: hiçbir yere gönderilmez, Ayumi yedeğine ve iPad eşitlemesine girmez. “Bildirimleri aç” da açık olmalı.
+yazı	220,467	SINIR
+yazı	97,508	Günde en fazla
+düğme	220,508	Günde en fazla, Sınırsız
+yazı	356,508	Sınırsız
+yazı	123,552	Sessiz saat başlangıcı
+düğme	220,553	Sessiz saat başlangıcı, 00:00
+yazı	360,552	00:00
+yazı	102,596	Sessiz saat bitişi
+düğme	220,597	Sessiz saat bitişi, 07:00
+yazı	361,596	07:00
+yazı	220,699	Varsayılan: sınırsız. Bir sayı seçersen bütün bildirimler toplam bu sayıya dahildir; sığmayanlar ertesi güne taşınmaz. Sıra: etkinlikler ve hatırlatıcılar, planlı işler ve tekrarlar, sabah, eve geliş, akşam (23:30), gece soruları (23:00), işaretlenmemiş işler (22:30) ve haftalık rapor, motivasyon. Sessiz saatte bildirim gelmez. Kilit ekranında ne görüneceğini cihazın Ayarlar › Bildirimler › Önizlemeleri Göster belirler; “Kilitli değilken” seçiliyse kilit ekranında yalnız “Ayumi hatırlatması” yazar.
+yazı	220,800	GELECEK BİLDİRİMLER
+43	54,841	Parlaklık En Yüksek
+yazı	220,841	07:30 · Günaydın ve günün sözü
+43	54,885	Yenile
+yazı	220,885	08:00 · O günün TUS tekrarları
+43	54,929	Alev
+yazı	220,929	14:30 · Kısa motivasyon sözü
+yazı	220,983	Hatırlatıcı gününde · seçtiğin saatte (saat yoksa 09:00)
+1	422,514	Düşey sarma çubuğu, 3 sayfa = %57
+1	422,514	Düşey sarma çubuğu, 3 sayfa = %57
