@@ -1,0 +1,32 @@
+durum 4 · ekran (834.0, 1210.0)
+nokta [417.0, 790.0]
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+1	666,313	Bitti
+düğme	666,313	Bitti
+yazı	236,365	Yapay zekâ
+yazı	417,412	SONUCU BELLİ OLMAYAN İSTEKLER
+düğme	417,454	Ayrılan 60,95 TL, Gerçek tutarı seç
+yazı	228,454	Ayrılan 60,95 TL
+yazı	417,454	Ayrılan 60,95 TL, Gerçek tutarı seç
+yazı	417,525	Bir istek gönderildi ama cevabı gelmedi; ücret kesilmiş olabilir, uygulama bunu bilemiyor. O yüzden yeni mesaj bekliyor; yazdıkların ve sohbetin duruyor. Satıra dokun, sağlayıcının kullanım sayfasındaki ayı ve tutarı seç; küsuratı her zaman yukarı yuvarla (0,40 TL → 1 TL). İki aya bölünmüşse toplamı sonraki aya yaz. Kapatılana kadar yeni istek gönderilmez.
+yazı	417,593	API ANAHTARI
+43	181,635	Parolalar
+yazı	417,635	Anahtar bu cihazda kayıtlı
+düğme	417,679	Anahtarı sil
+yazı	417,726	Anahtar yalnız bu cihazın anahtar zincirinde durur; yedeğe, iCloud'a ve dışa aktarmaya girmez.
+yazı	417,770	VARSAYILAN MODEL
+anahtar	417,812	Kısa mesajlarda Sonnet kullan = 1
+yazı	280,812	Kısa mesajlarda Sonnet kullan
+anahtar	643,812	 = 1
+düğme	417,856	Opus 5.5 · en güçlü (~2,78 TL/mesaj)
+düğme	417,900	Sonnet 5.5 · dengeli (~1,39 TL/mesaj)
+düğme	417,944	Haiku 5.5 · en ucuz (~0,07 TL/mesaj)
+anahtar	417,1181	Her mesajdan önce sor = 0
+yazı	254,1181	Her mesajdan önce sor
+anahtar	643,1181	 = 0
+1	689,633	Düşey sarma çubuğu, 4 sayfa = %0
+1	689,633	Düşey sarma çubuğu, 4 sayfa = %0
