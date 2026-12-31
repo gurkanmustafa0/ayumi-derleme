@@ -138,6 +138,20 @@ extension CoachCommand {
         let books = Field("books", "kitap adları, JSON liste", required: true)
         let deck = Field("deck", "deste adı", required: true), front = Field("front", "kartın ön yüzü", required: true)
         switch kind {
+        case .logSchoolStudy:
+            return Spec(kind, .today, "Yapılmış okul/staj hazırlığına açıkça söylenen süreyi ayrı kaydet; TUS, ders yoklaması veya plan değil. Aynı kayıt varsa sor; separate yalnız ayrı oturum doğrulanırsa",
+                        [.init("title", "çalışma adı", required: true), .init("date", "çalışılan gün", required: true),
+                         .init("minutes", "1-720, söylenen gerçek süre", required: true), .init("separate", "true yalnız ayrı oturum")],
+                        modules: coach)
+        case .editSchoolStudy:
+            return Spec(kind, .today, "Tek eşleşen okul çalışma kaydının süresini düzelt; TUS veya planı değiştirme",
+                        [.init("title", "kayıttaki ad", required: true), .init("date", "kayıt günü", required: true),
+                         .init("originalMinutes", "birden fazla kayıt varsa bilinen eski süre"),
+                         .init("minutes", "yeni 1-720", required: true)], tier: .b, modules: coach)
+        case .removeSchoolStudy:
+            return Spec(kind, .today, "Tek eşleşen okul çalışması kaydını sil; TUS veya planı değiştirme",
+                        [.init("title", "kayıttaki ad", required: true), .init("date", "kayıt günü", required: true),
+                         .init("originalMinutes", "birden fazla kayıt varsa bilinen eski süre")], tier: .b, modules: coach)
         case .addTask:
             return Spec(kind, .today, "Bugünün listesine iş ekle",
                         [.init("title", "listedeki ad", required: true), .init("minutes", "5-720", required: true),
@@ -365,8 +379,10 @@ extension CoachCommand {
                          .init("end", "SS:DD", required: true), .init("scope", "hergun|bugun, boş: bugun"),
                          .init("days", "haftalık için [1-7], 1=Pzt (örn. her çarşamba [3])")], modules: coach)
         case .removeFixedBlock:
-            return Spec(kind, .settings, "Sabit zamanı kaldır",
-                        [.init("title", "listedeki adıyla", required: true), .init("scope", "hergun|bugun")], tier: .b,
+            return Spec(kind, .settings, "Sabit zamanı kaldır; yalnız bir oluşum mu, kalıcı mı açık değilse sor",
+                        [.init("title", "listedeki adıyla", required: true),
+                         .init("scope", "bugun: yalnız bugün; gun: yalnız date; hergun: kalıcı, açıkça istenmiş", required: true),
+                         .init("date", "gun için YYYY-MM-DD; diğerlerinde verme")], tier: .b,
                         modules: coach)
         case .setTimeRules:
             return Spec(kind, .settings, "Saat tercihleri (yeni planlarda)",
@@ -456,6 +472,12 @@ extension CoachCommand {
                          .init("lastPage", ""), .init("correct", ""), .init("incorrect", ""), .init("blank", ""),
                          .init("note", "")],
                         tier: .b, bridge: true, modules: study)
+        case .attributePastReview:
+            return Spec(kind, .study, "Önceden kaydedilmiş, kitap atanmamış elle girilen sürenin bir kısmını veya tamamını günü gelmiş tek geçmiş tekrara bağla; yeni süre ekleme. Kaynak belirsizse sor; puan yoksa tekrar açık kalır",
+                        [book, .init("date", "kaynak günü", required: true), .init("minutes", "aktarılacak 1-720", required: true),
+                         .init("sourceMinutes", "kaynak süresinin tamamı, yalnız biliniyorsa"), .init("topic", "ya da sayfalar"),
+                         .init("firstPage", ""), .init("lastPage", ""), .init("recall", "1-5, yalnız sahibinin söylediği")],
+                        tier: .b, modules: study)
         case .completeReview:
             return Spec(kind, .study, "Açık tekrarı tamamla (puanı onun söylediği)",
                         [book, .init("topic", "ya da sayfalar"), .init("firstPage", ""), .init("lastPage", ""),

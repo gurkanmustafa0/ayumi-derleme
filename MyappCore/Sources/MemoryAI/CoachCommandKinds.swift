@@ -199,6 +199,7 @@ extension CoachCommand {
             guard let s = choice("screen", Self.screens) else { return nil }
             return with(args: ["screen": .string(s)])
         default:
+            if Self.schoolStudyKinds.contains(kind) { return checkedSchoolStudy(today: today) }
             if Self.studyKinds.contains(kind) { return checkedStudy(today: today) }
             if Self.settingsKinds.contains(kind) { return checkedSettings(today: today) }
             return Self.strongKinds.contains(kind) ? checkedStrong() : checkedLater(today: today)
@@ -323,6 +324,7 @@ extension CoachCommand {
                          "bildirimler": "Bildirimler", "veri": "Veri ve yedek", "ayarlar": "Koç ayarları"]
             return "Ekranı aç: " + (names[string("screen") ?? ""] ?? "")
         default:
+            if Self.schoolStudyKinds.contains(kind) { return lineSchoolStudy() }
             if Self.studyKinds.contains(kind) { return lineStudy() }
             if Self.settingsKinds.contains(kind) { return lineSettings() }
             return Self.strongKinds.contains(kind) ? lineStrong() : lineLater(dayName: dayName)

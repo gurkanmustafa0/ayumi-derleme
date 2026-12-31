@@ -89,7 +89,10 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
 
 
-    public static let schemaVersion = 14
+
+
+
+    public static let schemaVersion = 15
 
     static let operationMemory = 2000
 
@@ -117,6 +120,9 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
     public var theme: ThemeBook?
 
     public var memory: CoachMemory?
+
+
+    public var schoolStudy: SchoolStudyLedger?
 
     public init(settings: Settings = .pilotDefault) {
         self.settings = settings
@@ -1103,6 +1109,7 @@ extension CoachPilotState {
 extension CoachPilotState {
     public func validate() throws {
         try settings.validate()
+        try schoolStudy?.validate()
         try validateRoutine()
         for (key, ids) in leftoversDismissed ?? [:] {
             _ = try Self.day(fromKey: key)

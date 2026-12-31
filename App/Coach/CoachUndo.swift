@@ -283,9 +283,25 @@ final class CoachUndo {
             }
             switch plan[d.name] {
             case .restorable(let data)?:
+                var restoredData = data
+                if d.name == CoachCommand.coachDocument {
 
 
-                guard let schema = CoachUndoJournal.restoreSchema(payload: data, savedAt: d.schemaVersion,
+                    do {
+                        guard let payload else { throw SchoolStudyError.conflictingEdits }
+                        let before = try CoachPilotSession.decode(data), after = try CoachPilotSession.decode(payload)
+                        if before.schoolStudy != after.schoolStudy {
+                            restoredData = try JSONEncoder().encode(before.preservingSchoolStudyUndo(after: after))
+                        }
+                    } catch {
+                        skipped = true
+                        left.append("Okul çalışmasının önceki hâli güvenle geri getirilemedi; dokunulmadı")
+                        break
+                    }
+                }
+
+
+                guard let schema = CoachUndoJournal.restoreSchema(payload: restoredData, savedAt: d.schemaVersion,
                                                                   supported: doc.schema,
                                                                   validate: PilotDocumentRules.validators[doc.module])
                 else {
@@ -294,7 +310,7 @@ final class CoachUndo {
                     break
                 }
                 do {
-                    try store.save(data, module: doc.module, schemaVersion: schema)
+                    try store.save(restoredData, module: doc.module, schemaVersion: schema)
                     doc.reload()
                 } catch {
                     left.append("\(Self.title(d.name)) yazılamadı")

@@ -802,7 +802,9 @@ struct MyappPilotApp: App {
 
         let studyListed: Int = today.tasks.filter { $0.module == "study" }.reduce(0) { $0 + $1.minutes }
         let studyPlanned: Int = goal > 0 ? goal : studyListed
-        let tusShare: Double? = studyPlanned > 0 ? gate.goalShare(goal: studyPlanned) : DayShare.share(done: gate.leastMinutes ?? 0, planned: 0)
+
+
+        let tusShare: Double? = studyPlanned > 0 ? gate.goalShare(goal: studyPlanned) : nil
         let tus = DayRing(slot: .tus, title: "TUS", value: studyPlanned > 0 ? "\(studied) / \(TodayText.duration(studyPlanned))" : studied,
                           share: tusShare, action: { selectedTab = .study })
         let fixed: [CoachPilotState.BlockRecord] = today.state.map { $0.settings.fixed(on: day) + $0.record(for: day).fixed } ?? []
@@ -858,6 +860,36 @@ struct MyappPilotApp: App {
         life.path = []
         life.pageRequests.ask(pages)
         selectedTab = .life
+    }
+
+
+    private func schoolAcademicLine(_ day: LocalDay) -> String? {
+        guard let state = today.state, state.schoolStudyMinutes(on: day) > 0 else { return nil }
+        let tus = studyReading(day) == .noRecords ? 0 : studyToday(day).exactMinutes
+        let totals = state.academicStudyTotals(on: day, recordedTUSMinutes: tus)
+        let prefix = deviceSync.enabled && (!deviceSync.waiting.isEmpty || !deviceSync.quarantined.isEmpty) ? "Bu cihazda kayıtlı: " : ""
+        let school = prefix + "Okul çalışması: " + TodayText.duration(totals.schoolMinutes)
+        if let combined = totals.combinedRecordedMinutes {
+            return school + " · TUS + okul kaydedilen toplam: " + TodayText.duration(combined)
+        }
+        return school + " · TUS + okul toplamı henüz doğrulanamadı"
+    }
+
+    private func schoolStudyLines(_ day: LocalDay) -> [String] {
+        guard let summary = schoolAcademicLine(day), let state = today.state else { return [] }
+        let rows = (state.schoolStudy?.entries ?? []).filter { $0.day == day.description }
+        return [summary] + rows.map { "   \($0.title) · \(TodayText.duration($0.minutes))" }
+    }
+
+    private var schoolCoachLines: [String] {
+        guard let day = today.day, let state = today.state else { return ["Okul çalışması kaydı okunamadı."] }
+        var lines = [schoolAcademicLine(day) ?? "Bugün kayıtlı okul çalışması yok (çalışmadığı anlamına gelmez)."]
+        let first = (try? day.adding(days: -13)) ?? day
+        let rows = (state.schoolStudy?.entries ?? []).filter { $0.day >= first.description && $0.day <= day.description }
+            .sorted { a, b in a.day == b.day ? a.id.uuidString < b.id.uuidString : a.day > b.day }
+        lines += rows.prefix(30).map { "Okul kaydı \($0.day): \($0.title) · \(TodayText.duration($0.minutes))" }
+        if rows.count > 30 { lines.append("Önceki 14 günde \(rows.count - 30) okul kaydı daha var; ayrıntısı gönderilmedi.") }
+        return lines
     }
 
 
@@ -1001,6 +1033,9 @@ struct MyappPilotApp: App {
 
 
         var highlights: [String] = coachHighlightLines
+
+
+        if !codes { highlights += schoolCoachLines }
         highlights += life.nutritionGoalLines
         highlights += life.sleepLines
         highlights += today.notesLines
@@ -2124,6 +2159,7 @@ struct MyappPilotApp: App {
         switch tab {
         case .today:
             TodayView(model: today, study: study, rings: rings, dayShare: dayShare(rings),
+                      schoolAcademicLine: today.day.flatMap { schoolAcademicLine($0) },
                       eventModel: life, submitPlan: { text, id, date in
                           guard today.planningDay(of: Date()) == date else { return "Plan günü değişti. Metni kontrol et." }
                           guard coach.gate.isOpen, coach.ledger != nil else {
@@ -2197,7 +2233,7 @@ struct MyappPilotApp: App {
                            studyLines: { d in
                                guard let journal = study.workspace?.journal, let p = try? journal.projection() else { return [] }
                                return StudyRecentLines.dayLines(records: p.records, catalog: journal.catalog, on: d)
-                           }, refresh: { await refreshAll() })
+                           }, schoolLines: { schoolStudyLines($0) }, refresh: { await refreshAll() })
         case .notifications:
             NavigationStack { notificationsScreen }
         case .data:

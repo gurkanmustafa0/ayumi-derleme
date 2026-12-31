@@ -79,7 +79,22 @@ struct CoachCommandRunner {
         today.onlyOn = cardDay
         life.onlyOn = cardDay
         defer { today.onlyOn = nil; life.onlyOn = nil }
-        return CoachOperation.with(card, item: item) { run(c) }
+        return CoachOperation.with(card, item: item) {
+            if c.kind == .removeFixedBlock {
+                guard card.items.indices.contains(item) else { return "Kartın hedefi okunamadı." }
+
+                return receipt { runSettings(c, fixedExpected: card.items[item].expected, requireFixedTarget: true) }
+            }
+            if c.kind == .attributePastReview {
+                guard card.items.indices.contains(item), card.items[item].command == c else { return "Kartın hedefi okunamadı." }
+                return receipt { runStudy(c, pastExpected: card.items[item].expected) }
+            }
+            if CoachCommand.schoolStudyKinds.contains(c.kind) {
+                guard card.items.indices.contains(item), card.items[item].command == c else { return "Kartın hedefi okunamadı." }
+                return receipt { runSchoolStudy(c, expected: card.items[item].expected) }
+            }
+            return run(c)
+        }
     }
 
 
@@ -106,8 +121,9 @@ struct CoachCommandRunner {
 
 
     static func needsTarget(_ c: CoachCommand) -> Bool {
+        if CoachCommand.schoolStudyKinds.contains(c.kind) { return true }
         switch c.kind {
-        case .syncResolve, .syncFirstStart, .studyTimer, .editStudyRecord, .completeReview, .forgetNote: return true
+        case .syncResolve, .syncFirstStart, .studyTimer, .editStudyRecord, .attributePastReview, .completeReview, .forgetNote, .removeFixedBlock: return true
         default: return false
         }
     }
@@ -115,7 +131,9 @@ struct CoachCommandRunner {
 
 
     func stamp(_ c: CoachCommand) -> String? {
+        if CoachCommand.schoolStudyKinds.contains(c.kind) { return schoolStudyStamp(c) }
         switch c.kind {
+        case .removeFixedBlock: return fixedRemovalStamp(c)
         case .forgetNote:
             guard let profile, let text = c.text,
                   case .success(let fact) = Self.one(profile.state?.facts ?? [], named: text, { $0.text }, where: "Tanışma notlarında")
@@ -131,6 +149,12 @@ struct CoachCommandRunner {
         case .editStudyRecord:
             guard let d = CoachCommand.day(c.date) else { return nil }
             return study?.workspace?.coachRecordStamp(book: c.string("book") ?? "", day: d, chatOnly: c.minutes != nil)
+        case .attributePastReview:
+            guard let ws = study?.workspace, let d = CoachCommand.day(c.date), let moved = c.minutes,
+                  let selection = try? ws.coachPastReviewSelection(book: c.string("book") ?? "", target: Self.reviewTarget(c),
+                                                                  on: d, originalMinutes: c.int("sourceMinutes"), movedMinutes: moved)
+            else { return nil }
+            return selection.stamp
         case .completeReview:
             return study?.workspace?.coachReviewStamp(book: c.string("book") ?? "", target: Self.reviewTarget(c))
         default:
@@ -143,9 +167,16 @@ struct CoachCommandRunner {
     func staleTarget(_ c: CoachCommand, expected: String?) -> String? {
         guard Self.needsTarget(c) else { return nil }
         if let expected, let now = stamp(c), now == expected { return nil }
+        if c.kind == .attributePastReview {
+            return "Hedef değişti ya da doğrulanamadı. Bu denemede yeni kayıt yazılmadı; önceki bir işlem varsa kayıtlarını kontrol et."
+        }
+        if CoachCommand.schoolStudyKinds.contains(c.kind) {
+            return "Okul çalışmasının hedefi belirsiz, değişmiş ya da aynı kayıt zaten var. Bu denemede yeni kayıt yazılmadı. Kayıtları kontrol et."
+        }
         if c.kind == .forgetNote {
             return "Not değişti veya doğrulanamadı. Silmedim. Güncel notları kontrol et."
         }
+        if c.kind == .removeFixedBlock { return "Sabit zaman değişti ya da doğrulanamadı. Kaldırmadım. Yeniden kontrol et." }
         if c.kind == .syncResolve || c.kind == .syncFirstStart {
             _ = open?("koc")
             return "Eşitleme sorusu kart yazıldığından beri değişti ya da doğrulanamadı; yapılmadı. Claude bağlantısı → Cihaz eşitleme'de iki tarafı görüp kendin seç."
@@ -158,14 +189,16 @@ struct CoachCommandRunner {
 
 
 
-    func run(_ c: CoachCommand) -> String? {
+    func run(_ c: CoachCommand) -> String? { receipt { runUnchecked(c) } }
+
+    private func receipt(_ line: () -> String?) -> String? {
         today.writes = WriteTally()
         life.writes = WriteTally()
 
         let pinned = today.onlyOn != nil
         if !pinned { today.onlyOn = today.day; life.onlyOn = life.day }
         defer { if !pinned { today.onlyOn = nil; life.onlyOn = nil } }
-        let said = runUnchecked(c)
+        let said = line()
 
 
         if today.writes.uncertain + life.writes.uncertain > 0 || said.map(WriteTally.uncertainTexts.contains) == true {

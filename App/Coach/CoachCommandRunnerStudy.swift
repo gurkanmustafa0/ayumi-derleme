@@ -16,7 +16,7 @@ import MemoryAI
 
 
 extension CoachCommandRunner {
-    func runStudy(_ c: CoachCommand) -> String? {
+    func runStudy(_ c: CoachCommand, pastExpected: String? = nil) -> String? {
         guard let day = try? LocalDay(planningDayContaining: Date(), in: .current) else { return "Gün okunamadı." }
         let book = c.string("book") ?? ""
         let chapter = c.string("chapter")
@@ -88,6 +88,17 @@ extension CoachCommandRunner {
                 try $0.coachEditRecord(book: book, day: d, first: c.int("firstPage"), last: c.int("lastPage"),
                                        correct: c.int("correct"), incorrect: c.int("incorrect"), blank: c.int("blank"),
                                        note: c.string("note"), minutes: c.minutes, chatOnly: chatOnly)
+            }
+        case .attributePastReview:
+            guard !fromAfar, let expected = pastExpected, c.checked(today: day) == c,
+                  let d = CoachCommand.day(c.date), let moved = c.minutes,
+                  let operation = CoachOperation.nextID() else { return "Geçmiş süre aktarımı yalnız doğrulanmış ve onaylanmış işlem kartından yapılabilir." }
+            let recall = c.int("recall").flatMap { RecallRating(rawValue: $0) }
+            if c.args["recall"] != nil && recall == nil { return "Hatırlama puanı doğrulanamadı." }
+            return studyApply {
+                _ = try $0.coachAttributePastReview(book: book, target: Self.reviewTarget(c), on: d,
+                                                    originalMinutes: c.int("sourceMinutes"), movedMinutes: moved,
+                                                    recall: recall, expectedStamp: expected, operation: operation, planReview: next)
             }
         case .completeReview:
             guard let recall = c.int("recall") else { return "Eksik bilgi." }
@@ -236,6 +247,8 @@ extension CoachCommandRunner {
     static func studyProblem(_ error: Error) -> String {
         switch error {
         case let r as StudyCoachRefusal: return r.message
+        case PastReviewAttributionError.operationAlreadyUsed:
+            return "Bu işlem kimliği daha önce kullanılmış; bu denemede yeni kayıt yazılmadı. Kayıtlarını kontrol et."
         case PilotStudyOwnerError.staleWorkspace, PilotStudyOwnerError.changedOnDisk:
             return "TUS verisi bu arada değişti; hiçbir şey yazılmadı. Yeniden dene."
         case UnassignedStudyError.alreadyWritten:

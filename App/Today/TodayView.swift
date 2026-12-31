@@ -22,6 +22,8 @@ struct TodayView: View {
 
     var dayShare: Double?
 
+    var schoolAcademicLine: String? = nil
+
     var eventModel: LifePilotScreenModel? = nil
     var submitPlan: ((String, UUID, LocalDay) -> String?)? = nil
     var openPlanChat: () -> Void = {}
@@ -226,7 +228,14 @@ struct TodayView: View {
     @ViewBuilder private func partView(_ part: HomeLayout.Part, board: TodayBoard?) -> some View {
         switch part {
         case .timer: StudyClockCard(study: study)
-        case .rings: DayRingsRow(rings: rings, day: dayShare)
+        case .rings:
+            VStack(alignment: .leading, spacing: 8) {
+                DayRingsRow(rings: rings, day: dayShare)
+                if let schoolAcademicLine {
+                    Text(schoolAcademicLine).font(.subheadline).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         case .plan: planSection(board)
         case .habits: HabitsCard(model: model)
         case .notes: notesSection
