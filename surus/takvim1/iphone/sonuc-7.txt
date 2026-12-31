@@ -1,0 +1,64 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Vazgeç
+dokunuldu: Günün rengi, değiştir
+beklendi
+bakıldı
+nokta [220.0, 900.0]
+dokunuldu: Kapat
+HATA bulunamadı: Bugün
+beklendi
+kaydırıldı [220.0, 800.0, 220.0, 200.0]
+bakıldı
+---
+2	220,478	Ayumi
+yazı	220,78	İlerleme
+1	394,78	Ayarlar
+düğme	394,78	Ayarlar
+yazı	77,19	Neler yaptın
+yazı	122,47	TUS: kitap atanmadı · 1 sa
+yazı	77,75	Bateri: 30 dk
+yazı	177,103	Beslenme: 1 öğün · 650 kcal · 40 g protein
+yazı	126,132	Toplantı · 22:00–23:00
+düğme	220,174	Günü düzenle
+43	46,173	Oluştur
+yazı	220,174	Günü düzenle
+düğme	95,264	TUS
+düğme	219,264	Bateri
+düğme	344,264	Antrenman
+yazı	102,311	3 sa 45 dk
+düğme	266,315	Önceki hafta
+yazı	325,316	Bu hafta
+düğme	384,315	[kapalı] Sonraki hafta
+1	58,427	Pzt = 1 sa 30 dk
+1	107,427	Sal = 1 sa 15 dk
+1	157,427	Çar = 1 sa
+yazı	220,559	Ortalama uyku, Kayıtlı gece yok
+düğme	219,636	Haftalık değerlendirme
+yazı	215,636	Haftalık değerlendirme
+43	49,636	text.badge.checkmark
+yazı	215,636	Haftalık değerlendirme
+43	406,636	İleri
+düğme	219,700	TUS simülasyonu
+yazı	215,700	TUS simülasyonu
+43	49,700	Çizgi Grafik
+yazı	215,700	TUS simülasyonu
+43	406,700	İleri
+düğme	219,764	Hedefler ve toplamlar
+yazı	215,764	Hedefler ve toplamlar
+43	49,764	trophy
+yazı	215,764	Hedefler ve toplamlar
+43	406,764	İleri
+düğme	219,829	İlişkiler
+yazı	215,829	İlişkiler
+43	49,829	chart.dots.scatter
+yazı	215,829	İlişkiler
+43	406,829	İleri
+1	422,489	Düşey sarma çubuğu, 2 sayfa = %100
+1	422,489	Düşey sarma çubuğu, 2 sayfa = %100
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+43	307,891	chart.bar.xaxis
+düğme	396,898	Koç
