@@ -25,7 +25,7 @@ final class CoachScreenModel {
     struct Bubble: Identifiable, Equatable {
         var id = UUID()
         let fromCoach: Bool
-        private(set) var text: String
+        let text: String
         var suggestions: [CoachSuggestion] = []
         var accepted: Set<Int> = []
         var meals: [CoachMeal] = [] {
@@ -113,9 +113,6 @@ final class CoachScreenModel {
 
 
         private static let interruption = "\n\n(Cevabın alınabilen kısmı. Ücret doğrulanamadı; hiçbir plan veya işlem uygulanmadı. Yeniden yazmak yeni bir ücretli istek olur.)"
-
-
-        mutating func say(_ words: String) { text = words }
 
         static func interruptedText(_ words: String) -> String {
             var kept = String(words.prefix(CoachChatLog.maxTextLength - interruption.count))
@@ -1054,18 +1051,39 @@ final class CoachScreenModel {
 
 
 
-    private(set) var planUsable: [UUID: Bool] = [:]
 
-    func planChecked(_ id: UUID, usable: Bool) {
-        if planUsable[id] != nil, planUsable[id] != usable { planUsable[id] = usable }
+
+    private(set) var planUsable: [UUID: (source: PlanSource, usable: Bool)] = [:]
+
+
+    struct PlanSource: Equatable {
+        let day: DayIntent
+        let receivedAt: Date
+        let ownerText: String
+    }
+
+    func planChecked(_ id: UUID, source: PlanSource, usable: Bool) {
+        if planUsable[id]?.source != source || planUsable[id]?.usable != usable { planUsable[id] = (source, usable) }
+    }
+
+    func planState(_ bubble: Bubble) -> CoachReplyStatus.Plan {
+        guard bubble.fromCoach, let day = bubble.day else { return .none }
+        if bubble.dayApplied { return .applied }
+        guard let known = planUsable[bubble.id],
+              known.source == PlanSource(day: day, receivedAt: bubble.receivedAt, ownerText: bubble.ownerText) else { return .unchecked }
+        return known.usable ? .proposed : .unusable
     }
 
 
 
-    func shownText(_ bubble: Bubble) -> String {
-        guard bubble.fromCoach, bubble.day != nil, !bubble.dayApplied, planUsable[bubble.id] == false else { return bubble.text }
-        let said = CoachClaims.shown(bubble.text, strict: true)
-        return said.isEmpty ? "Koç bir plan yazdı ama uygulanamıyor; nedeni aşağıda. Şu anki planın değişmedi." : said
+    func statusHeader(_ bubble: Bubble) -> String? {
+        bubble.note == nil ? CoachReplyStatus.header(planState(bubble)) : nil
+    }
+
+
+    func statusCaption(_ bubble: Bubble) -> String? {
+        guard bubble.fromCoach, bubble.note == nil else { return nil }
+        return CoachReplyStatus.caption(cardsWaiting: bubble.cards.contains { $0.isPending && !$0.items.isEmpty })
     }
 
     func rememberPreview(_ preview: CoachPlanPreview?, for id: UUID) {
@@ -1923,8 +1941,7 @@ final class CoachScreenModel {
                 self.visibleStreamID = nil
                 return
             }
-
-            self.liveReply = CoachClaims.live(text)
+            self.liveReply = text
             if self.firstTextAt == nil, !CoachMarkdown.liveText(self.liveReply).isEmpty {
                 self.firstTextAt = Date()
                 self.visibleStreamID = replyID
@@ -1980,7 +1997,7 @@ final class CoachScreenModel {
             }
             self.isSending = false
             self.inFlightWeb = false
-            let streamed = CoachClaims.live(live.stop())
+            let streamed = live.stop()
             self.liveReply = ""
             self.visibleStreamID = nil
 
@@ -2191,7 +2208,7 @@ final class CoachScreenModel {
         let openEnd: String? = malformedPlan && isFresh && !conflictingDay && !turn.readOnly && !turn.web && !turn.photo && !call.truncated
             && (try? LocalDay(planningDayContaining: Date(), in: .current)) == turn.planningDay
             ? DayIntent.openEndQuestion(answered.answer.day.flatMap { try? JSONEncoder().encode($0) }, today: turn.planningDay) : nil
-        let display: String
+        var display: String
         var ownWords = false
         if !isRehearsal && turn.chat == nil {
             display = Self.detachedBody(answered)
@@ -2206,6 +2223,21 @@ final class CoachScreenModel {
         } else {
             display = call.answer.shownReply
             ownWords = true
+        }
+
+
+        let sent = answered.answer
+        if ownWords, suppressActions, sent.day != nil || !sent.commands.isEmpty || !sent.unreadableCommands.isEmpty || !sent.meals.isEmpty
+            || !sent.suggestions.isEmpty || !sent.remember.isEmpty {
+            display += CoachReplyStatus.dropped
+        } else if ownWords, !suppressActions {
+
+            let kept = call.answer
+            if (sent.day != nil && kept.day == nil) || kept.commands.count < sent.commands.count || !sent.unreadableCommands.isEmpty
+                || kept.meals.count < sent.meals.count || kept.suggestions.count < sent.suggestions.count
+                || kept.remember.count < sent.remember.count {
+                display += CoachReplyStatus.droppedInPart
+            }
         }
         var bubble = Bubble(fromCoach: true, text: display, suggestions: call.answer.suggestions)
         bubble.id = id
@@ -2274,18 +2306,6 @@ final class CoachScreenModel {
             bubble.suggestions = []
         }
         let unreadableDay = malformedPlan || (call.answer.day != nil && bubble.day == nil)
-        if ownWords {
-
-
-
-
-            let said = CoachClaims.shown(bubble.text, strict: bubble.day == nil)
-            if said.isEmpty {
-                let cards = bubble.day != nil || !call.answer.commands.isEmpty || !bubble.meals.isEmpty || !bubble.suggestions.isEmpty
-                bubble.say(cards ? "Yapılan ya da onayını bekleyen işlem aşağıdaki kartta." : "Bu yanıtla hiçbir kayıt yapılmadı.")
-            } else { bubble.say(said) }
-            if bubble.day != nil { planUsable[bubble.id] = false }
-        }
 
 
 
@@ -2967,6 +2987,9 @@ final class CoachScreenModel {
         bubbles = []
         outbox = CoachOutbox()
         if ShotRoute.name == "koc-bekleyen" {
+
+
+            if ledger == nil { ledger = AIBudgetLedger() }
             let sent = UUID(), offline = UUID()
             outbox.add("Örnek: bugün 45 dk bateri çaldım.", id: sent, chat: chats.currentID)
             _ = outbox.takeNext(chat: chats.currentID)

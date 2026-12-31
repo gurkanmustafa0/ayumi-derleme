@@ -296,6 +296,10 @@ struct CoachView: View {
 
 
 
+        .simultaneousGesture(TapGesture().onEnded { if typing { typing = false } })
+
+
+
 
         .onChange(of: model.bubbles.last?.id) { _, id in
             guard let id, let last = model.bubbles.last, last.id == id else { return }
@@ -502,7 +506,13 @@ struct CoachView: View {
                 Divider()
                 CoachText(text: words)
             } else if fromCoach && bubble.note == nil {
-                CoachText(text: model.shownText(bubble), charts: bubble.charts)
+                if let header = model.statusHeader(bubble) {
+                    Text(header).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                }
+                CoachText(text: bubble.text, charts: bubble.charts)
+                if let status = model.statusCaption(bubble) {
+                    Text(status).font(.footnote).foregroundStyle(Theme.muted)
+                }
             } else if bubble.selfStart {
                 Label(CoachSelfStart.caption, systemImage: "sparkles").font(.footnote).foregroundStyle(Theme.onAccent)
             } else {
@@ -543,7 +553,7 @@ struct CoachView: View {
                                  coachPhase == .active && model.hasPendingPlan(bubble) && model.consumeOvernightPlan(bubble.id, day: target)
                              },
                              applied: { if model.hasPendingPlan(bubble) { model.dayApplied(bubble.id) } },
-                             checked: { model.planChecked(bubble.id, usable: $0) },
+                             checked: { model.planChecked(bubble.id, source: .init(day: day, receivedAt: bubble.receivedAt, ownerText: bubble.ownerText), usable: $0) },
                              fix: model.bubbles.last(where: { $0.day != nil })?.id == bubble.id && !model.isSending
                                  ? { text in model.submit(text, id: UUID()) } : nil)
             }

@@ -201,7 +201,7 @@ struct CoachDayCard: View {
             proposal = propose(intent, receivedAt, ownerText)
             problem = proposal == nil ? message() : nil
             loaded = source
-            checked(proposal.map { !$0.draft.isReturned } ?? false)
+            checked(proposal.map { !$0.draft.isReturned && $0.draft.blockingConflict == nil } ?? false)
             if let p = proposal, p.ahead, takeOvernight(p.day),
                p.draft.canSaveOvernight(question: p.question, overflow: !p.plan.overflow.isEmpty,
                                         placedStudy: p.studyMinutes) {
@@ -277,9 +277,11 @@ struct CoachDayCard: View {
         if confirm(p) { problem = nil; applied(); return }
         proposal = nil
         report(nil)
+        checked(false)
         problem = message() ?? "Kaydedilemedi."
         if let fresh = propose(intent, receivedAt, ownerText) {
             proposal = fresh
+            checked(!fresh.draft.isReturned && fresh.draft.blockingConflict == nil)
             report(Self.snapshot(fresh))
             problem = (problem ?? "") + " Plan şu ana göre yenilendi; bakıp yeniden uygula."
         }
@@ -399,7 +401,10 @@ struct CoachLiveReply: View {
         if visible.isEmpty {
             HStack(spacing: 8) { ProgressView(); Text("Koç yazıyor…").foregroundStyle(Theme.muted) }
         } else {
-            CoachText(text: visible, live: true)
+            VStack(alignment: .leading, spacing: 6) {
+                CoachText(text: visible, live: true)
+                Text(CoachReplyStatus.coming).font(.footnote).foregroundStyle(Theme.muted)
+            }
                 .padding(.vertical, 10).padding(.horizontal, 14)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .padding(.trailing, 24)
