@@ -132,6 +132,10 @@ struct CoachCommandRunner {
 
 
         case .editReminder, .completeReminder, .removeReminder, .removeGoal: return true
+
+
+
+        case .habitDone: return c.bool("done") == false
         default: return false
         }
     }
@@ -142,7 +146,7 @@ struct CoachCommandRunner {
         if CoachCommand.schoolStudyKinds.contains(c.kind) { return schoolStudyStamp(c) }
         switch c.kind {
         case .removeFixedBlock: return fixedRemovalStamp(c)
-        case .editReminder, .completeReminder, .removeReminder, .removeGoal: return bridgeStamp(c)
+        case .editReminder, .completeReminder, .removeReminder, .removeGoal, .habitDone: return bridgeStamp(c)
         case .forgetNote:
             guard let profile, let text = c.text,
                   case .success(let fact) = Self.one(profile.state?.facts ?? [], named: text, { $0.text }, where: "Tanışma notlarında")

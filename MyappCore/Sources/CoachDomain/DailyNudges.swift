@@ -30,6 +30,26 @@ public enum DailyNudges {
 
 
 
+    public static func studyIsOver(hasPlan: Bool, studyTasks: Int, studyDone: Int, timerOpen: Bool, studiedToday: Bool) -> Bool {
+        hasPlan && studyTasks > 0 && studyDone >= studyTasks && !timerOpen && studiedToday
+    }
+
+
+
+
+
+    public static func nightQuizFire(fixed: Date, overSince: Date?, now: Date) -> Date? {
+        guard let overSince else { return fixed }
+        let fire = overSince.addingTimeInterval(60)
+        return fire > now ? fire : nil
+    }
+
+
+
+
+
+
+
 
 
 

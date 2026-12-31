@@ -39,8 +39,19 @@ public enum ClaudeBridge {
 
         public let sharedRev: Int?
 
+
+
+        public let seq: Int?
+
+
+
+
+        public let basis: [String: String]?
+
         public init(device: String, planningDay: LocalDay, timeZone: TimeZone, generatedAt: Date, text: String, openTasks: [String],
-                    shared: HelperShare.Shared? = nil, sharedRev: Int? = nil) {
+                    shared: HelperShare.Shared? = nil, sharedRev: Int? = nil, seq: Int? = nil, basis: [String: String]? = nil) {
+            self.seq = seq.flatMap { $0 >= 0 ? $0 : nil }
+            self.basis = Self.checked(basis)
             self.shared = shared
             self.sharedRev = shared == nil ? nil : sharedRev
             self.device = device
@@ -51,6 +62,17 @@ public enum ClaudeBridge {
 
             var seen = Set<String>()
             self.openTasks = openTasks.filter { $0.count <= 60 && seen.insert($0).inserted }.prefix(300).map { $0 }
+        }
+
+
+
+
+        static func checked(_ basis: [String: String]?) -> [String: String]? {
+            guard let basis, !basis.isEmpty, basis.count <= 8,
+                  basis.allSatisfy({ name, rev in
+                      !name.isEmpty && name.count <= 24 && name.allSatisfy { ("a"..."z").contains($0) || $0 == "-" } && UUID(uuidString: rev) != nil
+                  }) else { return nil }
+            return basis.mapValues { $0.lowercased() }
         }
 
 

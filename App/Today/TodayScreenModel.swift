@@ -559,8 +559,13 @@ final class TodayScreenModel {
             message = "Süre 1 dakika ile 12 saat arasında olmalı."
             return false
         }
-        let entry = UUID()
-        return perform { s, day in try s.logHabit(id, minutes: minutes, on: day, id: entry, operationID: Self.newOperation()) }
+
+
+
+        return perform { s, day in
+            let operation = Self.newOperation()
+            return try s.logHabit(id, minutes: minutes, on: day, id: operation.rawValue, operationID: operation)
+        }
     }
 
 

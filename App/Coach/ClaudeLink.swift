@@ -214,6 +214,16 @@ final class ClaudeLink {
 
 
     var summary: (Share) -> (text: String, openTasks: [String])? = { _ in nil }
+
+    var summaryBasis: () -> [String: String]? = { nil }
+
+
+    static let summarySeqKey = "bridge.summarySeq"
+    private func nextSummarySeq() -> Int {
+        let next = max(0, UserDefaults.standard.integer(forKey: Self.summarySeqKey)) + 1
+        UserDefaults.standard.set(next, forKey: Self.summarySeqKey)
+        return next
+    }
     var run: (CoachCommand) -> String? = { _ in "Uygulama hazır değil." }
 
 
@@ -1046,7 +1056,8 @@ final class ClaudeLink {
                         shared = gptOn == true ? gptLines(gptShare.subtracting(gptHeld)) : nil
                     }
                     let snapshot = ClaudeBridge.Snapshot(device: device, planningDay: day, timeZone: .current,
-                                                         generatedAt: Date(), text: s.text, openTasks: s.openTasks, shared: shared, sharedRev: gptRev)
+                                                         generatedAt: Date(), text: s.text, openTasks: s.openTasks, shared: shared, sharedRev: gptRev,
+                                                         seq: nextSummarySeq(), basis: summaryBasis())
                     do {
                         try await sendAck("PUT", "/app/snapshot", snapshot)
                     } catch {

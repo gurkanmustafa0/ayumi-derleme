@@ -706,6 +706,26 @@ struct MyappPilotApp: App {
                                       },
                                       isAway: { [coach = today.state] in coach?.isAway($0) ?? false })
         var requests = nudges.map { DailyNotifier.Request(id: $0.id, title: $0.title, body: $0.body, fire: $0.fire) }
+
+
+        let quizID = DailyNudges.nightQuizPrefix + day.description
+        if let i = requests.firstIndex(where: { $0.id == quizID }) {
+            let studyTasks = today.day == day ? today.tasks.filter { $0.module == .study } : []
+            let over = DailyNudges.studyIsOver(hasPlan: today.day == day && today.acceptedPlan != nil, studyTasks: studyTasks.count,
+                                               studyDone: studyTasks.filter { today.completedTaskIDs.contains($0.id) }.count,
+                                               timerOpen: activeStudyTimer != nil, studiedToday: true)
+            let key = "notify.nightQuiz.over." + day.description
+            var since = (UserDefaults.standard.object(forKey: key) as? Double).map { Date(timeIntervalSince1970: $0) }
+            if since == nil, over {
+                since = now
+                UserDefaults.standard.set(now.timeIntervalSince1970, forKey: key)
+            }
+            if let fire = DailyNudges.nightQuizFire(fixed: requests[i].fire, overSince: since, now: now) {
+                requests[i] = DailyNotifier.Request(id: quizID, title: requests[i].title, body: requests[i].body, fire: fire)
+            } else {
+                requests.remove(at: i)
+            }
+        }
         requests += reviewRequests(from: day)
         let followUps = paused ? [] : checkIns(day: day, now: now)
         let answered = lastCoachInput.map { input in
@@ -1751,7 +1771,8 @@ struct MyappPilotApp: App {
             }
         }
         return LiveTimer(device: DeviceSync.deviceName, deviceID: DeviceSync.liveDeviceID, title: title,
-                         running: timer.status == .running, seconds: snap.totalSeconds, at: now)
+                         running: timer.status == .running, seconds: snap.totalSeconds, at: now,
+                         session: timer.sessionID.rawValue)
     }
 
 
@@ -1760,6 +1781,7 @@ struct MyappPilotApp: App {
 
         today.refreshClock(); life.refreshClock()
         link.summary = { claudeSummary($0) }
+        link.summaryBasis = { deviceSync.summaryBasis }
 
 
 
@@ -1831,14 +1853,35 @@ struct MyappPilotApp: App {
                     .tint(Theme.accent)
             }
             .task(id: longTimerKey) { await watchLongTimer() }
-            .onChange(of: study.stopProposal) { _, proposal in
+            .onChange(of: deviceSync.otherAnswers) { _, answers in
 
 
-                guard let proposal else { return }
-                study.stopProposal = nil
-                guard let timer = activeStudyTimer, timer.sessionID.rawValue == proposal.session else { return }
-                longTimerAsk = LongTimerAsk(id: proposal.session, startedAt: timer.startedAt,
-                                            proposed: LongTimerCheck.first(minute: proposal.minute, after: timer.startedAt, in: .current))
+
+                guard let timer = activeStudyTimer, let net = answers[timer.sessionID.rawValue] else { return }
+                let session = timer.sessionID.rawValue
+                guard net > (LongTimerMemory.continuedAt(session) ?? 0) else { return }
+                LongTimerMemory.setContinued(session, at: net)
+                if longTimerAsk?.id == session, longTimerAsk?.proposed == nil { longTimerAsk = nil }
+                longTimerTurn += 1
+            }
+            .task(id: study.stopProposal) {
+
+
+
+                guard let proposal = study.stopProposal else { return }
+                while !Task.isCancelled {
+                    guard let timer = activeStudyTimer, timer.sessionID.rawValue == proposal.session else {
+                        study.stopProposal = nil
+                        return
+                    }
+                    if !study.finishOpen, !showThoughts, longTimerAsk == nil {
+                        longTimerAsk = LongTimerAsk(id: proposal.session, startedAt: timer.startedAt,
+                                                    proposed: LongTimerCheck.first(minute: proposal.minute, after: timer.startedAt, in: .current))
+                        study.stopProposal = nil
+                        return
+                    }
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                }
             }
             #if AYUMI_SHOTS
             Color.clear.sheet(isPresented: $shotPage) { shotPageView }
@@ -1907,6 +1950,9 @@ struct MyappPilotApp: App {
               let net = LongTimerCheck.net(timer, at: Date(), evidence: PilotStudyClockSource.evidence()) else { return }
         LongTimerMemory.setContinued(session, at: net)
         longTimerTurn += 1
+
+
+        deviceSync.noteContinued(session: session, at: net)
         Task { await NotificationCoordinator.shared.clearDelivered(source: "timer") }
     }
 
