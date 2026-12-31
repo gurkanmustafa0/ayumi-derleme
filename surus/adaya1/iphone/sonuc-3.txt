@@ -1,0 +1,24 @@
+durum 4 · ekran (440.0, 956.0)
+kaydırıldı [220.0, 300.0, 220.0, 800.0]
+kaydırıldı [220.0, 300.0, 220.0, 800.0]
+dokunuldu: Bugün menüsü
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	267,171	Ana ekranı düzenle
+43	364,172	Izgara görüntüsü
+düğme	267,215	Günün ayarları
+43	364,215	düzenle
+düğme	267,259	Bugünün işleri
+43	364,259	Liste
+düğme	267,303	Alışkanlıklar
+43	364,303	doğrulandı
+düğme	267,347	Tatil / şehir dışı
+43	364,347	uçak modu
+düğme	267,391	Planı takvime yaz
+43	365,393	takvim’e ekle
+1	374,281	Düşey sarma çubuğu, 1 sayfa = %0
+1	267,384	Yatay sarma çubuğu, 1 sayfa = %0
+1	374,281	Düşey sarma çubuğu, 1 sayfa = %0
+1	267,384	Yatay sarma çubuğu, 1 sayfa = %0
