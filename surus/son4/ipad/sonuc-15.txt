@@ -1,0 +1,17 @@
+durum 4 · ekran (834.0, 1210.0)
+nokta [645.0, 696.0]
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	558,384	Okul
+düğme	558,428	Staj
+düğme	558,472	İş
+düğme	558,516	Kurs
+düğme	558,560	Spor
+düğme	558,604	Bateri
+düğme	558,648	Uyku
+1	665,516	Düşey sarma çubuğu, 1 sayfa = %0
+1	558,641	Yatay sarma çubuğu, 1 sayfa = %0
+1	665,516	Düşey sarma çubuğu, 1 sayfa = %0
+1	558,641	Yatay sarma çubuğu, 1 sayfa = %0
