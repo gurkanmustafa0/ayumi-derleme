@@ -34,6 +34,8 @@ struct CoachView: View {
     var recipeMealLine: (CoachMeal) -> String? = { _ in nil }
 
     var proposeDay: (DayIntent, Date, String) -> TodayScreenModel.DayProposal? = { _, _, _ in nil }
+    var wakeProposal: (DayIntent, Date, String) -> WakeRecordConfirmation? = { _, _, _ in nil }
+    var confirmWake: (WakeRecordConfirmation) -> TodayScreenModel.WakeTap = { _ in .notWritten }
 
     var confirmDay: (TodayScreenModel.DayProposal) -> Bool = { _ in false }
 
@@ -554,6 +556,12 @@ struct CoachView: View {
                              },
                              applied: { if model.hasPendingPlan(bubble) { model.dayApplied(bubble.id) } },
                              checked: { model.planChecked(bubble.id, source: .init(day: day, receivedAt: bubble.receivedAt, ownerText: bubble.ownerText), usable: $0) },
+                             wakeAllowed: {
+                                 model.bubbles.last(where: { $0.day != nil })?.id == bubble.id && !model.isSending
+                             },
+                             wake: wakeProposal,
+
+                             confirmWake: { model.chatSnapshotIsCurrent() ? confirmWake($0) : .notWritten },
                              fix: model.bubbles.last(where: { $0.day != nil })?.id == bubble.id && !model.isSending
                                  ? { text in model.submit(text, id: UUID()) } : nil)
             }

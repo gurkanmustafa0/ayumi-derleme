@@ -716,7 +716,8 @@ extension DayIntent {
         let said = try whereabouts(r, nowMinute: nowMinute)
         var patch = said.patch
 
-        if let at = patch.woke, at != r.woke, !Self.confirmsWoke(at, ownerText: ownerText, nowMinute: nowMinute, ahead: planningAhead || tomorrow == true || forDate.map { $0 != day.description } == true || nowMinute == CoachPilotState.aheadNowMinute) { patch.woke = r.woke }
+
+        patch.woke = r.woke
         var notes: [String] = [], changes: [String] = [], problems: [String] = []
         let study = Codes.module(.study), life = Codes.module(.life)
 
@@ -996,7 +997,9 @@ extension DayIntent {
 
         let until = min(out.until ?? 0, MinuteRange.maxEnd)
         let end = max(state.windowEnd(on: day), until), studyEnd = min(end, max(state.studyEnd(on: day), until))
-        let from = max(try start.map(Self.minute) ?? 0, try woke.map(Self.minute) ?? 0)
+
+
+        let from = max(try start.map(Self.minute) ?? 0, r.woke ?? 0)
         let off = Set(out.removingBlocks + out.skippingFixed)
         let back = state.settings.fixed(on: day) + r.fixed
         typealias Busy = (start: Int, end: Int, title: String)

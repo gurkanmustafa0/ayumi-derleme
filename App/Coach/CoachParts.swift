@@ -93,6 +93,16 @@ struct CoachDayCard: View {
 
     var checked: (Bool) -> Void = { _ in }
 
+
+
+
+
+    var wakeAllowed: () -> Bool = { false }
+    var wake: (DayIntent, Date, String) -> WakeRecordConfirmation? = { _, _, _ in nil }
+    var confirmWake: (WakeRecordConfirmation) -> TodayScreenModel.WakeTap = { _ in .notWritten }
+    @State private var wakeShown: WakeRecordConfirmation?
+    @State private var wakeResult: String?
+
     var fix: ((String) -> Bool)? = nil
     @State private var asked = false
     @State private var proposal: TodayScreenModel.DayProposal?
@@ -103,6 +113,7 @@ struct CoachDayCard: View {
         let ownerText: String
     }
     private var source: Source { Source(intent: intent, receivedAt: receivedAt, ownerText: ownerText) }
+    private struct WakeSource: Equatable { let source: Source; let allowed: Bool }
     @State private var loaded: Source?
     private var read: Bool { loaded == source }
 
@@ -191,11 +202,18 @@ struct CoachDayCard: View {
             } else if read {
                 Text(problem ?? "Bu plan artık bu gün için geçerli değil; koça yeniden yaz.").font(.subheadline).foregroundStyle(Theme.muted)
             }
+                    wakeLine
         }
         .foregroundStyle(Theme.text)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .task(id: WakeSource(source: source, allowed: wakeAllowed())) {
+
+
+            wakeResult = nil
+            wakeShown = wakeAllowed() ? wake(intent, receivedAt, ownerText) : nil
+        }
         .task(id: source) {
             guard !Task.isCancelled, !read, !isApplied else { return }
             proposal = propose(intent, receivedAt, ownerText)
@@ -208,6 +226,37 @@ struct CoachDayCard: View {
                 apply(p)
             } else {
                 report(proposal.map(Self.snapshot))
+            }
+        }
+    }
+
+
+
+    @ViewBuilder private var wakeLine: some View {
+        if let result = wakeResult {
+            Text(result).font(.footnote).foregroundStyle(Theme.muted)
+        } else if let w = wakeShown, wakeAllowed() {
+            let clock = TodayText.clock(w.minute)
+            HStack(spacing: 8) {
+                Text("Bugün (\(TodayText.dayName(w.day))) kalkış saatin \(clock) olarak kaydedilsin mi?")
+                    .font(.footnote).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Button("Kaydet") {
+                    guard wakeAllowed() else { wakeShown = nil; return }
+                    switch confirmWake(w) {
+                    case .outcome(.saved(let receipt)): wakeResult = "Kalkış \(TodayText.clock(receipt.savedMinute)) kaydedildi."
+                    case .outcome(.alreadyRecorded): wakeResult = "Kalkış saatin \(clock) olarak kayıtlı."
+                    case .outcome(.stale): wakeResult = "Kayıt bu arada değişti; kalkış saati yazılmadı."
+                    case .outcome(.dayChanged): wakeResult = "Gün değişti; kalkış saati yazılmadı."
+                    case .outcome(.invalidClock): wakeResult = "Bu saat şu an için geçerli değil; kalkış saati yazılmadı."
+                    case .notWritten: wakeResult = "Kaydedilemedi; kalkış saati yazılmadı."
+                    case .writtenThenChanged(let now):
+                        wakeResult = "Kalkış \(clock) yazıldı, sonra değişti; şu an kayıtlı: \(now.map(TodayText.clock) ?? "yok")."
+                    case .unknown: wakeResult = "Kaydın sonucu doğrulanamadı. Uygulamayı yeniden açıp kontrol et; o zamana dek yeniden deneme."
+                    }
+                    wakeShown = nil
+                }
+                .font(.footnote.weight(.semibold)).frame(minHeight: 44)
             }
         }
     }

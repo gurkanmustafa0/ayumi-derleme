@@ -124,68 +124,6 @@ public struct DayIntent: Codable, Equatable, Sendable {
 
 
 
-    static func clocks(in text: String) -> Set<Int> {
-        var hours: Set<Int> = []
-        guard let clock = try? NSRegularExpression(pattern: #"(?<![0-9:.])(?:([0-9]{1,2})[:.]([0-9]{2})|saat ([0-9]{1,2})|([0-9]{1,2})(?=['’ ]?(?:da|de|ta|te)\b))(?![0-9])"#) else { return [] }
-        let line = text as NSString
-        for m in clock.matches(in: text, range: NSRange(location: 0, length: line.length)) {
-            let at = [1, 3, 4].first { m.range(at: $0).location != NSNotFound } ?? 1
-            let h = Int(line.substring(with: m.range(at: at))) ?? 99
-            let minutes = m.range(at: 2).location == NSNotFound ? 0 : Int(line.substring(with: m.range(at: 2))) ?? 99
-            if h < 24, minutes < 60 { hours.insert(h * 60 + minutes) }
-        }
-        return hours
-    }
-
-
-
-
-
-
-    static func confirmsWoke(_ at: Int, ownerText: String?, nowMinute: Int, ahead: Bool) -> Bool {
-        guard !ahead, at <= nowMinute else { return false }
-
-
-
-        let text = TaskShaping.fold(spoken(ownerText) ?? "")
-            .replacingOccurrences(of: #"([0-9])[.]([0-9])"#, with: "$1:$2", options: .regularExpression)
-        func tokens(_ c: String) -> [String] {
-            c.split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == ":") }).map(String.init)
-        }
-        func wakes(_ w: [String]) -> Bool { w.contains { $0.hasPrefix("kalk") || $0.hasPrefix("uyan") } }
-        let did: Set<String> = ["kalktim", "uyandim", "kalkmistim", "uyanmistim", "kalkabildim", "uyanabildim"]
-        let plain: Set<String> = ["bugun", "sabah", "sabahleyin", "saat", "ben", "aslinda", "da", "de", "ta", "te"]
-        let justNow: Set<String> = ["yeni", "simdi", "demin", "az", "once"]
-        let all = tokens(text)
-
-        guard !all.contains(where: { ["hayir", "yok", "yanlis", "pardon", "degil", "duzelt", "sakin"].contains($0) }) else { return false }
-        let sentences = text.components(separatedBy: CharacterSet(charactersIn: ".;!?\n"))
-        let clauses = sentences.flatMap { $0.components(separatedBy: ",") }.map(tokens)
-        guard !text.contains("?"), clauses.filter(wakes).count == 1 else { return false }
-        for s in sentences {
-
-            let parts = s.components(separatedBy: ",")
-            guard let i = parts.firstIndex(where: { tokens($0).contains(where: did.contains) }) else { continue }
-            let first = tokens(parts[i])
-            guard parts[..<i].allSatisfy({ tokens($0).allSatisfy(["gunaydin", "selam", "merhaba"].contains) }) else { return false }
-            let hours = first.filter { $0.range(of: #"^[0-9]{1,2}(:[0-9]{2})?$"#, options: .regularExpression) != nil }
-            let known = first.allSatisfy { did.contains($0) || plain.contains($0) || justNow.contains($0) || hours.contains($0) }
-
-            let now = zip(first, first.dropFirst()).contains { justNow.contains($0) && did.contains($1) }
-            guard known || (now && hours.isEmpty) else { return false }
-
-            let rest = tokens(s)
-            let off = ["dun", "yarin", "gecen", "evvel", "dedi", "demis", "diyor", "soyled", "soyluyor", "galiba", "sanirim", "hatirlam", "bilmiyorum", "acaba"]
-            guard !rest.contains(where: { x in off.contains { x == $0 || ($0.count > 3 && x.hasPrefix($0)) } }) else { return false }
-            let said = clocks(in: parts[i])
-            if hours.count == 1, said.count == 1, said.contains(at % (24 * 60)) { return true }
-            if hours.isEmpty, now, nowMinute - at <= 30 { return true }
-        }
-        return false
-    }
-
-
-
 
 
     public static func openEndQuestion(_ day: Data?, today: LocalDay?) -> String? {

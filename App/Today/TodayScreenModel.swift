@@ -2371,6 +2371,76 @@ final class TodayScreenModel {
     }
 
     @discardableResult
+
+
+
+
+
+
+
+    func wakeProposal(_ intent: DayIntent, receivedAt: Date, ownerText: String) -> WakeRecordConfirmation? {
+        guard let session, let today = day, planningDay(of: Date()) == today else { return nil }
+        return session.wakeOffer(intent, ownerText: ownerText, receivedOn: planningDay(of: receivedAt), currentDay: today,
+                                 currentMinute: nowMinute)
+    }
+
+
+    func wakeSeen() -> WakeSeen? {
+        refreshClock()
+        guard confirmed(), let session, let today = day else { return nil }
+        return session.wakeSeen(currentDay: today)
+    }
+
+
+
+
+    func wakeEntry(_ minute: Int, seen: WakeSeen) -> CoachPilotSession.WakeEntry? {
+        refreshClock()
+        guard confirmed(), let session, let today = day else { return nil }
+        return session.wakeEntry(seen: seen, minute: minute, currentDay: today, currentMinute: nowMinute)
+    }
+
+
+    enum WakeTap: Equatable {
+        case outcome(WakeRecordOutcome)
+
+        case notWritten
+
+        case unknown
+
+        case writtenThenChanged(now: Int?)
+    }
+
+
+
+    func wakeAttempt(_ shown: WakeRecordConfirmation, seen: [UUID]) -> WakeAttempt? {
+        guard confirmed(), let state else { return nil }
+        return state.wakeAttempt(shown, seen: seen)
+    }
+
+
+    func confirmWake(_ shown: WakeRecordConfirmation) -> WakeTap {
+        refreshClock()
+        guard confirmed(), var session, let today = day else { return .notWritten }
+        let before = session.state.appliedOperations
+        do {
+            let outcome = try session.confirmWake(shown, currentDay: today, currentMinute: nowMinute)
+            self.session = session
+            return .outcome(outcome)
+        } catch {
+
+
+
+
+            switch wakeAttempt(shown, seen: before) {
+            case nil, .unverified: return .unknown
+            case .written: return .outcome(.alreadyRecorded)
+            case .writtenThenChanged(let now): return .writtenThenChanged(now: now)
+            case .notWritten: return .notWritten
+            }
+        }
+    }
+
     func perform(_ change: @escaping (inout CoachPilotState, LocalDay) throws -> Bool) -> Bool {
         refreshClock()
         guard var session, let day else { return false }
