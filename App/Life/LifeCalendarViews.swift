@@ -581,6 +581,17 @@ struct EventEditorSheet: View {
     }
 
     private func save() {
+
+
+        let due: LifePilotState.EventReminder = LifePilotState.reminderAtSave(
+            shown: reminder, formChose: !reminderIsHis, isNew: original == nil, day: day,
+            minute: hours.timed ? hours.minute(hours.start) : nil, timeZone: .current, now: Date())
+        if due != reminder {
+            let passed: String = Self.name(reminder)
+            reminder = due
+            problem = "“\(passed)” hatırlatmasının saati geçti. Hatırlatma “\(Self.name(due))” oldu; uygunsa yeniden Ekle'ye bas."
+            return
+        }
         guard let event = draft else {
             problem = "Saatleri kontrol et. Geceyi aşan etkinlikte ertesi günü onayla."; return
         }
