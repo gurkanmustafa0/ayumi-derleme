@@ -1,0 +1,43 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Geçen hafta
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	47,78	İlerleme
+yazı	201,124	Haftalık değerlendirme
+düğme	126,202	Bu hafta
+düğme	313,202	Geçen hafta
+yazı	124,321	TUS = 13 sa 45 dk, 5 gün
+43	124,298	book.closed.fill
+yazı	124,337	13 sa 45 dk
+yazı	124,360	5 gün
+yazı	315,330	Spor = 0/4, antrenman, önceki hafta 0
+43	315,298	figure.strengthtraining.traditional
+yazı	315,337	0/4
+yazı	315,360	antrenman
+yazı	315,379	önceki hafta 0
+yazı	73,421	TUS, gün gün
+1	57,477	Pzt = ölçüm yok
+yazı	57,513	Pzt
+1	111,477	Sal = 3 sa 15 dk
+yazı	111,513	Sal
+1	165,477	Çar = 3 sa
+yazı	165,513	Çar
+1	220,477	Per = 2 sa 45 dk
+yazı	220,513	Per
+1	274,477	Cum = 2 sa 30 dk
+yazı	274,513	Cum
+1	328,477	Cmt = 2 sa 15 dk
+yazı	328,513	Cmt
+1	382,477	Paz = ölçüm yok
+yazı	382,513	Paz
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+43	307,891	chart.bar.xaxis
+düğme	396,898	Koç
