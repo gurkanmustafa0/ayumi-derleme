@@ -40,6 +40,56 @@ public enum StudyRecentLines {
     }
 
 
+
+
+
+
+    public static func dayLines(records: [StudyWorkRecord], catalog: StudyCatalog, on day: LocalDay) -> [String] {
+        let sources = Dictionary(catalog.sources.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let topics = Dictionary(catalog.topics.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        struct Key: Hashable { let source: UUID; let topic: UUID? }
+        var order: [Key] = [], groups: [Key: [StudyWorkRecord]] = [:]
+        for r in records where r.day == day {
+            let key = Key(source: r.sourceID.rawValue, topic: r.topicID?.rawValue)
+            if groups[key] == nil { order.append(key) }
+            groups[key, default: []].append(r)
+        }
+        return order.map { key in
+            let rows = groups[key] ?? []
+            var name: String
+            if let s = sources[key.source] {
+                let title = clean(s.title), course = clean(s.course)
+                name = title.localizedCaseInsensitiveContains(course) ? title : course + " · " + title
+            } else if UnassignedStudy.isUnassigned(key.source) {
+                name = "kitap atanmadı"
+            } else {
+                name = "(silinmiş kaynak)"
+            }
+            if let id = key.topic, let t = topics[id] { name += " › " + clean(t.title) }
+            var parts = [name]
+            var pages: [String] = []
+            for p in rows.compactMap(\.pages) {
+                let text = p.first == p.last ? "\(p.first)" : "\(p.first)–\(p.last)"
+                if !pages.contains(text) { pages.append(text) }
+            }
+            if !pages.isEmpty { parts.append("s. " + pages.joined(separator: ", ")) }
+            let seconds = rows.compactMap(\.totalSeconds).reduce(0, +)
+            if seconds >= 60 {
+                let minutes = Int((seconds / 60).rounded(.down)), h = minutes / 60, m = minutes % 60
+                parts.append(h == 0 ? "\(m) dk" : (m == 0 ? "\(h) sa" : "\(h) sa \(m) dk"))
+            }
+            let asked = rows.compactMap(\.questions)
+            if !asked.isEmpty {
+                parts.append("soru \(asked.map(\.correct).reduce(0, +)) doğru, \(asked.map(\.incorrect).reduce(0, +)) yanlış, \(asked.map(\.blank).reduce(0, +)) boş")
+            }
+            var notes: [String] = []
+            for note in rows.map({ clean($0.note) }) where !note.isEmpty && !notes.contains(note) { notes.append(note) }
+            if !notes.isEmpty { parts.append("not: " + String(notes.joined(separator: "; ").prefix(noteLimit))) }
+            return parts.joined(separator: " · ")
+        }
+    }
+
+
     public static func lines(workspace: PilotStudyWorkspace, endingOn day: LocalDay, days: Int = 7, limit: Int = 60) -> [String] {
         guard let projection = try? workspace.journal.projection() else { return [] }
         return lines(records: projection.records, catalog: workspace.journal.catalog, endingOn: day, days: days, limit: limit)

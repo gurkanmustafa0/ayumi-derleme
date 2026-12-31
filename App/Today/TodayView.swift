@@ -211,7 +211,10 @@ struct TodayView: View {
                 ForEach(parts, id: \.self) { part in partView(part, board: board) }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.top, 12)
+
+
+            .padding(.bottom, 96)
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
@@ -336,6 +339,7 @@ struct TodayView: View {
                 VStack(spacing: 0) {
                     ForEach(rows) { row in planRow(row, current: board.current) }
                 }
+                leftOutLines
                 UntimedJobs(model: model, start: model.carriedEnd == nil ? startFromPlan : nil)
                 OverflowJobs(model: model, start: startFromPlan)
 
@@ -406,6 +410,7 @@ struct TodayView: View {
             let timed = model.tasks.filter { $0.untimed != true }.count
             if timed > 0 { Button("Listedeki \(timed) işten plan çıkar") { showPreview = true } }
             UntimedJobs(model: model)
+            leftOutLines
             let entries = model.appleCalendar.entries
             if !entries.isEmpty || !model.appleCalendar.allDay.isEmpty {
                 allDayLine
@@ -750,23 +755,53 @@ struct TodayView: View {
         let names = Dictionary((state.settings.everyDay + record.fixed + (record.accepted.last?.input.fixed ?? []))
                                 .map { ($0.id, $0.title) }, uniquingKeysWith: { _, b in b })
         var seen = Set<RecordID>()
-        var result: [(id: RecordID, entry: CalendarBusy.Entry)] = plan.blocks.compactMap { b in
+        let result: [(id: RecordID, entry: CalendarBusy.Entry)] = plan.blocks.compactMap { b in
+
+
             guard b.kind != .completed, !CalendarBusy.isCalendarBlock(b.id.rawValue),
+                  state.fixedMark(b.id.rawValue, on: day) != .skipped,
                   seen.insert(b.id).inserted else { return nil }
             return (b.id, .init(title: names[b.id.rawValue] ?? "Korunan zaman",
                                 start: b.range.start, end: b.range.end))
         }
-
-
-
-
-        let own = record.fixed.filter { state.fixedMark($0.id, on: day) == nil }
-        for b in state.settings.fixed(on: day) + record.fixed
-        where state.fixedMark(b.id, on: day) == .skipped && seen.insert(RecordID(b.id)).inserted
-            && !(record.fixed.allSatisfy { $0.id != b.id } && own.contains { CoachPilotState.sameFixedName($0.title, b.title) }) {
-            result.append((RecordID(b.id), .init(title: b.title, start: b.start, end: b.end)))
-        }
         return result
+    }
+
+
+
+
+
+
+    private var leftOutFixed: [(id: RecordID, title: String)] {
+        guard let day = model.day, let state = model.state else { return [] }
+        let record = state.record(for: day)
+        let own = record.fixed.filter { state.fixedMark($0.id, on: day) == nil }
+        var seen = Set<UUID>()
+        return (state.settings.fixed(on: day) + record.fixed).compactMap { b in
+            guard state.fixedMark(b.id, on: day) == .skipped, seen.insert(b.id).inserted,
+                  !(record.fixed.allSatisfy { $0.id != b.id } && own.contains { CoachPilotState.sameFixedName($0.title, b.title) })
+            else { return nil }
+            return (RecordID(b.id), b.title)
+        }
+    }
+
+    @ViewBuilder private var leftOutLines: some View {
+        ForEach(leftOutFixed, id: \.id) { left in
+            HStack(spacing: 8) {
+                Text("“\(left.title)” bugünden çıkarıldı").font(.footnote).foregroundStyle(Theme.muted)
+                Spacer(minLength: 4)
+
+
+                Button("Geri al") {
+                    guard let shown = model.day else { return }
+                    withAnimation(Theme.spring) {
+                        _ = model.markFixed(left.id, nil, shownOn: shown) { s, today in s.fixedMark(left.id.rawValue, on: today) == .skipped }
+                    }
+                }
+                    .font(.footnote.weight(.semibold))
+            }
+            .accessibilityElement(children: .contain)
+        }
     }
 
     private func displayPlanTitle(_ id: RecordID) -> String { model.dashboardTitle(id) }

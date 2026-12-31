@@ -643,7 +643,8 @@ extension DayIntent {
 
         if isWhole {
             return try writtenDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, facts: facts,
-                                  studyTimerRunning: studyTimerRunning, calendar: calendar, makeID: makeID)
+                                  studyTimerRunning: studyTimerRunning, calendar: calendar, planningAhead: planningAhead,
+                                  makeID: makeID)
         }
         try validate()
         var r = state.record(for: day)

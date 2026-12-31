@@ -709,14 +709,14 @@ extension DayIntent {
 
     func writtenDay(on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,
                     facts: CoachDayFacts, studyTimerRunning: Bool, calendar: CalendarBusy,
-                    makeID: () -> UUID) throws -> CoachedDay {
+                    planningAhead: Bool = false, makeID: () -> UUID) throws -> CoachedDay {
         try validate()
         let ownerText = Self.spoken(ownerText)
         let r = state.record(for: day)
         let said = try whereabouts(r, nowMinute: nowMinute)
         var patch = said.patch
 
-        if let at = patch.woke, at != r.woke, !Self.confirmsWoke(at, ownerText: ownerText, nowMinute: nowMinute, ahead: tomorrow == true || forDate.map { $0 != day.description } == true || nowMinute == CoachPilotState.aheadNowMinute) { patch.woke = r.woke }
+        if let at = patch.woke, at != r.woke, !Self.confirmsWoke(at, ownerText: ownerText, nowMinute: nowMinute, ahead: planningAhead || tomorrow == true || forDate.map { $0 != day.description } == true || nowMinute == CoachPilotState.aheadNowMinute) { patch.woke = r.woke }
         var notes: [String] = [], changes: [String] = [], problems: [String] = []
         let study = Codes.module(.study), life = Codes.module(.life)
 
