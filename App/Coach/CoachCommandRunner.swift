@@ -128,6 +128,10 @@ struct CoachCommandRunner {
         if CoachCommand.schoolStudyKinds.contains(c.kind) { return true }
         switch c.kind {
         case .syncResolve, .syncFirstStart, .studyTimer, .editStudyRecord, .attributePastReview, .completeReview, .forgetNote, .removeFixedBlock: return true
+
+
+
+        case .editReminder, .completeReminder, .removeReminder, .removeGoal: return true
         default: return false
         }
     }
@@ -138,6 +142,7 @@ struct CoachCommandRunner {
         if CoachCommand.schoolStudyKinds.contains(c.kind) { return schoolStudyStamp(c) }
         switch c.kind {
         case .removeFixedBlock: return fixedRemovalStamp(c)
+        case .editReminder, .completeReminder, .removeReminder, .removeGoal: return bridgeStamp(c)
         case .forgetNote:
             guard let profile, let text = c.text,
                   case .success(let fact) = Self.one(profile.state?.facts ?? [], named: text, { $0.text }, where: "Tanışma notlarında")
@@ -181,6 +186,9 @@ struct CoachCommandRunner {
             return "Not değişti veya doğrulanamadı. Silmedim. Güncel notları kontrol et."
         }
         if c.kind == .removeFixedBlock { return "Sabit zaman değişti ya da doğrulanamadı. Kaldırmadım. Yeniden kontrol et." }
+        if [.editReminder, .completeReminder, .removeReminder, .removeGoal].contains(c.kind) {
+            return "Bu kayıt kart yazıldığından beri değişti, silindi ya da doğrulanamadı. Hiçbir şey yazılmadı; güncel hâline bakıp yeniden iste."
+        }
         if c.kind == .syncResolve || c.kind == .syncFirstStart {
             _ = open?("koc")
             return "Eşitleme sorusu kart yazıldığından beri değişti ya da doğrulanamadı; yapılmadı. Claude bağlantısı → Cihaz eşitleme'de iki tarafı görüp kendin seç."
@@ -525,7 +533,8 @@ struct CoachCommandRunner {
                     }
                 }
                 goals.append(CoachPilotState.LongTermGoal(title: title, month: String(due.description.prefix(7)), day: due.description,
-                                                          bookID: bookID, wish: c.string("wish") == "evet" ? true : nil))
+                                                          bookID: bookID, wish: c.string("wish") == "evet" ? true : nil,
+                                                          fills: bookID != nil && c.string("measure") == "doldurma" ? true : nil))
             } else {
                 goals.append(CoachPilotState.LongTermGoal(title: title, month: c.string("month")))
             }

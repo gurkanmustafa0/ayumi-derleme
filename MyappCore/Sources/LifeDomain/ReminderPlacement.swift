@@ -10,7 +10,11 @@ import SharedKernel
 public enum ReminderPlacement {
     public enum Result: Equatable, Sendable {
 
+
         case keep(LocalDay, start: Int?)
+
+
+        case keepUnverified(LocalDay, start: Int?)
 
         case slot(LocalDay, start: Int)
 
@@ -22,8 +26,34 @@ public enum ReminderPlacement {
     }
 
 
+
     public static let hours = 9 * 60..<21 * 60
-    static let step = 15
+
+    public static let scanDays = 62
+
+
+
+    public static func firstFree(_ kept: [Range<Int>], minutes: Int, from: Int, hours: Range<Int> = ReminderPlacement.hours) -> Int? {
+        let first = max(from, hours.lowerBound)
+        let starts = ([first] + kept.map(\.upperBound).filter { $0 > first }).sorted()
+        return starts.first { start in start + minutes <= hours.upperBound && !kept.contains { $0.overlaps(start..<start + minutes) } }
+    }
+
+
+
+
+
+    public static func fits(_ kept: [Range<Int>], loose: [Int], from: Int, hours: Range<Int> = ReminderPlacement.hours) -> Bool {
+        var taken = kept
+        for minutes in loose.sorted(by: >) {
+            guard let start = firstFree(taken, minutes: minutes, from: from, hours: hours) else { return false }
+            taken.append(start..<start + minutes)
+        }
+        return true
+    }
+
+
+
 
 
 
@@ -31,33 +61,44 @@ public enum ReminderPlacement {
 
 
     public static func place(window: ClosedRange<LocalDay>, minutes: Int, today: LocalDay, nowMinute: Int,
-                             busy: [LocalDay: [Range<Int>]], current: (day: LocalDay, start: Int?)? = nil,
+                             busy: [LocalDay: [Range<Int>]], loose: [LocalDay: [Int]] = [:], current: (day: LocalDay, start: Int?)? = nil,
                              hours: Range<Int> = ReminderPlacement.hours) -> Result {
         guard window.upperBound >= today else { return .overdue }
         guard minutes > 0, minutes <= hours.count else { return .noRoom }
-        func free(_ day: LocalDay, _ start: Int) -> Bool {
-            guard let kept = busy[day] else { return false }
-            return !kept.contains { $0.overlaps(start..<start + minutes) }
-        }
-        func inTime(_ day: LocalDay, _ start: Int) -> Bool {
-            window.contains(day) && day >= today && (day > today || start >= nowMinute)
-                && start >= hours.lowerBound && start + minutes <= hours.upperBound
+
+        func from(_ day: LocalDay) -> Int { day == today ? nowMinute : 0 }
+        func others(_ day: LocalDay) -> [Int] { loose[day] ?? [] }
+
+        func slot(_ day: LocalDay, _ kept: [Range<Int>]) -> Int? {
+            let first = max(from(day), hours.lowerBound)
+            let starts = ([first] + kept.map(\.upperBound).filter { $0 > first }).sorted()
+            return starts.first { start in
+                start + minutes <= hours.upperBound && !kept.contains { $0.overlaps(start..<start + minutes) }
+                    && fits(kept + [start..<start + minutes], loose: others(day), from: from(day), hours: hours)
+            }
         }
         if let current, window.contains(current.day), current.day >= today {
+            guard let kept = busy[current.day] else { return .keepUnverified(current.day, start: current.start) }
+            if let start = current.start {
 
 
-            guard let start = current.start else { return .keep(current.day, start: nil) }
-            if inTime(current.day, start), busy[current.day] == nil || free(current.day, start) { return .keep(current.day, start: start) }
-        }
-        var day = max(today, window.lowerBound), unknown = false
-        while day <= window.upperBound {
-            if busy[day] == nil { unknown = true } else {
-                var start = hours.lowerBound
-                if day == today { start = max(start, (nowMinute + step - 1) / step * step) }
-                while start + minutes <= hours.upperBound {
-                    if inTime(day, start), free(day, start) { return .slot(day, start: start) }
-                    start += step
+                if current.day > today || start >= nowMinute, !kept.contains(where: { $0.overlaps(start..<start + minutes) }) {
+                    return .keep(current.day, start: start)
                 }
+            } else if fits(kept, loose: others(current.day) + [minutes], from: from(current.day), hours: hours) {
+
+
+                return .keep(current.day, start: nil)
+            }
+        }
+        var day = max(today, window.lowerBound), unknown = false, looked = 0
+        while day <= window.upperBound {
+            guard looked < scanDays else { unknown = true; break }
+            looked += 1
+            if let kept = busy[day] {
+                if let start = slot(day, kept) { return .slot(day, start: start) }
+            } else {
+                unknown = true
             }
             guard let next = try? day.adding(days: 1) else { break }
             day = next
@@ -65,15 +106,22 @@ public enum ReminderPlacement {
         return unknown ? .unknown : .noRoom
     }
 
+    public static var hoursText: String {
+        String(format: "%02d:%02d–%02d:%02d", hours.lowerBound / 60, hours.lowerBound % 60, hours.upperBound / 60, hours.upperBound % 60)
+    }
+
 
 
     public static func refusal(day: LocalDay, start: Int, window: ClosedRange<LocalDay>, minutes: Int, today: LocalDay, nowMinute: Int,
-                               busy: [LocalDay: [Range<Int>]]) -> String? {
+                               busy: [LocalDay: [Range<Int>]], loose: [Int] = []) -> String? {
         guard window.contains(day) else { return "Bu gün işin tarih aralığının dışında." }
         guard day > today || (day == today && start >= nowMinute) else { return "Bu saat geçti." }
-        guard (0..<24 * 60).contains(start), start + minutes <= 24 * 60 else { return "Bu saat güne sığmıyor." }
+        guard start >= LocalDay.planningRolloverMinutes, start + minutes <= 24 * 60 else { return "Bu saat güne sığmıyor (05:00 ile gece yarısı arası olmalı)." }
         guard let kept = busy[day] else { return "O günün takvimi okunamadı; boş olup olmadığı bilinmiyor." }
         guard !kept.contains(where: { $0.overlaps(start..<start + minutes) }) else { return "O saatte başka bir iş var." }
+        guard fits(kept + [start..<start + minutes], loose: loose, from: day == today ? nowMinute : 0) else {
+            return "O saate konursa o güne saatsiz konmuş diğer bekleyen işlere yer kalmıyor."
+        }
         return nil
     }
 }
@@ -91,6 +139,14 @@ extension LifePilotState {
         openReminders.compactMap { r -> Range<Int>? in
             guard r.id != id, let p = r.planned, p.day == day, let start = p.start else { return nil }
             return start..<start + (r.minutes ?? Self.reminderDefaultMinutes)
+        }
+    }
+
+
+    public func plannedLoose(on day: LocalDay, except id: UUID) -> [Int] {
+        openReminders.compactMap { r -> Int? in
+            guard r.id != id, let p = r.planned, p.day == day, p.start == nil else { return nil }
+            return r.minutes ?? Self.reminderDefaultMinutes
         }
     }
 
@@ -113,13 +169,20 @@ extension LifePilotState {
         var r = job
         r.plannedDay = day.description
         r.plannedStart = nil
+        let minutes = job.minutes ?? Self.reminderDefaultMinutes
+
+        guard let all = kept.map({ $0 + plannedRanges(on: day, except: job.id) }) else {
+            return .failure(.init(text: "O günün takvimi okunamadı; boş olup olmadığı bilinmiyor. Hiçbir şey yazılmadı."))
+        }
+        let loose = plannedLoose(on: day, except: job.id)
         if let start {
-            let busy = kept.map { [day: $0 + plannedRanges(on: day, except: job.id)] } ?? [:]
-            if let why = ReminderPlacement.refusal(day: day, start: start, window: window, minutes: job.minutes ?? Self.reminderDefaultMinutes,
-                                                   today: today, nowMinute: nowMinute, busy: busy) {
+            if let why = ReminderPlacement.refusal(day: day, start: start, window: window, minutes: minutes,
+                                                   today: today, nowMinute: nowMinute, busy: [day: all], loose: loose) {
                 return .failure(.init(text: why))
             }
             r.plannedStart = String(format: "%02d:%02d", start / 60, start % 60)
+        } else if !ReminderPlacement.fits(all, loose: loose + [minutes], from: day == today ? nowMinute : 0) {
+            return .failure(.init(text: "O gün \(ReminderPlacement.hoursText) arasında, o güne saatsiz konmuş diğer işlerle birlikte \(minutes) dk boş yer görünmüyor. Saat söylenirse o saate bakılır."))
         }
         return .success(r)
     }
@@ -138,26 +201,66 @@ extension LifePilotState {
         if let p = job.priority, p != 2 { parts.append(p == 1 ? "önemli" : "düşük öncelik") }
         if let place = job.place { parts.append("yer: " + place) }
         if let note = job.note { parts.append("not: " + note) }
-        var busy: [LocalDay: [Range<Int>]] = [:]
-        var day = max(today, window.lowerBound)
-        while day <= window.upperBound, busy.count < 62 {
+        var busy: [LocalDay: [Range<Int>]] = [:], loose: [LocalDay: [Int]] = [:]
+        var day = max(today, window.lowerBound), looked = 0
+        while day <= window.upperBound, looked < ReminderPlacement.scanDays {
+            looked += 1
             if let k = kept(day) { busy[day] = k + plannedRanges(on: day, except: job.id) }
+            loose[day] = plannedLoose(on: day, except: job.id)
             guard let next = try? day.adding(days: 1) else { break }
             day = next
         }
         let was = job.planned.map { "\($0.day)" + ($0.start.map { " " + clock($0) } ?? "") }
-        switch ReminderPlacement.place(window: window, minutes: minutes, today: today, nowMinute: nowMinute, busy: busy, current: job.planned) {
+        switch ReminderPlacement.place(window: window, minutes: minutes, today: today, nowMinute: nowMinute, busy: busy, loose: loose, current: job.planned) {
         case .keep(let d, let start):
-            parts.append("konduğu yer \(d)" + (start.map { " " + clock($0) } ?? " (saatsiz)") + ", yerinde")
+            parts.append("konduğu yer \(d)" + (start.map { " " + clock($0) + ", o saatte başka kayıt yok" } ?? " (saatsiz; saati belli değil), o gün saatsiz konmuş diğer işlerle birlikte \(minutes) dk boş yer var"))
+        case .keepUnverified(let d, let start):
+            parts.append("konduğu yer \(d)" + (start.map { " " + clock($0) } ?? " (saatsiz)") + "; o günün takvimi okunamadı, yerinin tutup tutmadığı bilinmiyor")
         case .slot(let d, let start):
             parts.append((was.map { "konduğu yer \($0) artık tutmuyor; " } ?? "henüz bir güne konmadı; ") + "aralığın içinde ilk boş yer \(d) \(clock(start))")
         case .noRoom:
-            parts.append((was.map { "konduğu yer \($0) artık tutmuyor; " } ?? "") + "aralığın kalan günlerinde boş yer yok")
+            parts.append((was.map { "konduğu yer \($0) artık tutmuyor; " } ?? "") + "aralığın kalan günlerinde \(ReminderPlacement.hoursText) arasında \(minutes) dk boş yer bulunamadı (bu saatlerin dışına bakılmadı)")
         case .unknown:
-            parts.append((was.map { "konduğu yer \($0) artık tutmuyor; " } ?? "") + "bazı günlerin takvimi okunamadı, boş yer olup olmadığı bilinmiyor")
+            parts.append((was.map { "konduğu yer \($0) artık tutmuyor; " } ?? "") + "bakılabilen günlerde boş yer bulunamadı, bazı günlerin takvimi okunamadı: boş yer olup olmadığı bilinmiyor")
         case .overdue:
             parts.append("son günü geçti, iş açık duruyor")
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+extension LifePilotState {
+
+
+
+    public func jobReservations(on day: LocalDay) -> [(id: UUID, title: String, start: Int, end: Int)] {
+        openReminders.compactMap { r in
+            guard let p = r.planned, p.day == day, let start = p.start else { return nil }
+            return (r.id, r.title, start, min(24 * 60, start + (r.minutes ?? Self.reminderDefaultMinutes)))
+        }.sorted { ($0.start, $0.id.uuidString) < ($1.start, $1.id.uuidString) }
+    }
+}
+
+extension LifePilotState {
+
+
+
+
+
+
+
+    public mutating func saveReminder(_ reminder: ReminderRecord, from original: ReminderRecord?, today: LocalDay, nowMinute: Int,
+                                      kept: (LocalDay) -> [Range<Int>]?, operationID: OperationID) throws -> Bool {
+        if appliedOperations.contains(operationID.rawValue) { return false }
+        if let place = reminder.planned, place.day >= today, reminder.completedDay == nil {
+            var bare = reminder
+            bare.plannedDay = nil; bare.plannedStart = nil
+            switch planning(bare, on: place.day, start: place.start, today: today, nowMinute: nowMinute, kept: kept(place.day)) {
+            case .success: break
+            case .failure(let why): throw LifePilotError.invalidInput("reminderPlace:" + why.text)
+            }
+        }
+        if let original { return try editReminder(reminder, from: original, operationID: operationID) }
+        return try saveReminder(reminder, operationID: operationID)
     }
 }

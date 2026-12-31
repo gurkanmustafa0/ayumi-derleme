@@ -168,14 +168,17 @@ final class LifePilotScreenModel {
     struct ScheduleRows: Identifiable {
         let id = UUID()
         let rows: [ScheduleImport.Row]
+
+        var notes: [String] = []
     }
     var scheduleRows: ScheduleRows?
 
 
+
     @discardableResult
-    func addSchedule(_ events: [LifePilotState.EventRecord]) -> Bool {
+    func addSchedule(rows: [ScheduleImport.Row], chosen: [UUID: String], outside: (LocalDay) -> [ScheduleImport.Kept]?) -> Bool {
         let operation = Self.newOperation()
-        return perform { state, _ in try state.addSchedule(events, operationID: operation) }
+        return perform { state, _ in try state.addSchedule(rows: rows, chosen: chosen, outside: outside, operationID: operation) }
     }
 
     @discardableResult
@@ -977,9 +980,23 @@ final class LifePilotScreenModel {
         return r.dueDay >= day.description && r.dueDay <= soon.description
     }
 
+
+
+    @ObservationIgnored var keptOn: (LocalDay) -> [Range<Int>]? = { _ in nil }
+
     @discardableResult
-    func saveReminder(_ reminder: LifePilotState.ReminderRecord, again: Bool = false) -> Bool {
-        let saved = perform { s, _ in try s.saveReminder(reminder, again: again, operationID: Self.newOperation()) }
+    func saveReminder(_ reminder: LifePilotState.ReminderRecord, again: Bool = false,
+                      original: LifePilotState.ReminderRecord? = nil) -> Bool {
+        let operation = Self.newOperation(), minute = nowMinute, kept = keptOn
+
+
+
+
+
+        let saved = perform { s, day in
+            if again { return try s.saveReminder(reminder, again: true, operationID: operation) }
+            return try s.saveReminder(reminder, from: original, today: day, nowMinute: minute, kept: kept, operationID: operation)
+        }
         if saved { syncReminderNotifications(askPermission: true) }
         return saved
     }
@@ -1144,6 +1161,10 @@ final class LifePilotScreenModel {
         case .invalidRecord: return "Kayıt bozuk görünüyor. Hiçbir şey değişmedi."
         case .invalidInput(let what):
             switch what {
+            case "scheduleChanged": return "Takvim ya da çizelge bu taslak açıkken değişti. Hiçbir şey yazılmadı; taslak yenilendi, yeniden bakıp seç."
+            case let place where place.hasPrefix("reminderPlace:"):
+                return "Konduğu yer tutmuyor: " + place.dropFirst("reminderPlace:".count) + " Hiçbir şey yazılmadı; yerini kaldırıp kaydedebilir ya da süreyi değiştirebilirsin."
+            case "reminderChanged": return "Bu hatırlatıcı açıldığından beri değişti ya da silindi. Hiçbir şey yazılmadı; listeden güncel hâlini aç."
             case "tooManyExercises": return "En fazla \(LifePilotState.maximumExercises) hareket eklenebilir."
             case "sets": return "Her harekette 1–\(LifePilotState.maximumSets) set olmalı."
             case "reps": return "Tekrar sayısı 1–200 arasında olmalı."

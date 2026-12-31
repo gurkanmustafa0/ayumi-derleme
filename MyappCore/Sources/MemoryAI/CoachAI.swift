@@ -1459,6 +1459,18 @@ extension CoachCallResult {
     }
 
 
+
+
+
+
+    public func importOnly() -> CoachCallResult {
+        let rows = answer.commands.filter { $0.kind == .importSchedule }
+        guard !rows.isEmpty, !truncated, !answer.hasIncompleteWarning else { return withoutActions() }
+        return CoachCallResult(answer: CoachAnswer(reply: answer.shownReply, suggestions: [], commands: rows, decision: .record),
+                               cost: cost, truncated: truncated, usedWeb: usedWeb, inputTokens: inputTokens, outputTokens: outputTokens)
+    }
+
+
     public func withoutActions() -> CoachCallResult {
         CoachCallResult(answer: CoachAnswer(reply: answer.shownReply, suggestions: []), cost: cost, truncated: truncated, usedWeb: usedWeb,
                         inputTokens: inputTokens, outputTokens: outputTokens)

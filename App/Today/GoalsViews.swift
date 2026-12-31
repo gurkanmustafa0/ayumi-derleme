@@ -189,7 +189,7 @@ struct GoalsScreen: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Tamam") { dismiss() } }
             }
-            .sheet(isPresented: $editLongTerm) { LongTermEditor(model: model) }
+            .sheet(isPresented: $editLongTerm) { LongTermEditor(model: model, books: context.books ?? []) }
             .sheet(isPresented: $editPeriod) { PeriodGoalsEditor(model: model, books: context.books ?? []) }
             .onAppear { model.message = nil }
         }
@@ -376,6 +376,8 @@ struct PastPeriodView: View {
 @MainActor
 private struct LongTermEditor: View {
     @Bindable var model: TodayScreenModel
+
+    let books: [GoalsBookChoice]
     @Environment(\.dismiss) private var dismiss
 
     struct Draft: Identifiable {
@@ -389,16 +391,20 @@ private struct LongTermEditor: View {
         var dayOfMonth = 0
         var bookID: UUID?
         var wish: Bool?
+
+        var fills = false
     }
 
     @State private var drafts: [Draft] = []
+
+    @State private var base: [CoachPilotState.LongTermGoal] = []
     @State private var loaded = false
 
     var body: some View {
         NavigationStack {
             Form { Group {
                 ForEach(drafts) { draft in
-                    LongTermDraftSection(draft: binding(draft.id)) { drafts.removeAll { $0.id == draft.id } }
+                    LongTermDraftSection(draft: binding(draft.id), books: books) { drafts.removeAll { $0.id == draft.id } }
                 }
                 Section {
                     if drafts.count < CoachPilotState.longTermLimit {
@@ -432,11 +438,12 @@ private struct LongTermEditor: View {
         guard !loaded else { return }
         loaded = true
         model.message = nil
-        drafts = model.goalBook.longTerm.map { g in
+        base = model.goalBook.longTerm
+        drafts = base.map { g in
             let parts = (g.month ?? "").split(separator: "-").compactMap { Int($0) }
             return Draft(id: g.id, title: g.title, dated: parts.count == 2,
                          year: parts.count == 2 ? parts[0] : 2028, month: parts.count == 2 ? parts[1] : 8,
-                         dayOfMonth: g.dueDay?.day ?? 0, bookID: g.bookID, wish: g.wish)
+                         dayOfMonth: g.dueDay?.day ?? 0, bookID: g.bookID, wish: g.wish, fills: g.fills == true)
         }
     }
 
@@ -454,10 +461,13 @@ private struct LongTermEditor: View {
                 }
                 day = text
             }
-            goals.append(.init(id: d.id, title: d.title, month: month, day: day,
-                               bookID: day == nil ? nil : d.bookID, wish: day == nil ? nil : d.wish))
+
+
+            let book = day == nil ? nil : d.bookID
+            goals.append(.init(id: d.id, title: d.title, month: month, day: day, bookID: book,
+                               wish: day == nil ? nil : d.wish, fills: book != nil && d.fills ? true : nil))
         }
-        if model.setLongTermGoals(goals) { dismiss() }
+        if model.setLongTermGoals(goals, expecting: base) { dismiss() }
     }
 }
 
@@ -641,6 +651,7 @@ private struct PeriodGoalsEditor: View {
 
 private struct LongTermDraftSection: View {
     @Binding var draft: LongTermEditor.Draft
+    let books: [GoalsBookChoice]
     let remove: () -> Void
 
     var body: some View {
@@ -661,6 +672,21 @@ private struct LongTermDraftSection: View {
                 }
                 if draft.dayOfMonth > 0 {
                     Toggle("Söz değil, dilek", isOn: Binding(get: { draft.wish == true }, set: { draft.wish = $0 ? true : nil }))
+
+
+                    Picker("İzlenecek kitap", selection: $draft.bookID) {
+                        Text("Yok (yalnız söz)").tag(UUID?.none)
+                        ForEach(books) { book in Text(book.title).tag(UUID?.some(book.id)) }
+                        if let id = draft.bookID, !books.contains(where: { $0.id == id }) {
+                            Text("Listede olmayan kitap").tag(UUID?.some(id))
+                        }
+                    }
+                    if draft.bookID != nil {
+                        Picker("Ölçü", selection: $draft.fills) {
+                            Text("İlk tur (sayfa)").tag(false)
+                            Text("Doldurma (bölüm)").tag(true)
+                        }
+                    }
                 }
             }
         }

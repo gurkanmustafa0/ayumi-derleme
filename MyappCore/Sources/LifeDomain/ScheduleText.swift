@@ -34,7 +34,10 @@ public enum ScheduleText {
         return found.count == 1 ? found.first : nil
     }
 
-    struct DateRead { var day: LocalDay?; var weekday: Int?; var rest: [Substring]; var found: Bool }
+    struct DateRead { var day: LocalDay?; var weekday: Int?; var rest: [Substring]; var found: Bool; var note: String? = nil }
+
+
+
 
 
 
@@ -48,77 +51,120 @@ public enum ScheduleText {
         takeWeekday()
         guard let first = t.first else { return .init(day: nil, weekday: weekday, rest: tokens, found: false) }
         var d: Int?, m: Int?, y: Int?, used = 0
-        let dotted = first.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "." || $0 == "/" })
-        if dotted.count == 3, let dd = Int(dotted[0]), let mm = Int(dotted[1]), let yy = Int(dotted[2]), dotted[2].count == 4 {
-            (d, m, y, used) = (dd, mm, yy, 1)
+        let parts = first.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "." || $0 == "/" || $0 == "-" })
+        if parts.count == 3, parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }) {
+            if parts[2].count == 4, let dd = Int(parts[0]), let mm = Int(parts[1]), let yy = Int(parts[2]) { (d, m, y, used) = (dd, mm, yy, 1) }
+            else if parts[0].count == 4, let yy = Int(parts[0]), let mm = Int(parts[1]), let dd = Int(parts[2]) { (d, m, y, used) = (dd, mm, yy, 1) }
+            else {
+
+                return .init(day: nil, weekday: weekday, rest: Array(t.dropFirst()), found: true, note: "tarih \(first) yazılmış")
+            }
         } else if let dd = Int(first), (1...31).contains(dd), t.count >= 2, let mm = months.firstIndex(of: fold(String(t[1])).filter(\.isLetter)) {
             (d, m, used) = (dd, mm + 1, 2)
             if t.count >= 3, t[2].count == 4, let yy = Int(t[2]) { y = yy; used = 3 }
         }
-        guard let d, let m else { return .init(day: nil, weekday: nil, rest: tokens, found: false) }
+        guard let d, let m else { return .init(day: nil, weekday: weekday, rest: t, found: false) }
+        let written = t.prefix(used).joined(separator: " ")
         t.removeFirst(used)
         takeWeekday()
-        var day: LocalDay?
-        if let y { day = try? LocalDay(year: y, month: m, day: d) } else {
-
-            day = [today.year - 1, today.year, today.year + 1].compactMap { try? LocalDay(year: $0, month: m, day: d) }
-                .min { abs($0.days(since: today)) < abs($1.days(since: today)) }
+        if let y {
+            let day = try? LocalDay(year: y, month: m, day: d)
+            return .init(day: day, weekday: weekday, rest: t, found: true, note: day == nil ? "tarih \(written) yazılmış" : nil)
         }
-        return .init(day: day, weekday: weekday, rest: t, found: true)
+        let fits = [today.year - 1, today.year, today.year + 1].compactMap { try? LocalDay(year: $0, month: m, day: d) }
+            .filter { $0.isoWeekday == weekday }
+        guard fits.count == 1 else { return .init(day: nil, weekday: weekday, rest: t, found: true, note: "yılı yazılmamış (\(written))") }
+        return .init(day: fits[0], weekday: weekday, rest: t, found: true)
     }
 
 
+    public struct PageReport: Equatable, Sendable {
+        public let page: Int
+        public let hasText: Bool
+        public let rows: Int
 
-    public static func rows(pages: [String], today: LocalDay) -> [ScheduleImport.Row] {
-        var out: [ScheduleImport.Row] = []
+        public let skipped: Int
+    }
+
+    public struct Reading: Equatable, Sendable {
+        public let rows: [ScheduleImport.Row]
+        public let pages: [PageReport]
+
+        public let cut: Int
+
+        public var notes: [String] {
+            var out: [String] = []
+            let blank = pages.filter { !$0.hasText }.map { "\($0.page)" }
+            if !blank.isEmpty { out.append("Yazısı okunamayan sayfa (taranmış olabilir): \(blank.joined(separator: ", ")). Bu sayfalardaki dersler taslakta YOK.") }
+            for p in pages where p.hasText { out.append("\(p.page). sayfa: \(p.rows) satır okundu" + (p.skipped > 0 ? ", \(p.skipped) satır ders satırı sayılmadı" : "")) }
+            if cut > 0 { out.append("En çok \(ScheduleImport.rowLimit) satır alınır; sonraki \(cut) satır taslakta YOK.") }
+            return out
+        }
+    }
+
+    public static func rows(pages: [String], today: LocalDay) -> [ScheduleImport.Row] { read(pages: pages, today: today).rows }
+
+
+
+    public static func read(pages: [String], today: LocalDay) -> Reading {
+        var out: [ScheduleImport.Row] = [], reports: [PageReport] = [], cut = 0
         for (index, page) in pages.enumerated() {
 
-            var heading: (day: LocalDay?, weekday: Int?)?
-            for raw in page.split(whereSeparator: \.isNewline) {
+            var heading: (day: LocalDay?, weekday: Int?, note: String?)?
+            var taken = 0, skipped = 0
+            let lines = page.split(whereSeparator: \.isNewline).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            for raw in lines {
                 let line = raw.replacingOccurrences(of: "–", with: "-").replacingOccurrences(of: "—", with: "-")
                     .replacingOccurrences(of: "\t", with: " ").replacingOccurrences(of: "|", with: " ")
                 var tokens = line.split(separator: " ").map { Substring($0) }
-                guard !tokens.isEmpty, out.count < ScheduleImport.rowLimit else { continue }
+                guard !tokens.isEmpty else { continue }
                 let read = date(tokens, today: today)
-                var own: (day: LocalDay?, weekday: Int?)?
-                if read.found { own = (read.day, read.weekday); tokens = read.rest }
+                var own: (day: LocalDay?, weekday: Int?, note: String?)?
+                if read.found { own = (read.day, read.weekday, read.note); tokens = read.rest }
 
-                guard let first = tokens.first else {
-                    if let own { heading = own }
-                    continue
-                }
                 var start: Int?, end: Int?, unclear: String?, used = 0
-                let slashed = first.split(separator: "/")
-                if slashed.count == 2, time(slashed[0]) != nil, time(slashed[1]) != nil {
-                    unclear = "saat \(first) yazılmış"; used = 1
-                } else {
-                    let span = first.split(separator: "-", omittingEmptySubsequences: false)
-                    if span.count == 2, let s = time(span[0]) {
-                        start = s; used = 1
-                        if let e = time(span[1]) { end = e }
-                        else if span[1].isEmpty, tokens.count > 1, let e = time(tokens[1]) { end = e; used = 2 }
-                    } else if let s = time(first) {
-                        start = s; used = 1
-                        if tokens.count > 2, tokens[1] == "-", let e = time(tokens[2]) { end = e; used = 3 }
-                        else if tokens.count > 1, tokens[1].hasPrefix("-"), let e = time(tokens[1].dropFirst()) { end = e; used = 2 }
+                if let first = tokens.first {
+                    let slashed = first.split(separator: "/")
+                    if slashed.count == 2, time(slashed[0]) != nil, time(slashed[1]) != nil {
+                        unclear = "saat \(first) yazılmış"; used = 1
+                    } else {
+                        let span = first.split(separator: "-", omittingEmptySubsequences: false)
+                        if span.count == 2, let s = time(span[0]) {
+                            start = s; used = 1
+                            if let e = time(span[1]) { end = e }
+                            else if span[1].isEmpty, tokens.count > 1, let e = time(tokens[1]) { end = e; used = 2 }
+                        } else if let s = time(first) {
+                            start = s; used = 1
+                            if tokens.count > 2, tokens[1] == "-", let e = time(tokens[2]) { end = e; used = 3 }
+                            else if tokens.count > 1, tokens[1].hasPrefix("-"), let e = time(tokens[1].dropFirst()) { end = e; used = 2 }
+                        }
                     }
                 }
                 guard used > 0 else {
 
-                    if let own, tokens.isEmpty || kind(fold(tokens.joined(separator: " "))) == nil { heading = own }
+
+
+
+                    if let own { heading = own; if !tokens.isEmpty { skipped += 1 } }
+                    else if read.weekday != nil { heading = (nil, read.weekday, "tarih okunamadı (\(line.trimmingCharacters(in: .whitespaces).prefix(40)))") }
+                    else { skipped += 1 }
                     continue
                 }
+                guard out.count < ScheduleImport.rowLimit else { cut += 1; continue }
                 var words = Array(tokens.dropFirst(used))
 
                 var code: String?
                 if let w = words.first, w.contains(where: \.isNumber), w.contains(where: \.isLetter), w.count <= 12,
                    w.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }) { code = String(w); words.removeFirst() }
-                let name = words.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " :-·,;()"))
+                let name = words.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " :-·,;"))
                 let at = own ?? heading
                 out.append(.init(page: index + 1, day: at?.day, weekday: at?.weekday, start: start, end: end,
-                                 title: String(name.prefix(LifePilotState.maximumTextLength)), kind: kind(fold(name)), code: code, unclear: unclear))
+                                 title: String(name.prefix(LifePilotState.maximumTextLength)), kind: kind(fold(name)), code: code,
+                                 unclear: unclear ?? at?.note))
+                taken += 1
             }
+            reports.append(.init(page: index + 1, hasText: !lines.isEmpty, rows: taken, skipped: skipped))
         }
-        return out
+        return Reading(rows: out, pages: reports, cut: cut)
     }
 }

@@ -207,9 +207,15 @@ extension CoachCommand {
                     guard let w = choice("wish", ["evet", "hayir"]) else { return nil }
                     if w == "evet" { args["wish"] = .string(w) }
                 }
+
+
+                if self.args["measure"] != nil {
+                    guard args["book"] != nil, let m = choice("measure", ["ilktur", "doldurma"]) else { return nil }
+                    if m == "doldurma" { args["measure"] = .string(m) }
+                }
                 return with(title: t, date: d.description, args: args)
             }
-            guard self.args["book"] == nil, self.args["wish"] == nil else { return nil }
+            guard self.args["book"] == nil, self.args["wish"] == nil, self.args["measure"] == nil else { return nil }
             if let m = string("month") {
                 guard Self.day(m + "-01") != nil, m.count == 7 else { return nil }
                 return with(title: t, args: ["month": .string(m)])
@@ -343,7 +349,7 @@ extension CoachCommand {
             return "Takvimden sil: \(when) · \(t)"
         case .addGoal:
             if let d = Self.day(date) {
-                return "Tarihli hedef ekle: \(t) · \(dayName(d))" + (string("book").map { " · \($0)" } ?? "")
+                return "Tarihli hedef ekle: \(t) · \(dayName(d))" + (string("book").map { " · \($0)" + (string("measure") == "doldurma" ? " (doldurma)" : " (ilk tur)") } ?? "")
                     + (string("wish") == "evet" ? " · dilek" : "")
             }
             return "Uzun dönem hedef ekle: \(t)" + (string("month").map { " (\($0))" } ?? "")

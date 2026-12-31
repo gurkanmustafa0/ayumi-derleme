@@ -312,6 +312,18 @@ extension LifePilotState {
         }
     }
 
+
+
+
+
+    public mutating func editReminder(_ reminder: ReminderRecord, from original: ReminderRecord, operationID: OperationID) throws -> Bool {
+        if appliedOperations.contains(operationID.rawValue) { return false }
+        guard reminder.id == original.id, reminders.first(where: { $0.id == original.id }) == original else {
+            throw LifePilotError.invalidInput("reminderChanged")
+        }
+        return try saveReminder(reminder, operationID: operationID)
+    }
+
     public mutating func removeReminder(_ id: UUID, operationID: OperationID) throws -> Bool {
         guard reminders.contains(where: { $0.id == id }) else {
             if appliedOperations.contains(operationID.rawValue) { return false }

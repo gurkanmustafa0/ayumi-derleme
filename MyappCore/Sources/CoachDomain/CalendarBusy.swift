@@ -283,3 +283,14 @@ extension CoachPilotState {
                                 minutes: range.duration, timeZone: timeZone)
     }
 }
+
+extension CalendarBusy {
+
+
+
+
+
+    public static func isKnown(connected: Bool, fullAccess: Bool, readOnce: Bool) -> Bool {
+        !connected || (fullAccess && readOnce)
+    }
+}

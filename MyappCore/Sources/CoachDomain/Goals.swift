@@ -72,8 +72,12 @@ extension CoachPilotState {
 
         public var wish: Bool?
 
+
+        public var fills: Bool?
+
         public init(id: UUID = UUID(), title: String, month: String? = nil, day: String? = nil,
-                    bookID: UUID? = nil, wish: Bool? = nil) {
+                    bookID: UUID? = nil, wish: Bool? = nil, fills: Bool? = nil) {
+            self.fills = fills
             self.id = id
             self.title = title
             self.month = month
@@ -119,7 +123,9 @@ extension CoachPilotState {
 
 
 
-        static let caveat = " (takvim günü; okul, izin ve boş saat hesapta yok)"
+
+
+        static let caveat = ". Bu yalnız takvim günü hesabı; o günlerde gerçekten ne kadar boş vakti olduğu (okul, nöbet, izin) BİLİNMİYOR, yetişir deme"
 
 
         public func line(unit: String) -> String? {
@@ -131,9 +137,9 @@ extension CoachPilotState {
             case .unknownPace(let left, let days, let needed):
                 return "kalan \(left) \(unit), \(days) gün; günde ~\(GoalText.number(needed)) \(unit) gerekir; hız için yeterli kayıt yok (bilinmiyor)" + Self.caveat
             case .onTrack(let left, let days, let needed, let pace):
-                return "kalan \(left) \(unit), \(days) gün; günde ~\(GoalText.number(needed)) gerekir, kayıtlı hız ~\(GoalText.number(pace)): yolunda" + Self.caveat
+                return "kalan \(left) \(unit), \(days) gün; günde ~\(GoalText.number(needed)) gerekir, kayıtlı hız ~\(GoalText.number(pace)): takvim günü hesabıyla hız yetiyor" + Self.caveat
             case .behind(let left, let days, let needed, let pace):
-                return "kalan \(left) \(unit), \(days) gün; günde ~\(GoalText.number(needed)) gerekir, kayıtlı hız ~\(GoalText.number(pace)): GERİDE" + Self.caveat
+                return "kalan \(left) \(unit), \(days) gün; günde ~\(GoalText.number(needed)) gerekir, kayıtlı hız ~\(GoalText.number(pace)): bütün takvim günleri kullanılsa bile bu hız yetmiyor (GERİDE)" + Self.caveat
             }
         }
     }
@@ -372,6 +378,7 @@ extension CoachPilotState {
         if let d = g.day {
             guard GoalText.day(d) != nil, g.month == String(d.prefix(7)) else { throw CoachPilotError.invalidRecord("goals") }
         }
+        if g.fills != nil { guard g.fills == true, g.bookID != nil else { throw CoachPilotError.invalidRecord("goals") } }
     }
 
     static func checkGoal(_ g: PeriodGoal) throws {
@@ -435,7 +442,14 @@ extension CoachPilotState {
 
 
 
-    public mutating func setLongTermGoals(_ goals: [LongTermGoal], operationID: OperationID) throws -> Bool {
+
+
+
+
+    public mutating func setLongTermGoals(_ goals: [LongTermGoal], expecting: [LongTermGoal]? = nil, operationID: OperationID) throws -> Bool {
+        if let expecting, expecting != (self.goals?.longTerm ?? []), !appliedOperations.contains(operationID.rawValue) {
+            throw CoachPilotError.invalidRecord("goalsChanged")
+        }
         guard goals.count <= Self.longTermLimit else { throw CoachPilotError.invalidRecord("goals") }
         let clean = try goals.map { g -> LongTermGoal in
             guard let t = try Self.cleanGoalText(g.title, limit: Self.goalTitleLimit) else { throw CoachPilotError.invalidRecord("goals") }

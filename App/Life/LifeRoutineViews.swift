@@ -511,6 +511,6 @@ struct ReminderSheet: View {
                 record.plannedStart = draft.plannedStart
             }
         }
-        if model.saveReminder(record) { dismiss() } else { problem = model.message }
+        if model.saveReminder(record, original: draft.previous) { dismiss() } else { problem = model.message }
     }
 }

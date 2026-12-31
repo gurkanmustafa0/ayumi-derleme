@@ -133,7 +133,8 @@ extension CoachCommandRunner {
             guard let title = c.cleanTitle else { return "Eksik bilgi." }
             let open = (life.state?.reminders ?? []).filter { $0.completedDay == nil }
             switch Self.one(open, named: title, { $0.title }, where: "Açık hatırlatıcılarda") {
-            case .success(var r):
+            case .success(let found):
+                var r = found
                 if let n = c.string("newTitle") { r.title = n }
                 if let d = CoachCommand.day(c.date) {
                     r.dueDay = d.description
@@ -149,13 +150,13 @@ extension CoachCommandRunner {
                 if let plan = CoachCommand.day(c.string("planDate")) {
                     guard let state = life.state, let now = life.day else { return "Kayıtlar okunamadı." }
                     let start = CoachCommand.minute(c.string("planStart"))
-                    switch state.planning(r, on: plan, start: start, today: now, nowMinute: life.nowMinute, kept: start == nil ? [] : keptOn?(plan)) {
+                    switch state.planning(r, on: plan, start: start, today: now, nowMinute: life.nowMinute, kept: keptOn?(plan)) {
                     case .success(let planned): r = planned
                     case .failure(let why): return why.text
                     }
                 }
                 life.message = nil
-                return life.saveReminder(r) ? nil : (life.message ?? "Kaydedilemedi.")
+                return life.saveReminder(r, original: found) ? nil : (life.message ?? "Kaydedilemedi.")
             case .failure(let f): return f.text
             }
         case .addPeriodGoal:

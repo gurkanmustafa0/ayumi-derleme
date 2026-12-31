@@ -651,8 +651,9 @@ final class TodayScreenModel {
     }
 
     @discardableResult
-    func setLongTermGoals(_ goals: [CoachPilotState.LongTermGoal]) -> Bool {
-        perform { s, _ in try s.setLongTermGoals(goals, operationID: Self.newOperation()) }
+    func setLongTermGoals(_ goals: [CoachPilotState.LongTermGoal], expecting: [CoachPilotState.LongTermGoal]? = nil) -> Bool {
+        let operation = Self.newOperation()
+        perform { s, _ in try s.setLongTermGoals(goals, expecting: expecting, operationID: operation) }
         return message == nil
     }
 
@@ -2579,6 +2580,8 @@ final class TodayScreenModel {
             message = "Süreler Hafif ≤ Normal ≤ Dolu olmalı."
         } catch CoachPilotError.invalidRecord(let what) where what == "periodNote" {
             message = "Not en çok \(CoachPilotState.periodNoteLimit) harf olabilir."
+        } catch CoachPilotError.invalidRecord(let what) where what == "goalsChanged" {
+            message = "Hedefler bu form açıkken başka yerde değişti. Hiçbir şey yazılmadı; formu kapatıp yeniden aç."
         } catch CoachPilotError.invalidRecord(let what) where what == "goals" {
             message = "Hedef kaydedilemedi: adı boş olamaz, en çok 60 harf; uzun dönem en çok 3, dönem hedefi en çok 5."
         } catch CoachPilotError.invalidRecord(let what) where what == "timeRules" {

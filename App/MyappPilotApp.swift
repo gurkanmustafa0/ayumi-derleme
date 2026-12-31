@@ -176,9 +176,12 @@ struct MyappPilotApp: App {
 
         lifeModel.eventsChanged = { [weak todayModel] dates in todayModel?.eventsChanged(dates) }
         todayModel.localReservations = { day in
-            lifeModel.state?.reservations(on: day).map {
+            guard let state = lifeModel.state else { return [] }
+
+
+            return state.reservations(on: day).map {
                 CalendarBusy.Entry(title: $0.event.title, start: $0.start, end: $0.end, openEnded: $0.openEnded)
-            } ?? []
+            } + state.jobReservations(on: day).map { CalendarBusy.Entry(title: $0.title, start: $0.start, end: $0.end, openEnded: false) }
         }
         todayModel.confirmEventSource = { lifeModel.confirmed() }
         todayModel.eventQuestions = { day, showTitles in
@@ -961,21 +964,59 @@ struct MyappPilotApp: App {
 
 
 
+
+
     private func keptRanges(on day: LocalDay) -> [Range<Int>]? {
-        guard let state = today.state else { return nil }
-        var kept = today.calendarBusy(on: day).entries.map { $0.start..<$0.end }
-        kept += state.fixedBlocks(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
+        guard let state = today.state, let lifeState = life.state else { return nil }
+        #if canImport(EventKit)
+        guard CalendarBusy.isKnown(connected: calendarLink.reading, fullAccess: calendarLink.hasFullAccess, readOnce: calendarLink.lastRead != nil) else { return nil }
+        #endif
+        guard var kept = try? state.keptRanges(on: day) else { return nil }
+        kept += today.appleCalendar(on: day).entries.map { $0.start..<$0.end }
+        kept += lifeState.reservations(on: day).map { $0.start..<$0.end }
         if day == today.day { kept += (today.board()?.items ?? []).filter { $0.state != .done }.map { $0.range.start..<$0.range.end } }
         return kept
     }
 
 
 
+
+
+    private func scheduleOutside(on day: LocalDay) -> [ScheduleImport.Kept]? {
+        guard let state = today.state else { return nil }
+        #if canImport(EventKit)
+        guard CalendarBusy.isKnown(connected: calendarLink.reading, fullAccess: calendarLink.hasFullAccess, readOnce: calendarLink.lastRead != nil) else { return nil }
+        #endif
+        var kept = today.appleCalendar(on: day).entries.filter { $0.start < $0.end }
+            .map { ScheduleImport.Kept(title: $0.title.isEmpty ? "Apple Takvim" : $0.title, range: max(0, $0.start)..<min(1440, max($0.start + 1, $0.end))) }
+        kept += state.fixedBlocks(on: day).filter { $0.start < $0.end }
+            .map { ScheduleImport.Kept(title: $0.title, range: max(0, $0.start)..<min(1440, max($0.start + 1, $0.end))) }
+        return kept.filter { !$0.range.isEmpty }
+    }
+
+
+    private var readsHisCalendar: Bool {
+        #if canImport(EventKit)
+        return calendarLink.reading
+        #else
+        return false
+        #endif
+    }
+
+
+
+
     private func waitingJobLines(_ day: LocalDay) -> [String] {
         guard let state = life.state else { return [] }
-        return state.waitingJobs.prefix(5).compactMap {
+        let jobs = state.waitingJobs
+        var lines = jobs.prefix(12).compactMap {
             state.waitingLine($0, today: day, nowMinute: today.nowMinute, kept: { keptRanges(on: $0) })
         }
+        if jobs.count > 12 { lines.append("Bekleyen \(jobs.count - 12) iş daha var (Yaşam → Hatırlatıcılar'da hepsi durur).") }
+        if !lines.isEmpty, !readsHisCalendar {
+            lines.append("Bekleyen işlerde boş yer yalnız Ayumi'deki kayıtlara göre söylendi: Apple Takvim bağlı değil, oradaki işleri bilinmiyor.")
+        }
+        return lines
     }
 
 
@@ -1339,21 +1380,25 @@ struct MyappPilotApp: App {
     private func datedStanding(_ goal: CoachPilotState.LongTermGoal, due: LocalDay, on day: LocalDay) -> CoachPilotState.DatedGoalStanding {
         var progress: StudyGoalProgress?
         if let book = goal.bookID, let workspace = study.workspace, let facts = try? StudyBookFacts.read(workspace, on: day) {
-            progress = StudyGoalProgress.make(facts: facts, shelf: StudyBookShelf.make(facts), book: book)
+            progress = goal.fills == true ? StudyGoalProgress.fill(facts: facts, book: book)
+                : StudyGoalProgress.make(facts: facts, shelf: StudyBookShelf.make(facts), book: book)
         }
         return .make(left: progress?.pagesLeft, pace: progress?.pagesPerDay, samples: progress?.paceDays ?? 0, today: day, due: due)
     }
 
 
+
+
     private func lateGoal(_ day: LocalDay) -> CoachCheckIn.LateGoal? {
+        var behind: [CoachCheckIn.LateGoal] = []
         for g in today.goalBook.longTerm {
             guard let due = g.dueDay else { continue }
             let standing = datedStanding(g, due: due, on: day)
-            if case .behind = standing, let line = standing.line(unit: "s.") {
-                return .init(goal: g.id, due: due, title: g.title, wish: g.wish == true, standing: line)
+            if case .behind = standing, let line = standing.line(unit: g.fills == true ? "bölüm" : "s.") {
+                behind.append(.init(goal: g.id, due: due, title: g.title, wish: g.wish == true, standing: line))
             }
         }
-        return nil
+        return CoachCheckIn.LateGoal.first(behind)
     }
 
 
@@ -1367,7 +1412,7 @@ struct MyappPilotApp: App {
 
 
             if let due = g.dueDay, let day {
-                guard let line = datedStanding(g, due: due, on: day).line(unit: "s.") else { continue }
+                guard let line = datedStanding(g, due: due, on: day).line(unit: g.fills == true ? "bölüm" : "s.") else { continue }
                 lines.append("Günü belli hedef" + (g.wish == true ? " (söz değil, dilek)" : "") + ": " + GoalText.longTerm(g)
                              + " (" + GoalText.daysLeft(due, today: day) + "): " + line)
                 continue
@@ -1432,6 +1477,8 @@ struct MyappPilotApp: App {
 
 
     private func refreshCalendar() {
+
+        life.keptOn = { keptRanges(on: $0) }
         #if canImport(EventKit)
         today.laterEvents = { [weak link = calendarLink] in link?.busyEvents(on: $0) ?? [] }
         calendarLink.onEvents = { today.setCalendarEvents($0) }
@@ -1782,7 +1829,9 @@ struct MyappPilotApp: App {
         ZStack {
             Color.clear.sheet(isPresented: $study.finishOpen) { StudyFinishSheet(study: study).tint(Theme.accent) }
             Color.clear.sheet(isPresented: $showThoughts) { thoughtsSheet }
-            Color.clear.sheet(item: $life.scheduleRows) { ScheduleDraftSheet(model: life, rows: $0.rows) }
+            Color.clear.sheet(item: $life.scheduleRows) {
+                ScheduleDraftSheet(model: life, rows: $0.rows, notes: $0.notes, outside: { scheduleOutside(on: $0) })
+            }
             Color.clear.sheet(item: $longTimerAsk) { ask in
                 LongTimerSheet(ask: ask, study: study, onContinue: continueLongTimer, onFinishNow: finishLongTimer)
                     .tint(Theme.accent)
@@ -2376,9 +2425,9 @@ struct MyappPilotApp: App {
                dayMessage: { today.message }, learn: { profile.learn($0, from: $1, id: $2, at: $3) }, forget: { profile.remove($0) },
                runner: coachLineRunner, undo: coachUndo, link: link, openSchedule: { pages in
                    guard let day = life.day else { return false }
-                   let rows = ScheduleText.rows(pages: pages, today: day)
-                   if !rows.isEmpty { life.scheduleRows = .init(rows: rows) }
-                   return !rows.isEmpty
+                   let read = ScheduleText.read(pages: pages, today: day)
+                   if !read.rows.isEmpty { life.scheduleRows = .init(rows: read.rows, notes: read.notes) }
+                   return !read.rows.isEmpty
                },
                weeklyReport: { weeklyReport }, weeklySections: { weeklyReviewSections(lastWeek: $0) }, recovery: { recoveryCard(asked: $0) }, learned: { AnyView(LearnedView(model: today) { learnedNow }) },
                newLessons: { newLessonCount }, brief: { coachBrief }, checkIn: { coachCheckIn }, learnedSent: { today.state.map { ($0.lessonLines + $0.observationLines(learnedNow) + togetherLines).joined(separator: "\n") } },

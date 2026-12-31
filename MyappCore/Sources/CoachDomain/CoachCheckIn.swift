@@ -41,7 +41,11 @@ public enum CoachCheckIn {
 
         public var id: String
         public var noticed: String
+
+
+        public var wish: Bool
         public init(goal: UUID, due: LocalDay, title: String, wish: Bool, standing: String) {
+            self.wish = wish
             id = "goal." + goal.uuidString + "." + due.description
             noticed = "Günü belli hedef" + (wish ? " (söz değil, dilek)" : "") + " \"\(title)\", son gün \(due.description): \(standing). "
                 + "Hız yalnız kayıtlı sayfalardan."
@@ -151,7 +155,7 @@ public enum CoachCheckIn {
                     + "Kayıt olmayan çalışma bu sayılarda yok.")
             }
         }
-        if let goal = f.lateGoal, !sent.contains(where: { $0.id == goal.id }) { return Due(id: goal.id, noticed: goal.noticed) }
+        if let goal = f.lateGoal, !goal.wish, !sent.contains(where: { $0.id == goal.id }) { return Due(id: goal.id, noticed: goal.noticed) }
         if let trend = f.trend {
             let id = trendID(trend)
             if !sent.contains(where: { $0.id == id }) { return Due(id: id, noticed: WeekTrend.coachLine(trend)) }
@@ -209,4 +213,11 @@ public enum CoachCheckIn {
     }
 
     public static func adding(_ new: Sent, to sent: [Sent]) -> [Sent] { Array((sent + [new]).suffix(kept)) }
+}
+
+extension CoachCheckIn.LateGoal {
+
+
+
+    public static func first(_ behind: [CoachCheckIn.LateGoal]) -> CoachCheckIn.LateGoal? { behind.first { !$0.wish } }
 }

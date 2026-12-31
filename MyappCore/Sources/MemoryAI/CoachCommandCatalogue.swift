@@ -95,7 +95,11 @@ extension CoachCommand {
 
 
 
-    public var tier: Tier { strongTier ?? studyTier ?? spec.tier }
+    public var tier: Tier { strongTier ?? studyTier ?? placingTier ?? spec.tier }
+
+
+
+    var placingTier: Tier? { kind == .editReminder && args["planDate"] != nil ? .b : nil }
 
 
 
@@ -295,6 +299,7 @@ extension CoachCommand {
                         [.init("title", "en çok 60 harf", required: true), .init("month", "YYYY-AA"),
                          .init("date", "YYYY-AA-GG, gününü kendisi söylediyse; month yazılmaz"),
                          .init("book", "date varsa: ilerlemesi izlenecek TUS kitabı"),
+                         .init("measure", "ilktur|doldurma; book varsa: neyle ölçülecek (söylemediyse ilktur)"),
                          .init("wish", "evet|hayir; date varsa: söz değil dilekse evet")], bridge: true,
                         modules: coach)
         case .removeGoal:

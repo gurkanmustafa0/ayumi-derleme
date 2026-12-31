@@ -84,6 +84,10 @@ public struct LifePilotState: Codable, Equatable, Sendable {
 
 
     var healthImportKeys: [String]?
+
+
+
+    public internal(set) var scheduleImports: [ScheduleSession]?
     public var appliedOperations: [UUID]
 
     public init(weeklyWorkoutTarget: Int = 4) {
@@ -114,7 +118,7 @@ public struct LifePilotState: Codable, Equatable, Sendable {
 
 
         case water = "waterMl", waterTarget = "waterTargetMl"
-        case healthImportKeys
+        case healthImportKeys, scheduleImports
     }
 
     public init(from decoder: Decoder) throws {
@@ -140,6 +144,7 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         pieces = try c.decodeIfPresent([DrumPiece].self, forKey: .pieces) ?? []
         sleep = try c.decodeIfPresent([SleepRecord].self, forKey: .sleep) ?? []
         healthImportKeys = try c.decodeIfPresent([String].self, forKey: .healthImportKeys)
+        scheduleImports = try c.decodeIfPresent([ScheduleSession].self, forKey: .scheduleImports)
         appliedOperations = try c.decode([UUID].self, forKey: .appliedOperations)
     }
 
@@ -165,6 +170,7 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         try c.encode(pieces, forKey: .pieces)
         try c.encode(sleep, forKey: .sleep)
         try c.encodeIfPresent(healthImportKeys, forKey: .healthImportKeys)
+        try c.encodeIfPresent(scheduleImports, forKey: .scheduleImports)
         try c.encode(appliedOperations, forKey: .appliedOperations)
     }
 
@@ -467,6 +473,10 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         if let keys = healthImportKeys {
             guard keys.count <= 4096, keys == Set(keys).sorted(), keys.allSatisfy(HealthImport.validKey)
             else { throw LifePilotError.invalidRecord("healthImportKeys") }
+        }
+        if let sessions = scheduleImports {
+            guard sessions.count <= Self.scheduleMemory, Set(sessions.map(\.id)).count == sessions.count,
+                  sessions.allSatisfy({ !$0.seen.isEmpty && $0.seen.count <= 400 }) else { throw LifePilotError.invalidRecord("scheduleImports") }
         }
         try record({ try validateNutritionTargets() }, "nutritionTargets")
         try record({ guard recipes.count <= Self.maximumRecipes else { throw LifePilotError.invalidRecord("") } }, "recipes")

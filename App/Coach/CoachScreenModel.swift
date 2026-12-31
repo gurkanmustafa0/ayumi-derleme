@@ -260,6 +260,8 @@ final class CoachScreenModel {
 
 
         var safetyHold = false
+
+        var importOnly = false
         var sourceDraftID: UUID?
         var queueSeconds: Double?
         var preparationSeconds: Double = 0
@@ -1627,7 +1629,8 @@ final class CoachScreenModel {
     }
 
     func send(_ task: CoachTask, text: String? = nil, context: CoachContext, image: ClaudeRequest.ImageData? = nil,
-              web: Bool = false, readOnly: Bool = false, contextStarted: Date? = nil, onStart: (@MainActor () -> Void)? = nil) {
+              web: Bool = false, readOnly: Bool = false, importOnly: Bool = false, contextStarted: Date? = nil,
+              onStart: (@MainActor () -> Void)? = nil) {
         guard !awaitingProfile, !isSending, pending == nil else { return }
         let preparingAt = contextStarted ?? Date()
 
@@ -1788,6 +1791,7 @@ final class CoachScreenModel {
         item.requiresApproval = needsPreview
         item.safetyHold = hold
         item.hasPhoto = image != nil
+        item.importOnly = importOnly && image != nil
         item.profileAtPreparation = context.profileLines
         item.learnedAtPreparation = isRehearsal ? nil : learnedSent?()
         item.withdrawnAtPreparation = withdrawnNow
@@ -1946,12 +1950,13 @@ final class CoachScreenModel {
         let key: String? = isRehearsal ? AIRehearsal.syntheticKey : CoachVault.apiKey()
         let started = Date()
         let shownWords = outgoing.text
-        let turn = CoachKeptReply.Turn(queueID: leavingID, chat: chats.currentID, ownerWords: selfStart ? CoachSelfStart.historyLine : item.ownerWords, shownWords: shownWords,
+        var turn = CoachKeptReply.Turn(queueID: leavingID, chat: chats.currentID, ownerWords: selfStart ? CoachSelfStart.historyLine : item.ownerWords, shownWords: shownWords,
                                        day: requestDay.description, readOnly: readOnlyTurn, web: item.request.web != nil,
                                        photo: item.request.messages.contains { !$0.images.isEmpty }, startedAt: started,
                                        profileLines: item.profileAtPreparation,
                                        learningPaused: item.learningPaused || (!isRehearsal && !chatLearningAllowed()), planOnly: queuedPlanDay != nil,
                                        safetyHold: item.safetyHold, selfStart: selfStart, learnedMark: item.withdrawnAtPreparation)
+        if item.importOnly { turn.importOnly = true; turn.learningPaused = true }
         let replyID = UUID(), keeps = !isRehearsal
         let live = LiveReply(isPlain: item.request.outputConfig.format == nil) { [weak self] text, _ in
             guard let self, self.isSending, generation == self.notesGeneration else { return }
@@ -2106,7 +2111,10 @@ final class CoachScreenModel {
 
 
 
-    private func deliver(_ answered: CoachCallResult, id: UUID, turn: CoachKeptReply.Turn, isFresh: Bool, notesHeld: Bool, sourceDraftID: UUID? = nil) {
+    private func deliver(_ whole: CoachCallResult, id: UUID, turn: CoachKeptReply.Turn, isFresh: Bool, notesHeld: Bool, sourceDraftID: UUID? = nil) {
+
+
+        let answered = turn.importOnly == true ? whole.importOnly() : whole
 
         guard chatSnapshotIsCurrent() else {
             if turn.queueID == leavingID { leavingID = nil }
