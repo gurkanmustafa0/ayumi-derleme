@@ -1,0 +1,49 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Tamam
+dokunuldu: Yaşam
+beklendi
+dokunuldu: Ekle
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	220,478	açılır pencereyi kapat
+1	220,478	açılır pencereyi kapat
+düğme	220,453	Sayfa Yakalayıcı = Yarım ekran
+1	399,474	Bitti
+düğme	399,474	Bitti
+yazı	129,528	Ne ekleyelim?
+düğme	80,632	Kilo, son: 71,1
+43	41,602	scalemass.fill
+yazı	43,631	Kilo
+yazı	52,661	son: 71,1
+düğme	219,632	Bateri, +15 dk · bugün 30 dk
+43	176,602	Parça
+yazı	191,631	Bateri
+yazı	211,661	+15 dk · bugün 30 dk
+düğme	359,632	Sık öğün, Örnek öğle · 40 g protein
+43	318,602	Yenile
+yazı	341,631	Sık öğün
+yazı	352,661	Örnek öğle · 40 g protein
+düğme	80,754	Yemek, son: Örnek öğle
+43	38,725	Yiyecek
+yazı	54,754	Yemek
+yazı	72,783	son: Örnek öğle
+düğme	219,754	Su, +250 ml
+43	176,725	Su Damlası
+yazı	177,754	Su
+yazı	190,783	+250 ml
+düğme	359,754	TUS, oturum gir
+43	321,725	Yer İşareti
+yazı	323,754	TUS
+yazı	336,783	oturum gir
+düğme	80,877	Spor, dokun: yaptım
+43	43,848	figure.strengthtraining.traditional
+yazı	47,877	Spor
+yazı	68,906	dokun: yaptım
+düğme	219,877	Uyku, dün gece
+43	183,848	Yatma Zamanı
+yazı	188,877	Uyku
+yazı	193,906	dün gece
+1	422,729	Düşey sarma çubuğu, 2 sayfa = %0
+1	422,729	Düşey sarma çubuğu, 2 sayfa = %0
