@@ -1,0 +1,19 @@
+durum 4 · ekran (440.0, 956.0)
+nokta [220.0, 300.0]
+HATA bulunamadı: Yaşam
+beklendi
+HATA bulunamadı: Ekle
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+yazı	220,99	Alışkanlıklar
+1	387,100	Tamam
+düğme	387,100	Tamam
+yazı	97,173	Alışkanlıklar
+düğme	56,222	Bateri: yaptım olarak işaretle
+yazı	109,220	Bateri
+yazı	314,219	Bu hafta 0 oy · planlı 0 / 315 dk
+yazı	214,275	Kötü gün düğmesi için bir alışkanlığa alt sınır ekle: Bugün › ••• › Bugünün işleri.
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
