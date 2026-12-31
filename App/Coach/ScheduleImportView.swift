@@ -32,6 +32,7 @@ struct ScheduleDraftSheet: View {
     @State private var chosen = ScheduleImport.Picks()
     @State private var started = false
     @State private var problem: String?
+    @State private var added: String?
 
     private func draft() -> ScheduleImport.Draft? {
         model.state.map { ScheduleImport.draft(rows: rows, state: $0, outside: outside) }
@@ -45,6 +46,9 @@ struct ScheduleDraftSheet: View {
                 }
             }
             .navigationTitle("Çizelge taslağı")
+            .alert("Dersler kaydedildi, plan uymuyor", isPresented: Binding(get: { added != nil }, set: { if !$0 { added = nil; model.eventPlanWarning = nil; dismiss() } })) {
+                Button("Tamam") { added = nil; model.eventPlanWarning = nil; dismiss() }
+            } message: { Text(added ?? "") }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
@@ -163,7 +167,11 @@ struct ScheduleDraftSheet: View {
             problem = "Seçtiğin \(stale.count) satır sen seçtikten sonra değişti. Hiçbir şey yazılmadı; listeye yeniden bakıp seç."
             return
         }
-        if model.addSchedule(rows: rows, chosen: chosen.seen, outside: outside) { dismiss() }
+        if model.addSchedule(rows: rows, chosen: chosen.seen, outside: outside) {
+
+
+            if let warning = ScheduleImport.afterAdd(planWarning: model.eventPlanWarning) { added = warning } else { dismiss() }
+        }
         else { problem = model.message ?? "Eklenemedi. Hiçbir şey yazılmadı." }
     }
 

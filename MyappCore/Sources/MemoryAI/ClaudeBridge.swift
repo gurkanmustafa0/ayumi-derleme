@@ -70,11 +70,20 @@ public enum ClaudeBridge {
 
 
 
+
+
+
+
+
+
         public static func atOnce(device: String, now: Date, timeZone: TimeZone,
-                                  summary: () -> (text: String, openTasks: [String])?,
+                                  screenDay: (() -> LocalDay?)? = nil,
+                                  summary: (LocalDay, Date) -> (text: String, openTasks: [String])?,
                                   basis: () -> [String: String]?, seq: () -> Int,
                                   shared: HelperShare.Shared? = nil, sharedRev: Int? = nil) -> Snapshot? {
-            guard let day = try? LocalDay(planningDayContaining: now, in: timeZone), let s = summary() else { return nil }
+            guard let day = try? LocalDay(planningDayContaining: now, in: timeZone) else { return nil }
+            if let screenDay, screenDay() != day { return nil }
+            guard let s = summary(day, now) else { return nil }
             let held = basis()
             return Snapshot(device: device, planningDay: day, timeZone: timeZone, generatedAt: now, text: s.text, openTasks: s.openTasks,
                             shared: shared, sharedRev: sharedRev, seq: seq(), basis: held)

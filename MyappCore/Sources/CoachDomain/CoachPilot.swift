@@ -568,6 +568,18 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
     }
 
 
+
+
+    public func lockedOtherWork(on day: LocalDay) -> [Range<Int>] {
+        let r = record(for: day), done = Set(r.completed.map(\.taskID))
+        return r.locks.compactMap { l in
+            guard l.start < l.end, !done.contains(l.taskID),
+                  let task = r.tasks.first(where: { $0.id == l.taskID }), task.module != "study" else { return nil }
+            return l.start..<l.end
+        }
+    }
+
+
     @discardableResult
     public mutating func markFixed(_ id: UUID, _ mark: FixedMark?, on day: LocalDay, operationID: OperationID) -> Bool {
         guard (settings.fixed(on: day) + record(for: day).fixed).contains(where: { $0.id == id }),

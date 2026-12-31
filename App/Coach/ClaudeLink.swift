@@ -213,7 +213,11 @@ final class ClaudeLink {
 
 
 
-    var summary: (Share) -> (text: String, openTasks: [String])? = { _ in nil }
+
+
+    var summary: (Share, LocalDay, Date) -> (text: String, openTasks: [String])? = { _, _, _ in nil }
+
+    var screenDay: (() -> LocalDay?)?
 
     var summaryBasis: () -> [String: String]? = { nil }
 
@@ -1047,7 +1051,7 @@ final class ClaudeLink {
             guard current() else { return }
             if let fresh = try? LocalDay(planningDayContaining: Date(), in: .current) { day = fresh }
 
-            if !uploadsHeld, current(), let s = summary(share) {
+            if !uploadsHeld, current(), let s = summary(share, day, Date()) {
                 let stale = lastSummaryAt.map { Date().timeIntervalSince($0) > Self.summaryEvery } ?? true
                 var shared = gptOn == true ? gptLines(gptShare.subtracting(gptHeld)) : nil
                 if force || did || stale || s.text != lastSummary || shared != lastShared {
@@ -1066,7 +1070,8 @@ final class ClaudeLink {
 
                     if !uploadsHeld,
                           let snapshot = ClaudeBridge.Snapshot.atOnce(device: device, now: Date(), timeZone: .current,
-                                                                      summary: { self.summary(share) }, basis: { self.summaryBasis() },
+                                                                      screenDay: screenDay,
+                                                                      summary: { self.summary(share, $0, $1) }, basis: { self.summaryBasis() },
                                                                       seq: { self.nextSummarySeq() }, shared: shared, sharedRev: gptRev) {
                     do {
                         try await sendAck("PUT", "/app/snapshot", snapshot)

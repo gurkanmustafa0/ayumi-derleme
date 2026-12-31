@@ -1120,7 +1120,7 @@ struct MyappPilotApp: App {
     private var coachContext: CoachContext { coachContext(codes: false) }
 
 
-    private func coachContext(codes: Bool) -> CoachContext {
+    private func coachContext(codes: Bool, now: Date = Date()) -> CoachContext {
         var plan: [String] = []
         if let board = today.board() {
             let meals = today.mealIDs
@@ -1140,7 +1140,6 @@ struct MyappPilotApp: App {
         plan += today.calendarLines(showTitles: calendarTitlesToCoach)
 
 
-        let now = Date()
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "tr_TR")
         formatter.dateFormat = "d MMMM yyyy EEEE"
@@ -1438,7 +1437,7 @@ struct MyappPilotApp: App {
         guard let state = today.state, let lifeState = life.state, let his = hisCalendar(on: day) else { return nil }
 
         return his.map { $0.start..<$0.end } + state.fixedBlocks(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
-            + lifeState.heldRanges(on: day)
+            + lifeState.heldRanges(on: day) + state.lockedOtherWork(on: day)
     }
 
     private func datedRoom(due: LocalDay, on day: LocalDay) -> CoachPilotState.GoalRoom? {
@@ -1564,8 +1563,7 @@ struct MyappPilotApp: App {
         return "Ayumi \(version) (\(build))"
     }
 
-    private func claudeSummary(_ share: ClaudeLink.Share) -> (text: String, openTasks: [String])? {
-        guard let day = try? LocalDay(planningDayContaining: Date(), in: .current) else { return nil }
+    private func claudeSummary(_ share: ClaudeLink.Share, day: LocalDay, now: Date) -> (text: String, openTasks: [String])? {
 
 
         let studyLines: [String]? = share.contains(.study)
@@ -1574,7 +1572,7 @@ struct MyappPilotApp: App {
             ? life.upcomingEvents.prefix(10).map { e in
                 e.minute.map { "\(e.day) \(String(format: "%02d:%02d", $0 / 60, $0 % 60)) \(e.title)" } ?? "\(e.day) \(e.title)"
             } : nil
-        let text = ClaudeBridge.summaryText(context: coachContext(codes: true), plan: share.contains(.plan), study: studyLines,
+        let text = ClaudeBridge.summaryText(context: coachContext(codes: true, now: now), plan: share.contains(.plan), study: studyLines,
                                             notes: share.contains(.notes) ? profile.currentCoachLines() : nil, calendar: events, version: Self.appVersion)
         return (text, share.contains(.plan) ? today.openTaskTitles : [])
     }
@@ -1834,7 +1832,8 @@ struct MyappPilotApp: App {
 
 
         today.refreshClock(); life.refreshClock()
-        link.summary = { claudeSummary($0) }
+        link.summary = { claudeSummary($0, day: $1, now: $2) }
+        link.screenDay = { today.day }
         link.summaryBasis = { deviceSync.summaryBasis }
 
 

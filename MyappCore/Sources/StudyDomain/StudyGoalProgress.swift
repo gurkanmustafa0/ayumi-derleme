@@ -68,11 +68,17 @@ public struct StudyGoalProgress: Equatable, Sendable {
 
 
 
+
     public static func review(facts: StudyBookFacts, book: UUID?) -> StudyGoalProgress {
         let sources = facts.catalog.sources.filter { book == nil || $0.id == book }
         let window = 14, start = (try? facts.today.adding(days: -(window - 1))) ?? facts.today
         var total = 0, done = 0, before = 0, counted = false
         var recent: [StudyWorkRecord] = []
+
+
+        if book == nil, sources.contains(where: { ($0.pageCount ?? 0) <= 0 }) {
+            return .init(pagesLeft: nil, pagesPerDay: nil, paceDays: 0)
+        }
         for s in sources {
             guard let count = s.pageCount, count > 0 else { continue }
             counted = true

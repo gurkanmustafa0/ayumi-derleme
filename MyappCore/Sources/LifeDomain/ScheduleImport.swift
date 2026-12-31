@@ -310,6 +310,13 @@ public enum ScheduleImport {
                 return nil
             }
         }
+
+
+        func held(_ i: Int) -> Range<Int>? {
+            guard let mine = range(seen[i]) else { return nil }
+            let travel = state.events.first { $0.id == ids[i] }?.travelMinutes ?? 0
+            return max(0, mine.lowerBound - max(0, travel))..<mine.upperBound
+        }
         let entries = seen.enumerated().map { i, r -> Entry in
             var problems: [Problem] = []
             if r.day == nil { problems.append(.noDate) }
@@ -326,6 +333,9 @@ public enum ScheduleImport {
             }
             let title = String(((r.kind.map { $0.name + " · " } ?? "") + r.title).prefix(LifePilotState.maximumTextLength))
             var status = Status.new
+
+
+            let hold = held(i) ?? mine
             if let there = state.events.first(where: { $0.id == ids[i] }) {
                 if there.day == d.description, there.minute == mine.lowerBound, there.durationMinutes == mine.count, there.title == title {
                     status = .same
@@ -340,13 +350,13 @@ public enum ScheduleImport {
             switch status {
             case .same, .editedByHim: break
             case .new, .changed, .removedEarlier:
-                if let other = events(on: d, except: ids[i]).first(where: { $0.range.overlaps(mine) }) { problems.append(.overlapsCalendar(other.title)) }
+                if let other = events(on: d, except: ids[i]).first(where: { $0.range.overlaps(hold) }) { problems.append(.overlapsCalendar(other.title)) }
                 if let kept = outside(d) {
-                    if let other = kept.first(where: { $0.range.overlaps(mine) }) { problems.append(.overlapsCalendar(other.title)) }
+                    if let other = kept.first(where: { $0.range.overlaps(hold) }) { problems.append(.overlapsCalendar(other.title)) }
                 } else {
                     problems.append(.calendarUnread)
                 }
-                if seen.indices.contains(where: { $0 != i && seen[$0].day == d && ids[$0] != ids[i] && (range(seen[$0])?.overlaps(mine) ?? false) }) {
+                if seen.indices.contains(where: { $0 != i && seen[$0].day == d && ids[$0] != ids[i] && (held($0)?.overlaps(hold) ?? false) }) {
                     problems.append(.overlapsRow)
                 }
             }
@@ -376,6 +386,14 @@ public enum ScheduleImport {
             }
         }
         return days.filter { before.reservations(on: $0) != after.reservations(on: $0) }.sorted()
+    }
+
+
+
+
+    public static func afterAdd(planWarning: String?) -> String? {
+        guard let w = planWarning?.trimmingCharacters(in: .whitespacesAndNewlines), !w.isEmpty else { return nil }
+        return "Dersler takvime kaydedildi. Ama o günlerin planı düzenlenemedi: " + w
     }
 
 
