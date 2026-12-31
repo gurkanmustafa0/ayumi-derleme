@@ -1,0 +1,16 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Ekle
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	307,122	Kitap ekle
+43	404,122	yer işareti
+düğme	307,166	Konu ekle
+43	404,166	liste ekle
+düğme	307,210	İçindekileri toplu ekle
+43	404,210	madde işaretli liste girintisi
+1	414,166	Düşey sarma çubuğu, 1 sayfa = %0
+1	307,203	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,166	Düşey sarma çubuğu, 1 sayfa = %0
+1	307,203	Yatay sarma çubuğu, 1 sayfa = %0
