@@ -1,0 +1,11 @@
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (160.616 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (91.814 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (91.605 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (91.312 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (85.034 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (88.348 seconds).
+	 Executed 6 tests, with 0 failures (0 unexpected) in 608.727 (608.734) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 608.727 (608.736) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 608.727 (608.737) seconds
+** TEST EXECUTE SUCCEEDED **
+cokme kaydi: 0
