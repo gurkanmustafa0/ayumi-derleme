@@ -301,14 +301,16 @@ public enum ScheduleImport {
 
 
         func events(on day: LocalDay, except: UUID) -> [Kept] {
-            let before = (try? day.adding(days: -1))?.description
-            return state.events.compactMap { e -> Kept? in
+
+
+            func kept(_ e: LifePilotState.EventRecord, carried: Bool) -> Kept? {
                 guard e.id != except, let m = e.minute else { return nil }
                 let start = m - (e.travelMinutes ?? 0), end = e.durationMinutes.map { m + $0 } ?? 1440
-                if e.day == day.description { return Kept(title: e.title, range: max(0, start)..<max(max(0, start) + 1, min(1440, end))) }
-                if e.day == before, end > 1440 { return Kept(title: e.title, range: 0..<min(1440, end - 1440)) }
-                return nil
+                if !carried { return Kept(title: e.title, range: max(0, start)..<max(max(0, start) + 1, min(1440, end))) }
+                return end > 1440 ? Kept(title: e.title, range: 0..<min(1440, end - 1440)) : nil
             }
+            let before: [LifePilotState.EventRecord] = (try? day.adding(days: -1)).map { state.events(on: $0) } ?? []
+            return state.events(on: day).compactMap { kept($0, carried: false) } + before.compactMap { kept($0, carried: true) }
         }
 
 
