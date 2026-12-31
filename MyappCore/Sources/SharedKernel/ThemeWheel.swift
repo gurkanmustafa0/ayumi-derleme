@@ -199,3 +199,42 @@ public struct ThemeColorPick: Equatable, Sendable {
         return good
     }
 }
+
+
+
+
+
+public struct ThemeStudioLayout: Equatable, Sendable {
+
+    public let sideBySide: Bool
+
+    public let wheel: Double
+
+    public let panelWidth: Double
+
+    public let hexBelow: Bool
+
+
+    public let scrolls: Bool
+
+
+
+    static let stackedRest = 464.0, besideRest = 210.0, smallestWheel = 176.0
+
+    public init(width: Double, height: Double, open: Bool) {
+        if width >= 500 {
+            sideBySide = true
+            wheel = width >= 700 ? 252 : 200
+            panelWidth = wheel + 24
+            hexBelow = wheel < 252
+            scrolls = open && height < wheel + Self.besideRest
+        } else {
+            sideBySide = false
+            let room = height - Self.stackedRest
+            wheel = min(252, max(Self.smallestWheel, room))
+            panelWidth = 0
+            hexBelow = false
+            scrolls = open && room < Self.smallestWheel
+        }
+    }
+}

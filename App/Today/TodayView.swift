@@ -108,6 +108,7 @@ struct TodayView: View {
 
 
             .toolbar(.hidden, for: .navigationBar)
+            .sidebarOpener()
             .sheet(isPresented: $showLayout) { HomeLayoutSheet(text: $layoutText) }
             .sheet(isPresented: $showHabits) { HabitsPage(model: model) }
             #if AYUMI_SHOTS
