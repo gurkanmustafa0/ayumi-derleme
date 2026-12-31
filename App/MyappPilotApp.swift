@@ -213,9 +213,7 @@ struct MyappPilotApp: App {
         }
         todayModel.saveStudyTick = { records, day, title in
             studyModel.clockEdit { ws in
-                for r in records {
-                    try ws.saveUnassignedTime(record: r.id, day: day, minutes: r.minutes, note: title, operation: UUID())
-                }
+                try ws.saveUnassignedTimes(records.map { (record: $0.id, minutes: $0.minutes) }, day: day, note: title)
             }
         }
         if let theme = todayModel.state?.theme { ThemeStore.shared.show(theme) }
@@ -2169,7 +2167,7 @@ struct MyappPilotApp: App {
                 life.saveCoachMeal(id: id, title: meal.title, kcal: meal.kcal, protein: meal.protein, carbs: meal.carbs,
                                    fat: meal.fat, recipe: meal.recipe, portions: meal.portions)
             }, recipeMealLine: { life.state?.recipeMealLine(recipe: $0.recipe, portions: $0.portions) },
-            proposeDay: { today.propose($0, madeAt: $1, ownerText: $2) },
+            proposeDay: { today.propose($0, madeAt: $1, ownerText: $2, writtenByCoach: true) },
             wakeProposal: { today.wakeProposal($0, receivedAt: $1, ownerText: $2) }, confirmWake: { today.confirmWake($0) },
             confirmDay: { today.confirm($0) },
                dayMessage: { today.message }, learn: { profile.learn($0, from: $1, id: $2, at: $3) }, forget: { profile.remove($0) },

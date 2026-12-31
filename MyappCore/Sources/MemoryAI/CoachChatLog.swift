@@ -152,7 +152,9 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
                 for i in results.indices where results[i] != nil {
                     if card.items[i].done == true {
                         results[i] = nil
-                    } else if card.state == .pending || card.items[i].reason == CoachActionCard.interruptedReason {
+                    } else if card.items[i].isUncertain {
+                        results[i] = card.items[i].reason ?? CoachActionCard.interruptedReason
+                    } else if card.state == .pending {
                         results[i] = CoachActionCard.interruptedReason
                     }
                 }
@@ -667,9 +669,8 @@ public struct CoachChatLog: Codable, Equatable, Sendable {
         case let (x?, y?):
             m.commandResults = zip(x, y).map { p, q in
                 guard let p, let q else { return nil }
-                if p == CoachActionCard.interruptedReason || q == CoachActionCard.interruptedReason {
-                    return CoachActionCard.interruptedReason
-                }
+                if CoachActionCard.isUncertainReason(p) { return p }
+                if CoachActionCard.isUncertainReason(q) { return q }
                 return min(p, q)
             }
         case let (x?, nil): m.commandResults = x

@@ -145,22 +145,28 @@ extension DayIntent {
 
 
     private static let rest = "*"
+    private static let restWords = ["kalan", "gerisi", "digerleri", "yetismeyen", "sigmayan", "hepsi"]
     private static func parts(_ words: [String], titles: [String]) -> [(titles: Set<String>, words: [String])] {
-        var out: [(titles: Set<String>, words: [String])] = [], before: [String] = []
+        groups(words, titles: titles).map { ($0.titles, $0.words) }
+    }
+
+    private static func groups(_ words: [String], titles: [String]) -> [(titles: Set<String>, names: [String], words: [String])] {
+        var out: [(titles: Set<String>, names: [String], words: [String])] = [], before: [String] = []
         for (i, w) in words.enumerated() {
             let next = i + 1 < words.count ? words[i + 1] : ""
             let time = ["dan", "den", "tan", "ten"].contains { w.hasSuffix($0) } && (next.hasPrefix("sonra") || next.hasPrefix("once"))
             var own = time || isTimeOfDay(words, i) ? [] : Set(titles.filter { speaks(of: $0, in: [w], alone: true) })
-            if own.isEmpty, ["kalan", "gerisi", "digerleri", "yetismeyen", "sigmayan", "hepsi"].contains(where: { w.hasPrefix($0) }) { own = [rest] }
+            if own.isEmpty, restWords.contains(where: { w.hasPrefix($0) }) { own = [rest] }
             guard !own.isEmpty else {
                 if out.isEmpty { before.append(w) } else { out[out.count - 1].words.append(w) }
                 continue
             }
             if let last = out.last, last.words.isEmpty, !last.titles.isDisjoint(with: own) {
                 out[out.count - 1].titles.formIntersection(own)
+                out[out.count - 1].names.append(w)
             } else if let last = out.last, !last.words.isEmpty, last.words.allSatisfy({ ["ve", "ile"].contains($0) }) {
-                out[out.count - 1] = (last.titles.union(own), [])
-            } else { out.append((own, [])) }
+                out[out.count - 1] = (last.titles.union(own), last.names + [w], [])
+            } else { out.append((own, [w], [])) }
         }
         if out.count == 1 { out[0].words = before + out[0].words }
         return out
@@ -225,39 +231,91 @@ extension DayIntent {
 
 
 
-    func unaskedPostponements(among titles: [String], _ text: String?, ahead: Bool, moves: (String) -> Bool = { _ in true }) -> [String] {
-        postpone.filter(moves).map { WorkCode.split($0).title }.filter { !Self.postpones($0, among: titles, text, ahead: ahead) }
-            .map { "\($0) yarına yazılmış; bunu açıkça istemedin." }
+    func unaskedPostponements(among titles: [String], _ text: String?, ahead: Bool, in open: [CoachPilotState.TaskRecord],
+                              moves: (String) -> Bool = { _ in true }) -> [String] {
+
+
+
+        func key(_ s: String) -> String { TaskShaping.matchKey(s) }
+        func names(_ title: String) -> [String] { TaskShaping.words(title).filter { $0.count > 2 } }
+        func stem(_ w: String) -> String { w.count > 4 ? String(w.dropLast()) : w }
+
+
+
+        func alike(_ a: String, _ b: String) -> Bool {
+            if let k = Self.kind(a), Self.kind(b) == k { return true }
+            return names(a).contains { x in names(b).contains { $0.hasPrefix(stem(x)) || x.hasPrefix(stem($0)) } }
+        }
+
+
+
+        let known = Array(Set(open.map(\.title) + titles))
+        let said: [(titles: Set<String>, names: [String], sends: Bool)] = text.map { t in
+            Self.acknowledges(t) ? [] : Self.clauses(t).flatMap { c in
+                var words = c.words
+                while let at = Self.leavesRest(words) { words.removeSubrange(at) }
+                return Self.groups(words, titles: known).map { ($0.titles, $0.names, !c.asks && Self.sendsToNextDay($0.words, ahead: ahead)) }
+            }
+        } ?? []
+
+
+
+
+
+
+
+
+
+        func asked(_ real: String) -> Bool {
+            let mine = said.filter { part in
+                guard part.titles.contains(real) else { return false }
+                func whole(_ t: String) -> Bool { names(t).allSatisfy { w in part.names.contains { $0.hasPrefix(stem(w)) } } }
+                let others = part.titles.filter { $0 != Self.rest && key($0) != key(real) && alike($0, real) }
+                return others.isEmpty || (whole(real) && !others.contains { whole($0) && names($0).count >= names(real).count })
+            }
+            if !mine.isEmpty { return mine.allSatisfy(\.sends) }
+            let rest = said.filter { $0.titles == [Self.rest] }
+            return !rest.isEmpty && rest.allSatisfy(\.sends) && !said.contains { $0.titles.contains(real) }
+        }
+        var out: [String] = []
+        for entry in postpone where moves(entry) {
+            let (stated, code) = WorkCode.split(entry)
+            let found = WorkCode.named(entry, in: open)
+            let real = found.first?.title ?? stated
+            if code != nil, found.contains(where: { key($0.title) != key(stated) }) {
+                out.append("\(stated) diye yazılan iş listede \(real); yarına alınmadı.")
+            } else if Set(open.filter { key($0.title) == key(real) }.map { LessonChain.key($0.id) }).count > 1 {
+
+                out.append("\"\(real)\" birden fazla; hangisini yarına alacağını Bugün ekranında seç.")
+            } else if !asked(real) {
+                out.append("\(real) yarına yazılmış; bunu açıkça istemedin.")
+            }
+        }
+        return out
     }
 
 
 
 
-    private static func postpones(_ title: String, among titles: [String], _ text: String?, ahead: Bool) -> Bool {
-        guard let text else { return false }
-        if acknowledges(text) { return true }
+    private static func sendsOn(_ w: String) -> Bool {
         let verbs = ["ertele", "otele", "al", "at", "tasi", "kaydir", "birak", "koy", "aktar"]
         let ends = ["", "yelim", "yalim", "alim", "elim", "yayim", "yeyim", "ayim", "eyim", "sana", "sene", "ir", "r", "acagim", "yacagim", "yecegim"]
-        func moves(_ w: String) -> Bool {
-            ["kalsin", "olsun", "gecsin", "sarksin", "yaparim", "yapayim", "yapacagim", "calarim", "calacagim", "calisirim", "calisayim", "calisacagim"].contains(w)
-                || verbs.contains { v in ends.contains { v + $0 == w } }
-        }
-        return clauses(text).contains { c in
+        return ["kalsin", "olsun", "gecsin", "sarksin", "yaparim", "yapayim", "yapacagim", "calarim", "calacagim", "calisirim", "calisayim", "calisacagim"].contains(w)
+            || verbs.contains { v in ends.contains { v + $0 == w } }
+    }
+    private static func namesNextDay(_ x: String, ahead: Bool) -> Bool {
+        ahead ? ["ertesi", "sonraki", "gune", "gun"].contains(x) : ["yarin", "yarina", "yarinki"].contains(x)
+    }
 
-            var words = c.words
-            while let at = leavesRest(words) { words.removeSubrange(at) }
-            guard !c.asks else { return false }
-            return parts(words, titles: titles + [title]).contains { part in
-                guard part.titles.contains(title) || part.titles == [rest] else { return false }
-                let w = part.words
-                guard !forbidsChange(w), !w.contains(where: isNo) else { return false }
-                func isDay(_ x: String) -> Bool { ahead ? ["ertesi", "sonraki", "gune", "gun"].contains(x) : ["yarin", "yarina", "yarinki"].contains(x) }
-                return w.contains(where: isDay) && (w.contains(where: moves) || w.last == "yarina" || w.last == "gune")
-                    && !(ahead && !w.contains { ["ertesi", "sonraki"].contains($0) })
-                    && !(w.contains("bugun"))
-                    && w.allSatisfy { isPlain($0) || isDay($0) || moves($0) || ["sabaha", "aksama", "programina", "isleri", "isler"].contains($0) }
-            }
-        }
+
+
+    private static func sendsToNextDay(_ w: [String], ahead: Bool) -> Bool {
+        guard !forbidsChange(w), !w.contains(where: isNo) else { return false }
+        func isDay(_ x: String) -> Bool { namesNextDay(x, ahead: ahead) }
+        return w.contains(where: isDay) && (w.contains(where: sendsOn) || w.last == "yarina" || w.last == "gune")
+            && !(ahead && !w.contains { ["ertesi", "sonraki"].contains($0) })
+            && !(w.contains("bugun"))
+            && w.allSatisfy { isPlain($0) || isDay($0) || sendsOn($0) || ["sabaha", "aksama", "programina", "isleri", "isler"].contains($0) }
     }
 
 
@@ -822,7 +880,7 @@ extension DayIntent {
         rest.fixed = fixed.filter { !isLesson($0) && !isOuting($0) && refusal($0.title, Self.isTUSBlock($0.title) ? study : life) == nil }
 
         let titles = Array(Set(free.map(\.title) + tasks.map(\.title)))
-        problems += unaskedPostponements(among: titles, ownerText, ahead: ahead)
+        problems += unaskedPostponements(among: titles, ownerText, ahead: ahead, in: r.tasks.filter { !done.contains($0.id) })
         var unlocked = state
         unlocked.days[day.description]?.locks.removeAll { !done.contains($0.taskID) }
         var out = try rest.draft(on: day, in: unlocked, nowMinute: nowMinute, ownerText: ownerText,

@@ -14,8 +14,10 @@ import CoachDomain
 struct PilotLifeSink: LifeStateSink {
     let store: PilotFileStore
 
+    let gate: WriteGate
+
     func save(_ data: Data, schemaVersion: Int) throws {
-        try store.save(data, module: .life, schemaVersion: schemaVersion)
+        try gate.save { try store.save(data, module: .life, schemaVersion: schemaVersion) }
     }
 }
 
@@ -57,6 +59,7 @@ final class LifePilotScreenModel {
         if Int64((next.timeIntervalSince1970 / 60).rounded(.down)) != Int64((now.timeIntervalSince1970 / 60).rounded(.down)) {
             now = next
         }
+        if writeGate.isClosed { _ = confirmed() }
     }
 
 
@@ -67,17 +70,22 @@ final class LifePilotScreenModel {
             let stored = try store.load(.life, supportedSchema: LifePilotState.schemaVersion)
             let fresh = try stored.map { try LifePilotSession.decode($0.payload) } ?? LifePilotState()
             if fresh != state { load() }
+            if state == fresh { writeGate.open() }
             return state == fresh
         } catch { return false }
     }
+
+
+
+    @ObservationIgnored let writeGate = WriteGate()
 
     func load() {
         lastQuick = nil
         do {
             if let stored = try store.load(.life, supportedSchema: LifePilotState.schemaVersion) {
-                session = LifePilotSession(state: try LifePilotSession.decode(stored.payload), sink: PilotLifeSink(store: store))
+                session = LifePilotSession(state: try LifePilotSession.decode(stored.payload), sink: PilotLifeSink(store: store, gate: writeGate))
             } else {
-                session = LifePilotSession(state: LifePilotState(), sink: PilotLifeSink(store: store))
+                session = LifePilotSession(state: LifePilotState(), sink: PilotLifeSink(store: store, gate: writeGate))
             }
             loadProblem = nil
         } catch {
@@ -149,24 +157,47 @@ final class LifePilotScreenModel {
     private nonisolated static func newOperation() -> OperationID { CoachOperation.next() ?? OperationID(UUID()) }
 
 
+
+    @ObservationIgnored var writes = WriteTally()
+
+
+    @ObservationIgnored var onlyOn: LocalDay?
+
     @discardableResult
     private func perform(_ change: (inout LifePilotState, LocalDay) throws -> Bool) -> Bool {
-        refreshClock()
-        guard var session, let day else { message = "Tarih okunamadı."; return false }
+        let tally = writes
+        CoachOperation.outside { refreshClock() }
+        writes = tally
+        if writeGate.isClosed, !confirmed() { message = WriteTally.blockedText; writes.unavailable += 1; return false }
+        guard var session, let day else { writes.unavailable += 1; message = "Tarih okunamadı."; return false }
+        if let onlyOn, onlyOn != day { message = WriteTally.dayTurnedText; writes.unavailable += 1; return false }
+        let before = session.state
         do {
-            try session.apply { try change(&$0, day) }
+            let changed = try session.apply { try change(&$0, day) }
+            if changed { writes.changed += 1 } else { writes.unchanged += 1 }
             self.session = session
             message = nil
 
 
             lastQuick = nil
             return true
+        } catch LifePilotError.saveFailed(_) {
+            failedSave(before: before)
         } catch let error as LifePilotError {
             message = Self.text(error)
         } catch {
             message = "Kaydedilemedi. Hiçbir şey değişmedi."
         }
         return false
+    }
+
+
+
+
+    func failedSave(before: LifePilotState?) {
+        let end = WriteTally.FailedSave(readable: confirmed(), sameAsBefore: state == before)
+        if end.isUncertain { writes.uncertain += 1 }
+        message = end.text
     }
 
 
@@ -505,7 +536,10 @@ final class LifePilotScreenModel {
                         confirmed: Bool, takenAt chosen: Date? = nil, fat: Double? = nil,
                         fatUnit: LifePilotState.FatUnit = .percent) -> MeasurementResult {
         refreshClock()
+
+        if writeGate.isClosed, !self.confirmed() { message = WriteTally.blockedText; writes.unavailable += 1; return .failed }
         guard var session else { return .failed }
+        let before = session.state
 
         let zone = timeZone
 
@@ -530,6 +564,8 @@ final class LifePilotScreenModel {
             return .saved
         } catch LifePilotError.invalidInput("needsConfirmation") {
             return .needsConfirmation
+        } catch LifePilotError.saveFailed(_) {
+            failedSave(before: before)
         } catch let error as LifePilotError {
             message = Self.text(error)
         } catch {
@@ -796,7 +832,11 @@ final class LifePilotScreenModel {
 
     func importHealth(_ samples: HealthImport.Samples, imported: Set<String>, options: HealthImport.Options,
                       now: Date) -> HealthImportResult {
+        if writeGate.isClosed, !confirmed() { return .unavailable }
         guard var session else { return .unavailable }
+
+
+        defer { if writeGate.isClosed { _ = confirmed() } }
         let result = session.importHealth(samples, imported: imported, options: options,
                                           now: now, timeZone: timeZone)
         if case .added = result {
@@ -1082,7 +1122,8 @@ final class LifePilotScreenModel {
 
     static func text(_ error: LifePilotError) -> String {
         switch error {
-        case .saveFailed: return "Kaydedilemedi. Hiçbir şey değişmedi."
+
+        case .saveFailed: return WriteTally.unknownEndText
         case .noWorkout: return "Bugün için kayıtlı antrenman yok."
         case .unknownRecord: return "Kayıt bulunamadı; ekran yenilendi."
         case .invalidRecord: return "Kayıt bozuk görünüyor. Hiçbir şey değişmedi."

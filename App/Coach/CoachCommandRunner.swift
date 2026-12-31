@@ -70,6 +70,15 @@ struct CoachCommandRunner {
 
         today.refreshClock()
         life.refreshClock()
+
+
+
+        guard let cardDay = today.day, cardDay.description == card.day, life.day == cardDay else {
+            return CoachActionCard.dayChangedReason
+        }
+        today.onlyOn = cardDay
+        life.onlyOn = cardDay
+        defer { today.onlyOn = nil; life.onlyOn = nil }
         return CoachOperation.with(card, item: item) { run(c) }
     }
 
@@ -144,7 +153,31 @@ struct CoachCommandRunner {
         return "TUS'ta bu satırın hedefi kart yazıldığından beri değişti ya da okunamadı; yapılmadı. İstersen koça yeniden sor."
     }
 
+
+
+
+
+
     func run(_ c: CoachCommand) -> String? {
+        today.writes = WriteTally()
+        life.writes = WriteTally()
+
+        let pinned = today.onlyOn != nil
+        if !pinned { today.onlyOn = today.day; life.onlyOn = life.day }
+        defer { if !pinned { today.onlyOn = nil; life.onlyOn = nil } }
+        let said = runUnchecked(c)
+
+
+        if today.writes.uncertain + life.writes.uncertain > 0 || said.map(WriteTally.uncertainTexts.contains) == true {
+            return said.flatMap { WriteTally.uncertainTexts.contains($0) ? $0 : nil } ?? WriteTally.unknownEndText
+        }
+        guard said == nil, today.writes.changed + life.writes.changed == 0 else { return said }
+        if today.writes.unavailable + life.writes.unavailable > 0 { return WriteTally.unavailableText }
+        if today.writes.unchanged + life.writes.unchanged > 0 { return WriteTally.unchangedText }
+        return nil
+    }
+
+    private func runUnchecked(_ c: CoachCommand) -> String? {
 
 
 
@@ -272,16 +305,20 @@ struct CoachCommandRunner {
     struct Failure: Error { let text: String }
 
 
+
+
     func todayDid(_ change: () -> Void) -> String? {
         today.message = nil
+        let before = today.writes
         change()
-        return today.message
+        return today.writes.since(before).lineResult(message: today.message)
     }
 
     func lifeDid(_ change: () -> Void) -> String? {
         life.message = nil
+        let before = life.writes
         change()
-        return life.message
+        return life.writes.since(before).lineResult(message: life.message)
     }
 
     private func runMore(_ c: CoachCommand) -> String? {
@@ -307,9 +344,14 @@ struct CoachCommandRunner {
             let ids = today.passedTaskIDs
             guard !ids.isEmpty else { return "Saati geçmiş açık iş yok." }
             if let r = c.string("reason").flatMap({ reasons[$0] }) {
-                return todayDid { today.leavePassedForTomorrow(reason: r, taskIDs: ids) }
+
+                today.message = nil
+                today.leavePassedForTomorrow(reason: r, taskIDs: ids)
+                return today.message
             }
-            return todayDid { today.leavePassedForTomorrow() }
+
+            today.leavePassedForTomorrow()
+            return nil
         case .addRoutine:
             let monthDay = c.int("ayin")
             guard let title = c.cleanTitle, let minutes = c.minutes,
@@ -376,6 +418,7 @@ struct CoachCommandRunner {
         case .logWeight:
             guard let kg = c.amount else { return "Eksik bilgi." }
             life.message = nil
+
             switch life.addMeasurement(.weight, value: kg, condition: nil, confirmed: false, fat: c.number("fat")) {
             case .saved: return nil
             case .needsConfirmation: return "Önceki tartıdan çok farklı; Yaşam'dan elle onaylayarak kaydet."

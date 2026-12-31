@@ -627,14 +627,35 @@ extension DayIntent {
     public func coachedDay(on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,
                            facts: CoachDayFacts, studyTimerRunning: Bool = false, calendar: CalendarBusy = .none,
                            nextCalendar: CalendarBusy = .none, planningAhead: Bool = false,
+                           writtenByCoach: Bool = false,
                            makeID: () -> UUID = { UUID() }) throws -> CoachedDay {
-        let made = try builtDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, facts: facts,
+
+
+        let made: CoachedDay
+        if writtenByCoach, !isWhole {
+            try validate()
+
+
+            made = try refused([hasPlanContent ? Self.partialPlanProblem : Self.newsOnlyProblem], nil, on: day, in: state,
+                               nowMinute: nowMinute, studied: facts.studiedMinutes ?? 0, makeID: makeID)
+        } else {
+            made = try builtDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, facts: facts,
                                 studyTimerRunning: studyTimerRunning, calendar: calendar, nextCalendar: nextCalendar,
                                 planningAhead: planningAhead, makeID: makeID)
+        }
 
         let ahead = planningAhead || tomorrow == true || (forDate != nil && nowMinute == CoachPilotState.aheadNowMinute)
         return try withinHisLimits(made, on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, ahead: ahead,
                                    calendar: calendar, makeID: makeID)
+    }
+
+    static let newsOnlyProblem = "Bu bir plan değil, yalnız bilgi; uygulanacak bir şey yok."
+    static let partialPlanProblem = "Plan günün tamamı olarak yazılmadı; iş, süre ya da erteleme içeren plan whole true ve bütün işler saatleriyle yazılır."
+
+
+
+    var hasPlanContent: Bool {
+        !tasks.isEmpty || !fixed.isEmpty || !resize.isEmpty || !postpone.isEmpty || studyMinutes != nil
     }
 
     private func builtDay(on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,
@@ -652,7 +673,7 @@ extension DayIntent {
 
         let ahead = planningAhead || tomorrow == true || (forDate != nil && nowMinute == CoachPilotState.aheadNowMinute)
         let finished = Set(r.completed.map(\.taskID))
-        let unasked = unaskedPostponements(among: r.tasks.map(\.title), Self.spoken(ownerText), ahead: ahead) { name in
+        let unasked = unaskedPostponements(among: r.tasks.map(\.title), Self.spoken(ownerText), ahead: ahead, in: r.tasks.filter { !finished.contains($0.id) }) { name in
             WorkCode.named(name, in: r.tasks).contains { !finished.contains($0.id) }
         }
         if !unasked.isEmpty {
