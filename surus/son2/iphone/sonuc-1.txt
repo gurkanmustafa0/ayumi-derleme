@@ -1,0 +1,66 @@
+durum 4 · ekran (440.0, 956.0)
+yeniden açıldı ["AYUMI_FRESH": "1", "TZ": "Etc/GMT+8", "AYUMI_SHOT": "akis"]
+beklendi
+dokunuldu: İlerleme
+beklendi
+kaydırıldı [30.0, 750.0, 30.0, 250.0]
+dokunuldu: Haftalık değerlendirme
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	47,78	İlerleme
+yazı	201,124	Haftalık değerlendirme
+düğme	126,202	Bu hafta
+düğme	313,202	Geçen hafta
+düğme	396,242	Hesaba katılmayanlar
+yazı	92,326	TUS = 5 sa 30 dk, 4 gün
+43	92,303	book.closed.fill
+yazı	92,342	5 sa 30 dk
+yazı	92,365	4 gün
+yazı	219,326	Spor = 0/4, antrenman
+43	220,303	figure.strengthtraining.traditional
+yazı	220,342	0/4
+yazı	220,365	antrenman
+yazı	347,326	Bateri = 1 gün, 30 dk bateri
+43	347,303	Parça
+yazı	347,342	1 gün
+yazı	347,365	30 dk bateri
+yazı	73,407	TUS, gün gün
+1	57,463	Pzt = 1 sa 45 dk
+yazı	57,499	Pzt
+1	111,463	Sal = 1 sa 30 dk
+yazı	111,499	Sal
+1	165,463	Çar = 1 sa 15 dk
+yazı	165,499	Çar
+1	220,463	Per = 1 sa
+yazı	220,499	Per
+1	274,463	Cum
+yazı	274,499	Cum
+1	328,463	Cmt
+yazı	328,499	Cmt
+1	382,463	Paz
+yazı	382,499	Paz
+yazı	151,568	Bu haftanın öteki kayıtları
+düğme	396,568	Haftalık raporu paylaş
+yazı	222,601	Yeşil gün, 0 gün
+43	46,602	Alev
+yazı	104,601	Yeşil gün
+yazı	383,601	0 gün
+yazı	223,634	Protein (ort.), 40 g
+43	45,634	Yiyecek
+yazı	118,634	Protein (ort.)
+yazı	388,634	40 g
+yazı	223,667	Su (ort.), Kayıt yok
+43	46,667	Su Damlası
+yazı	101,667	Su (ort.)
+yazı	369,667	Kayıt yok
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+43	307,891	chart.bar.xaxis
+düğme	396,898	Koç
