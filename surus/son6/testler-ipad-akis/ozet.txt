@@ -1,0 +1,29 @@
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testABrokenAnswerWritesNothing] : XCTAssertTrue failed - menüde Koç yok
+Test Case '-[MyappUITests.JourneyUITests testABrokenAnswerWritesNothing]' failed (45.138 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testADoubleTapSendsOnce] : XCTAssertTrue failed - menüde Koç yok
+Test Case '-[MyappUITests.JourneyUITests testADoubleTapSendsOnce]' failed (28.221 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testAMessageBecomesThePlanAndStays] : XCTAssertTrue failed - menüde Koç yok
+Test Case '-[MyappUITests.JourneyUITests testAMessageBecomesThePlanAndStays]' failed (34.182 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testAnEventOnAcceptedWorkIsSaid] : XCTAssertTrue failed - menüde Koç yok
+Test Case '-[MyappUITests.JourneyUITests testAnEventOnAcceptedWorkIsSaid]' failed (52.530 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testAnEventWithTravelIsKept] : XCTAssertTrue failed - menüde Koç yok
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' failed (23.644 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel] : XCTAssertTrue failed - menüde İlerleme yok
+Test Case '-[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel]' failed (49.116 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testATickedLessonTakesHisTime] : XCTAssertTrue failed - menüde Koç yok
+Test Case '-[MyappUITests.JourneyUITests testATickedLessonTakesHisTime]' failed (23.209 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testNoSportAndACorrection] : XCTAssertTrue failed - menüde Koç yok
+Test Case '-[MyappUITests.JourneyUITests testNoSportAndACorrection]' failed (24.407 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen] : XCTAssertTrue failed - menüde Yaşam yok
+Test Case '-[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen]' failed (25.625 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testTheAppliedPlanIsTakenBack] : XCTAssertTrue failed - menüde Koç yok
+Test Case '-[MyappUITests.JourneyUITests testTheAppliedPlanIsTakenBack]' failed (22.118 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheDayIsWrittenByHand]' passed (50.671 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testTheStopwatchIsSaved] : XCTAssertTrue failed - menüde TUS yok
+Test Case '-[MyappUITests.JourneyUITests testTheStopwatchIsSaved]' failed (20.194 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:47: error: -[MyappUITests.JourneyUITests testTomorrowsPlanIsNotToday] : XCTAssertTrue failed - menüde Koç yok
+Test Case '-[MyappUITests.JourneyUITests testTomorrowsPlanIsNotToday]' failed (20.909 seconds).
+	 Executed 13 tests, with 12 failures (0 unexpected) in 419.963 (419.973) seconds
+	 Executed 13 tests, with 12 failures (0 unexpected) in 419.963 (419.975) seconds
+	 Executed 13 tests, with 12 failures (0 unexpected) in 419.963 (419.976) seconds
+** TEST EXECUTE FAILED **
