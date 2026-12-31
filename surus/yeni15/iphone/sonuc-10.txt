@@ -1,0 +1,29 @@
+durum 4 · ekran (440.0, 956.0)
+bakıldı
+---
+2	220,478	Ayumi
+yazı	220,78	Koç
+düğme	294,78	Yeni sohbet
+düğme	350,78	Sohbetler
+düğme	405,78	Daha Fazla
+düğme	202,137	Günün gidişatı. Bugün için ders süresi belirlenmedi.
+43	33,138	İleri
+yazı	166,137	Bugün için ders süresi belirlenmedi.
+düğme	402,138	Günün gidişatını gizle
+yazı	238,207	Bugünkü listeme ve notlarıma göre günümün tam planını hazırla.
+yazı	110,274	Merhaba, buradayım.
+yazı	133,320	Doğum günü · 09:00 · Bitiş belirsiz
+düğme	146,351	Doğum günü. 09:00 · Bitiş belirsiz. Saatleri düzenle
+1	422,452	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,452	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	38,843	Ekle ve seçenekler
+43	38,843	Ekle
+1	220,845	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	402,843	[kapalı] Gönder
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
+43	395,892	bubble.left.and.text.bubble.right.fill
