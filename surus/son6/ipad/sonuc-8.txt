@@ -1,0 +1,31 @@
+durum 4 · ekran (1210.0, 834.0)
+çevrildi
+beklendi
+bakıldı
+---
+2	605,417	Ayumi
+yazı	317,55	TUS'A ~579 GÜN
+yazı	294,83	TUS
+düğme	879,77	TUS menüsü
+43	879,77	Daha Fazla
+düğme	927,77	Ayarlar
+yazı	323,163	Kronometre
+yazı	605,242	00:00:00, Hazır, Bugün 01:00:00
+yazı	399,231	00:00:00
+yazı	299,277	Hazır
+yazı	873,277	Bugün 01:00:00
+düğme	605,325	Başlat
+43	577,325	Oynat
+yazı	606,325	Başlat
+düğme	605,412	Bugün 1 tekrar · 1 gecikmiş tekrar
+43	289,412	Tarih Ve Saat
+yazı	605,412	Bugün 1 tekrar · 1 gecikmiş tekrar
+43	929,412	İleri
+düğme	605,492	Kartlar, Hazır deste ekle ya da Anki'den kart yükle
+43	299,492	Çalışma Kartları
+yazı	360,483	Kartlar
+yazı	451,503	Hazır deste ekle ya da Anki'den kart yükle
+43	929,492	İleri
+1	1192,422	Düşey sarma çubuğu, 1 sayfa = %0
+1	1192,422	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	26,54	Kenar Çubuğunu Göster
