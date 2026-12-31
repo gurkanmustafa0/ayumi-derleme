@@ -1,0 +1,42 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Daha Fazla
+beklendi
+dokunuldu: Uygulama ayarları
+beklendi
+dokunuldu: Plan ayarları
+beklendi
+kaydırıldı [400.0, 900.0, 400.0, 400.0]
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+1	179,313	Vazgeç
+düğme	179,313	Vazgeç
+yazı	417,313	Plan ayarları
+1	655,313	Kaydet
+düğme	655,313	Kaydet
+yazı	417,360	UYANIK SAATLER
+düğme	417,402	Başlangıç, 07:00 = 07:00
+yazı	203,402	Başlangıç
+yazı	634,402	07:00
+düğme	417,446	Bitiş, 01:00 = 01:00
+yazı	183,446	Bitiş
+yazı	634,446	01:00
+yazı	417,505	SABİT ZAMANLAR
+yazı	417,549	Okul, staj, iş gibi zamanlara iş planlanmaz. Değişiklikler “Kaydet” ile birlikte kaydedilir.
+yazı	417,594	SAAT TERCİHLERİ
+anahtar	417,635	Saat tercihlerini kullan = 1
+yazı	250,635	Saat tercihlerini kullan
+anahtar	643,635	 = 1
+düğme	417,679	Uyandıktan sonra boşluk, 30 dk = 30 dk
+yazı	260,679	Uyandıktan sonra boşluk
+yazı	635,679	30 dk
+yazı	417,734	Spor günün her saatinde olabilir, en geç 00:00'da biter. Bateri de öyle, en geç 20:00'de biter. Akşam yemeği acıkınca: planda yeri ayrılır ama saati yazmaz, bildirimi gelmez. Sabit saatlere ve kilitli işlere dokunulmaz. Yeni planlarda geçerli.
+yazı	417,787	TAKVİM
+43	181,828	Takvim
+yazı	417,828	Bağlı değil.
+düğme	417,872	Takvimi bağla
+yazı	417,943	Seçili takvimlerdeki etkinlikler yeni planlarda meşgul saat olur; kabul ettiğin plan kendiliğinden kaymaz. Koç ve Claude yalnız “Meşgul 14:00–15:30” görür, başlıkları görmez (açarsan görür). Takvime yalnız senin seçtiğin işler, “Ayumi” adlı ayrı takvime yazılır: iCloud Takvim açıksa iCloud’da (diğer cihazlarında da görünür), değilse yalnız bu cihazda. Diğer takvimlerine dokunulmaz.
+düğme	417,1230	[kapalı] Ekle
+1	689,633	Düşey sarma çubuğu, 2 sayfa = %0
+1	689,633	Düşey sarma çubuğu, 2 sayfa = %0
