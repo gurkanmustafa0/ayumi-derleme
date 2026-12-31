@@ -536,7 +536,8 @@ final class LifePilotScreenModel {
                         confirmed: Bool, takenAt chosen: Date? = nil, fat: Double? = nil,
                         fatUnit: LifePilotState.FatUnit = .percent) -> MeasurementResult {
         refreshClock()
-        if writeGate.isClosed, !confirmed() { message = WriteTally.blockedText; writes.unavailable += 1; return .failed }
+
+        if writeGate.isClosed, !self.confirmed() { message = WriteTally.blockedText; writes.unavailable += 1; return .failed }
         guard var session else { return .failed }
         let before = session.state
 
@@ -1122,7 +1123,7 @@ final class LifePilotScreenModel {
     static func text(_ error: LifePilotError) -> String {
         switch error {
 
-        case .saveFailed: return WriteTally.changedText
+        case .saveFailed: return WriteTally.unknownEndText
         case .noWorkout: return "Bugün için kayıtlı antrenman yok."
         case .unknownRecord: return "Kayıt bulunamadı; ekran yenilendi."
         case .invalidRecord: return "Kayıt bozuk görünüyor. Hiçbir şey değişmedi."

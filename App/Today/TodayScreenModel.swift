@@ -779,7 +779,7 @@ final class TodayScreenModel {
 
 
 
-            if writeGate.isClosed { _ = confirmed() }
+            if writeGate.isClosed { _ = self.confirmed() }
             return
         }
         switch result {
@@ -1433,10 +1433,14 @@ final class TodayScreenModel {
             initial = coached.draft
             question = coached.question
         }
-        let timed = try state.morningRoutineTimingDraft(initial, choices: morningRoutineChoices, on: day, nowMinute: nowMinute)
 
-        let draft = try state.stretched(timed, on: day, nowMinute: nowMinute, calendar: calendarBusy,
-                                        nextCalendar: calendarBusy(after: day))
+
+        let timed = try initial.isReturned ? initial
+            : state.morningRoutineTimingDraft(initial, choices: morningRoutineChoices, on: day, nowMinute: nowMinute)
+
+        let draft = try initial.isReturned ? initial
+            : state.stretched(timed, on: day, nowMinute: nowMinute, calendar: calendarBusy,
+                                  nextCalendar: calendarBusy(after: day))
         let shown = try state.previewing(draft, on: day, nowMinute: nowMinute, calendar: calendarBusy)
         let all = state.record(for: day).tasks + draft.tasks
         var titles: [UUID: String] = [:]
@@ -1487,7 +1491,8 @@ final class TodayScreenModel {
 
         if fromClaude { given.studyParts = base.claudeStudyParts(made, facts: coachFacts(day), on: day) }
 
-        let draft = try base.stretched(given, on: day, nowMinute: start, calendar: busy, nextCalendar: calendarBusy(after: day))
+        let draft = try given.isReturned ? given
+            : base.stretched(given, on: day, nowMinute: start, calendar: busy, nextCalendar: calendarBusy(after: day))
         let shown = try base.previewing(draft, on: day, nowMinute: start, calendar: busy)
         let all = base.record(for: day).tasks + draft.tasks
         var titles: [UUID: String] = [:]

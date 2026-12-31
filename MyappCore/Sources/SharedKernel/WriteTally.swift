@@ -37,7 +37,10 @@ public struct WriteTally: Equatable, Sendable {
     public static let studyUncertainText = "TUS kaydının sonucu doğrulanamadı; yazılmış olabilir. TUS › Kayıtlar'dan kontrol et, yeniden denemeden önce bak."
 
 
-    public static let uncertainTexts: Set<String> = [changedText, blockedText, studyUncertainText]
+
+
+    public static let unknownEndText = "Kaydın sonucu doğrulanamadı; yazılmış olabilir. İlgili ekrandan kontrol et, yeniden denemeden önce bak."
+    public static let uncertainTexts: Set<String> = [changedText, blockedText, studyUncertainText, unknownEndText]
     public static let dayTurnedText = "Gün değişti; işlem yapılmadı."
 
 
@@ -64,7 +67,7 @@ public struct WriteTally: Equatable, Sendable {
 
     public func lineResult(message: String?) -> String? {
 
-        if uncertain > 0 { return message.flatMap { Self.uncertainTexts.contains($0) ? $0 : nil } ?? Self.changedText }
+        if uncertain > 0 { return message.flatMap { Self.uncertainTexts.contains($0) ? $0 : nil } ?? Self.unknownEndText }
         if let message { return message }
         if changed > 0 { return nil }
         if unavailable > 0 { return Self.unavailableText }

@@ -169,7 +169,7 @@ struct CoachCommandRunner {
 
 
         if today.writes.uncertain + life.writes.uncertain > 0 || said.map(WriteTally.uncertainTexts.contains) == true {
-            return said.flatMap { WriteTally.uncertainTexts.contains($0) ? $0 : nil } ?? WriteTally.changedText
+            return said.flatMap { WriteTally.uncertainTexts.contains($0) ? $0 : nil } ?? WriteTally.unknownEndText
         }
         guard said == nil, today.writes.changed + life.writes.changed == 0 else { return said }
         if today.writes.unavailable + life.writes.unavailable > 0 { return WriteTally.unavailableText }
