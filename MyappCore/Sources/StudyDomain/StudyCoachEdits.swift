@@ -722,6 +722,10 @@ public enum StudyCoachLines {
         out.append(head)
 
         let fill = StudyFillProgress.make(facts)
+        let shelf = StudyBookShelf.make(facts)
+
+
+        let evidence = StudyCoachEstimateEvidence.make(facts: facts, shelf: shelf, fill: fill)
         if fill.isTracked {
             var parts: [String] = []
             if let left = fill.totalLeft { parts.append("toplam kalan " + short(left)) }
@@ -736,9 +740,9 @@ public enum StudyCoachLines {
             }
             if let f = fill.finish { parts.append("bu hızla \(f.description)") }
             if fill.todayMinutes > 0 { parts.append("bugün \(short(fill.todayMinutes)) video") }
+            parts += evidence.fillParts
             out.append("Doldurma: " + (parts.isEmpty ? "başladı" : parts.joined(separator: ", ")))
         }
-        let shelf = StudyBookShelf.make(facts)
         for source in catalog.sources.prefix(bookLimit) {
             let id = RecordID(source.id)
             var parts: [String] = []
@@ -778,6 +782,7 @@ public enum StudyCoachLines {
                     parts.append("doldurma " + f.joined(separator: ", "))
                 }
             }
+            parts += evidence.bookParts[id] ?? []
             out.append(source.title + (parts.isEmpty ? "" : ": " + parts.joined(separator: "; ")))
         }
         if catalog.sources.count > bookLimit { out.append("(\(catalog.sources.count - bookLimit) kitap daha)") }

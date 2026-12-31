@@ -605,10 +605,17 @@ struct MyappPilotApp: App {
         studyReadings.lastRecordDay(study.workspace, upTo: day)
     }
 
+
+
+
     private var lastCoachInput: Date? {
-        let sent = coach.bubbles.last { !$0.fromCoach }?.receivedAt
-        let queued = coach.outbox.items.compactMap(\.enqueuedAt).max()
-        return [sent, queued].compactMap { $0 }.max()
+        CoachOwnerInteraction.latest(in: coach.chats, outbox: coach.outbox, through: Date())
+    }
+
+
+
+    private func illnessPause(on day: LocalDay, now: Date) -> Bool {
+        CoachOwnerInteraction.pausesStudy(on: day, now: now, zone: .current, chats: coach.chats, outbox: coach.outbox)
     }
 
     private func checkIns(day: LocalDay, now: Date) -> [DailyNudges.Nudge] {
@@ -663,7 +670,7 @@ struct MyappPilotApp: App {
                   let note = HabitText.eveningPrep(routine, tomorrow: next) else { return nil }
             return note.title + ": " + note.body
         }
-        let paused = coach.chats.pauseStudyReminders(on: day, now: now, zone: .current)
+        let paused = illnessPause(on: day, now: now)
         let nudges = DailyNudges.plan(now: now, timeZone: .current, name: TodayScreenModel.ownerName,
                                       todaySummary: details ? todayParts.joined(separator: " · ") : nil,
                                       weekSummary: details ? weekText : nil,
@@ -2332,6 +2339,7 @@ struct MyappPilotApp: App {
               !state.hasRefused(.study, on: day),
               !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty),
               study.syncHoldReason == nil, studyReading(day) != .unavailable, activeStudyTimer == nil,
+              !illnessPause(on: day, now: Date()),
               let log = Self.checkInLog else { return nil }
         let minute = today.nowMinute
         if NotificationCoordinator.quietHours?.contains(minuteOfDay: minute % 1440) == true { return nil }
@@ -2361,6 +2369,8 @@ struct MyappPilotApp: App {
 
             guard let now = Self.checkInLog, !now.contains(where: { $0.id == due.id && ($0.day == day.description || due.id.hasPrefix("trend.")) }),
                   now.filter({ $0.day == day.description }).count < CoachCheckIn.dailyLimit,
+                  now.filter({ $0.day == day.description }).allSatisfy({ abs(minute - $0.minute) >= CoachCheckIn.spacing }),
+                  !illnessPause(on: day, now: Date()),
                   let data = try? JSONEncoder().encode(CoachCheckIn.adding(.init(day: day.description, minute: minute, id: due.id), to: now)) else { return false }
             defaults.set(data, forKey: Self.checkInLogKey)
             return true

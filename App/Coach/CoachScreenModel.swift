@@ -674,8 +674,21 @@ final class CoachScreenModel {
     }
 
     func sendNextQueued() {
-        guard !awaitingProfile, queuePath == .available, unknownEntries.isEmpty,
-              let first = outbox.items.first(where: { $0.chat == chats.currentID }), first.phase == .waiting else { return }
+        guard !awaitingProfile, queuePath == .available, unknownEntries.isEmpty else { return }
+
+
+
+
+        if ledger != nil, !peerIsSending, !isSending, pending == nil {
+
+            var closed = outbox
+            if closed.closeFailedSelfStart(aheadOf: chats.currentID) {
+                let before = outbox
+                outbox = closed
+                if !outboxSaved { outbox = before; return }
+            }
+        }
+        guard let first = outbox.items.first(where: { $0.chat == chats.currentID }), first.phase == .waiting else { return }
         if !isRehearsal, Self.cancelHolds.contains(first.id.uuidString) {
             outbox.fail(first.id, reason: Self.cancellationWarning, mayHaveArrived: false)
             return
@@ -2049,7 +2062,7 @@ final class CoachScreenModel {
                        let row = self.outbox.items.first(where: { $0.id == id }),
                        let queued = row.enqueuedAt, row.delivery != nil {
                         let failed = self.outbox
-                        if self.outbox.retry(id, now: queued), !self.outboxSaved { self.outbox = failed }
+                        if self.outbox.retry(id, now: queued, renew: false), !self.outboxSaved { self.outbox = failed }
                     }
                 } else { self.notice(Self.describe(error)) }
                 if mayHaveArrived, profileValid, turn.chat == self.chats.currentID,
