@@ -1,0 +1,61 @@
+durum 4 · ekran (440.0, 956.0)
+yeniden açıldı ["AYUMI_SHOT": "akis", "AYUMI_FRESH": "1", "TZ": "Etc/GMT+11"]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	144,77	Önceki gün
+düğme	220,77	30 Aralık Çarşamba
+düğme	296,77	Sonraki gün
+yazı	67,124	Bugün
+düğme	258,124	Aklıma geldi
+düğme	306,124	Takvim
+düğme	354,124	Bugün menüsü
+43	354,124	Daha Fazla
+düğme	402,124	Ayarlar
+düğme	119,173	Aklıma geldi: 1 not bekliyor
+43	23,173	lightbulb
+yazı	119,173	Aklıma geldi: 1 not bekliyor
+yazı	194,227	Antrenman 16:00 saati geçti (şu an 23:42).
+yazı	186,309	Hatırlatmalar kapalı. Tekrar ve plan bildirimleri için aç.
+düğme	118,365	Bildirimleri aç
+43	60,365	bell.badge
+yazı	118,365	Bildirimleri aç
+düğme	265,365	Gösterme
+yazı	78,466	Kronometre
+yazı	220,545	00:00:00, Hazır, Bugün 01:00:00
+yazı	154,534	00:00:00
+yazı	54,579	Hazır
+yazı	348,579	Bugün 01:00:00
+düğme	220,628	Başlat
+43	192,628	Oynat
+yazı	220,627	Başlat
+yazı	220,717	Bugün, %100
+yazı	55,717	Bugün
+yazı	383,717	%100
+düğme	90,804	TUS: 1 sa
+düğme	90,804	–, TUS, 1 sa
+yazı	90,779	–
+yazı	90,834	TUS
+yazı	90,859	1 sa
+düğme	219,804	Bateri: 30 dk
+düğme	219,804	%100, Bateri, 30 dk
+yazı	220,779	%100
+yazı	220,834	Bateri
+yazı	220,859	30 dk
+düğme	349,804	Antrenman: Bugün yok
+düğme	349,804	–, Antrenman, Bugün yok
+yazı	349,779	–
+yazı	349,834	Antrenman
+yazı	349,859	Bugün yok
+yazı	83,912	Bugünün planı
+düğme	220,960	Günümü planla
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %0
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+43	43,891	parlaklık en yüksek
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
