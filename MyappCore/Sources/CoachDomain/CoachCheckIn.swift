@@ -101,6 +101,19 @@ public enum CoachCheckIn {
 
 
 
+
+
+
+
+
+    public static func keptTimes(calendar: [Range<Int>]?, local: [Range<Int>]?,
+                                 fixed: [Range<Int>], work: [Range<Int>]) -> [Range<Int>]? {
+        guard let calendar, let local else { return nil }
+        return (calendar + local + fixed + work).filter { $0.lowerBound < $0.upperBound }
+    }
+
+
+
     public static func justRang(_ minute: Int, followUpOn: Bool) -> Bool {
         followUpOn && [840, 930, 1080].contains { (0..<45).contains(minute - $0) }
     }

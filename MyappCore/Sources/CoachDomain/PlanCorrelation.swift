@@ -185,7 +185,10 @@ extension CoachPilotState {
 
         if let mealMinute, (0..<(24 * 60 + LocalDay.planningRolloverMinutes)).contains(mealMinute) { out.values[.mealTime] = Double(mealMinute) }
         for f in PlanCorrelation.Factor.allCases {
-            let leaving: TimedKind? = f == .workout ? .workout : f == .drums ? .drums : nil
+
+
+
+            let leaving: TimedKind? = f == .workout ? .workout : f == .drums ? .drums : f == .mealTime ? .dinner : nil
             if let p = planPerformance(on: day, leaving: leaving) { out.performance[f] = p }
         }
         return out

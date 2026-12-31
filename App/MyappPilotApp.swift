@@ -2683,10 +2683,15 @@ struct MyappPilotApp: App {
         guard let hisTimes = CoachCheckIn.calendarRanges(hisCalendar(on: day)) else { return nil }
         if NotificationCoordinator.quietHours?.contains(minuteOfDay: minute % 1440) == true { return nil }
         let board = today.board()
-        var busy = hisTimes
-        busy += state.fixedBlocks(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
-        busy += (board?.items ?? []).filter { !today.isStudyTask($0.taskID) && $0.state != .done }.map { $0.range.start..<$0.range.end }
-        guard CoachCheckIn.isFree(minute, of: busy) else { return nil }
+
+
+
+        let local: [Range<Int>]? = life.state.map { $0.heldRanges(on: day) }
+        let fixed: [Range<Int>] = state.fixedBlocks(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
+        let work: [Range<Int>] = (board?.items ?? []).filter { !today.isStudyTask($0.taskID) && $0.state != .done }
+            .map { $0.range.start..<$0.range.end }
+        guard let busy = CoachCheckIn.keptTimes(calendar: hisTimes, local: local, fixed: fixed, work: work),
+              CoachCheckIn.isFree(minute, of: busy) else { return nil }
         let night = Set(state.carriedStudy(on: day).map(\.id))
         let lessons = (board?.items ?? []).filter { today.isStudyTask($0.taskID) && ($0.state == .done || !night.contains($0.taskID.rawValue)) }
         let byNow = lessons.reduce(0) { $0 + max(0, min($1.range.end, minute) - $1.range.start) }
