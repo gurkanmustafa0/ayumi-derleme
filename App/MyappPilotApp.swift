@@ -988,11 +988,9 @@ struct MyappPilotApp: App {
 
     private func keptRanges(on day: LocalDay) -> [Range<Int>]? {
         guard let state = today.state, let lifeState = life.state else { return nil }
-        #if canImport(EventKit)
-        guard CalendarBusy.isKnown(connected: calendarLink.reading, fullAccess: calendarLink.hasFullAccess, readOnce: calendarLink.lastRead != nil) else { return nil }
-        #endif
+        guard let his = hisCalendar(on: day) else { return nil }
         guard var kept = try? state.keptRanges(on: day) else { return nil }
-        kept += today.appleCalendar(on: day).entries.map { $0.start..<$0.end }
+        kept += his.entries.map { $0.start..<$0.end }
         kept += lifeState.reservations(on: day).map { $0.start..<$0.end }
         if day == today.day { kept += (today.board()?.items ?? []).filter { $0.state != .done }.map { $0.range.start..<$0.range.end } }
         return kept
@@ -1002,12 +1000,26 @@ struct MyappPilotApp: App {
 
 
 
+
+
+    private func hisCalendar(on day: LocalDay) -> CalendarBusy? {
+        #if canImport(EventKit)
+        guard calendarLink.reading else { return CalendarBusy.none }
+        guard let events = calendarLink.freshEvents(on: day) else { return nil }
+        return CalendarBusy(events: events, day: day, timeZone: today.timeZone)
+        #else
+        return CalendarBusy.none
+        #endif
+    }
+
+
+
+
+
     private func scheduleOutside(on day: LocalDay) -> [ScheduleImport.Kept]? {
         guard let state = today.state else { return nil }
-        #if canImport(EventKit)
-        guard CalendarBusy.isKnown(connected: calendarLink.reading, fullAccess: calendarLink.hasFullAccess, readOnce: calendarLink.lastRead != nil) else { return nil }
-        #endif
-        var kept = today.appleCalendar(on: day).entries.filter { $0.start < $0.end }
+        guard let his = hisCalendar(on: day) else { return nil }
+        var kept = his.entries.filter { $0.start < $0.end }
             .map { ScheduleImport.Kept(title: $0.title.isEmpty ? "Apple Takvim" : $0.title, range: max(0, $0.start)..<min(1440, max($0.start + 1, $0.end))) }
         kept += state.fixedBlocks(on: day).filter { $0.start < $0.end }
             .map { ScheduleImport.Kept(title: $0.title, range: max(0, $0.start)..<min(1440, max($0.start + 1, $0.end))) }
@@ -1402,13 +1414,41 @@ struct MyappPilotApp: App {
 
 
 
+    private func datedMinutesLeft(_ goal: CoachPilotState.LongTermGoal, on day: LocalDay) -> Double? {
+        guard goal.fills != true, let book = goal.bookID, let workspace = study.workspace,
+              let facts = try? StudyBookFacts.read(workspace, on: day) else { return nil }
+        return StudyGoalProgress.make(facts: facts, shelf: StudyBookShelf.make(facts), book: book).minutesLeft
+    }
+
+
+
+
+
+    private func immovable(on day: LocalDay) -> [Range<Int>]? {
+        guard let state = today.state, let lifeState = life.state, let his = hisCalendar(on: day) else { return nil }
+        return his.entries.map { $0.start..<$0.end } + state.fixedBlocks(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
+            + lifeState.reservations(on: day).map { $0.start..<$0.end }
+    }
+
+    private func datedRoom(due: LocalDay, on day: LocalDay) -> CoachPilotState.GoalRoom? {
+        var read: [LocalDay: [Range<Int>]?] = [:]
+        return .make(today: day, nowMinute: life.nowMinute, due: due) { d in
+            if let seen = read[d] { return seen }
+            let kept = immovable(on: d); read[d] = kept; return kept
+        }
+    }
+
+
+
 
     private func lateGoal(_ day: LocalDay) -> CoachCheckIn.LateGoal? {
         var behind: [CoachCheckIn.LateGoal] = []
         for g in today.goalBook.longTerm {
             guard let due = g.dueDay else { continue }
             let standing = datedStanding(g, due: due, on: day)
-            if case .behind = standing, let line = standing.line(unit: g.fills == true ? "bölüm" : "s.") {
+            let room = datedRoom(due: due, on: day), minutes = datedMinutesLeft(g, on: day)
+            if standing.isLate(room: room, minutesNeeded: minutes),
+               let line = standing.line(unit: g.fills == true ? "bölüm" : "s.", room: room, minutesNeeded: minutes) {
                 behind.append(.init(goal: g.id, due: due, title: g.title, wish: g.wish == true, standing: line))
             }
         }
@@ -1426,7 +1466,8 @@ struct MyappPilotApp: App {
 
 
             if let due = g.dueDay, let day {
-                guard let line = datedStanding(g, due: due, on: day).line(unit: g.fills == true ? "bölüm" : "s.") else { continue }
+                guard let line = datedStanding(g, due: due, on: day).line(unit: g.fills == true ? "bölüm" : "s.", room: datedRoom(due: due, on: day),
+                                                                         minutesNeeded: datedMinutesLeft(g, on: day)) else { continue }
                 lines.append("Günü belli hedef" + (g.wish == true ? " (söz değil, dilek)" : "") + ": " + GoalText.longTerm(g)
                              + " (" + GoalText.daysLeft(due, today: day) + "): " + line)
                 continue

@@ -67,6 +67,18 @@ public enum ScheduleText {
         let written = t.prefix(used).joined(separator: " ")
         t.removeFirst(used)
         takeWeekday()
+
+
+
+        func names(_ token: Substring) -> [Int] {
+            token.split(whereSeparator: { !$0.isLetter }).compactMap { weekdays.firstIndex(of: fold(String($0)).filter(\.isLetter)) }
+        }
+        if let next = t.first, !names(next).isEmpty {
+            t.removeFirst()
+            if weekday == nil || names(next) != [weekday! - 1] {
+                return .init(day: nil, weekday: nil, rest: t, found: true, note: "tarihin yanında birden çok gün yazılmış (\(written) \(next))")
+            }
+        }
         if let y {
             let day = try? LocalDay(year: y, month: m, day: d)
             return .init(day: day, weekday: weekday, rest: t, found: true, note: day == nil ? "tarih \(written) yazılmış" : nil)

@@ -128,6 +128,29 @@ extension CoachPilotState {
         static let caveat = ". Bu yalnız takvim günü hesabı; o günlerde gerçekten ne kadar boş vakti olduğu (okul, nöbet, izin) BİLİNMİYOR, yetişir deme"
 
 
+
+        public func line(unit: String, room: GoalRoom?, minutesNeeded: Double?) -> String? {
+            guard var text = line(unit: unit) else { return nil }
+            guard let room else { return text }
+            switch self {
+            case .done, .overdue, .unknownLeft: return text
+            case .unknownPace, .onTrack, .behind:
+                if text.hasSuffix(Self.caveat) { text.removeLast(Self.caveat.count) }
+                return text + ". Bu yalnız takvim günü hesabı" + room.line(minutesNeeded: minutesNeeded)
+            }
+        }
+
+
+
+        public func isLate(room: GoalRoom?, minutesNeeded: Double?) -> Bool {
+            switch self {
+            case .behind: return true
+            case .onTrack, .unknownPace: return room?.cannotFit(minutesNeeded: minutesNeeded) ?? false
+            case .done, .overdue, .unknownLeft: return false
+            }
+        }
+
+
         public func line(unit: String) -> String? {
             switch self {
             case .done: return nil
@@ -141,6 +164,83 @@ extension CoachPilotState {
             case .behind(let left, let days, let needed, let pace):
                 return "kalan \(left) \(unit), \(days) gün; günde ~\(GoalText.number(needed)) gerekir, kayıtlı hız ~\(GoalText.number(pace)): bütün takvim günleri kullanılsa bile bu hız yetmiyor (GERİDE)" + Self.caveat
             }
+        }
+    }
+
+
+
+
+
+
+
+
+    public struct GoalRoom: Equatable, Sendable {
+
+        public let days: Int
+
+        public let known: Int
+
+        public let keptMinutes: Int
+
+        public let freeMinutes: Int
+
+        public init(days: Int, known: Int, keptMinutes: Int, freeMinutes: Int) {
+            self.days = days; self.known = known; self.keptMinutes = keptMinutes; self.freeMinutes = freeMinutes
+        }
+
+
+        public static let scanDays = 62
+
+        static let span = LocalDay.planningRolloverMinutes..<24 * 60
+
+
+        public static func make(today: LocalDay, nowMinute: Int, due: LocalDay, kept: (LocalDay) -> [Range<Int>]?) -> GoalRoom? {
+            guard due >= today else { return nil }
+            let days = due.days(since: today) + 1
+            var known = 0, taken = 0, free = 0, day = today
+            for index in 0..<min(days, scanDays) {
+                let from = index == 0 ? min(max(nowMinute, span.lowerBound), span.upperBound) : span.lowerBound
+                if let ranges = kept(day) {
+                    known += 1
+
+                    var covered = 0, cursor = from
+                    for r in ranges.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+                        let low = max(r.lowerBound, cursor), high = min(r.upperBound, span.upperBound)
+                        if low < high { covered += high - low; cursor = high }
+                    }
+                    taken += covered
+                    free += span.upperBound - from - covered
+                }
+                guard let next = try? day.adding(days: 1) else { break }
+                day = next
+            }
+            return GoalRoom(days: days, known: known, keptMinutes: taken, freeMinutes: free)
+        }
+
+
+
+        public func cannotFit(minutesNeeded: Double?) -> Bool {
+            guard let minutesNeeded, minutesNeeded.isFinite, known == days else { return false }
+            return minutesNeeded > Double(freeMinutes)
+        }
+
+
+
+
+
+        public func line(minutesNeeded: Double?) -> String {
+            func hours(_ minutes: Double) -> String { GoalText.number(minutes / 60) + " sa" }
+            var text = known == 0 ? ". Kalan günlerin hiçbiri okunamadı; o günlerde ne kadar boş vakti olduğu BİLİNMİYOR"
+                : ". Kalan \(days) günün \(known)'i okundu: taşınamayan işler (okul, sabit saat, takvim) \(hours(Double(keptMinutes))) tutuyor, geriye en çok \(hours(Double(freeMinutes))) kalıyor (uyku ve yemek düşülmedi)"
+            if known > 0, known < days { text += "; \(days - known) gün okunamadı, o günler BİLİNMİYOR" }
+            if let minutesNeeded, minutesNeeded.isFinite, minutesNeeded > 0 {
+                text += ". Kayıtlı çalışma süresine göre kalan iş ~\(hours(minutesNeeded)) ister"
+                if cannotFit(minutesNeeded: minutesNeeded) { text += ": bilinen boş vakte SIĞMIYOR (GERİDE)" }
+                else { text += "; sığar demek için yetmez, yetişir deme" }
+            } else {
+                text += ". Sayfa başına süre kaydı yok; kalan işin kaç saat istediği BİLİNMİYOR, yetişir deme"
+            }
+            return text
         }
     }
 

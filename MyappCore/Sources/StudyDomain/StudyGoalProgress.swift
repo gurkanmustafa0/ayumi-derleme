@@ -14,6 +14,31 @@ public struct StudyGoalProgress: Equatable, Sendable {
 
     public let paceDays: Int
 
+
+
+    public let minutesPerPage: Double?
+
+    public init(pagesLeft: Int?, pagesPerDay: Double?, paceDays: Int, minutesPerPage: Double? = nil) {
+        self.pagesLeft = pagesLeft; self.pagesPerDay = pagesPerDay; self.paceDays = paceDays; self.minutesPerPage = minutesPerPage
+    }
+
+
+    public var minutesLeft: Double? {
+        guard let pagesLeft, pagesLeft > 0, let minutesPerPage else { return nil }
+        return Double(pagesLeft) * minutesPerPage
+    }
+
+    static func rate(records: [StudyWorkRecord], today: LocalDay, window: Int = 14) -> Double? {
+        let start = (try? today.adding(days: -(window - 1))) ?? today
+        var seconds = 0.0, pages = 0, days = Set<LocalDay>()
+        for r in records where r.day <= today && r.day >= start {
+            guard let span = r.pages, let time = r.totalSeconds, time > 0, span.last >= span.first else { continue }
+            seconds += time; pages += span.last - span.first + 1; days.insert(r.day)
+        }
+        guard days.count >= 2, pages > 0, seconds.isFinite else { return nil }
+        return seconds / 60 / Double(pages)
+    }
+
     public static func make(facts: StudyBookFacts, shelf: StudyBookShelf, book: UUID) -> StudyGoalProgress {
         let id = RecordID(book)
         guard let on = shelf.books.first(where: { $0.id == id }) else { return .init(pagesLeft: nil, pagesPerDay: nil, paceDays: 0) }
@@ -25,7 +50,8 @@ public struct StudyGoalProgress: Equatable, Sendable {
               let estimate = StudyFinishEstimate.make(records: records, source: id, pageCount: count, today: facts.today) else {
             return .init(pagesLeft: nil, pagesPerDay: nil, paceDays: days)
         }
-        return .init(pagesLeft: estimate.pagesLeft, pagesPerDay: estimate.pagesPerDay, paceDays: days)
+        return .init(pagesLeft: estimate.pagesLeft, pagesPerDay: estimate.pagesPerDay, paceDays: days,
+                     minutesPerPage: rate(records: records, today: facts.today))
     }
 
 

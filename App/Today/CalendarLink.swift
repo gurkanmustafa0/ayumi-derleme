@@ -232,6 +232,19 @@ final class CalendarLink {
                           to: afterStart.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60)))
     }
 
+
+
+
+
+    func freshEvents(on day: LocalDay) -> [CalendarEvent]? {
+        let zone = TimeZone.current
+        guard isAvailable, reading, hasFullAccess, EKEventStore.authorizationStatus(for: .event) == .fullAccess,
+              let start = try? day.start(in: zone), let after = try? day.adding(days: 1),
+              let afterStart = try? after.start(in: zone) else { return nil }
+        return busyEvents(store.calendars(for: .event), from: start,
+                          to: afterStart.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60)))
+    }
+
     private func busyEvents(_ all: [EKCalendar], from start: Date, to end: Date) -> [CalendarEvent] {
         let own = verifiedCalendarID(), previous = UserDefaults.standard.string(forKey: Self.previousLocalKey)
         let chosen = all.filter { !excluded.contains($0.calendarIdentifier) }

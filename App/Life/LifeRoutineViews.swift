@@ -393,7 +393,9 @@ struct ReminderSheet: View {
                 Section("Ne?") {
                     ChoiceChips(options: Self.suggestions(draft.area).map { QuickOption(title: $0) }, selected: draft.title) { picked in
                         draft.title = picked
-                        if draft.reminderID == nil { setRepeat(months: Self.defaultRepeat(picked)); customOpen = false }
+
+
+                        if draft.reminderID == nil, !draft.undated { setRepeat(months: Self.defaultRepeat(picked)); customOpen = false }
                     }
                     OptionalTextEntry(title: "Kendi adını yaz", prompt: "Örn. Pasaport yenileme", text: $draft.title)
                 }
@@ -498,7 +500,10 @@ struct ReminderSheet: View {
             }
             endDay = end
         }
-        let undated = draft.undated && draft.repeatEvery == nil
+        guard !draft.undated || draft.repeatEvery == nil else {
+            problem = "Son günü olmayan iş tekrarlayamaz. Tekrarı kaldır ya da bir tarih seç."; return
+        }
+        let undated = draft.undated
         var record = LifePilotState.ReminderRecord(id: draft.reminderID ?? UUID(), area: draft.area, title: draft.title,
                                                    dueDay: undated ? nil : dueDay, amount: draft.amount,
                                                    repeatEvery: draft.repeatEvery, repeatUnit: draft.repeatUnit,

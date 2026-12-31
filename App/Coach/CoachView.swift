@@ -1098,6 +1098,15 @@ struct CoachView: View {
                      : "Bağlantı gelince fotoğrafı gönderebilirsin.").font(.caption).foregroundStyle(Theme.muted)
             }
             Spacer()
+
+
+
+            if photo != nil, photoProblem == nil, !selection.loading {
+                Button(schedulePage ? "Çizelge ✓" : "Çizelge mi?") { setSchedulePhoto(!schedulePage) }
+                    .font(.caption).buttonStyle(.bordered).disabled(model.isSending)
+                    .accessibilityLabel("Bu fotoğraf bir ders çizelgesi")
+                    .accessibilityAddTraits(schedulePage ? .isSelected : [])
+            }
             Button { clearPhoto() } label: {
                 Image(systemName: "xmark.circle.fill")
                     .frame(minWidth: 44, minHeight: 44)
@@ -1191,6 +1200,21 @@ struct CoachView: View {
         }
     }
     #endif
+
+    private static let scheduleAsk = "Bu çizelge sayfasındaki dersleri satır satır oku ve taslağa çevir."
+
+
+    private func setSchedulePhoto(_ on: Bool) {
+        schedulePage = on
+        let text = chatDraft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if on {
+            photoNote = "Çizelge fotoğrafı. Gönderirsen Koç yalnız okur ve taslak açar; başka hiçbir şey yapmaz, takvime sen onaylayınca yazılır."
+            if text.isEmpty { chatDraft.wrappedValue = Self.scheduleAsk }
+        } else {
+            photoNote = nil
+            if text == Self.scheduleAsk { chatDraft.wrappedValue = "" }
+        }
+    }
 
     private func clearPhoto() {
         selection = CoachScreenModel.PhotoSelection()

@@ -990,7 +990,7 @@ final class LifePilotScreenModel {
     @discardableResult
     func saveReminder(_ reminder: LifePilotState.ReminderRecord, again: Bool = false,
                       original: LifePilotState.ReminderRecord? = nil) -> Bool {
-        let operation = Self.newOperation(), minute = nowMinute, kept = keptOn
+        let operation = Self.newOperation(), kept = keptOn
 
 
 
@@ -998,7 +998,9 @@ final class LifePilotScreenModel {
 
         let saved = perform { s, day in
             if again { return try s.saveReminder(reminder, again: true, operationID: operation) }
-            return try s.saveReminder(reminder, from: original, today: day, nowMinute: minute, kept: kept, operationID: operation)
+
+
+            return try s.saveReminder(reminder, from: original, today: day, nowMinute: nowMinute, kept: kept, operationID: operation)
         }
         if saved { syncReminderNotifications(askPermission: true) }
         return saved

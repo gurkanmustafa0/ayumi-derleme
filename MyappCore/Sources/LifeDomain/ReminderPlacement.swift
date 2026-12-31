@@ -82,7 +82,10 @@ public enum ReminderPlacement {
             if let start = current.start {
 
 
-                if current.day > today || start >= nowMinute, !kept.contains(where: { $0.overlaps(start..<start + minutes) }) {
+
+
+                if current.day > today || start >= nowMinute, !kept.contains(where: { $0.overlaps(start..<start + minutes) }),
+                   fits(kept + [start..<start + minutes], loose: others(current.day), from: from(current.day), hours: hours) {
                     return .keep(current.day, start: start)
                 }
             } else if fits(kept, loose: others(current.day) + [minutes], from: from(current.day), hours: hours) {
