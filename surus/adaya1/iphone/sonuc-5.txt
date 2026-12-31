@@ -1,0 +1,26 @@
+durum 4 · ekran (440.0, 956.0)
+kaydırıldı [220.0, 700.0, 220.0, 200.0]
+bakıldı
+dokunuldu: Tamam
+dokunuldu: Bugün menüsü
+dokunuldu: Bugünün işleri
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+yazı	220,99	Bugünün işleri
+1	387,100	Tamam
+düğme	387,100	Tamam
+yazı	220,147	BUGÜNÜN İŞLERİ (1)
+yazı	81,189	Antrenman
+yazı	73,211	1 sa 15 dk
+düğme	378,199	Kaldır: Antrenman
+yazı	220,257	Yeni işi Koç'a yaz. Kendiliğinden gelen bir işi bugün kaldırırsan bugün geri gelmez.
+yazı	220,301	KENDİLİĞİNDEN EKLENENLER (1)
+düğme	192,354	Bateri, 45 dk · Her gün
+yazı	62,343	Bateri
+yazı	93,365	45 dk · Her gün
+düğme	378,354	Tekrarı durdur: Bateri
+yazı	220,427	Bir işe dokunup kimlik, alt sınır, zincir ve hazırlık ekleyebilirsin. Çöp kutusu tekrarı yarından itibaren durdurur; bugünün listesine dokunmaz. Bu liste yedeğe girer.
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
