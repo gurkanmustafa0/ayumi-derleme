@@ -1,0 +1,57 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Düzenle
+beklendi
+kaydırıldı [300.0, 850.0, 300.0, 400.0]
+kaydırıldı [300.0, 850.0, 300.0, 400.0]
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+1	179,313	Vazgeç
+düğme	179,313	Vazgeç
+yazı	417,313	Öğünü düzenle
+1	655,313	Kaydet
+düğme	655,313	Kaydet
+yazı	220,281	Kendi adını yaz
+alan	417,317	 = Örnek öğle
+yazı	192,404	Protein
+yazı	231,404	g
+düğme	633,404	Bilinmiyor
+düğme	189,443	Protein azalt 20
+düğme	241,443	Protein azalt 5
+alan	417,443	Protein, g = 40
+düğme	593,443	Protein artır 5
+düğme	645,443	Protein artır 20
+yazı	187,496	Kalori
+yazı	229,496	kcal
+düğme	633,496	Bilinmiyor
+düğme	192,535	Kalori azalt 200
+düğme	248,535	Kalori azalt 50
+alan	417,535	Kalori, kcal = 650
+düğme	586,535	Kalori artır 50
+düğme	641,535	Kalori artır 200
+yazı	214,588	Karbonhidrat
+yazı	273,588	g
+düğme	633,588	Bilinmiyor
+düğme	189,627	Karbonhidrat azalt 20
+düğme	241,627	Karbonhidrat azalt 5
+alan	417,627	Karbonhidrat, g = 70
+düğme	593,627	Karbonhidrat artır 5
+düğme	645,627	Karbonhidrat artır 20
+yazı	180,680	Yağ
+yazı	206,680	g
+düğme	633,680	Bilinmiyor
+düğme	189,719	Yağ azalt 10
+düğme	241,719	Yağ azalt 5
+alan	417,719	Yağ, g = 18
+düğme	593,719	Yağ artır 5
+düğme	645,719	Yağ artır 10
+anahtar	417,774	Tahmini değer = 1
+yazı	220,774	Tahmini değer
+anahtar	643,774	 = 1
+anahtar	417,853	Yeme saati belli = 0
+yazı	226,853	Yeme saati belli
+anahtar	643,853	 = 0
+yazı	417,900	Dokunmazsan kaydettiğin an yazılır. Birkaç öğünü arka arkaya girersen saat boş kalır; Koç saati olmayan öğünden sonuç çıkarmaz.
+1	689,633	Düşey sarma çubuğu, 2 sayfa = %100
+1	689,633	Düşey sarma çubuğu, 2 sayfa = %100
