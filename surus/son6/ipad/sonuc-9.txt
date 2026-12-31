@@ -1,0 +1,56 @@
+durum 4 · ekran (834.0, 1210.0)
+çevrildi
+beklendi
+dokunuldu: Ayarlar
+beklendi
+dokunuldu: Tema Stüdyosu
+beklendi
+dokunuldu: Vurgu rengi
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+düğme	170,313	Ayarlar
+yazı	417,313	Tema Stüdyosu
+yazı	187,377	Bugün
+yazı	402,379	Örnek ekran
+yazı	218,422	00:42:10
+43	415,422	Duraklat
+yazı	191,499	TUS
+yazı	244,499	Bateri
+yazı	297,499	Spor
+yazı	349,499	Beslenme
+yazı	402,499	Uyku
+yazı	209,550	Dahiliye
+yazı	227,567	40 sayfa · 18:00
+yazı	393,558	Başla
+düğme	196,628	Arka plan rengi
+düğme	299,628	Kartlar rengi
+düğme	401,628	Aktif kart rengi
+düğme	501,628	Vurgu rengi
+düğme	584,628	TUS rengi
+düğme	667,628	Bateri rengi
+düğme	751,628	Spor rengi
+düğme	849,628	Beslenme rengi
+yazı	571,368	Rengini değiştirmek istediğin yere dokun; renk tekerleği açılır.
+düğme	250,718	Sistem
+düğme	417,718	Açık
+düğme	584,718	Koyu
+düğme	291,762	Açık palet
+düğme	542,762	Koyu palet
+yazı	417,809	Açık ve koyu görünümün paletleri ayrıdır. Yazılar, okunabilsin diye kendiliğinden koyulaşır ya da açılır.
+yazı	417,853	HAZIR TEMALAR
+düğme	222,920	Ayumi
+yazı	222,931	Ayumi
+düğme	342,920	Ocean
+yazı	342,931	Ocean
+düğme	462,920	Forest
+yazı	462,931	Forest
+düğme	582,920	Sand
+yazı	582,931	Sand
+düğme	702,920	Midnight
+yazı	702,931	Midnight
+düğme	417,1068	Varsayılana dön
+1	689,793	Düşey sarma çubuğu, 2 sayfa = %0
+1	689,793	Düşey sarma çubuğu, 2 sayfa = %0
