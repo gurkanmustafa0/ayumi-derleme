@@ -3400,7 +3400,7 @@ final class CoachScreenModel {
         case .ledgerUnavailable: return "Bütçe defteri okunamadı ya da kaydedilemedi; güvenlik için hiçbir şey gönderilmedi."
         case .ledgerUnsavedAfterSend:
             return "İstek gönderildi ama bütçe defteri kaydedilemedi; ücret oluşmuş olabilir. Koç güvenlik için kapandı. Uygulamayı kapatıp aç, sonra sonucu belli olmayan isteği faturana göre kapat."
-        case .budget(.busy): return "Önceki isteğin sonucu belli değil. Ayarlardan kontrol edip kapat."
+        case .budget(.busy): return "Önceki bir isteğin cevabı gelmedi; ücret kesilmiş olabilir. Bu mesaj gönderilmedi ve yazdığın duruyor. Üstteki uyarıya dokunup o isteğin tutarını seç, sonra yeniden gönder."
         case .budget(.overBudget(let left, let need)):
             return "Bu ayın bütçesi yetmiyor (kalan \(left), bu istek için en fazla \(need) ayrılır)."
         case .budget: return "Bütçe defteri bu isteği kabul etmedi."

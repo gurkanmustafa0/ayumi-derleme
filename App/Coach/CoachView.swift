@@ -816,7 +816,7 @@ struct CoachView: View {
         VStack(alignment: .leading, spacing: 6) {
             if !model.unknownEntries.isEmpty && !model.awaitingProfile {
                 Button { showSettings = true } label: {
-                    Label("Ücret doğrulanamadı. Gönderim bekliyor. Ayarları aç", systemImage: "exclamationmark.triangle")
+                    Label("Ücret doğrulanamadı: önceki bir isteğin cevabı gelmedi. Yazdığın duruyor, gönderim bekliyor. Dokun, tutarı seçip kapat", systemImage: "exclamationmark.triangle")
                         .font(.footnote).multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
@@ -1242,6 +1242,28 @@ struct CoachSettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form { Group {
+
+
+                if !model.unknownEntries.isEmpty {
+                    Section {
+                        ForEach(model.unknownEntries, id: \.operationID) { entry in
+                            Menu {
+                                ForEach(model.billingMonths(for: entry), id: \.self) { month in
+                                    Menu("Faturada \(month)") {
+                                        ForEach(0...200, id: \.self) { lira in
+                                            Button("\(lira) TL") { model.resolve(entry, lira: lira, billedMonth: month) }
+                                        }
+                                    }
+                                }
+                            } label: {
+                                LabeledContent("Ayrılan \(entry.reserved.description)", value: "Gerçek tutarı seç")
+                            }
+                        }
+                    } header: { Text("Sonucu belli olmayan istekler") } footer: {
+                        Text("Bir istek gönderildi ama cevabı gelmedi; ücret kesilmiş olabilir, uygulama bunu bilemiyor. O yüzden yeni mesaj bekliyor; yazdıkların ve sohbetin duruyor. Satıra dokun, sağlayıcının kullanım sayfasındaki ayı ve tutarı seç; küsuratı her zaman yukarı yuvarla (0,40 TL → 1 TL). İki aya bölünmüşse toplamı sonraki aya yaz. Kapatılana kadar yeni istek gönderilmez.")
+                    }
+                }
+
                 Section {
                     if model.hasKey {
                         Label("Anahtar bu cihazda kayıtlı", systemImage: "key.fill")
@@ -1342,26 +1364,6 @@ struct CoachSettingsSheet: View {
                 CoachTimingSection(timings: model.timings)
                 if !model.isRehearsal && !model.faults.recorded.isEmpty {
                     CoachFaultSection(faults: model.faults)
-                }
-
-                if !model.unknownEntries.isEmpty {
-                    Section {
-                        ForEach(model.unknownEntries, id: \.operationID) { entry in
-                            Menu {
-                                ForEach(model.billingMonths(for: entry), id: \.self) { month in
-                                    Menu("Faturada \(month)") {
-                                        ForEach(0...200, id: \.self) { lira in
-                                            Button("\(lira) TL") { model.resolve(entry, lira: lira, billedMonth: month) }
-                                        }
-                                    }
-                                }
-                            } label: {
-                                LabeledContent("Ayrılan \(entry.reserved.description)", value: "Gerçek tutarı seç")
-                            }
-                        }
-                    } header: { Text("Sonucu belli olmayan istekler") } footer: {
-                        Text("Sağlayıcının kullanım sayfasındaki ayı ve tutarı seç; küsuratı her zaman yukarı yuvarla (0,40 TL → 1 TL). İki aya bölünmüşse toplamı sonraki aya yaz. Kapatılana kadar yeni istek gönderilmez.")
-                    }
                 }
 
                 Section {
