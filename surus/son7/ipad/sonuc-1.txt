@@ -1,0 +1,47 @@
+durum 4 · ekran (834.0, 1210.0)
+yeniden açıldı ["AYUMI_FRESH": "1", "AYUMI_SHOT": "akis", "TZ": "Etc/GMT+12"]
+beklendi
+dokunuldu: Kenar Çubuğunu Göster
+beklendi
+dokunuldu: Yaşam
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+yazı	125,55	PERŞEMBE 31 ARALIK
+yazı	105,83	Yaşam
+düğme	711,77	Yaşam menüsü
+43	711,77	Daha Fazla
+düğme	759,77	Ayarlar
+düğme	407,161	Beslenme, 650 kcal · 40 g protein
+43	86,161	Yiyecek
+yazı	157,151	Beslenme
+yazı	196,172	650 kcal · 40 g protein
+düğme	372,230	Antrenman, bu hafta 0/4
+43	86,230	figure.strengthtraining.traditional
+yazı	162,220	Antrenman
+yazı	160,241	bu hafta 0/4
+düğme	726,230	Antrenman yaptım
+düğme	371,298	Bateri, 30 dk / 45 dk
+43	86,298	Parça
+yazı	142,288	Bateri
+yazı	164,309	30 dk / 45 dk
+düğme	725,298	15 dakika bateri ekle
+düğme	407,367	Uyku, Kayıt yok
+43	86,367	Yatma Zamanı
+yazı	139,357	Uyku
+yazı	150,378	Kayıt yok
+düğme	407,435	Vücut ölçümleri, 71,1 kg · Yağ oranı yok · 30 Ara 12:00
+43	86,435	ruler
+yazı	180,425	Vücut ölçümleri
+yazı	244,446	71,1 kg · Yağ oranı yok · 30 Ara 12:00
+düğme	407,504	Apple Sağlık, Bu sürümde Apple Sağlık yok
+43	86,504	Kırmızı Kalp Ekle
+yazı	167,494	Apple Sağlık
+yazı	218,515	Bu sürümde Apple Sağlık yok
+1	816,577	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,577	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	26,54	Kenar Çubuğunu Göster
+düğme	417,1147	Ekle
+43	396,1146	Ekle
+yazı	418,1147	Ekle
