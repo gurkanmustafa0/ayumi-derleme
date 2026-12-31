@@ -219,6 +219,15 @@ final class ClaudeLink {
 
     var screenDay: (() -> LocalDay?)?
 
+
+
+    func summaryPreview() -> String? {
+        let now = Date()
+        guard let day = try? LocalDay(planningDayContaining: now, in: .current) else { return nil }
+        if let screenDay, screenDay() != day { return nil }
+        return summary(share, day, now)?.text
+    }
+
     var summaryBasis: () -> [String: String]? = { nil }
 
 
@@ -1072,7 +1081,8 @@ final class ClaudeLink {
                           let snapshot = ClaudeBridge.Snapshot.atOnce(device: device, now: Date(), timeZone: .current,
                                                                       screenDay: screenDay,
                                                                       summary: { self.summary(share, $0, $1) }, basis: { self.summaryBasis() },
-                                                                      seq: { self.nextSummarySeq() }, shared: shared, sharedRev: gptRev) {
+                                                                      seq: { self.nextSummarySeq() }, shared: shared, sharedRev: gptRev,
+                                                                      seesPlan: { share.contains(.plan) }) {
                     do {
                         try await sendAck("PUT", "/app/snapshot", snapshot)
                     } catch {

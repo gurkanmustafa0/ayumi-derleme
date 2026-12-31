@@ -95,7 +95,7 @@ struct ClaudeLinkView: View {
                     Toggle("TUS çalışma kayıtlarım (son 7 gün, notlarıyla)", isOn: toggle(.study))
                     Toggle("Takvimim (yaklaşan olaylar)", isOn: toggle(.calendar))
                     Toggle("Koçun öğrendiği notlarım", isOn: toggle(.notes))
-                    Button { preview = link.summary(link.share)?.text ?? "Özet hazır değil." } label: {
+                    Button { preview = link.summaryPreview() ?? "Özet hazır değil." } label: {
                         Label("Gönderilecek metni göster", systemImage: "eye")
                     }
                 } header: { Text("Claude'a ne gidecek") } footer: {

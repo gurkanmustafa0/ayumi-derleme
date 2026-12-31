@@ -48,8 +48,15 @@ public enum ClaudeBridge {
 
         public let basis: [String: String]?
 
+
+
+
+        public let seesPlan: Bool?
+
         public init(device: String, planningDay: LocalDay, timeZone: TimeZone, generatedAt: Date, text: String, openTasks: [String],
-                    shared: HelperShare.Shared? = nil, sharedRev: Int? = nil, seq: Int? = nil, basis: [String: String]? = nil) {
+                    shared: HelperShare.Shared? = nil, sharedRev: Int? = nil, seq: Int? = nil, basis: [String: String]? = nil,
+                    seesPlan: Bool = false) {
+            self.seesPlan = seesPlan ? true : nil
             self.seq = seq.flatMap { $0 >= 0 ? $0 : nil }
             self.basis = Self.checked(basis)
             self.shared = shared
@@ -80,13 +87,14 @@ public enum ClaudeBridge {
                                   screenDay: (() -> LocalDay?)? = nil,
                                   summary: (LocalDay, Date) -> (text: String, openTasks: [String])?,
                                   basis: () -> [String: String]?, seq: () -> Int,
-                                  shared: HelperShare.Shared? = nil, sharedRev: Int? = nil) -> Snapshot? {
+                                  shared: HelperShare.Shared? = nil, sharedRev: Int? = nil,
+                                  seesPlan: () -> Bool = { false }) -> Snapshot? {
             guard let day = try? LocalDay(planningDayContaining: now, in: timeZone) else { return nil }
             if let screenDay, screenDay() != day { return nil }
             guard let s = summary(day, now) else { return nil }
             let held = basis()
             return Snapshot(device: device, planningDay: day, timeZone: timeZone, generatedAt: now, text: s.text, openTasks: s.openTasks,
-                            shared: shared, sharedRev: sharedRev, seq: seq(), basis: held)
+                            shared: shared, sharedRev: sharedRev, seq: seq(), basis: held, seesPlan: seesPlan())
         }
 
 
