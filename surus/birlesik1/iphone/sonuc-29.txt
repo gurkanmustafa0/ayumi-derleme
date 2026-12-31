@@ -1,0 +1,47 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Önceki gün
+dokunuldu: Önceki gün
+dokunuldu: Önceki gün
+dokunuldu: Önceki gün
+dokunuldu: Önceki gün
+dokunuldu: Önceki gün
+dokunuldu: Önceki gün
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	46,100	Kapat
+düğme	46,100	Kapat
+yazı	220,99	Takvim
+1	404,100	Etkinlik ekle
+düğme	404,100	Etkinlik ekle
+düğme	30,150	Önceki gün
+yazı	220,141	7 Ocak Perşembe
+düğme	220,161	Bugüne dön
+düğme	410,150	Sonraki gün
+düğme	40,199	4 Ocak Pazartesi
+yazı	40,183	Pzt
+yazı	40,203	4
+düğme	100,199	5 Ocak Salı
+yazı	100,183	Sal
+yazı	100,203	5
+düğme	160,199	6 Ocak Çarşamba
+yazı	160,183	Çar
+yazı	160,203	6
+düğme	220,199	7 Ocak Perşembe
+yazı	220,183	Per
+yazı	220,203	7
+düğme	280,199	8 Ocak Cuma
+yazı	280,183	Cum
+yazı	280,203	8
+düğme	340,199	9 Ocak Cumartesi
+yazı	340,183	Cmt
+yazı	340,203	9
+düğme	400,199	10 Ocak Pazar
+yazı	400,183	Paz
+yazı	400,203	10
+düğme	220,256	Günün rengi, değiştir
+yazı	69,256	Günün rengi
+yazı	383,256	Değiştir
+1	422,607	Düşey sarma çubuğu, 3 sayfa = %63
+1	422,607	Düşey sarma çubuğu, 3 sayfa = %63
