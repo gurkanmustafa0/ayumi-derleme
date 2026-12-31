@@ -1,0 +1,256 @@
+    t =    12.33s         Wait for com.example.myapp to idle
+    t =    17.19s Waiting 20.0s for "İlerleme" NavigationBar to exist
+    t =    18.26s     Checking `Expect predicate `existsNoRetry == 1` for object "İlerleme" NavigationBar`
+    t =    18.27s         Checking existence of `"İlerleme" NavigationBar`
+    t =    21.59s Checking existence of `"Günü düzenle" Button`
+    t =    21.68s Find the "Günü düzenle" Button
+    t =    21.82s Checking existence of `"Günü düzenle" Button`
+    t =    21.88s Find the "Günü düzenle" Button
+    t =    22.05s Checking existence of `"Günü düzenle" Button`
+    t =    22.14s Find the "Günü düzenle" Button
+    t =    22.21s Checking existence of `"Günü düzenle" Button`
+    t =    22.27s Find the "Günü düzenle" Button
+    t =    22.37s Checking existence of `"Günü düzenle" Button`
+    t =    22.45s Find the "Günü düzenle" Button
+    t =    22.55s Checking existence of `"Günü düzenle" Button`
+    t =    22.62s Find the "Günü düzenle" Button
+    t =    22.74s Checking existence of `"Günü düzenle" Button`
+    t =    22.84s Find the "Günü düzenle" Button
+    t =    22.96s Checking existence of `"Günü düzenle" Button`
+    t =    23.02s Find the "Günü düzenle" Button
+    t =    23.17s Checking existence of `"İyi" Button`
+    t =    24.29s     Wait for com.example.myapp to idle
+    t =    24.29s     Find the "Günü düzenle" Button
+    t =    24.52s         Wait for com.apple.springboard to idle
+    t =    25.25s     Wait for com.example.myapp to idle
+    t =    25.96s Waiting 5.0s for "İyi" Button to exist
+    t =    27.01s     Checking `Expect predicate `existsNoRetry == 1` for object "İyi" Button`
+    t =    27.01s         Checking existence of `"İyi" Button`
+    t =    27.63s     Wait for com.example.myapp to idle
+    t =    27.64s     Find the "İyi" Button
+    t =    28.34s         Wait for com.apple.springboard to idle
+    t =    28.70s     Wait for com.example.myapp to idle
+    t =    28.85s Waiting 5.0s for Button (First Match) to exist
+    t =    29.86s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    29.87s         Checking existence of `Button (First Match)`
+    t =    29.95s     Wait for com.example.myapp to idle
+    t =    29.95s     Find the Button (First Match)
+    t =    30.20s         Wait for com.apple.springboard to idle
+    t =    30.54s     Wait for com.example.myapp to idle
+    t =    31.02s Waiting 5.0s for "Renk: İyi (elle seçildi)" StaticText to exist
+    t =    32.03s     Checking `Expect predicate `existsNoRetry == 1` for object "Renk: İyi (elle seçildi)" StaticText`
+    t =    32.03s         Checking existence of `"Renk: İyi (elle seçildi)" StaticText`
+    t =    32.22s Checking existence of `"Günü düzenle" Button`
+    t =    32.49s Find the "Günü düzenle" Button
+    t =    32.68s Checking existence of `"Günü düzenle" Button`
+    t =    32.82s Find the "Günü düzenle" Button
+    t =    32.97s Checking existence of `"Günü düzenle" Button`
+    t =    33.09s Find the "Günü düzenle" Button
+    t =    33.29s Checking existence of `"Günü düzenle" Button`
+    t =    33.58s Find the "Günü düzenle" Button
+    t =    33.78s Checking existence of `"Günü düzenle" Button`
+    t =    33.95s Find the "Günü düzenle" Button
+    t =    34.21s Checking existence of `"Günü düzenle" Button`
+    t =    34.41s Find the "Günü düzenle" Button
+    t =    34.88s Checking existence of `"Günü düzenle" Button`
+    t =    35.09s Find the "Günü düzenle" Button
+    t =    35.31s Checking existence of `"Günü düzenle" Button`
+    t =    35.60s Find the "Günü düzenle" Button
+    t =    35.91s Checking existence of `"İyi" Button`
+    t =    37.01s     Wait for com.example.myapp to idle
+    t =    37.01s     Find the "Günü düzenle" Button
+    t =    37.36s         Wait for com.apple.springboard to idle
+    t =    37.72s     Wait for com.example.myapp to idle
+    t =    37.97s Waiting 5.0s for "Otomatik" Button to exist
+    t =    39.05s     Checking `Expect predicate `existsNoRetry == 1` for object "Otomatik" Button`
+    t =    39.05s         Checking existence of `"Otomatik" Button`
+    t =    40.32s     Wait for com.example.myapp to idle
+    t =    40.33s     Find the "Otomatik" Button
+    t =    41.66s         Wait for com.apple.springboard to idle
+    t =    42.28s     Wait for com.example.myapp to idle
+    t =    42.33s Waiting 5.0s for Button (First Match) to exist
+    t =    43.39s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    43.39s         Checking existence of `Button (First Match)`
+    t =    43.69s     Wait for com.example.myapp to idle
+    t =    43.69s     Find the Button (First Match)
+    t =    44.03s         Wait for com.apple.springboard to idle
+    t =    44.38s     Wait for com.example.myapp to idle
+    t =    44.84s Waiting 2.0s for "Renk: İyi (elle seçildi)" StaticText to exist
+    t =    45.85s     Checking `Expect predicate `existsNoRetry == 1` for object "Renk: İyi (elle seçildi)" StaticText`
+    t =    45.85s         Checking existence of `"Renk: İyi (elle seçildi)" StaticText`
+    t =    46.85s     Checking `Expect predicate `existsNoRetry == 1` for object "Renk: İyi (elle seçildi)" StaticText`
+    t =    46.86s         Checking existence of `"Renk: İyi (elle seçildi)" StaticText`
+    t =    47.15s     Checking existence of `"Renk: İyi (elle seçildi)" StaticText`
+Test Case '-[MyappUITests.List26UITests testADayTakesHisColour]' passed (48.172 seconds).
+    t =     4.11s         Wait for com.example.myapp to idle
+    t =     6.95s Waiting 20.0s for "İlerleme" NavigationBar to exist
+    t =     7.98s     Checking `Expect predicate `existsNoRetry == 1` for object "İlerleme" NavigationBar`
+    t =     7.98s         Checking existence of `"İlerleme" NavigationBar`
+    t =     8.71s Checking existence of `"Günü düzenle" Button`
+    t =     8.79s Find the "Günü düzenle" Button
+    t =     8.89s Checking existence of `"Günü düzenle" Button`
+    t =     8.94s Find the "Günü düzenle" Button
+    t =     9.03s Checking existence of `"Günü düzenle" Button`
+    t =     9.08s Find the "Günü düzenle" Button
+    t =     9.18s Checking existence of `"Günü düzenle" Button`
+    t =     9.25s Find the "Günü düzenle" Button
+    t =     9.36s Checking existence of `"Günü düzenle" Button`
+    t =     9.45s Find the "Günü düzenle" Button
+    t =     9.56s Checking existence of `"Günü düzenle" Button`
+    t =     9.72s Find the "Günü düzenle" Button
+    t =     9.83s Checking existence of `"Günü düzenle" Button`
+    t =     9.95s Find the "Günü düzenle" Button
+    t =    10.05s Checking existence of `"Günü düzenle" Button`
+    t =    10.15s Find the "Günü düzenle" Button
+    t =    10.27s Checking existence of `"İyi" Button`
+    t =    11.35s     Wait for com.example.myapp to idle
+    t =    11.35s     Find the "Günü düzenle" Button
+    t =    11.53s         Wait for com.apple.springboard to idle
+    t =    11.87s     Wait for com.example.myapp to idle
+    t =    12.37s Waiting 5.0s for "İyi" Button to exist
+    t =    13.39s     Checking `Expect predicate `existsNoRetry == 1` for object "İyi" Button`
+    t =    13.39s         Checking existence of `"İyi" Button`
+    t =    13.90s     Wait for com.example.myapp to idle
+    t =    13.90s     Find the "İyi" Button
+    t =    14.38s         Wait for com.apple.springboard to idle
+    t =    14.71s     Wait for com.example.myapp to idle
+    t =    14.77s Waiting 5.0s for Button (First Match) to exist
+    t =    15.78s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    15.79s         Checking existence of `Button (First Match)`
+    t =    15.87s     Wait for com.example.myapp to idle
+    t =    15.88s     Find the Button (First Match)
+    t =    16.05s         Wait for com.apple.springboard to idle
+    t =    16.55s     Wait for com.example.myapp to idle
+    t =    16.87s Waiting 5.0s for "Renk: İyi (elle seçildi)" StaticText to exist
+    t =    17.89s     Checking `Expect predicate `existsNoRetry == 1` for object "Renk: İyi (elle seçildi)" StaticText`
+    t =    17.91s         Checking existence of `"Renk: İyi (elle seçildi)" StaticText`
+    t =    18.32s Checking existence of `"Günü düzenle" Button`
+    t =    18.45s Find the "Günü düzenle" Button
+    t =    18.57s Checking existence of `"Günü düzenle" Button`
+    t =    18.66s Find the "Günü düzenle" Button
+    t =    18.73s Checking existence of `"Günü düzenle" Button`
+    t =    18.83s Find the "Günü düzenle" Button
+    t =    19.04s Checking existence of `"Günü düzenle" Button`
+    t =    19.15s Find the "Günü düzenle" Button
+    t =    19.26s Checking existence of `"Günü düzenle" Button`
+    t =    19.35s Find the "Günü düzenle" Button
+    t =    19.50s Checking existence of `"Günü düzenle" Button`
+    t =    19.67s Find the "Günü düzenle" Button
+    t =    19.81s Checking existence of `"Günü düzenle" Button`
+    t =    19.89s Find the "Günü düzenle" Button
+    t =    20.03s Checking existence of `"Günü düzenle" Button`
+    t =    20.11s Find the "Günü düzenle" Button
+    t =    20.19s Checking existence of `"İyi" Button`
+    t =    21.27s     Wait for com.example.myapp to idle
+    t =    21.27s     Find the "Günü düzenle" Button
+    t =    21.41s         Wait for com.apple.springboard to idle
+    t =    21.76s     Wait for com.example.myapp to idle
+    t =    21.97s Waiting 5.0s for "Otomatik" Button to exist
+    t =    22.97s     Checking `Expect predicate `existsNoRetry == 1` for object "Otomatik" Button`
+    t =    22.98s         Checking existence of `"Otomatik" Button`
+    t =    23.34s     Wait for com.example.myapp to idle
+    t =    23.35s     Find the "Otomatik" Button
+    t =    23.95s         Wait for com.apple.springboard to idle
+    t =    24.28s     Wait for com.example.myapp to idle
+    t =    24.29s Waiting 5.0s for Button (First Match) to exist
+    t =    25.33s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    25.33s         Checking existence of `Button (First Match)`
+    t =    25.84s     Wait for com.example.myapp to idle
+    t =    25.86s     Find the Button (First Match)
+    t =    26.30s         Wait for com.apple.springboard to idle
+    t =    26.74s     Wait for com.example.myapp to idle
+    t =    27.18s Waiting 2.0s for "Renk: İyi (elle seçildi)" StaticText to exist
+    t =    28.23s     Checking `Expect predicate `existsNoRetry == 1` for object "Renk: İyi (elle seçildi)" StaticText`
+    t =    28.23s         Checking existence of `"Renk: İyi (elle seçildi)" StaticText`
+    t =    29.19s     Checking `Expect predicate `existsNoRetry == 1` for object "Renk: İyi (elle seçildi)" StaticText`
+    t =    29.19s         Checking existence of `"Renk: İyi (elle seçildi)" StaticText`
+    t =    29.51s     Checking existence of `"Renk: İyi (elle seçildi)" StaticText`
+Test Case '-[MyappUITests.List26UITests testADayTakesHisColour]' passed (30.187 seconds).
+    t =     4.18s         Wait for com.example.myapp to idle
+    t =     7.20s Waiting 20.0s for "İlerleme" NavigationBar to exist
+    t =     8.25s     Checking `Expect predicate `existsNoRetry == 1` for object "İlerleme" NavigationBar`
+    t =     8.25s         Checking existence of `"İlerleme" NavigationBar`
+    t =    10.45s Checking existence of `"Günü düzenle" Button`
+    t =    10.55s Find the "Günü düzenle" Button
+    t =    10.64s Checking existence of `"Günü düzenle" Button`
+    t =    10.70s Find the "Günü düzenle" Button
+    t =    10.81s Checking existence of `"Günü düzenle" Button`
+    t =    10.87s Find the "Günü düzenle" Button
+    t =    10.94s Checking existence of `"Günü düzenle" Button`
+    t =    11.04s Find the "Günü düzenle" Button
+    t =    11.24s Checking existence of `"Günü düzenle" Button`
+    t =    11.34s Find the "Günü düzenle" Button
+    t =    11.43s Checking existence of `"Günü düzenle" Button`
+    t =    11.51s Find the "Günü düzenle" Button
+    t =    11.67s Checking existence of `"Günü düzenle" Button`
+    t =    11.77s Find the "Günü düzenle" Button
+    t =    11.90s Checking existence of `"Günü düzenle" Button`
+    t =    11.99s Find the "Günü düzenle" Button
+    t =    12.13s Checking existence of `"İyi" Button`
+    t =    13.19s     Wait for com.example.myapp to idle
+    t =    13.20s     Find the "Günü düzenle" Button
+    t =    13.39s         Wait for com.apple.springboard to idle
+    t =    13.82s     Wait for com.example.myapp to idle
+    t =    14.26s Waiting 5.0s for "İyi" Button to exist
+    t =    15.28s     Checking `Expect predicate `existsNoRetry == 1` for object "İyi" Button`
+    t =    15.29s         Checking existence of `"İyi" Button`
+    t =    15.76s     Wait for com.example.myapp to idle
+    t =    15.77s     Find the "İyi" Button
+    t =    16.36s         Wait for com.apple.springboard to idle
+    t =    16.70s     Wait for com.example.myapp to idle
+    t =    16.77s Waiting 5.0s for Button (First Match) to exist
+    t =    17.79s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    17.79s         Checking existence of `Button (First Match)`
+    t =    17.84s     Wait for com.example.myapp to idle
+    t =    17.85s     Find the Button (First Match)
+    t =    18.02s         Wait for com.apple.springboard to idle
+    t =    18.36s     Wait for com.example.myapp to idle
+    t =    18.77s Waiting 5.0s for "Renk: İyi (elle seçildi)" StaticText to exist
+    t =    19.80s     Checking `Expect predicate `existsNoRetry == 1` for object "Renk: İyi (elle seçildi)" StaticText`
+    t =    19.81s         Checking existence of `"Renk: İyi (elle seçildi)" StaticText`
+    t =    19.87s Checking existence of `"Günü düzenle" Button`
+    t =    19.94s Find the "Günü düzenle" Button
+    t =    20.01s Checking existence of `"Günü düzenle" Button`
+    t =    20.09s Find the "Günü düzenle" Button
+    t =    20.15s Checking existence of `"Günü düzenle" Button`
+    t =    20.22s Find the "Günü düzenle" Button
+    t =    20.30s Checking existence of `"Günü düzenle" Button`
+    t =    20.39s Find the "Günü düzenle" Button
+    t =    20.47s Checking existence of `"Günü düzenle" Button`
+    t =    20.53s Find the "Günü düzenle" Button
+    t =    20.61s Checking existence of `"Günü düzenle" Button`
+    t =    20.69s Find the "Günü düzenle" Button
+    t =    20.77s Checking existence of `"Günü düzenle" Button`
+    t =    20.84s Find the "Günü düzenle" Button
+    t =    20.91s Checking existence of `"Günü düzenle" Button`
+    t =    21.01s Find the "Günü düzenle" Button
+    t =    21.07s Checking existence of `"İyi" Button`
+    t =    22.15s     Wait for com.example.myapp to idle
+    t =    22.15s     Find the "Günü düzenle" Button
+    t =    22.37s         Wait for com.apple.springboard to idle
+    t =    22.74s     Wait for com.example.myapp to idle
+    t =    22.85s Waiting 5.0s for "Otomatik" Button to exist
+    t =    23.89s     Checking `Expect predicate `existsNoRetry == 1` for object "Otomatik" Button`
+    t =    23.89s         Checking existence of `"Otomatik" Button`
+    t =    24.24s     Wait for com.example.myapp to idle
+    t =    24.24s     Find the "Otomatik" Button
+    t =    24.80s         Wait for com.apple.springboard to idle
+    t =    25.20s     Wait for com.example.myapp to idle
+    t =    25.43s Waiting 5.0s for Button (First Match) to exist
+    t =    26.44s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    26.44s         Checking existence of `Button (First Match)`
+    t =    26.50s     Wait for com.example.myapp to idle
+    t =    26.50s     Find the Button (First Match)
+    t =    26.65s         Wait for com.apple.springboard to idle
+    t =    26.98s     Wait for com.example.myapp to idle
+    t =    27.40s Waiting 2.0s for "Renk: İyi (elle seçildi)" StaticText to exist
+    t =    28.42s     Checking `Expect predicate `existsNoRetry == 1` for object "Renk: İyi (elle seçildi)" StaticText`
+    t =    28.42s         Checking existence of `"Renk: İyi (elle seçildi)" StaticText`
+    t =    29.41s     Checking `Expect predicate `existsNoRetry == 1` for object "Renk: İyi (elle seçildi)" StaticText`
+    t =    29.41s         Checking existence of `"Renk: İyi (elle seçildi)" StaticText`
+    t =    29.57s     Checking existence of `"Renk: İyi (elle seçildi)" StaticText`
+Test Case '-[MyappUITests.List26UITests testADayTakesHisColour]' passed (30.195 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 108.553 (108.555) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 108.553 (108.556) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 108.553 (108.557) seconds
+** TEST EXECUTE SUCCEEDED **
