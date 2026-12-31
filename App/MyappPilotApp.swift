@@ -2170,6 +2170,7 @@ struct MyappPilotApp: App {
                                    fat: meal.fat, recipe: meal.recipe, portions: meal.portions)
             }, recipeMealLine: { life.state?.recipeMealLine(recipe: $0.recipe, portions: $0.portions) },
             proposeDay: { today.propose($0, madeAt: $1, ownerText: $2) },
+            wakeProposal: { today.wakeProposal($0, receivedAt: $1) }, confirmWake: { today.confirmWake($0) },
             confirmDay: { today.confirm($0) },
                dayMessage: { today.message }, learn: { profile.learn($0, from: $1, id: $2, at: $3) }, forget: { profile.remove($0) },
                runner: coachLineRunner, undo: coachUndo, link: link,

@@ -37,7 +37,8 @@ public enum CoachVisual: Equatable, Sendable {
             var parts: [String] = []
             if let title { parts.append(title) }
             for s in series {
-                let pairs = zip(labels, s.values).map { l, v in l + " " + (v.map { CoachVisual.number($0) + (unit.map { " " + $0 } ?? "") } ?? "kayıt yok") }
+                let missing = source == nil ? "kayıt yok" : "doğrulanmış kayıt yok"
+                let pairs = zip(labels, s.values).map { l, v in l + " " + (v.map { CoachVisual.number($0) + (unit.map { " " + $0 } ?? "") } ?? missing) }
                 parts.append((s.name.isEmpty ? "" : s.name + ": ") + pairs.joined(separator: ", "))
             }
             parts.append(source.map { "Kaynak: " + $0 } ?? CoachVisual.ownNumbers)
@@ -313,10 +314,12 @@ public enum CoachVisual: Equatable, Sendable {
         guard chart.series.map(\.name) == (study ? ["Gerçekleşen"] : [""]) || (study && chart.series.map(\.name) == ["Gerçekleşen", "Hedef"]),
               chart.unit == (study ? "sa" : "kayıtlı antrenman") else { return false }
         let most: Double = r.record == .studyDaily ? 24 : study ? 168 : 7
-        guard chart.series.allSatisfy({ $0.values.allSatisfy { $0.map { $0 >= 0 && $0 <= most } ?? true } }) else { return false }
+        guard chart.series.allSatisfy({ $0.values.count == n && $0.values.allSatisfy { $0.map { $0.isFinite && $0 >= 0 && $0 <= most } ?? true } }),
+              let observed = chart.series.first, observed.values.contains(where: { $0 != nil }) else { return false }
         switch r.record {
         case .studyDaily:
-            guard parts.count == 1, chart.title == "TUS, son \(n) gün", (try? first.adding(days: n - 1)) == last else { return false }
+            guard parts.count == 1 || (parts.count == 2 && parts[1] == invalidDailyNote),
+                  chart.title == "TUS, son \(n) gün", (try? first.adding(days: n - 1)) == last else { return false }
             return chart.labels.enumerated().allSatisfy { i, label in
                 (try? first.adding(days: i)).map { "\(weekdays[$0.isoWeekday - 1]) \(short($0))" } == label
             }
@@ -324,11 +327,27 @@ public enum CoachVisual: Equatable, Sendable {
             guard first.isoWeekday == 1, let lastStart = try? first.adding(days: 7 * (n - 1)), let lastEnd = try? lastStart.adding(days: 6),
                   last >= lastStart, last <= lastEnd else { return false }
             guard chart.title == (study ? "TUS, son \(n) hafta" : "Kayıtlı antrenman, son \(n) hafta"),
-                  study ? parts.count == 2 && parts[1] == "hafta başı, parantezde kayıtlı gün sayısı" : parts.count == 1 else { return false }
+                  study ? parts.count == 2 && (parts[1] == weeklyNote || parts[1] == invalidWeeklyNote) : parts.count == 1 else { return false }
             return chart.labels.enumerated().allSatisfy { i, label in
                 guard let start = try? first.adding(days: 7 * i) else { return false }
-                if !study { return label == short(start) + " haftası" }
-                return (0...7).contains { label == short(start) + " (\($0) gün)" }
+                let available = (0..<7).compactMap { try? start.adding(days: $0) }.filter { $0 <= last }.count
+                guard available > 0 else { return false }
+                if !study {
+                    guard label == short(start) + " haftası" else { return false }
+                    guard let value = observed.values[i] else { return true }
+                    return value >= 1 && value <= Double(available) && value == value.rounded()
+                }
+                guard let known = (0...available).first(where: { label == short(start) + " (\($0) gün)" }) else { return false }
+
+
+
+                if known == 0 {
+                    guard observed.values[i] == nil else { return false }
+                } else {
+                    guard let value = observed.values[i], value <= Double(known * 24) else { return false }
+                }
+                if chart.series.count == 2, let goal = chart.series[1].values[i], goal > Double(available * 24) { return false }
+                return true
             }
         }
     }

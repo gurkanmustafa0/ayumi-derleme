@@ -36,7 +36,11 @@ struct CoachChartView: View {
     private var colors: [Color] { [Theme.accent, Theme.muted, Theme.middling] }
 
     private var missing: [String] {
-        chart.labels.enumerated().filter { i, _ in chart.series.allSatisfy { i >= $0.values.count || $0.values[i] == nil } }.map(\.element)
+
+        if chart.source != nil, let actual = chart.series.first, actual.name == "Gerçekleşen" {
+            return chart.labels.enumerated().filter { i, _ in i >= actual.values.count || actual.values[i] == nil }.map(\.element)
+        }
+        return chart.labels.enumerated().filter { i, _ in chart.series.allSatisfy { i >= $0.values.count || $0.values[i] == nil } }.map(\.element)
     }
 
     var body: some View {
@@ -62,7 +66,8 @@ struct CoachChartView: View {
             }
             if let unit = chart.unit { Text("Birim: " + unit).font(.caption).foregroundStyle(Theme.muted) }
             if !missing.isEmpty {
-                Text("Kayıt yok: " + missing.joined(separator: ", ")).font(.caption).foregroundStyle(Theme.muted)
+                Text((chart.source == nil ? "Kayıt yok: " : "Doğrulanmış kayıt yok: ") + missing.joined(separator: ", "))
+                    .font(.caption).foregroundStyle(Theme.muted)
             }
             Text(chart.source.map { "Kaynak: " + $0 } ?? CoachVisual.ownNumbers).font(.caption).foregroundStyle(Theme.muted)
         }

@@ -2371,6 +2371,29 @@ final class TodayScreenModel {
     }
 
     @discardableResult
+
+
+
+
+
+    func wakeProposal(_ clock: String?, receivedAt: Date) -> WakeRecordConfirmation? {
+        guard let session, let today = day, planningDay(of: receivedAt) == today, planningDay(of: Date()) == today,
+              let clock, let minute = try? DayIntent.minute(clock), state?.record(for: today).woke != minute else { return nil }
+        return session.prepareWakeConfirmation(day: today, proposedMinute: minute, currentDay: today, currentMinute: nowMinute)
+    }
+
+
+
+    func confirmWake(_ shown: WakeRecordConfirmation) -> WakeRecordOutcome? {
+        refreshClock()
+        guard confirmed(), var session, let today = day else { return nil }
+        do {
+            let outcome = try session.confirmWake(shown, currentDay: today, currentMinute: nowMinute)
+            self.session = session
+            return outcome
+        } catch { return nil }
+    }
+
     func perform(_ change: @escaping (inout CoachPilotState, LocalDay) throws -> Bool) -> Bool {
         refreshClock()
         guard var session, let day else { return false }
