@@ -1,0 +1,25 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Koç
+beklendi
+dokunuldu: Daha Fazla
+beklendi
+HATA bulunamadı: Öğrendiklerim
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	307,122	Haftalık toplantı
+43	404,122	takvim
+düğme	307,166	Yapay zekâ ayarları
+43	404,166	cpu
+düğme	307,210	Uygulama ayarları
+43	404,210	düzenle
+düğme	307,254	Sohbet konuları
+43	200,254	İleri
+düğme	307,298	Koç beni nasıl tanıyor?
+43	404,298	person.text.rectangle
+düğme	307,342	[kapalı] Bu sohbeti sil
+1	414,232	Düşey sarma çubuğu, 1 sayfa = %0
+1	307,335	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,232	Düşey sarma çubuğu, 1 sayfa = %0
+1	307,335	Yatay sarma çubuğu, 1 sayfa = %0
