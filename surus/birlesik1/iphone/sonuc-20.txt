@@ -1,0 +1,39 @@
+durum 4 · ekran (440.0, 956.0)
+kaydırıldı [180.0, 600.0, 290.0, 700.0]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	43,100	Ayarlar
+yazı	220,99	Tema Stüdyosu
+yazı	60,164	Bugün
+yazı	375,166	Örnek ekran
+yazı	91,209	00:42:10
+43	388,209	Duraklat
+yazı	74,286	TUS
+yazı	147,286	Bateri
+yazı	220,286	Spor
+yazı	292,286	Beslenme
+yazı	365,286	Uyku
+yazı	82,336	Dahiliye
+yazı	100,353	40 sayfa · 18:00
+yazı	366,344	Başla
+düğme	17,415	Kartlar rengi
+düğme	119,415	Aktif kart rengi
+düğme	220,415	Vurgu rengi
+düğme	304,415	TUS rengi
+düğme	387,415	Bateri rengi
+düğme	471,415	Spor rengi
+yazı	84,481	Vurgu
+düğme	333,481	Geri al
+düğme	390,481	Bitti
+1	220,639	Vurgu için renk tekerleği
+33	174,797	Vurgu açıklığı = %91
+alan	372,796	Vurgu HEX = #E7B13D
+düğme	99,899	Sistem
+düğme	219,899	Açık
+düğme	340,899	Koyu
+düğme	129,943	Açık palet
+düğme	310,943	Koyu palet
+1	417,882	Düşey sarma çubuğu, 6 sayfa = %0
+1	417,882	Düşey sarma çubuğu, 6 sayfa = %0
