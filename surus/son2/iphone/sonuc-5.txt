@@ -1,0 +1,84 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: TUS menüsü
+beklendi
+bakıldı
+dokunuldu: Kitaplarım
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	33,78	TUS
+yazı	100,124	Kitaplarım
+düğme	219,200	Kaynaklar ve konular, Kitap, konu, içindekiler
+yazı	215,200	Kaynaklar ve konular, Kitap, konu, içindekiler
+43	49,200	Taşı
+yazı	162,190	Kaynaklar ve konular
+yazı	159,211	Kitap, konu, içindekiler
+43	406,200	İleri
+düğme	219,264	Kitap sırası
+yazı	215,264	Kitap sırası
+43	49,264	Sırala
+yazı	215,264	Kitap sırası
+43	406,264	İleri
+düğme	219,329	Doldurma, Videolar ve bitiş tahmini
+yazı	215,329	Doldurma, Videolar ve bitiş tahmini
+43	49,329	Slayt Sunusu
+yazı	120,319	Doldurma
+yazı	163,340	Videolar ve bitiş tahmini
+43	406,329	İleri
+düğme	219,393	Çalışma önerisi, Boş vakit ve sayfa önerisi
+yazı	215,393	Çalışma önerisi, Boş vakit ve sayfa önerisi
+43	49,393	lightbulb
+yazı	141,383	Çalışma önerisi
+yazı	168,404	Boş vakit ve sayfa önerisi
+43	406,393	İleri
+düğme	219,457	Turlar ve hafıza haritası
+yazı	215,457	Turlar ve hafıza haritası
+43	49,457	Haritayı Göster
+yazı	215,457	Turlar ve hafıza haritası
+43	406,457	İleri
+düğme	219,522	İçerik hedefi
+yazı	215,522	İçerik hedefi
+43	49,522	Bayrak Ekle
+yazı	215,522	İçerik hedefi
+43	406,522	İleri
+düğme	219,586	Sınav ve süre hedefi, Son 14 gün
+yazı	215,586	Sınav ve süre hedefi, Son 14 gün
+43	49,586	flag.checkered
+yazı	160,576	Sınav ve süre hedefi
+yazı	120,597	Son 14 gün
+43	406,586	İleri
+yazı	90,663	Kitaplarım
+düğme	380,663	Sıra
+43	363,663	Sırala
+yazı	380,663	Sıra
+düğme	220,762	Örnek Fizyoloji, Ana kitap (tahminî), %9, Son kayıt günü: İlk öğrenme / okuma, %9 · sayfa 1'den devam, Tekrar 3 gün gecikti · 42–49. sayfalar · 1 tekrar daha, Tahmini bitiş: 13 Mayıs 2027 = %9
+yazı	64,725	Fİ
+yazı	148,709	Örnek Fizyoloji
+yazı	273,709	Ana kitap (tahminî)
+43	392,709	İleri
+35	232,731	 = %9
+35	232,731	 = %9
+yazı	386,731	%9
+yazı	200,749	Son kayıt günü: İlk öğrenme / okuma
+yazı	162,768	%9 · sayfa 1'den devam
+yazı	213,794	Tekrar 3 gün gecikti · 42–49. sayfalar · 1 tekrar daha
+yazı	169,820	Tahmini bitiş: 13 Mayıs 2027
+düğme	220,890	Örnek Dahiliye, %0, Başlanmadı = %0
+yazı	64,890	DA
+yazı	148,872	Örnek Dahiliye
+43	392,872	İleri
+35	232,892	 = %0
+35	232,892	 = %0
+yazı	386,892	%0
+yazı	128,910	Başlanmadı
+yazı	208,954	Sıra belirlemediğin için ana kitap tahminî: son çalıştığın kitap. Sırayı belirlemek için 'Sıra'ya dokun.
+1	422,489	Düşey sarma çubuğu, 2 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 2 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
