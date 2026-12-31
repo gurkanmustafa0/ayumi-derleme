@@ -1868,7 +1868,7 @@ final class TodayScreenModel {
         let ids = ask.pieces.map(\.id)
         guard let state, let tus = studyTickRecords(ask.day), Set(ids).count == ids.count,
               ids.allSatisfy({ id in
-                  state.record(for: ask.day).completed.contains { $0.taskID.rawValue == id }
+                  state.record(for: ask.day).completed.contains(where: { $0.taskID.rawValue == id })
                       && state.studyTickAsks(id, on: ask.day, runs: tus.runs)
               }) else {
             message = "Süre yazılmadı: soru sorulduktan sonra bu işlerden biri değişti (geri alındı, süresi başka yerden yazıldı ya da sayaç açık). İşi yeniden işaretleyip süresini ver ya da TUS › Kayıtlar'dan ekle."

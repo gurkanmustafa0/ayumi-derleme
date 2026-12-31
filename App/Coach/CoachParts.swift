@@ -154,18 +154,12 @@ struct CoachDayCard: View {
         return (work + (p.form.showsTimes ? fixed : [])).sorted { ($0.start, $0.id) < ($1.start, $1.id) }
     }
 
-
-
-
-    private var onlyMove: Bool { !intent.isWhole && intent.tasks.isEmpty && intent.fixed.isEmpty && !intent.postpone.isEmpty }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if read, !isApplied, let p = proposal, p.draft.isReturned {
                 returned(p)
             } else if read, let p = proposal {
-                Text(onlyMove ? "Plan değişikliği"
-                     : p.ahead ? TodayText.dayName(p.day) + " planı" : p.form == .goal ? "Günün hedefi" : "Günün planı").font(.headline).foregroundStyle(Theme.text)
+                Text(p.ahead ? TodayText.dayName(p.day) + " planı" : p.form == .goal ? "Günün hedefi" : "Günün planı").font(.headline).foregroundStyle(Theme.text)
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Self.lines(p)) { line in
                         Group {
@@ -200,7 +194,7 @@ struct CoachDayCard: View {
                 if isApplied {
                     Label("Uygulandı", systemImage: "checkmark").font(.subheadline).foregroundStyle(Theme.completed)
                 } else {
-                    Button { apply(p) } label: { Text(onlyMove ? "Değişikliği uygula" : "Planı uygula").frame(maxWidth: .infinity) }.buttonStyle(ThemePrimaryButtonStyle())
+                    Button { apply(p) } label: { Text("Planı uygula").frame(maxWidth: .infinity) }.buttonStyle(ThemePrimaryButtonStyle())
                         .disabled(p.draft.blockingConflict != nil)
                 }
             } else if isApplied {

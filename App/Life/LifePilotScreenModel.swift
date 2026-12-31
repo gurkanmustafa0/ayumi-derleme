@@ -157,13 +157,13 @@ final class LifePilotScreenModel {
     private nonisolated static func newOperation() -> OperationID { CoachOperation.next() ?? OperationID(UUID()) }
 
 
-    @discardableResult
 
     @ObservationIgnored var writes = WriteTally()
 
 
     @ObservationIgnored var onlyOn: LocalDay?
 
+    @discardableResult
     private func perform(_ change: (inout LifePilotState, LocalDay) throws -> Bool) -> Bool {
         let tally = writes
         CoachOperation.outside { refreshClock() }
