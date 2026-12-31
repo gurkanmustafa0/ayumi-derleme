@@ -124,8 +124,12 @@ public enum CoachVisual: Equatable, Sendable {
     static func measured(_ cell: String) -> (value: Double?, unit: String?)? {
         let t = cell.trimmingCharacters(in: .whitespaces)
         if t.isEmpty || t == "-" || t == "—" || t == "–" || t.lowercased() == "yok" { return (nil, nil) }
-        var unit: String? = t.contains("%") ? "%" : nil
-        var digits = t.replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespaces)
+
+        var unit: String?
+        var digits = t
+        if digits.hasPrefix("%") { unit = "%"; digits.removeFirst() } else if digits.hasSuffix("%") { unit = "%"; digits.removeLast() }
+        digits = digits.trimmingCharacters(in: .whitespaces)
+        guard !digits.contains("%") else { return nil }
 
         if let space = digits.firstIndex(of: " ") {
             let rest = digits[digits.index(after: space)...]
@@ -237,10 +241,11 @@ public enum CoachVisual: Equatable, Sendable {
 
 
 
+
     static func number(_ v: Double) -> String {
         if v == v.rounded(), abs(v) < 1e15 { return String(Int(v)) }
         var text = "\(v)"
-        if text.contains("e") || text.count > 12 {
+        if !text.contains("e"), text.count > 12 {
             text = String(format: "%.6f", v)
             while text.hasSuffix("0") { text.removeLast() }
             if text.hasSuffix(".") { text.removeLast() }
@@ -381,7 +386,14 @@ public enum CoachVisual: Equatable, Sendable {
                 } else {
                     guard let value = observed.values[i], value <= Double(known * 24) else { return false }
                 }
-                if chart.series.count == 2, let goal = chart.series[1].values[i], goal > Double(available * 24) { return false }
+
+
+
+                let ofRecorded = parts[1] == weeklyNote || parts[1] == invalidWeeklyNote
+                if chart.series.count == 2, let goal = chart.series[1].values[i] {
+                    if ofRecorded { guard known > 0, goal <= Double(known * 24) else { return false } }
+                    else if goal > Double(available * 24) { return false }
+                }
                 return true
             }
         }

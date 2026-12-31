@@ -36,8 +36,8 @@ extension CoachVisual {
 
 
 
-    static let weeklyNote = "hafta başı; parantezde kayıtlı gün sayısı, hedef yalnız o günlerin"
-    static let invalidWeeklyNote = "hafta başı; doğrulanmış gün, hedef yalnız o günlerin; geçersizler boş"
+    static let weeklyNote = "hafta başı; parantezde kayıtlı gün sayısı, hedef yalnız o günlerin; biri eksikse hedef boş"
+    static let invalidWeeklyNote = "hafta başı; doğrulanmış gün, hedef yalnız o günlerin; eksik ve geçersiz boş"
 
     static let weeklyNotes = [weeklyNote, invalidWeeklyNote, "hafta başı, parantezde kayıtlı gün sayısı", "hafta başı, doğrulanmış gün; geçersizler boş"]
 
@@ -91,11 +91,15 @@ extension CoachVisual {
                 if zip(rawDone, checkedDone).contains(where: { $0.0 != nil && $0.1 == nil })
                     || zip(rawGoals, checkedGoals).contains(where: { $0.0 != nil && $0.1 == nil }) { invalid = true }
                 let known = checkedDone.compactMap { $0 }
-                let goal = zip(checkedDone, checkedGoals).compactMap { $0.0 == nil ? nil : $0.1 }.filter { $0 > 0 }
+
+
+
+                let asked = zip(checkedDone, checkedGoals).filter { $0.0 != nil }.map(\.1)
+                let goal = asked.contains(where: { $0 == nil }) ? [] : asked.compactMap { $0 }
                 labels.append(short(start) + " (\(known.count) gün)")
 
                 done.append(known.isEmpty ? nil : hours(known.reduce(0, +)))
-                goals.append(goal.isEmpty ? nil : hours(goal.reduce(0, +)))
+                goals.append(goal.reduce(0, +) > 0 ? hours(goal.reduce(0, +)) : nil)
             }
             guard done.contains(where: { $0 != nil }) else { return nil }
             var series = [Series(name: "Gerçekleşen", values: done)]
