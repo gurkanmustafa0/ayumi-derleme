@@ -1,0 +1,56 @@
+durum 4 · ekran (834.0, 1210.0)
+yeniden açıldı ["AYUMI_FRESH": "1", "TZ": "Etc/GMT+9", "AYUMI_SHOT": "akis"]
+beklendi
+dokunuldu: Ayarlar
+beklendi
+dokunuldu: Tema Stüdyosu
+beklendi
+dokunuldu: Vurgu rengi
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+düğme	170,313	Ayarlar
+yazı	417,313	Tema Stüdyosu
+yazı	187,377	Bugün
+yazı	642,379	Örnek ekran
+yazı	218,422	00:42:10
+43	655,422	Duraklat
+yazı	215,499	TUS
+yazı	316,499	Bateri
+yazı	417,499	Spor
+yazı	517,499	Beslenme
+yazı	618,499	Uyku
+yazı	209,550	Dahiliye
+yazı	227,567	40 sayfa · 18:00
+yazı	633,558	Başla
+düğme	111,628	Arka plan rengi
+düğme	214,628	Kartlar rengi
+düğme	316,628	Aktif kart rengi
+düğme	417,628	Vurgu rengi
+düğme	501,628	TUS rengi
+düğme	584,628	Bateri rengi
+düğme	668,628	Spor rengi
+düğme	766,628	Beslenme rengi
+düğme	866,628	Uyku rengi
+yazı	211,694	Vurgu
+düğme	600,694	[kapalı] Geri al
+düğme	657,694	Bitti
+1	417,814	Vurgu için renk tekerleği
+33	371,934	Vurgu açıklığı = %91
+alan	639,934	Vurgu HEX = #9670E7
+düğme	250,1036	Sistem
+düğme	417,1036	Açık
+düğme	584,1036	Koyu
+düğme	291,1080	Açık palet
+düğme	542,1080	Koyu palet
+yazı	417,1127	Açık ve koyu görünümün paletleri ayrıdır. Yazılar, okunabilsin diye kendiliğinden koyulaşır ya da açılır.
+yazı	417,1171	HAZIR TEMALAR
+düğme	222,1238	Ayumi
+düğme	342,1238	Ocean
+düğme	462,1238	Forest
+düğme	582,1238	Sand
+düğme	702,1238	Midnight
+1	689,979	Düşey sarma çubuğu, -1 sayfa = %0
+1	689,979	Düşey sarma çubuğu, -1 sayfa = %0
