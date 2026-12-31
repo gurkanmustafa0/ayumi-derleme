@@ -285,7 +285,8 @@ private struct ThemeWheelPanel: View {
     @State private var finger: CGPoint?
     @FocusState private var typing: Bool
 
-    private static let hues: [Color] = (0...6).map { Color(UIColor(rgb: ThemeColor(hue: Double($0) / 6, saturation: 1, brightness: 1).rgb)) }
+
+    private static let hues: [Color] = ThemeWheelState.rim().map { Color(UIColor(rgb: $0.rgb)) }
 
     private var made: ThemeColor { pick.wheel.color }
     private var state: ThemeWheelState { pick.wheel }

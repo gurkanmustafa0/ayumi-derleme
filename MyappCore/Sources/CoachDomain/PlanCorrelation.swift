@@ -141,14 +141,33 @@ extension PlanCorrelation {
     }
 }
 
+extension PlanCorrelation {
+
+
+
+
+
+    public static func isMealWork(_ title: String, module: String) -> Bool {
+        guard module != Codes.module(OwnerModule.study) else { return false }
+        let w = TaskShaping.words(title)
+        let about = ["tarif", "alisveris", "market", "siparis", "liste", "plan", "hazirl", "pisir", "bulasik"]
+        if w.contains(where: { word in about.contains { word.hasPrefix($0) } }) { return false }
+        if CoachPilotState.isMeal(title, module: module) || DayIntent.isMeal(title) { return true }
+        if w.contains(where: { $0.hasPrefix("kahvalti") || $0.hasPrefix("ogun") || $0.hasPrefix("atistirma") || $0 == "smoothie" }) { return true }
+        if w.contains("protein") && w.contains(where: { $0.hasPrefix("bar") }) { return true }
+        return zip(w, w.dropFirst()).contains { ["ogle", "aksam", "sabah", "ana", "ara"].contains($0) && ($1.hasPrefix("yemeg") || $1.hasPrefix("yemek") || $1.hasPrefix("ogun")) }
+    }
+}
+
 extension CoachPilotState {
 
 
-    public func planPerformance(on day: LocalDay, leaving kind: TimedKind? = nil) -> Double? {
+    public func planPerformance(on day: LocalDay, leaving kind: TimedKind? = nil, leavingMeals: Bool = false) -> Double? {
         let r = record(for: day)
         guard let plan = r.accepted.last?.input.tasks else { return nil }
         let done = Set(r.completed.map(\.taskID))
         let counted = plan.filter { t in
+            if leavingMeals, PlanCorrelation.isMealWork(t.title, module: t.module) { return false }
             guard let kind, let module = try? Codes.module(t.module) else { return true }
             return TaskShaping.timedKind(forTitle: t.title, module: module) != kind
         }
@@ -188,7 +207,11 @@ extension CoachPilotState {
 
 
 
-            let leaving: TimedKind? = f == .workout ? .workout : f == .drums ? .drums : f == .mealTime ? .dinner : nil
+            let leaving: TimedKind? = f == .workout ? .workout : f == .drums ? .drums : nil
+            if f == .mealTime {
+                if let p = planPerformance(on: day, leavingMeals: true) { out.performance[f] = p }
+                continue
+            }
             if let p = planPerformance(on: day, leaving: leaving) { out.performance[f] = p }
         }
         return out
