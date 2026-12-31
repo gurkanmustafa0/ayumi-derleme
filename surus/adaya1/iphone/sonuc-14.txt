@@ -1,0 +1,35 @@
+durum 4 · ekran (440.0, 956.0)
+kaydırıldı [30.0, 300.0, 30.0, 600.0]
+bakıldı
+---
+2	220,478	Ayumi
+düğme	43,100	Ayarlar
+yazı	220,99	Bildirimler
+anahtar	220,97	Öğleden sonra motivasyon sözü (14:30) = 1
+yazı	191,97	Öğleden sonra motivasyon sözü (14:30)
+anahtar	376,97	 = 1
+anahtar	220,141	Plan gecikirse Koç hatırlatsın = 0
+yazı	148,141	Plan gecikirse Koç hatırlatsın
+anahtar	376,141	 = 0
+anahtar	220,185	Koç'u açınca fark ettiğini ilk o yazsın = 1
+yazı	176,185	Koç'u açınca fark ettiğini ilk o yazsın
+anahtar	376,185	 = 1
+anahtar	220,229	Gece soruları (23:00) = 1
+yazı	121,229	Gece soruları (23:00)
+anahtar	376,229	 = 1
+yazı	220,316	“İlk o yazsın” açıkken Koç ekranını açtığında, plandan belirgin geride kaldıysan ya da son haftalarda gidişatın değiştiyse Koç bunu kendi cümlesiyle yazar. Günde en çok 2 kez; her biri ücretli bir Koç mesajıdır. Yalnız iPhone'da çalışır, bildirim göndermez. Çalışırken, sabit işin sırasında, sessiz saatlerde ve “Her mesajdan önce sor” açıkken yazmaz.
+anahtar	220,430	Akşam bildiriminde günün rakamlarını göster = 1
+yazı	140,430	Akşam bildiriminde günün rakamlarını göster
+anahtar	376,430	 = 1
+yazı	220,543	Varsayılan: açık. Kapalıyken 23:30 bildirimi rakam yazmaz, yalnız “Bugün nasıldı? Takvimde gününü işaretle, yarının işlerini ekle.” der; yarın için hazırlık varsa altına “Yarına hazırlık: …” satırı eklenir. Pazar raporu da rakamsız gelir. Açıkken TUS süresi, spor, yemek (protein), su ve uyku rakamları, Sağlık bağlıysa bugünkü adım ve aktif enerji (son okuma saatiyle; veri yoksa hiç yazılmaz) ve haftalık rapor rakamları bildirimin içinde yazar; kilit ekranında başkası görebilir.
+yazı	220,643	EVE GELİNCE HATIRLAT
+düğme	220,685	Şu an evdeyim — burayı ev olarak kaydet
+43	53,685	Konum Servisleri
+yazı	217,684	Şu an evdeyim — burayı ev olarak kaydet
+yazı	220,803	Eve geldiğinde günün kalan işini söyler, ör. “Eve geldin. Oturma, direkt spora: 1 saat.” Evin çevresindeki yaklaşık 150 m sayılır; günde en fazla bir kez çalar. Hatırlatma uygulama 06:00–23:00 arasında açıldığında, o anki metniyle kurulur ve sonra metni değişmez; bugün iş kalmadıysa kurulmaz. 23:00'ten sonra ya da sessiz saatte uygulama açılınca kaldırılır. Uygulamayı gün içinde sonra hiç açmazsan bildirim geç saatte, sessiz saatte ya da ertesi gün eski metniyle gelebilir. Evin konumu yalnız bu cihazda kalır: hiçbir yere gönderilmez, Ayumi yedeğine ve iPad eşitlemesine girmez. “Bildirimleri aç” da açık olmalı.
+yazı	220,920	SINIR
+yazı	97,961	Günde en fazla
+düğme	220,961	Günde en fazla, Sınırsız
+yazı	356,961	Sınırsız
+1	422,514	Düşey sarma çubuğu, 3 sayfa = %19
+1	422,514	Düşey sarma çubuğu, 3 sayfa = %19
