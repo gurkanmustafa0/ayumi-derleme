@@ -1,0 +1,27 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Bitti
+dokunuldu: Yaşam menüsü
+dokunuldu: Hatırlatıcılar
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	42,78	Yaşam
+yazı	117,127	Hatırlatıcılar
+yazı	106,215	Hatırlatıcılar
+düğme	360,215	Ekle
+43	339,215	Ekle
+yazı	361,214	Ekle
+yazı	210,281	Araç muayenesi, sigorta, kombi bakımı, fatura ya da abonelik gibi şeyleri ekle; tarihi gelince burada üstte görünür. Bildirim gönderilmez.
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	220,835	Ekle
+43	199,835	Ekle
+yazı	221,834	Ekle
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+43	219,891	heart.text.square.fill
+düğme	308,898	İlerleme
+düğme	396,898	Koç
