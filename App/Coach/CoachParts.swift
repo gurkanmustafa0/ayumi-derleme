@@ -250,6 +250,8 @@ struct CoachDayCard: View {
                     case .outcome(.dayChanged): wakeResult = "Gün değişti; kalkış saati yazılmadı."
                     case .outcome(.invalidClock): wakeResult = "Bu saat şu an için geçerli değil; kalkış saati yazılmadı."
                     case .notWritten: wakeResult = "Kaydedilemedi; kalkış saati yazılmadı."
+                    case .writtenThenChanged(let now):
+                        wakeResult = "Kalkış \(clock) yazıldı, sonra değişti; şu an kayıtlı: \(now.map(TodayText.clock) ?? "yok")."
                     case .unknown: wakeResult = "Kaydın sonucu doğrulanamadı. Uygulamayı yeniden açıp kontrol et; o zamana dek yeniden deneme."
                     }
                     wakeShown = nil

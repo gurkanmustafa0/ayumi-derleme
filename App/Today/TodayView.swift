@@ -60,6 +60,7 @@ struct TodayView: View {
     @AppStorage("today.layout") private var layoutText = ""
     @State private var showLayout = false
     @State private var showHabits = false
+    @State private var showWake = false
     @State private var showCalendarExport = false
     @State private var deleting: Deleting?
     @State private var fixTarget: FixTimeSheet.Target?
@@ -114,6 +115,7 @@ struct TodayView: View {
             }
             #endif
             .sheet(isPresented: $showAway) { AwaySheet(model: model) }
+            .sheet(isPresented: $showWake) { WakeSheet(model: model) }
             .sheet(item: $fixTarget) { FixTimeSheet(model: model, target: $0) }
             .sheet(isPresented: $showDaySettings) {
                 NavigationStack {
@@ -243,6 +245,7 @@ struct TodayView: View {
                 Button("Günün ayarları", systemImage: "slider.horizontal.3") { showDaySettings = true }
                 Button("Bugünün işleri", systemImage: "list.bullet") { showTasks = true }
                 Button("Alışkanlıklar", systemImage: "checkmark.seal") { showHabits = true }
+                Button("Kalkış saati", systemImage: "sunrise") { showWake = true }
                 Button(model.awayToday == nil ? "Tatil / şehir dışı" : "Tatildesin", systemImage: "airplane") { showAway = true }
                 #if canImport(EventKit)
                 if model.acceptedPlan != nil { Button("Planı takvime yaz", systemImage: "calendar.badge.plus") { showCalendarExport = true } }

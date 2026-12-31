@@ -2385,18 +2385,44 @@ final class TodayScreenModel {
     }
 
 
+    func wakeSeen() -> WakeSeen? {
+        refreshClock()
+        guard confirmed(), let session, let today = day else { return nil }
+        return session.wakeSeen(currentDay: today)
+    }
+
+
+
+
+    func wakeEntry(_ minute: Int, seen: WakeSeen) -> CoachPilotSession.WakeEntry? {
+        refreshClock()
+        guard confirmed(), let session, let today = day else { return nil }
+        return session.wakeEntry(seen: seen, minute: minute, currentDay: today, currentMinute: nowMinute)
+    }
+
+
     enum WakeTap: Equatable {
         case outcome(WakeRecordOutcome)
 
         case notWritten
 
         case unknown
+
+        case writtenThenChanged(now: Int?)
+    }
+
+
+
+    func wakeAttempt(_ shown: WakeRecordConfirmation, seen: [UUID]) -> WakeAttempt? {
+        guard confirmed(), let state else { return nil }
+        return state.wakeAttempt(shown, seen: seen)
     }
 
 
     func confirmWake(_ shown: WakeRecordConfirmation) -> WakeTap {
         refreshClock()
         guard confirmed(), var session, let today = day else { return .notWritten }
+        let before = session.state.appliedOperations
         do {
             let outcome = try session.confirmWake(shown, currentDay: today, currentMinute: nowMinute)
             self.session = session
@@ -2404,11 +2430,14 @@ final class TodayScreenModel {
         } catch {
 
 
-            guard confirmed(), let state else { return .unknown }
-            if state.appliedOperations.contains(shown.id), state.record(for: shown.day).woke == shown.minute {
-                return .outcome(.alreadyRecorded)
+
+
+            switch wakeAttempt(shown, seen: before) {
+            case nil, .unverified: return .unknown
+            case .written: return .outcome(.alreadyRecorded)
+            case .writtenThenChanged(let now): return .writtenThenChanged(now: now)
+            case .notWritten: return .notWritten
             }
-            return .notWritten
         }
     }
 
