@@ -1,0 +1,44 @@
+durum 4 · ekran (440.0, 956.0)
+nokta [220.0, 600.0]
+dokunuldu: Ekle ve seçenekler
+beklendi
+dokunuldu: Öğrendiklerim
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	46,100	Kapat
+düğme	46,100	Kapat
+yazı	220,99	Öğrendiklerim
+anahtar	220,185	Kayıtlarımdan öğren = 1
+yazı	115,185	Kayıtlarımdan öğren
+anahtar	376,185	 = 1
+yazı	220,247	Koç, son sekiz haftanın kaydından çıkan gözlemleri önerilerinde gözetir ve neye dayandığını söyler. Ders süreni, hedefini ve işlerin süresini ancak sen "Doğru" dersen değiştirir. Sildiğin ya da "Yanlış" dediğin gözlemi kullanmaz.
+yazı	220,308	HENÜZ YETERLİ KAYIT YOK
+yazı	138,349	Staj/ders günü ders süresi
+yazı	220,349	Staj/ders günü ders süresi, 0/5
+yazı	146,393	Kütüphane günü ders süresi
+yazı	220,393	Kütüphane günü ders süresi, 0/5
+yazı	115,437	Boş gün ders süresi
+yazı	220,437	Boş gün ders süresi, 0/5
+yazı	138,481	Staj/ders günü kalkış saati
+yazı	220,481	Staj/ders günü kalkış saati, 0/5
+yazı	146,525	Kütüphane günü kalkış saati
+yazı	220,525	Kütüphane günü kalkış saati, 0/5
+yazı	114,569	Boş gün kalkış saati
+yazı	220,569	Boş gün kalkış saati, 0/5
+yazı	102,613	Çalıştığın saatler
+yazı	220,613	Çalıştığın saatler, 0/10
+yazı	117,657	Spor için uygun saat
+yazı	220,657	Spor için uygun saat, 0/6
+yazı	121,701	Bateri için uygun saat
+yazı	220,701	Bateri için uygun saat, 0/6
+yazı	111,745	Erteleme nedenleri
+yazı	220,745	Erteleme nedenleri, 0/5
+yazı	117,789	Planların tutma oranı
+yazı	220,789	Planların tutma oranı, 0/7
+yazı	155,833	Toparlanma planlarının sonucu
+yazı	220,833	Toparlanma planlarının sonucu, 0/2
+yazı	220,880	Son sekiz haftanın kaydı. Kaydı olmayan gün başarısızlık sayılmaz.
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
