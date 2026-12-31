@@ -47,6 +47,8 @@ jobs:
           type=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; print([x for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith(sys.argv[1])][-1]["identifier"])' '${{ matrix.device }}')
           run=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"][-1]["identifier"])')
           dev=$(xcrun simctl create test "$type" "$run"); echo "$type $run"
+          # A cold simulator answered no query for minutes on the first test (iPad, three runs).
+          xcrun simctl bootstatus "$dev" -b >/dev/null 2>&1 || true; sleep 20
           rc=0
           xcodebuild test-without-building -project "$RUNNER_TEMP/xc/Myapp.xcodeproj" -scheme MyappUITests -derivedDataPath "$RUNNER_TEMP/dd" \
             -destination "id=$dev" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/r.xcresult" ${{ matrix.only }} > "$RUNNER_TEMP/test.log" 2>&1 || rc=$?
