@@ -1,0 +1,84 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Kurs
+beklendi
+dokunuldu: Ekle
+beklendi
+bakıldı
+dokunuldu: Kaydet
+beklendi
+yeniden açıldı ["TZ": "Etc/GMT+12", "AYUMI_SHOT": "akis"]
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	342,47	Önceki gün
+düğme	417,47	31 Aralık Perşembe
+düğme	492,47	Sonraki gün
+yazı	104,94	Bugün
+düğme	567,94	Planı geri al
+düğme	615,94	Aklıma geldi
+düğme	663,94	Takvim
+düğme	711,94	Bugün menüsü
+43	711,94	Daha Fazla
+düğme	759,94	Ayarlar
+düğme	156,144	Aklıma geldi: 1 not bekliyor
+43	60,143	lightbulb
+yazı	156,144	Aklıma geldi: 1 not bekliyor
+yazı	320,197	11:00 için takvimle çakışan sabit bir iş var. Hangi saati değiştirelim?
+düğme	118,233	Plana bak
+yazı	295,311	Hatırlatmalar kapalı. Tekrar ve plan bildirimleri için aç.
+düğme	155,357	Bildirimleri aç
+43	97,357	bell.badge
+yazı	155,358	Bildirimleri aç
+düğme	302,357	Gösterme
+yazı	115,458	Kronometre
+yazı	417,537	00:00:00, Hazır, Bugün 01:00:00
+yazı	191,526	00:00:00
+yazı	91,572	Hazır
+yazı	705,572	Bugün 01:00:00
+düğme	417,620	Başlat
+43	389,620	Oynat
+yazı	418,620	Başlat
+yazı	417,709	Bugün, %33
+yazı	92,709	Bugün
+yazı	746,709	%33
+düğme	181,796	TUS: 1 sa
+düğme	181,796	–, TUS, 1 sa
+yazı	181,771	–
+yazı	181,826	TUS
+yazı	181,851	1 sa
+düğme	417,796	Bateri: 30 / 45 dk
+düğme	417,796	%66, Bateri, 30 / 45 dk
+yazı	417,771	%66
+yazı	417,826	Bateri
+yazı	417,851	30 / 45 dk
+düğme	653,796	Antrenman: Bugün planda
+düğme	653,796	%0, Antrenman, Bugün planda
+yazı	653,771	%0
+yazı	653,826	Antrenman
+yazı	653,851	Bugün planda
+yazı	120,915	Bugünün planı
+düğme	759,915	Günümü planla
+yazı	100,968	Etkinlikler
+düğme	417,1003	11:00, Toplantı, – 12:00
+yazı	85,1003	11:00
+43	129,1003	Tarih Ve Saat
+yazı	174,1003	Toplantı
+yazı	237,1003	– 12:00
+43	764,1003	İleri
+düğme	122,1049	Toplantı. 11:00–12:00. Saatleri düzenle
+yazı	73,1121	16:00
+yazı	178,1121	Antrenman, Kilitli, 1 sa 15 dk
+yazı	171,1111	Antrenman
+43	225,1111	Kilitli
+yazı	164,1132	1 sa 15 dk
+düğme	721,1121	Şimdi başla: Antrenman
+düğme	761,1121	Tamamla: Antrenman
+yazı	79,1176	Saatsiz
+yazı	93,1219	Bateri, 45 dk
+yazı	93,1209	Bateri
+düğme	707,1219	Tamamla: Bateri
+düğme	759,1219	İşlemler: Bateri
+43	759,1219	Daha Fazla
+1	816,629	Düşey sarma çubuğu, 2 sayfa = %0
+1	816,629	Düşey sarma çubuğu, 2 sayfa = %0
