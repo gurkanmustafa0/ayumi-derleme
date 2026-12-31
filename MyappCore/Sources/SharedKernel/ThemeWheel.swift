@@ -82,7 +82,32 @@ public struct ThemeWheelState: Equatable, Sendable {
 
 
     public var mark: (x: Double, y: Double) {
-        (cos(hue * 2 * .pi) * saturation, sin(hue * 2 * .pi) * saturation)
+        let turn = Self.turn(forHue: hue)
+        return (cos(turn * 2 * .pi) * saturation, sin(turn * 2 * .pi) * saturation)
+    }
+
+
+
+
+
+
+    public static func hue(atTurn turn: Double) -> Double {
+        let t = (turn - turn.rounded(.down)) * 6
+        let sector = min(t.rounded(.down), 5), f = t - sector
+        return (sector + f * f * (3 - 2 * f)) / 6
+    }
+
+
+    public static func turn(forHue hue: Double) -> Double {
+        let h = (hue - hue.rounded(.down)) * 6
+        let sector = min(h.rounded(.down), 5), y = h - sector
+        return (sector + 0.5 - sin(asin(1 - 2 * y) / 3)) / 6
+    }
+
+
+
+    public static func rim(steps: Int = 360) -> [ThemeColor] {
+        (0...max(steps, 6)).map { ThemeColor(hue: hue(atTurn: Double($0) / Double(max(steps, 6))), saturation: 1, brightness: 1) }
     }
 
 
@@ -93,7 +118,7 @@ public struct ThemeWheelState: Equatable, Sendable {
         saturation = min(far / radius, 1)
         guard far > 0 else { return }
         let turn = atan2(dy, dx) / (2 * .pi)
-        hue = turn < 0 ? turn + 1 : turn
+        hue = Self.hue(atTurn: turn < 0 ? turn + 1 : turn)
     }
 
 

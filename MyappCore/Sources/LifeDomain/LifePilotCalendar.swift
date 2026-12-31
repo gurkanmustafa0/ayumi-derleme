@@ -411,6 +411,35 @@ extension LifePilotState {
     }
 
 
+
+
+
+    public static func freshReminder(day: LocalDay, minute: Int?, timeZone: TimeZone, now: Date) -> EventReminder {
+        var event = EventRecord(day: day, minute: minute, title: "-")
+        for choice in [EventReminder.eveningBefore, .hourBefore] where event.reminderChoices.contains(choice) {
+            event.reminder = choice
+            if reminderDate(for: event, timeZone: timeZone, now: now) != nil { return choice }
+        }
+        return .none
+    }
+
+
+
+
+
+
+    public static func reminderAtSave(shown: EventReminder, formChose: Bool, isNew: Bool, day: LocalDay, minute: Int?,
+                                      timeZone: TimeZone, now: Date) -> EventReminder {
+        guard formChose, isNew, shown != .none else { return shown }
+        var event = EventRecord(day: day, minute: minute, title: "-")
+        if event.reminderChoices.contains(shown) {
+            event.reminder = shown
+            if reminderDate(for: event, timeZone: timeZone, now: now) != nil { return shown }
+        }
+        return freshReminder(day: day, minute: minute, timeZone: timeZone, now: now)
+    }
+
+
     public static func nextReminder(for event: EventRecord, timeZone: TimeZone, now: Date) -> (fire: Date, row: EventRecord)? {
         upcomingReminders(for: event, timeZone: timeZone, now: now, limit: 1).first
     }

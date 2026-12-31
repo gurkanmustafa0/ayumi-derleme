@@ -62,24 +62,31 @@ struct WeeklyReport {
 struct WeeklyReportCard: View {
     let report: WeeklyReport
 
+
+
+    var lean = false
+    var hidden: Set<String> = []
+
+    private var rows: [WeeklyReport.Row] { report.rows.filter { !hidden.contains($0.title) } }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("Bu hafta", systemImage: "chart.bar.xaxis").font(.headline)
+                Label(lean ? "Bu haftanın öteki kayıtları" : "Bu hafta", systemImage: "chart.bar.xaxis").font(.headline)
                 Spacer()
                 ShareLink(item: report.shareText, subject: Text("Haftalık rapor")) {
                     Label("Paylaş", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
                 }
                 .accessibilityLabel("Haftalık raporu paylaş")
             }
-            ForEach(report.rows) { row in
+            ForEach(rows) { row in
                 HStack(spacing: 12) {
                     Image(systemName: row.systemImage).foregroundStyle(.tint).frame(width: 24)
                     Text(row.title)
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(row.value).font(.body.weight(.semibold)).monospacedDigit()
-                        if let previous = row.previousLine {
+                        if !lean, let previous = row.previousLine {
                             HStack(spacing: 4) {
                                 if let better = row.better {
                                     Image(systemName: better ? "arrow.up.right" : "arrow.down.right")
@@ -89,20 +96,20 @@ struct WeeklyReportCard: View {
                             }
                             .font(.caption)
                         }
-                        if let whole = row.wholeLine {
+                        if !lean, let whole = row.wholeLine {
                             Text(whole).font(.caption).foregroundStyle(Theme.muted)
                         }
-                        if let note = row.note {
+                        if !lean, let note = row.note {
                             Text(note).font(.caption2).foregroundStyle(Theme.muted)
                         }
                     }
                 }
                 .accessibilityElement(children: .combine)
             }
-            ForEach(report.notes, id: \.self) { note in
+            ForEach(lean ? [] : report.notes, id: \.self) { note in
                 Label(note, systemImage: "info.circle").font(.caption).foregroundStyle(Theme.muted)
             }
-            if let review = report.review {
+            if !lean, let review = report.review {
                 Button(action: review) {
                     Label("Haftaya bakalım", systemImage: "bubble.left.and.text.bubble.right")
                 }

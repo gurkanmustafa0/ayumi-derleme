@@ -129,6 +129,8 @@ public enum WeeklyReview {
         var planShare: Int?
         var planBefore: Int?
 
+        var planMatched: Int?
+
         var drawn: Set<String> = []
 
         static func == (a: Parts, b: Parts) -> Bool {
@@ -229,7 +231,7 @@ public enum WeeklyReview {
         else if let now {
             own.append("Kabul ettiğin planların süre olarak %\(now) kadarı yapıldı" + (was.map { " (geçen hafta %\($0))" } ?? "") + ".")
             parts.plan.append(own[0]); parts.drawn.insert(own[0])
-            parts.planShare = now; parts.planBefore = was
+            parts.planShare = now; parts.planBefore = was; parts.planMatched = was == nil ? nil : comparable.count
             if now < 70 { own.append(was.map { $0 < 70 } == true ? "İki haftadır planın altında kalıyor; planlarım fazla dolu olabilir." : "Planın altında kaldı; fazla dolu olmuş olabilir.") }
             else if now >= 90 { own.append("Planlar gününe uydu.") }
         } else { own.append(noPlan) }

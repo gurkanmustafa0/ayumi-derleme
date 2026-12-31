@@ -83,7 +83,7 @@ struct TUSSimulationView: View {
 
     private func short(_ kind: StudySimulation.Reading.Row.Kind) -> String {
         switch kind {
-        case .left: return "kalan iş"
+        case .left: return "kalan iş (kabaca)"
         case .need: return "günde en az"
         case .finish: return "ilk tur biter"
         case .after: return "tekrara kalan"
@@ -104,11 +104,12 @@ struct TUSSimulationView: View {
             if let detail = r.detail { Text(detail).font(.footnote).foregroundStyle(Theme.muted) }
             if let from = r.firstFrom, let to = r.firstTo { timeline(from, to, r.firstLabel) }
             if !tiles.isEmpty {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10, alignment: .top)], spacing: 10) {
+
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: min(tiles.count, 3)), spacing: 10) {
                     ForEach(tiles) { row in
                         VStack(spacing: 4) {
                             Image(systemName: symbol(row.kind)).font(.subheadline).foregroundStyle(Theme.accent).accessibilityHidden(true)
-                            Text(row.value).font(.headline).foregroundStyle(Theme.text).multilineTextAlignment(.center).minimumScaleFactor(0.7)
+                            Text(row.value).font(.headline).foregroundStyle(Theme.text).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
                             Text(short(row.kind)).font(.caption2).foregroundStyle(Theme.muted)
                         }
                         .frame(maxWidth: .infinity)

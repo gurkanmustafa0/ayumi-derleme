@@ -325,6 +325,8 @@ struct EventEditorSheet: View {
     @State private var reminder: LifePilotState.EventReminder
 
     @State private var customAt: Date
+
+    @State private var reminderIsHis: Bool
     @State private var repeats: Repeat
     @State private var everyCount: Int
     @State private var everyUnit: LifePilotState.EventRepeat
@@ -385,6 +387,12 @@ struct EventEditorSheet: View {
         if done { dismiss() } else { problem = model.message ?? LifePilotScreenModel.changedElsewhere }
     }
 
+
+
+    private func freshReminder() -> LifePilotState.EventReminder {
+        LifePilotState.freshReminder(day: day, minute: hours.timed ? hours.minute(hours.start) : nil, timeZone: .current, now: Date())
+    }
+
     static let names: [String] = ["Doktor", "Sınav", "Toplantı", "Doğum günü", "Randevu", "Seyahat"]
 
     init(model: LifePilotScreenModel, day: LocalDay, event: LifePilotState.EventRecord? = nil, occurrence: LocalDay? = nil) {
@@ -407,7 +415,9 @@ struct EventEditorSheet: View {
         let nextHour: Int = ((clock?.minute ?? 0) / 60 + 1) * 60
         let start: Int = clock?.day == day && nextHour <= 23 * 60 - 60 ? nextHour : 9 * 60
         _hours = State(initialValue: event.map { EventHours($0) } ?? EventHours.fresh(at: start))
-        _reminder = State(initialValue: event?.reminder ?? .eveningBefore)
+        _reminder = State(initialValue: event?.reminder
+            ?? LifePilotState.freshReminder(day: day, minute: start, timeZone: .current, now: Date()))
+        _reminderIsHis = State(initialValue: event != nil)
 
         let fallback: Date = (try? day.adding(days: -7)).flatMap { try? $0.start(in: .current) }?.addingTimeInterval(9 * 3600) ?? Date()
         _customAt = State(initialValue: event?.remindAt.flatMap(Self.date) ?? fallback)
@@ -477,13 +487,17 @@ struct EventEditorSheet: View {
 
                 Section {
                     let shown: [LifePilotState.EventReminder] = choices
-                    Picker("Hatırlat", selection: $reminder) {
+                    Picker("Hatırlat", selection: Binding(get: { reminder }, set: { reminder = $0; reminderIsHis = true })) {
                         ForEach(shown, id: \.self) { choice in Text(Self.name(choice)).tag(choice) }
                     }
                     .pickerStyle(.menu)
                     .onChange(of: shown) { _, now in
 
-                        if !now.contains(reminder) { reminder = .eveningBefore }
+                        if !now.contains(reminder) { reminder = reminderIsHis ? .eveningBefore : freshReminder() }
+                    }
+                    .onChange(of: hours.timed ? hours.minute(hours.start) : -1) { _, _ in
+
+                        if !reminderIsHis { reminder = freshReminder() }
                     }
                     if reminder == .custom {
                         DatePicker("Zaman", selection: $customAt, displayedComponents: [.date, .hourAndMinute])
@@ -567,6 +581,17 @@ struct EventEditorSheet: View {
     }
 
     private func save() {
+
+
+        let due: LifePilotState.EventReminder = LifePilotState.reminderAtSave(
+            shown: reminder, formChose: !reminderIsHis, isNew: original == nil, day: day,
+            minute: hours.timed ? hours.minute(hours.start) : nil, timeZone: .current, now: Date())
+        if due != reminder {
+            let passed: String = Self.name(reminder)
+            reminder = due
+            problem = "“\(passed)” hatırlatmasının saati geçti. Hatırlatma “\(Self.name(due))” oldu; uygunsa yeniden Ekle'ye bas."
+            return
+        }
         guard let event = draft else {
             problem = "Saatleri kontrol et. Geceyi aşan etkinlikte ertesi günü onayla."; return
         }
