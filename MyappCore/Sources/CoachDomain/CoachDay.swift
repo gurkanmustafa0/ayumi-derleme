@@ -641,7 +641,7 @@ extension DayIntent {
         } else {
             made = try builtDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, facts: facts,
                                 studyTimerRunning: studyTimerRunning, calendar: calendar, nextCalendar: nextCalendar,
-                                planningAhead: planningAhead, makeID: makeID)
+                                planningAhead: planningAhead, writtenByCoach: writtenByCoach, makeID: makeID)
         }
 
         let ahead = planningAhead || tomorrow == true || (forDate != nil && nowMinute == CoachPilotState.aheadNowMinute)
@@ -660,12 +660,12 @@ extension DayIntent {
 
     private func builtDay(on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,
                           facts: CoachDayFacts, studyTimerRunning: Bool, calendar: CalendarBusy,
-                          nextCalendar: CalendarBusy, planningAhead: Bool, makeID: () -> UUID) throws -> CoachedDay {
+                          nextCalendar: CalendarBusy, planningAhead: Bool, writtenByCoach: Bool = false, makeID: () -> UUID) throws -> CoachedDay {
 
         if isWhole {
             return try writtenDay(on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, facts: facts,
                                   studyTimerRunning: studyTimerRunning, calendar: calendar, planningAhead: planningAhead,
-                                  makeID: makeID)
+                                  writtenByCoach: writtenByCoach, makeID: makeID)
         }
         try validate()
         var r = state.record(for: day)

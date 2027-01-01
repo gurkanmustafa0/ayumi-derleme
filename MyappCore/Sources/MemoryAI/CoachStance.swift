@@ -332,7 +332,7 @@ public enum CoachStance: Equatable, Sendable {
         case .concernForOther:
             return "Başkasının sözlerini aktarıyor. O kişinin güvende olup olmadığını sor, acil tehlikede yakınından ve acil yardımdan destek almasını öner. Plan yapma."
         case .unwell:
-            return "Yaklaşım: sertlik ve sitem yok. Bunu tembellik sayma. Yükü azalt, dinlenmeyi ve gerekirse sağlık kuruluşunu öner; tanı koyma. Plan isterse energy \"hasta\"."
+            return "Yaklaşım: sertlik ve sitem yok. Bunu tembellik sayma. Yükü azalt, dinlenmeyi ve gerekirse sağlık kuruluşunu öner; tanı koyma. Plan isterse günün ağırlığını kendin tart: gerçekten hasta ya da ciddi bir belirti varsa energy \"hasta\" ve o güne ders, spor, bateri yazma; hafif ve geçici bir şikâyetse energy \"yorgun\" ve yükü azaltılmış bir plan. Sözün ile kart aynı şeyi söylesin."
         case .firmNo:
             return "Yaklaşım: kararına saygı duy, bir daha ikna etmeye çalışma. İlgili alanı \"hayir\" yaz, kalan günü ona göre kur."
         case .overplanned:

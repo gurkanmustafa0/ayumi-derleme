@@ -541,15 +541,45 @@ extension DayIntent {
 
     private static func keepingRecords(_ draft: DayDraft, _ r: CoachPilotState.DayRecord, of keeps: (String) -> Bool) -> DayDraft {
         var out = draft
-        for old in r.tasks where out.replacing.contains(old.id) && keeps(old.title) {
-            let start = r.locks.first { $0.taskID == old.id }?.start
-            let same = out.tasks.filter { $0.module == old.module && TaskShaping.matchKey($0.title) == TaskShaping.matchKey(old.title) && ($0.untimed == true) == (old.untimed == true) }
-            func at(_ t: CoachPilotState.TaskRecord) -> Int? { out.pins.first { $0.taskID == t.id }?.start }
-            guard let new = same.first(where: { $0.minutes == old.minutes && at($0) == start }) ?? same.first else { continue }
+        func same(_ old: CoachPilotState.TaskRecord) -> [CoachPilotState.TaskRecord] {
+            out.tasks.filter { $0.module == old.module && TaskShaping.matchKey($0.title) == TaskShaping.matchKey(old.title) && ($0.untimed == true) == (old.untimed == true) }
+        }
+        func at(_ t: CoachPilotState.TaskRecord) -> Int? { out.pins.first { $0.taskID == t.id }?.start }
+        func bind(_ old: CoachPilotState.TaskRecord, _ new: CoachPilotState.TaskRecord) {
             out.tasks.removeAll { $0.id == new.id }
             out.replacing.removeAll { $0 == old.id }
             if new.minutes != old.minutes { out.resizing[old.id] = new.minutes }
+
+
+            if new.tier != old.tier {
+                let line = "\(old.title): zorunlu ya da esnek olması değişmedi; kaydı olduğu gibi duruyor."
+                if !out.notes.contains(line) { out.notes.append(line) }
+            }
             out.pins = out.pins.map { $0.taskID == new.id ? .init(taskID: old.id, start: $0.start, end: $0.end) : $0 }
+        }
+
+
+
+
+
+        func alike(_ a: CoachPilotState.TaskRecord, _ b: CoachPilotState.TaskRecord) -> Bool {
+            a.module == b.module && TaskShaping.matchKey(a.title) == TaskShaping.matchKey(b.title) && (a.untimed == true) == (b.untimed == true)
+        }
+        func start(_ old: CoachPilotState.TaskRecord) -> Int? { r.locks.first { $0.taskID == old.id }?.start }
+        var left: [CoachPilotState.TaskRecord] = []
+        for old in r.tasks where out.replacing.contains(old.id) && keeps(old.title) {
+            if let new = same(old).first(where: { $0.minutes == old.minutes && at($0) == start(old) }) { bind(old, new) } else { left.append(old) }
+        }
+        var rest: [CoachPilotState.TaskRecord] = []
+        for old in left {
+            let twins = left.filter { $0.id != old.id && alike($0, old) && start($0) == start(old) }
+            let new = same(old).filter { at($0) == start(old) }
+            if start(old) != nil, twins.isEmpty, new.count == 1 { bind(old, new[0]) } else { rest.append(old) }
+        }
+        for old in rest {
+            let others = rest.filter { $0.id != old.id && alike($0, old) }
+            let new = same(old)
+            if others.isEmpty, new.count == 1 { bind(old, new[0]) }
         }
         return out
     }
@@ -560,6 +590,144 @@ extension DayIntent {
 
     func withinHisLimits(_ made: CoachedDay, on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,
                          ahead: Bool, calendar: CalendarBusy, makeID: () -> UUID) throws -> CoachedDay {
+
+
+        var made = made
+        if made.draft.blockingConflict == nil, made.draft.whole {
+            let kept = Self.keepingRecords(made.draft, state.record(for: day)) { _ in true }
+            made = CoachedDay(draft: kept, goal: made.goal, studied: made.studied, placed: made.placed, unplaced: made.unplaced,
+                              earlyPlaced: made.earlyPlaced, question: made.question)
+        }
+        let held = try heldToHisWords(made, on: day, in: state, nowMinute: nowMinute, ownerText: ownerText, ahead: ahead, calendar: calendar, makeID: makeID)
+        guard held.draft.blockingConflict == nil else { return held }
+
+
+        var draft = held.draft
+        draft.differences = Self.recordDifferences(draft, on: day, in: state, nowMinute: nowMinute, calendar: calendar, unread: !draft.unread.isEmpty)
+        draft.notes = draft.differences.filter { !draft.notes.contains($0) } + draft.notes
+        return CoachedDay(draft: draft, goal: held.goal, studied: held.studied, placed: held.placed, unplaced: held.unplaced,
+                          earlyPlaced: held.earlyPlaced, question: held.question)
+    }
+
+
+
+
+    static func recordDifferences(_ draft: DayDraft, on day: LocalDay, in state: CoachPilotState, nowMinute: Int, calendar: CalendarBusy, unread: Bool) -> [String] {
+        var copy = state
+        guard (try? copy.apply(draft, on: day, operationID: OperationID(UUID()))) != nil,
+              let shown = try? state.previewing(draft, on: day, nowMinute: nowMinute, calendar: calendar) else { return [] }
+        let was = state.record(for: day), now = copy.record(for: day), done = Set(was.completed.map(\.taskID))
+        struct Row { let task: CoachPilotState.TaskRecord; let start: Int? }
+        func rows(_ r: CoachPilotState.DayRecord, _ plan: DailyPlan?) -> [Row] {
+            let slots = Dictionary((plan?.items ?? []).map { ($0.taskID.rawValue, $0.range.start) }, uniquingKeysWith: { a, _ in a })
+            return r.tasks.filter { !done.contains($0.id) }.map { t in Row(task: t, start: slots[t.id] ?? r.locks.first { $0.taskID == t.id }?.start) }
+        }
+        let planned = (try? state.acceptedPlan(for: day)) ?? nil
+        let before = rows(was, planned), after = rows(now, shown.plan), ids = Set(before.map(\.task.id))
+        let clocks = (now.form.flatMap(PlanForm.init(rawValue:)) ?? .timed).showsTimes
+        func at(_ m: Int?) -> String { m.map { TodayText.clock($0 % (24 * 60)) } ?? "saat yok" }
+        func span(_ b: CoachPilotState.BlockRecord) -> String { "\(TodayText.clock(b.start % (24 * 60)))–\(TodayText.clock(b.end % (24 * 60)))" }
+        var out: [String] = []
+
+
+        let all = before + after.filter { !ids.contains($0.task.id) }
+        func twin(_ x: Row) -> Bool { all.contains { $0.task.id != x.task.id && $0.task.title == x.task.title } }
+        func label(_ x: Row) -> String { twin(x) ? "\(x.task.title) \(x.start.map(at) ?? TodayText.duration(x.task.minutes))" : x.task.title }
+        func whole(_ x: Row) -> String { twin(x) ? "\(x.task.title) \(at(x.start)), \(TodayText.duration(x.task.minutes))" : x.task.title }
+
+
+        func job(_ t: CoachPilotState.TaskRecord) -> String {
+            var name = UntimedWork.split(t.title).title
+            if name.hasSuffix(")"), let open = name.lastIndex(of: "(") { name = String(name[..<open]) }
+            return "\(t.module) \(TaskShaping.matchKey(name))"
+        }
+        var inBlocks: Set<String> = []
+        for key in Set(before.map { job($0.task) }).sorted() {
+            let b = before.filter { job($0.task) == key }, a = after.filter { job($0.task) == key }
+            guard b.count > 1 || a.count > 1, let first = b.first else { continue }
+            inBlocks.insert(key)
+            let had = b.reduce(0) { $0 + $1.task.minutes }, has = a.reduce(0) { $0 + $1.task.minutes }
+            if had != has { out.append("\(first.task.title): \(TodayText.duration(had)) → \(TodayText.duration(has))") }
+            if a.count != b.count { out.append("\(first.task.title): \(b.count) parça → \(a.count) parça") }
+        }
+        for b in before {
+            let part = inBlocks.contains(job(b.task))
+            guard let a = after.first(where: { $0.task.id == b.task.id }) else {
+                out.append(draft.moving.contains(b.task.id) ? "\(label(b)): yarına taşınıyor" : "\(whole(b)): listeden çıkıyor")
+                continue
+            }
+            let count = out.count
+            if a.task.title != b.task.title { out.append("\(label(b)): adı \(a.task.title) oluyor") }
+            if a.task.minutes != b.task.minutes {
+
+                out.append(part ? "\(label(b)): bu parça \(TodayText.duration(a.task.minutes)) oluyor (önce \(TodayText.duration(b.task.minutes)))"
+                                : "\(label(b)): \(TodayText.duration(b.task.minutes)) → \(TodayText.duration(a.task.minutes))")
+            }
+
+            if clocks, a.start != b.start, b.start != nil || planned != nil { out.append("\(label(b)): \(at(b.start)) → \(at(a.start))") }
+            if (a.task.untimed == true) != (b.task.untimed == true) { out.append("\(label(b)): \(a.task.untimed == true ? "saatsiz iş oluyor" : "saatli iş oluyor")") }
+            if a.task.tier != b.task.tier || a.task.module != b.task.module || a.task.priority != b.task.priority { out.append("\(label(b)): türü ya da önceliği değişiyor") }
+            var x = a.task, y = b.task
+            x.minutes = y.minutes; x.createdAt = y.createdAt; x.title = y.title; x.untimed = y.untimed; x.tier = y.tier; x.module = y.module; x.priority = y.priority
+            if out.count == count, x != y { out.append("\(label(b)): kaydında başka bir değişiklik var") }
+        }
+
+        if !before.isEmpty { out += after.filter { !ids.contains($0.task.id) }.map { "\(whole($0)): ekleniyor" } }
+        if !clocks {
+            let kept = after.sorted { ($0.start ?? .max) < ($1.start ?? .max) }.map(\.task.id).filter(ids.contains)
+            let order = before.sorted { ($0.start ?? .max) < ($1.start ?? .max) }.map(\.task.id).filter(Set(kept).contains)
+            if order != kept { out.append("Sıra: " + after.sorted { ($0.start ?? .max) < ($1.start ?? .max) }.map(\.task.title).joined(separator: ", ")) }
+        }
+
+        if let next = try? day.adding(days: 1) {
+            let t0 = state.record(for: next), t1 = copy.record(for: next)
+            out += t1.tasks.filter { t in !t0.tasks.contains { $0.id == t.id } && !ids.contains(t.id) }.map { "\($0.title): yarına ekleniyor" }
+            out += t0.tasks.filter { t in !t1.tasks.contains { $0.id == t.id } }.map { "\($0.title): yarından çıkıyor" }
+            if t0.fixed != t1.fixed { out.append("Yarının sabit işleri değişiyor") }
+        }
+
+        func fixed(_ s: CoachPilotState) -> [CoachPilotState.BlockRecord] { s.fixedBlocks(on: day).filter { s.fixedMark($0.id, on: day) == nil } }
+        let had = fixed(state), has = fixed(copy)
+        var new = has.filter { h in !had.contains { $0.id == h.id } }
+        for b in had {
+            if let a = has.first(where: { $0.id == b.id }) {
+                if a.start != b.start || a.end != b.end { out.append("\(b.title): \(span(b)) → \(span(a))") }
+                if a.title != b.title { out.append("\(b.title): adı \(a.title) oluyor") }
+            } else if new.filter({ TaskShaping.matchKey($0.title) == TaskShaping.matchKey(b.title) }).count == 1,
+                      had.filter({ h in TaskShaping.matchKey(h.title) == TaskShaping.matchKey(b.title) && !has.contains { $0.id == h.id } }).count == 1,
+                      let i = new.firstIndex(where: { TaskShaping.matchKey($0.title) == TaskShaping.matchKey(b.title) }) {
+
+                let a = new.remove(at: i)
+                if a.start != b.start || a.end != b.end { out.append("\(b.title): \(span(b)) → \(span(a))") }
+            } else { out.append("\(b.title) \(span(b)): kalkıyor") }
+        }
+        out += new.map { "\($0.title) \(span($0)): sabit iş ekleniyor" }
+
+        if was.form != now.form, was.form != nil || now.form != PlanForm.timed.rawValue {
+            out.append("Gün biçimi: \(was.form ?? PlanForm.timed.rawValue) → \(now.form ?? PlanForm.timed.rawValue)")
+        }
+        if was.dayType != now.dayType || was.level != now.level || was.studyDay != now.studyDay || was.badDay != now.badDay { out.append("Günün türü değişiyor") }
+        if was.woke != now.woke { out.append("Kalkış saati: \(at(was.woke)) → \(at(now.woke))") }
+        if was.outing != now.outing {
+            if let o = now.outing {
+
+                let from = TodayText.clock(o.start % (24 * 60)), to = TodayText.clock(o.latest % (24 * 60))
+                if !draft.notes.contains(where: { $0.contains(from) && $0.contains(to) }) { out.append("\(from)–\(to) arası dışarıda sayılıyor") }
+            } else { out.append("Dışarıda olma kaydı kalkıyor") }
+        }
+        if (was.refused ?? []) != (now.refused ?? []) { out.append("İstemediklerin listesi değişiyor") }
+
+        if was.studyAsked != now.studyAsked, was.studyAsked != nil || planned != nil {
+            func goal(_ m: Int?) -> String { m.map { TodayText.duration($0) } ?? "yok" }
+            out.append("Günün TUS hedefi: \(goal(was.studyAsked)) → \(goal(now.studyAsked))")
+        }
+        if was.until != now.until { out.append("Günün bitişi: \(at(was.until)) → \(at(now.until))".replacingOccurrences(of: "saat yok", with: "her zamanki")) }
+        if (was.fixedMarks ?? [:]) != (now.fixedMarks ?? [:]) { out.append("Sabit işlerin yapıldı işaretleri değişiyor") }
+        return out.isEmpty && unread ? ["Kayıtta değişen bir şey yok."] : out
+    }
+
+    private func heldToHisWords(_ made: CoachedDay, on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,
+                                ahead: Bool, calendar: CalendarBusy, makeID: () -> UUID) throws -> CoachedDay {
         let r = state.record(for: day), done = Set(r.completed.map(\.taskID)), study = Codes.module(.study)
         let open = r.tasks.filter { !done.contains($0.id) }, standing = state.fixedBlocks(on: day)
         let lessons = Set(open.filter { $0.module == study }.map(\.title))
@@ -713,7 +881,20 @@ extension DayIntent {
             return .init(taskID: id, start: item.range.start, end: item.range.end)
         } ?? []
         if still.pins.count > draft.pins.count, problems(still) == [] { return result(still) }
-        return try refused(wrong, nil, on: day, in: state, nowMinute: nowMinute, studied: made.studied, makeID: makeID)
+
+
+
+
+
+        draft.unread += wrong
+
+
+
+
+        if ((try? state.acceptedPlan(for: day)) ?? nil) == nil {
+            return try refused(wrong, nil, on: day, in: state, nowMinute: nowMinute, studied: made.studied, makeID: makeID)
+        }
+        return result(draft)
     }
 
     private static func kind(_ title: String) -> DayRefusal? {
@@ -807,7 +988,7 @@ extension DayIntent {
 
     func writtenDay(on day: LocalDay, in state: CoachPilotState, nowMinute: Int, ownerText: String?,
                     facts: CoachDayFacts, studyTimerRunning: Bool, calendar: CalendarBusy,
-                    planningAhead: Bool = false, makeID: () -> UUID) throws -> CoachedDay {
+                    planningAhead: Bool = false, writtenByCoach: Bool = false, makeID: () -> UUID) throws -> CoachedDay {
         try validate()
         let ownerText = Self.spoken(ownerText)
         let r = state.record(for: day)
@@ -852,6 +1033,22 @@ extension DayIntent {
                 patch.refused.removeAll { $0 == what.rawValue }
             }
             if sick || (away && what != .study), !wants(what) { paused.insert(what) }
+        }
+
+
+
+
+
+
+
+        if writtenByCoach, energy == "hasta", !OwnerCondition.namesIllness(hisWords) {
+            func kind(_ title: String, _ area: String) -> DayRefusal? { area == "tus" ? .study : Self.kind(title) }
+            let written = tasks.filter { t in kind(t.title, t.area).map { paused.contains($0) && !patch.refused.contains($0.rawValue) } ?? false }
+            var names: [String] = []
+            for t in written where !names.contains(t.title) { names.append(t.title) }
+            if !names.isEmpty {
+                problems.append("Gün hasta günü diye yazılmış ama planda \(names.joined(separator: ", ")) var; ikisi birlikte olmaz. Hafif bir şikâyetse gün yorgun günüdür; gerçekten hastaysa bu işler yazılmaz.")
+            }
         }
         let noStudy = patch.refused.contains(DayRefusal.study.rawValue)
 
@@ -996,7 +1193,19 @@ extension DayIntent {
             }
         }
         let tired = energy == "yorgun" || energy == "hasta" || (energy == nil && r.dayType == Codes.dayType(.lowEnergy))
-        let timed = try tasks.map { ($0, try $0.start.map(Self.minute)) }
+        var timed = try tasks.map { ($0, try $0.start.map(Self.minute)) }
+
+
+
+        if form == PlanForm.flexible.rawValue || form == PlanForm.goal.rawValue, timed.contains(where: { $0.1 == nil }) {
+            let first = try start.map(Self.minute) ?? (planningAhead ? 9 * 60 : (max(nowMinute, 0) + 14) / 15 * 15)
+            var next = first
+            for i in timed.indices {
+                let at = timed[i].1 ?? next
+                timed[i].1 = at
+                next = max(next, at + timed[i].0.minutes)
+            }
+        }
         let ordered = timed.enumerated().sorted {
             ($0.element.1 ?? .max, $0.offset) < ($1.element.1 ?? .max, $1.offset)
         }.map(\.element)
@@ -1112,6 +1321,19 @@ extension DayIntent {
 
 
         let from = max(try start.map(Self.minute) ?? 0, r.woke ?? 0)
+
+
+
+
+
+        if var trip = patch.outing, trip.kind == .other, r.outing?.kind != .other,
+           jobs.contains(where: { $0.lesson && trip.start < $0.start + $0.minutes && $0.start < trip.latest }) {
+            trip.kind = .library
+
+
+            if leave == nil { trip.start = max(min(trip.start, nowMinute - max(trip.travel ?? 0, 0)), 0) }
+            patch.outing = trip
+        }
         let off = Set(out.removingBlocks + out.skippingFixed)
         let back = state.settings.fixed(on: day) + r.fixed
         typealias Busy = (start: Int, end: Int, title: String)

@@ -431,6 +431,11 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
         public var studyWas: DayStudyParts?
 
 
+
+
+        public var factsWere: DayFactsChange?
+
+
         public var changed: [ChangedTask]?
 
 
@@ -439,6 +444,12 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
 
         public var left: [LeftTask]?
+
+
+
+
+
+        public var firstWas: FirstPlanState?
 
         public init(revisionID: UUID, input: InputRecord, restores: UUID? = nil,
                     replaced: [UUID]? = nil, added: [UUID]? = nil, late: [LateRecord]? = nil, untimed: [TaskRecord]? = nil,
@@ -455,6 +466,11 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
             self.added = added
             left = []
         }
+    }
+
+    public struct FirstPlanState: Codable, Equatable, Sendable {
+        public var locks: [TimedRecord]
+        public var tasks: [TaskRecord]
     }
 
     public struct ChangedTask: Codable, Equatable, Sendable {
@@ -478,6 +494,74 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
     public struct LateRecord: Codable, Equatable, Sendable {
         public var task: TaskRecord
         public var lock: TimedRecord
+    }
+
+
+    public struct DayFactsChange: Codable, Equatable, Sendable {
+        public struct Facts: Codable, Equatable, Sendable {
+            var fixed: [BlockRecord]
+            var fixedMarks: [String: String]?
+            var dayType: String
+            var level: String?
+            var studyDay: String?
+            var woke: Int?
+            var outing: DayOuting?
+            var refused: [String]?
+            var form: String?
+            var until: Int?
+            init(_ r: DayRecord) {
+                fixed = r.fixed; fixedMarks = r.fixedMarks; dayType = r.dayType; level = r.level; studyDay = r.studyDay
+                woke = r.woke; outing = r.outing; refused = r.refused; form = r.form; until = r.until
+            }
+        }
+        public var was: Facts
+        public var became: Facts
+        init?(before: DayRecord, after: DayRecord) {
+            was = Facts(before); became = Facts(after)
+            if was == became { return nil }
+        }
+
+
+
+
+
+        func putBack(in r: inout DayRecord) {
+            var marks = r.fixedMarks ?? [:]
+            let ids = Set(was.fixed.map(\.id)).union(became.fixed.map(\.id))
+            func stands(_ id: UUID) -> Bool {
+                r.fixed.first { $0.id == id } == became.fixed.first { $0.id == id } && marks[id.uuidString] == became.fixedMarks?[id.uuidString]
+            }
+
+
+            func heir(_ old: BlockRecord) -> BlockRecord? {
+                let fresh = became.fixed.filter { b in !was.fixed.contains { $0.id == b.id } && TaskShaping.matchKey(b.title) == TaskShaping.matchKey(old.title) }
+                return fresh.count == 1 ? fresh[0] : nil
+            }
+            let standing = Dictionary(uniqueKeysWithValues: ids.map { ($0, stands($0)) })
+            for id in ids {
+                let key = id.uuidString
+                let old = was.fixed.first { $0.id == id }
+                guard standing[id] == true else { continue }
+                if let old, !became.fixed.contains(where: { $0.id == id }), let new = heir(old), standing[new.id] != true { continue }
+                r.fixed.removeAll { $0.id == id }
+                if let old { r.fixed.append(old) }
+                marks[key] = was.fixedMarks?[key]
+            }
+
+            for key in Set((was.fixedMarks ?? [:]).keys).union((became.fixedMarks ?? [:]).keys) where !ids.contains(where: { $0.uuidString == key }) {
+                if marks[key] == became.fixedMarks?[key] { marks[key] = was.fixedMarks?[key] }
+            }
+            r.fixedMarks = marks.isEmpty ? (was.fixedMarks == nil || r.fixedMarks == nil ? nil : [:]) : marks
+            if r.fixedMarks?.isEmpty == true, was.fixedMarks == nil { r.fixedMarks = nil }
+            if r.dayType == became.dayType { r.dayType = was.dayType }
+            if r.level == became.level { r.level = was.level }
+            if r.studyDay == became.studyDay { r.studyDay = was.studyDay }
+            if r.woke == became.woke { r.woke = was.woke }
+            if r.outing == became.outing { r.outing = was.outing }
+            if r.refused == became.refused { r.refused = was.refused }
+            if r.form == became.form { r.form = was.form }
+            if r.until == became.until { r.until = was.until }
+        }
     }
 
     public struct DayRecord: Codable, Equatable, Sendable {
@@ -1355,7 +1439,9 @@ extension CoachPilotState {
         }
         _ = try Self.input(shown, day: day)
         return change(day, operationID) { r in
-            r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: shown))
+            var version = AcceptedRecord(revisionID: revisionID.rawValue, input: shown)
+            if r.accepted.isEmpty { version.firstWas = FirstPlanState(locks: r.locks, tasks: []) }
+            r.accepted.append(version)
         }
     }
 
@@ -1395,10 +1481,26 @@ extension CoachPilotState {
                                     nowMinute: Int? = nil) throws -> Bool {
         guard !appliedOperations.contains(operationID.rawValue) else { return false }
         let r = record(for: day)
-        guard let position = Self.effectivePosition(in: r.accepted), position > 0 else {
-            throw CoachPilotError.nothingToUndo
+        guard let position = Self.effectivePosition(in: r.accepted) else { throw CoachPilotError.nothingToUndo }
+
+
+
+
+        let first = position == 0 ? r.accepted[0].firstWas : nil
+        guard position > 0 || (first != nil && r.accepted[0].carried != true) else { throw CoachPilotError.nothingToUndo }
+        var target: AcceptedRecord
+        if let first {
+            var none = r.accepted[0].input
+            none.tasks = first.tasks
+
+            let plans = r.accepted[0].input.locks
+            none.locks = first.locks.filter { was in
+                r.tasks.contains { $0.id == was.taskID } && r.locks.filter { $0.taskID == was.taskID }.allSatisfy(plans.contains)
+            }
+            target = AcceptedRecord(revisionID: UUID(), input: none)
+        } else {
+            target = r.accepted[position - 1]
         }
-        var target = r.accepted[position - 1]
         let listChange = undoListChange(of: r.accepted[position], back: target, on: day, nowMinute: nowMinute)
 
         guard r.accepted[position].left != nil || r.accepted[position].started != nil else { throw CoachPilotError.undoUnknownMove }
@@ -1434,14 +1536,23 @@ extension CoachPilotState {
         trial.days[day.description, default: DayRecord()].tasks.append(contentsOf: restored)
 
         try trial.undoLate(of: r.accepted[position], back: back, on: day, nextCalendar: .none)
-        try trial.checkStillFits(back.input, on: day, calendar: calendar)
         let undone = r.accepted[position]
+        undone.factsWere?.putBack(in: &trial.days[day.description, default: DayRecord()])
+        if first == nil { try trial.checkStillFits(back.input, on: day, calendar: calendar) }
 
         let carried = (try? day.adding(days: -1)).map { untouchedLate(on: $0).map(\.lock) } ?? []
         var copy = self
         try copy.bringBack(left, on: day, nextCalendar: nextCalendar)
-        let ownTimes = left.compactMap(\.lock).filter { l in
+        var ownTimes = left.compactMap(\.lock).filter { l in
             copy.record(for: day).locks.contains(l) && !back.input.locks.contains { $0.taskID == l.taskID }
+        }
+        if first != nil {
+
+            let plans = r.accepted[position].input.locks
+            ownTimes += r.locks.filter { l in
+                !plans.contains(l) && !dropped.contains(l.taskID) && !back.input.locks.contains { $0.taskID == l.taskID }
+                    && !ownTimes.contains { $0.taskID == l.taskID }
+            }
         }
         let changed = copy.change(day, operationID) { r in
             r.tasks.removeAll { dropped.contains($0.id) }
@@ -1452,11 +1563,17 @@ extension CoachPilotState {
 
             if let before = undone.nightBefore, let id = undone.started, r.until == undone.input.locks.first(where: { $0.taskID == id })?.end { r.until = before == 0 ? nil : before }
             undone.studyWas?.put(in: &r)
+            undone.factsWere?.putBack(in: &r)
             if undone.startedUntimed == true, let id = undone.started, !r.completed.contains(where: { $0.taskID == id }) {
                 for i in r.tasks.indices where r.tasks[i].id == id { r.tasks[i].untimed = true }
             }
-            r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: back.input,
-                                             restores: back.revisionID, carried: back.carried))
+            if first != nil {
+
+                r.accepted = []
+            } else {
+                r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: back.input,
+                                                 restores: back.revisionID, carried: back.carried))
+            }
         }
         if changed { try copy.undoLate(of: undone, back: back, on: day, nextCalendar: nextCalendar) }
         self = copy
@@ -1628,7 +1745,7 @@ extension CoachPilotState {
 
     public func isPlanInForce(_ revision: UUID, on day: LocalDay) -> Bool {
         let accepted = record(for: day).accepted
-        guard accepted.count >= 2, let last = accepted.last else { return false }
+        guard let last = accepted.last, accepted.count >= 2 || last.firstWas != nil else { return false }
         return last.restores == nil && last.revisionID == revision
     }
 
@@ -2038,9 +2155,11 @@ extension CoachPilotState.DayRecord {
         var nightBefore: Int?
         var startedUntimed: Bool?
         var studyWas: DayStudyParts?
+        var factsWere: CoachPilotState.DayFactsChange?
         var changed: [CoachPilotState.ChangedTask]?
         var resized: [CoachPilotState.LateRecord]?
         var left: [CoachPilotState.LeftTask]?
+        var firstWas: CoachPilotState.FirstPlanState?
 
 
 
@@ -2060,9 +2179,11 @@ extension CoachPilotState.DayRecord {
             nightBefore = a.nightBefore
             startedUntimed = a.startedUntimed
             studyWas = a.studyWas
+            factsWere = a.factsWere
             changed = a.changed
             resized = a.resized
             left = a.left
+            firstWas = a.firstWas
             carried = a.carried
             input = a.input
             var place: [UUID: Int] = [:]
@@ -2108,9 +2229,11 @@ extension CoachPilotState.DayRecord {
             a.nightBefore = nightBefore
             a.startedUntimed = startedUntimed
             a.studyWas = studyWas
+            a.factsWere = factsWere
             a.changed = changed
             a.resized = resized
             a.left = left
+            a.firstWas = firstWas
             return a
         }
     }
