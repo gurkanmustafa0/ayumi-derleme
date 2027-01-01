@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 
 
 public struct CoachTurn: Sendable {
@@ -252,7 +253,7 @@ public struct CoachTurn: Sendable {
         return match.minutes
     }
 
-    private func rejection(_ command: CoachCommand) -> String? {
+    private func rejection(_ command: CoachCommand, today: LocalDay? = nil) -> String? {
         switch command.kind {
         case .logStudy:
             if reassignment || (has("hedeften duselim", "hedeften dus", "hedeften cikar") && !has("kaydet", "ekle")) {
@@ -286,7 +287,24 @@ public struct CoachTurn: Sendable {
                 return "Tek günlük iş haftalık programa eklenmedi"
             }
         case .removeFixedBlock:
-            if temporary && (command.string("scope") != "bugun" || !has("bugun", "bugunluk", "bu aksam") || has("yarin")) { return "Tek günlük değişiklik haftalık programdan silinmedi" }
+
+
+
+            if temporary {
+                let no = "Tek günlük değişiklik haftalık programdan silinmedi"
+                let todays = has("bugun", "bugunluk", "bu aksam")
+                switch command.string("scope") {
+                case "bugun":
+                    if !todays || has("yarin") { return no }
+                case "gun":
+                    guard let today, let target = CoachCommand.day(command.date) else { return no }
+                    let ahead = target.days(since: today)
+                    let reach: ClosedRange<Int> = has("yarin") ? (todays ? 0...1 : 1...1) : todays || has("bu gece") ? 0...0 : 0...6
+                    if !reach.contains(ahead) { return no }
+                default:
+                    return no
+                }
+            }
         case .studyTimer:
 
 
@@ -312,7 +330,9 @@ public struct CoachTurn: Sendable {
         return nil
     }
 
-    public func checked(_ review: CoachCommand.Review) -> CoachCommand.Review {
+
+
+    public func checked(_ review: CoachCommand.Review, today: LocalDay? = nil) -> CoachCommand.Review {
         var dropped = review.dropped
         var loggedClinicalStudy = false
         let scoped = review.kept.map { item -> CoachCommand in
@@ -321,7 +341,7 @@ public struct CoachTurn: Sendable {
             return CoachCommand(kind: .removeFixedBlock, title: title, args: ["scope": .string("bugun")])
         }
         let kept = scoped.filter { item in
-            if let why = rejection(item) { dropped.append(why); return false }
+            if let why = rejection(item, today: today) { dropped.append(why); return false }
             if clinical && item.kind == .logStudy {
                 if loggedClinicalStudy { dropped.append("Aynı TUS süresi ikinci kez eklenmedi"); return false }
                 loggedClinicalStudy = true

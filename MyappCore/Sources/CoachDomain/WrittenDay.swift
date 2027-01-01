@@ -467,6 +467,27 @@ extension DayIntent {
             return asked.acts && (asked.change?.isSpecific ?? false)
         }
 
+
+
+        var lessonLength: (minutes: Int, whole: Bool)? {
+            func total(_ w: String) -> Bool { w.hasPrefix("toplam") }
+            let plain = said.map { (words: $0.words.filter { !total($0) }, asks: $0.asks) }
+            for name in ["Ders", "TUS"] {
+                let asked = DayIntent.askedChange(name, among: titles, from: nil, in: plain)
+
+                let whole = said.contains { $0.words.contains(where: total) }
+                let bare = said.contains { c in
+                    !c.asks && c.words.contains(where: total) && c.words.allSatisfy { w in
+                        total(w) || w.allSatisfy(\.isNumber) || AskedChange.numberWords.contains(w) || w.hasPrefix("ders") || w == "tus"
+                            || ["bugun", "bugunluk", "yarin", "saat", "sa", "dakika", "dk"].contains(w)
+                    }
+                }
+                guard asked.acts || bare, !asked.removes, case .exactly(let n)? = asked.change?.length else { continue }
+                return (n, whole)
+            }
+            return nil
+        }
+
         func contradicts(_ title: String, start: Int?, minutes: Int) -> Bool {
             let w = words(of: title).flatMap { $0 }
             return !w.isEmpty && AskedChange(w, from: start).contradicts(start: start, minutes: minutes)
@@ -809,8 +830,8 @@ extension DayIntent {
 
 
 
-
-        let sick = energy == "hasta" || OwnerCondition.reportsIllness(ownerText ?? "")
+        let hisWords = ownerText ?? ""
+        let sick = energy == "hasta" || OwnerCondition.namesIllness(hisWords) || (OwnerCondition.reportsIllness(hisWords) && energy != "yorgun")
         let away = state.isAway(day)
         let approved = approvedActivityDay == day && Self.acknowledges(ownerText ?? "") ? approvedActivities : []
         func wants(_ what: DayRefusal) -> Bool { Self.bringsBack(what, ownerText, tomorrow: ahead) || approved.contains(what) }
@@ -830,7 +851,7 @@ extension DayIntent {
             } else if yes, wants(what) {
                 patch.refused.removeAll { $0 == what.rawValue }
             }
-            if (sick && (!planned || saidNo)) || (away && what != .study), !wants(what) { paused.insert(what) }
+            if sick || (away && what != .study), !wants(what) { paused.insert(what) }
         }
         let noStudy = patch.refused.contains(DayRefusal.study.rawValue)
 
@@ -1148,6 +1169,18 @@ extension DayIntent {
 
 
 
+        let notLessons = (r.tasks.filter { $0.module != study }.map(\.title) + jobs.filter { !$0.lesson }.map(\.title) + blocks.map(\.title))
+            .filter { Self.kind($0) != .study }
+        if placed > 0, let asked = Self.limits(ownerText, among: Array(Set(notLessons)) + ["Ders", "TUS"], ahead: ahead).lessonLength {
+            let fits = (asked.whole ? own.all : 0) + placed == asked.minutes
+            if !fits {
+                problems.append("Ders toplamı \(TodayText.duration(asked.whole ? own.all + placed : placed)) oluyor; \(TodayText.duration(asked.minutes)) dedin."
+                    + (own.all > 0 ? " Bugün çalışılan \(TodayText.duration(own.all))." : ""))
+            }
+        }
+
+
+
         var open = said.question
         if open == nil, let place, place != "ev", !said.cameBack, patch.outing == nil {
             let outing = ["staj", "kutuphane", "hastane", "nobet", "mesai"]
@@ -1228,7 +1261,11 @@ extension DayIntent {
         let retainReturn = prior != nil && (leave != nil || libraryEdit) && returnFrom == nil && returnBy == nil
         if !cameBack, place != nil && place != "ev" || returnBy != nil || returnFrom != nil || retainReturn {
             let kind: DayOuting.Kind = prior?.kind ?? (place == "staj" ? .internship : place == "kutuphane" ? .library : .other)
-            let start = try leave.map(Self.minute) ?? prior?.start ?? max(nowMinute, 0)
+
+
+
+            let there = kind == .library ? max(nowMinute - max(travel ?? 0, 0), 0) : max(nowMinute, 0)
+            let start = try leave.map(Self.minute) ?? prior?.start ?? there
             let first = try returnFrom.map(Self.minute) ?? (retainReturn ? prior?.earliest : nil)
             let last = try returnBy.map(Self.minute) ?? (retainReturn ? prior?.latest : nil)
             if let latest = last ?? first {

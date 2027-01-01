@@ -2345,7 +2345,7 @@ final class CoachScreenModel {
         if permitsToday, let day = turn.planningDay {
 
             let review = meaning.checked(CoachCommand.review(call.answer.commands, unreadable: call.answer.unreadableCommands,
-                                             today: day, fromWebOrPhoto: call.usedWeb || turn.photo))
+                                             today: day, fromWebOrPhoto: call.usedWeb || turn.photo), today: day)
             let made = CoachActionCard.cards(for: review.kept, dropped: review.dropped, day: day)
             bubble.cards = made.map { (card: CoachActionCard) -> CoachActionCard in stamped(card) }
         }
