@@ -78,6 +78,8 @@ struct CoachView: View {
 
     var learnedSent: () -> String? = { nil }
     var learnedWithdrawn: () -> String? = { nil }
+
+    var look: () -> CoachLook.Source? = { nil }
     var eventQuestion: () -> AnyView = { AnyView(EmptyView()) }
 
     @State private var tapID = UUID()
@@ -179,6 +181,7 @@ struct CoachView: View {
         model.checkIn = checkIn
         model.learnedSent = learnedSent
         model.learnedWithdrawn = learnedWithdrawn
+        model.lookSource = look
         model.learn = learn
         model.runner = runner
         undo?.bindLive(coach: model, link: link)

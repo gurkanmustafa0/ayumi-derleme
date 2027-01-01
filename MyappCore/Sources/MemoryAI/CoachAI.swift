@@ -1511,6 +1511,19 @@ public enum CoachCall {
     public static func turnCeiling(_ request: ClaudeRequest, exchange: AIExchange, room: Money? = nil) -> Money? {
         guard let first = request.worstCaseNanoDollars else { return nil }
         let single = exchange.money(nanoDollars: first)
+        if request.lookTools != nil {
+
+
+
+            var total = single
+            for round in 1...lookRounds {
+                guard let next = request.lookContinuationWorstCaseNanoDollars(rounds: round),
+                      let sum = try? total.adding(exchange.money(nanoDollars: next)) else { return single }
+                total = sum
+            }
+            if let room, total > room { return single }
+            return total
+        }
         guard request.web != nil else { return single }
         var total = single
         for part in stride(from: 1, through: pauseContinueLimit, by: 1) {
@@ -1531,6 +1544,23 @@ public enum CoachCall {
     }
 
 
+
+
+    public static let lookRounds = 2
+
+
+
+
+    public static func offeringLook(_ request: ClaudeRequest, from source: CoachLook.Source, exchange: AIExchange, ledger: AIBudgetLedger, now: Date) -> ClaudeRequest {
+        guard !source.topics.isEmpty else { return request }
+        let looking = request.looking(with: [CoachLook.tool(topics: source.topics)])
+        guard looking.lookTools != nil, let first = looking.worstCaseNanoDollars,
+              let whole = turnCeiling(looking, exchange: exchange, ledger: ledger, now: now),
+              whole > exchange.money(nanoDollars: first) else { return request }
+        return looking
+    }
+
+
     public static func fits(_ request: ClaudeRequest, exchange: AIExchange, ledger: AIBudgetLedger, now: Date) -> Bool {
         guard let nano = request.worstCaseNanoDollars else { return false }
         let month = AIBudgetLedger.month(of: now, timeZone: TimeZone(identifier: "UTC") ?? .current)
@@ -1548,6 +1578,7 @@ public enum CoachCall {
                            operationID: UUID = UUID(),
                            ceiling given: Money? = nil,
                            transport: AITransport,
+                           look: CoachLook.Source? = nil,
                            maySend: @Sendable () async -> Bool = { true },
                            onText: @escaping @Sendable (String) -> Void = { _ in },
                            keep: @Sendable (CoachCallResult, [CoachBill]) -> Void = { _, _ in },
@@ -1559,6 +1590,7 @@ public enum CoachCall {
         var bills: [CoachBill] = []
         var usedWeb = false
         var part = 0
+        var looks = 0
 
         let ceiling = given ?? turnCeiling(request, exchange: exchange, ledger: ledger, now: now)
 
@@ -1593,6 +1625,10 @@ public enum CoachCall {
                     if let soFar = cutOff(texts + [text], sources + web.sources, add(cost, partCost), usedWeb || web.usedTools) {
                         keep(soFar, bills + [CoachBill(operationID: operation, cost: partCost)])
                     }
+                case .looked:
+
+
+                    break
                 }
             }, saveLedger: saveLedger)
             switch step {
@@ -1624,6 +1660,19 @@ public enum CoachCall {
                       add(cost, exchange.money(nanoDollars: nextNano)) <= ceiling else { return stop() }
                 current = next
                 part += 1
+            case .success(.looked(let round, let partCost)):
+                cost = add(cost, partCost)
+                bills.append(CoachBill(operationID: operation, cost: partCost))
+
+
+                func stop() -> Result<CoachCallResult, CoachCallError> { .failure(.nothingToShow(cost: cost, cut: true, outputTokens: 0)) }
+                guard let look, current.lookTools != nil, looks < lookRounds else { return stop() }
+                let next = current.adding(CoachLook.continuation(of: round, from: look, closed: false))
+                guard let ceiling, let nextNano = next.worstCaseNanoDollars,
+                      add(cost, exchange.money(nanoDollars: nextNano)) <= ceiling else { return stop() }
+                current = next
+                looks += 1
+                part += 1
             }
         }
     }
@@ -1644,6 +1693,8 @@ public enum CoachCall {
     enum Step: Equatable {
         case done(CoachCallResult, ClaudeReply.WebUse)
         case paused(String, [JSONValue], String?, Money, ClaudeReply.WebUse)
+
+        case looked(CoachLook.Round, Money)
     }
 
     private static func runOnce(request: ClaudeRequest, gate: AIGate, apiKey: String?,
@@ -1692,6 +1743,7 @@ public enum CoachCall {
         let result = settle(outcome, operationID: operationID, reservedMonth: month, model: model,
                             maxInputTokens: request.maxInputTokens, maxOutputTokens: request.maxTokens,
                             web: request.web, plainText: request.outputConfig.format == nil,
+                            looks: request.lookTools != nil,
                             ledger: &ledger, exchange: exchange, utc: utc)
         if case .success(let step) = result { beforeSaving(step) }
 
@@ -1702,7 +1754,7 @@ public enum CoachCall {
 
     private static func settle(_ outcome: AITransportResult, operationID: UUID, reservedMonth: String,
                                model: CoachModel, maxInputTokens: Int, maxOutputTokens: Int,
-                               web: ClaudeRequest.WebTools?, plainText: Bool = false,
+                               web: ClaudeRequest.WebTools?, plainText: Bool = false, looks: Bool = false,
                                ledger: inout AIBudgetLedger, exchange: AIExchange,
                                utc: TimeZone) -> Result<Step, CoachCallError> {
         func unknown(_ error: CoachCallError) -> Result<Step, CoachCallError> {
@@ -1755,6 +1807,8 @@ public enum CoachCall {
                 return .failure(.costAboveReservation(cost))
             }
             try? ledger.settle(operationID: operationID, actual: cost)
+
+            if looks, let round = CoachLook.round(status: status, data: data) { return .success(.looked(round, cost)) }
             switch reply {
             case .refused:
                 return .failure(.refused)

@@ -1537,7 +1537,10 @@ extension CoachPilotState {
             none.locks = first.locks.filter { was in
 
                 let now = r.locks.filter { $0.taskID == was.taskID }, its = plans.filter { $0.taskID == was.taskID }
-                return r.tasks.contains { $0.id == was.taskID } && now.count == its.count && now.allSatisfy(its.contains)
+
+                let alike = now.count == its.count && now.allSatisfy { x in now.filter { $0 == x }.count == its.filter { $0 == x }.count }
+
+                return r.tasks.contains { $0.id == was.taskID } && alike && !r.completed.contains { $0.taskID == was.taskID }
             }
             target = AcceptedRecord(revisionID: UUID(), input: none)
         } else {
@@ -1588,10 +1591,6 @@ extension CoachPilotState {
         let after = trial.fixedBlocks(on: day).filter { trial.fixedMark($0.id, on: day) != .skipped }
         let wholeDay = try MinuteRange(start: 0, end: MinuteRange.maxEnd)
         let events = calendar.ranges(in: wholeDay)
-        for b in after where !stood.contains(b) || fixedMark(b.id, on: day) == .skipped {
-            if after.contains(where: { $0.id != b.id && $0.start < b.end && b.start < $0.end }) { throw CoachPilotError.undoConflicts }
-            if events.contains(where: { $0.start < b.end && b.start < $0.end }) { throw CoachPilotError.undoConflicts }
-        }
 
         let carried = (try? day.adding(days: -1)).map { untouchedLate(on: $0).map(\.lock) } ?? []
         var copy = self
@@ -1608,14 +1607,36 @@ extension CoachPilotState {
             }
         }
         let locksAfter = back.input.locks + carried.filter { c in !back.input.locks.contains { $0.taskID == c.taskID } } + ownTimes
+
+
+
+
+
+
+
+        let open = locksAfter.filter { !finished.contains($0.taskID) }
+        let did = r.completed.filter { $0.auto == nil && !$0.isUntimed && $0.start < $0.end }
+        func hits(_ start: Int, _ end: Int, fixed: UUID? = nil, task: UUID? = nil) -> Bool {
+            after.contains { $0.id != fixed && $0.start < end && start < $0.end }
+                || open.contains { $0.taskID != task && $0.start < end && start < $0.end }
+                || events.contains { $0.start < end && start < $0.end }
+                || did.contains { $0.taskID != task && $0.start < end && start < $0.end }
+        }
+        for b in after where !stood.contains(b) || fixedMark(b.id, on: day) == .skipped {
+            if hits(b.start, b.end, fixed: b.id) { throw CoachPilotError.undoConflicts }
+        }
         if first != nil {
+            for l in open where !r.locks.contains(l) {
+                if hits(l.start, l.end, task: l.taskID) { throw CoachPilotError.undoConflicts }
+            }
 
 
 
-            for l in locksAfter where !r.locks.contains(l) {
-                if locksAfter.contains(where: { $0.taskID != l.taskID && $0.start < l.end && l.start < $0.end }) { throw CoachPilotError.undoConflicts }
-                if after.contains(where: { $0.start < l.end && l.start < $0.end }) { throw CoachPilotError.undoConflicts }
-                if events.contains(where: { $0.start < l.end && l.start < $0.end }) { throw CoachPilotError.undoConflicts }
+
+            if let next = try? day.adding(days: 1), let late = r.accepted[position].late {
+                let n = record(for: next), still = Set(untouchedLate(on: day).map(\.task.id))
+                let there = Set(n.tasks.map(\.id) + n.completed.map(\.taskID))
+                if late.contains(where: { there.contains($0.task.id) && !still.contains($0.task.id) }) { throw CoachPilotError.undoConflicts }
             }
         }
 

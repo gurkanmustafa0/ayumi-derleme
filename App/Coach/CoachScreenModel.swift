@@ -237,6 +237,11 @@ final class CoachScreenModel {
     }
 
 
+
+
+
+    var lookSource: @MainActor () -> CoachLook.Source? = { nil }
+
     struct PendingSend: Identifiable {
         let id = UUID()
         let preparedDay = try? LocalDay(planningDayContaining: Date(), in: .current)
@@ -1756,6 +1761,13 @@ final class CoachScreenModel {
             request = compact
         }
 
+
+
+
+        if task == .chat, !readOnly, !importOnly, !readOnlySession, image == nil, request.web == nil, let source = lookSource() {
+            request = CoachCall.offeringLook(request, from: source, exchange: exchange, ledger: book, now: Date())
+        }
+
         guard let maxCost = CoachCall.turnCeiling(request, exchange: exchange, ledger: book, now: Date()),
               let firstNano = request.worstCaseNanoDollars else { return }
 
@@ -1774,6 +1786,9 @@ final class CoachScreenModel {
             let photo = image.map { ["[Fotoğraf eklendi: \(max(1, $0.byteCount / 1024)) KB, en fazla \(CoachImage.maxEdge) piksel, JPEG]"] } ?? []
             let sent = owner < request.messages.endIndex ? request.messages[owner].content : words
             shown = ([request.sharedData] + earlier + photo + ["Sen: " + sent]).joined(separator: "\n\n")
+            if request.lookTools != nil {
+                webLine = "Koç gerek görürse kayıtlarına bakabilir (en çok \(CoachCall.lookRounds) kez); baktığı kayıtlar da gider. Tavan buna göre."
+            }
             if let tools = request.web {
                 let continues: Bool = maxCost > exchange.money(nanoDollars: firstNano)
                 let tail: String = continues ? " Duraklayıp devam ederse devamı da dahil."
@@ -1971,6 +1986,8 @@ final class CoachScreenModel {
         }
         liveReply = ""
         firstTextAt = nil
+
+        let look: CoachLook.Source? = item.request.lookTools != nil ? lookSource() : nil
         Task {
             defer { if let attempt { Self.liveAttempts.remove(attempt) } }
             guard let before = self.ledger else { self.isSending = false; self.failQueued("Bütçe kaydı okunamadı.", mayHaveArrived: false); return }
@@ -1979,6 +1996,7 @@ final class CoachScreenModel {
             let result = await CoachCall.run(request: item.request, gate: gate, apiKey: key, ledger: &ledger,
                                              exchange: exchange, now: Date(), timeZone: .current, ceiling: item.maxCost,
                                              transport: transport,
+                                             look: look,
                                              maySend: { [weak self] in
                                                  await self?.permitsTransport(item, generation: generation, day: requestDay, key: key, replyID: replyID, expectedLedger: before) == true
                                              },
@@ -3589,5 +3607,27 @@ final class LiveReply: @unchecked Sendable {
         waiting = false
         guard !stopped, let first else { return nil }
         return (text, first)
+    }
+}
+
+
+
+
+struct CoachDayBook: CoachLook.Source {
+    let state: CoachPilotState
+    let today: LocalDay
+
+    var topics: [CoachLook.Topic] { [.gun] }
+    func lines(_ topic: CoachLook.Topic, day: String, about: String) -> [String]? {
+        if case .lines(let l) = read(topic, day: day, about: about) { return l }
+        return nil
+    }
+    func read(_ topic: CoachLook.Topic, day: String, about: String) -> CoachLook.Read {
+        guard topic == .gun else { return .notAllowed }
+        let p: [Int] = day.split(separator: "-").compactMap { Int($0) }
+        guard p.count == 3, let asked = try? LocalDay(year: p[0], month: p[1], day: p[2]) else { return .unreadable }
+
+        guard let lines = state.lookLines(on: asked, today: today) else { return .notAllowed }
+        return lines.isEmpty ? .none : .lines(lines)
     }
 }
