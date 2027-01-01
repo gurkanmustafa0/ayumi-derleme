@@ -1,0 +1,57 @@
+durum 4 · ekran (440.0, 956.0)
+kaydırıldı [264.0, 200.0, 264.0, 930.0]
+beklendi
+kaydırıldı [264.0, 700.0, 264.0, 300.0]
+beklendi
+kaydırıldı [264.0, 700.0, 264.0, 300.0]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+yazı	220,78	Koç
+düğme	294,78	Yeni sohbet
+düğme	350,78	Sohbetler
+düğme	405,78	Daha Fazla
+yazı	281,31	Bugün spor yok, 14.17 Fizyo 53 dk
+yazı	82,87	Sporsuz plan.
+yazı	89,127	Günün planı
+yazı	208,157	14:17, Fizyo, 53 dk
+yazı	63,157	14:17
+yazı	116,157	Fizyo
+yazı	354,157	53 dk
+yazı	85,185	Toplam ders
+yazı	208,185	Toplam ders, 53 dk
+yazı	124,211	Antrenman: listeden çıkıyor
+yazı	89,237	Fizyo: ekleniyor
+yazı	133,263	İstemediklerin listesi değişiyor
+yazı	151,288	Günün TUS hedefi: yok → 1 sa 53 dk
+yazı	150,314	Önceki plandan çıkacak: Antrenman
+43	50,341	Seçili
+yazı	89,341	Uygulandı
+yazı	343,408	Fizyo 40 dk olsun
+yazı	201,462	Koç'un önerisi. Sen uygulamadan hiçbir şey değişmez:
+yazı	65,488	Kısalttım.
+yazı	89,528	Günün planı
+yazı	208,558	14:17, Fizyo, 40 dk
+yazı	63,557	14:17
+yazı	116,557	Fizyo
+yazı	354,557	40 dk
+yazı	85,585	Toplam ders
+yazı	208,586	Toplam ders, 40 dk
+yazı	105,612	Fizyo: 53 dk → 40 dk
+yazı	172,638	Günün TUS hedefi: 1 sa 53 dk → 1 sa 40 dk
+yazı	197,673	Spor bugün için istemediğin iş; koymadım. İstersen eklememi yaz.
+düğme	208,725	Planı uygula
+1	422,452	Düşey sarma çubuğu, 2 sayfa = %100
+1	422,452	Düşey sarma çubuğu, 2 sayfa = %100
+düğme	38,843	Ekle ve seçenekler
+43	38,843	Ekle
+1	220,845	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	402,843	[kapalı] Gönder
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
+43	395,892	bubble.left.and.text.bubble.right.fill
