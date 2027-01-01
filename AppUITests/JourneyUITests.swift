@@ -190,7 +190,12 @@ final class JourneyUITests: XCTestCase {
     func testADeleteCardTakesOnlyItsOwnEvent() {
         tab("Koç")
         say("Bugün 20.00-22.00 doğum günü var, yol 30 dk", answer: "Takvime ekliyorum.")
-        runNewestCard("etkinlik eklenmedi")
+
+
+        let first = app.buttons["Yap"].firstMatch
+        if first.waitForExistence(timeout: 5) { show(first, "Yap"); first.tap() }
+        XCTAssertTrue(app.buttons["Yap"].waitForNonExistence(timeout: 10), "etkinlik eklenmedi")
+        XCTAssertTrue(app.buttons["Geri al"].firstMatch.waitForExistence(timeout: 10), "etkinlik eklenmedi")
 
         say("Doğum gününü takvimden sil", answer: "Siliyorum.")
         XCTAssertTrue(app.buttons["Yap"].firstMatch.waitForExistence(timeout: 10), "silme kartı gelmedi")
