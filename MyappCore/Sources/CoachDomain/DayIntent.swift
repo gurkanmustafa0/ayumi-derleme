@@ -331,6 +331,10 @@ public struct DayDraft: Equatable, Sendable {
 
 
 
+    public var fixedMoves: [CoachPilotState.FixedMove] = []
+
+
+
     public var studyTimerRunning: Bool = false
 
 
@@ -920,6 +924,7 @@ extension DayIntent {
         var seen = Set<String>()
         var blocks: [CoachPilotState.BlockRecord] = []
         var removingBlocks: [UUID] = [], skippingFixed: [UUID] = [], unskippingFixed: [UUID] = []
+        var fixedMoves: [CoachPilotState.FixedMove] = []
         let weekly = state.settings.fixed(on: day)
         func mark(_ b: CoachPilotState.BlockRecord) -> CoachPilotState.FixedMark? { state.fixedMark(b.id, on: day) }
 
@@ -948,6 +953,11 @@ extension DayIntent {
             unskippingFixed += back.map(\.id)
             if there.isEmpty {
                 blocks.append(.init(id: makeID(), title: title, kind: .fixedObligation, start: start, end: end))
+            }
+            if let heir = there.isEmpty ? blocks.last?.id : (ownThere.first ?? there.first)?.id {
+                for gone in ownThere.dropFirst().map(\.id) + old.map(\.id) + oldWeekly.map(\.id) where gone != heir && !fixedMoves.contains(where: { $0.from == gone }) {
+                    fixedMoves.append(.init(from: gone, to: heir))
+                }
             }
             let now = "\(TodayText.clock(start))–\(TodayText.clock(end))"
             if let o = old.first ?? oldWeekly.first {
@@ -1062,6 +1072,7 @@ extension DayIntent {
                         removingBlocks: removingBlocks, skippingFixed: skippingFixed,
                         unskippingFixed: unskippingFixed, studyTimerRunning: studyTimerRunning, baseRevision: r.accepted.last?.revisionID,
                         changes: changes, assumptions: assumptions, notes: notes)
+        out.fixedMoves = fixedMoves
         let taskIDs = Set(moving + skipping + replacing + dropping + Array(resizing.keys) + untiming)
         let blockIDs = Set(removingBlocks + skippingFixed + unskippingFixed)
         out.originalDay = .init(r)
@@ -1379,6 +1390,8 @@ extension CoachPilotState {
         guard draft.patch != nil || draft.studyParts != nil,
               let i = days[day.description]?.accepted.lastIndex(where: { $0.revisionID == revisionID.rawValue }) else { return }
         days[day.description]?.accepted[i].studyWas = DayStudyParts(before.record(for: day))
+        let became = DayStudyParts(record(for: day))
+        days[day.description]?.accepted[i].studyBecame = became
     }
 
 
@@ -1386,11 +1399,14 @@ extension CoachPilotState {
     private mutating func recordReplacement(_ draft: DayDraft, on day: LocalDay, revisionID: RevisionID, before: CoachPilotState) {
         guard var r = days[day.description], let i = r.accepted.indices.last,
               r.accepted[i].revisionID == revisionID.rawValue else { return }
-        r.accepted[i].factsWere = DayFactsChange(before: before.record(for: day), after: r)
+        r.accepted[i].factsWere = DayFactsChange(before: before.record(for: day), after: r, moved: draft.fixedMoves)
+        r.accepted[i].noted = AcceptedRecord.notes
 
         if i == 0 {
             let old = before.record(for: day), off = Set(draft.replacing + draft.recalling)
-            r.accepted[i].firstWas = FirstPlanState(locks: old.locks, tasks: old.tasks.filter { off.contains($0.id) })
+
+            let late = Set(draft.nextPins.map(\.taskID))
+            r.accepted[i].firstWas = FirstPlanState(locks: old.locks, tasks: old.tasks.filter { off.contains($0.id) || late.contains($0.id) })
         }
         if draft.replacesEarlierPlan {
             r.accepted[i].replaced = draft.replacing + draft.recalling
