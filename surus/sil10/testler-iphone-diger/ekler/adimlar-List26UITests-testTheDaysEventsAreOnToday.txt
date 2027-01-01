@@ -1,0 +1,415 @@
+{
+  "testIdentifier" : "List26UITests/testTheDaysEventsAreOnToday()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testTheDaysEventsAreOnToday",
+  "testName" : "testTheDaysEventsAreOnToday()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2027-01-01 at 10.42.54 PM.mp4",
+              "payloadId" : "0~lzQVRorgQWYScbcHX_2ywvt8wPQnyjsfMmx0coPaMG-_lGIiBIuUumHbvMg-kvZLUHl3Ge9_oBXiWblm5jQ4_A==",
+              "timestamp" : 1798843374.017,
+              "uuid" : "B9F84FE4-6BF1-4553-BA35-9F160A901782"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843374.017,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843373.975,
+          "title" : "Start Test at 2027-01-01 22:42:53.975"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843374.017,
+          "title" : "Set Up"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798843374.021,
+                  "title" : "Terminate com.example.myapp:18762"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798843376.14,
+                  "title" : "Setting up automation session"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798843377.866,
+                  "title" : "Wait for com.example.myapp to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843374.02,
+              "title" : "Launch com.example.myapp"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843374.019,
+          "title" : "Open com.example.myapp"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798843382.949,
+                  "title" : "Checking existence of `Any (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843382.948,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843381.887,
+          "title" : "Waiting 20.0s for Any (First Match) to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843383.302,
+          "title" : "Checking existence of `Any (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843383.454,
+          "title" : "Checking existence of `Any (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843383.694,
+          "title" : "Checking existence of `StaticText (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843384.146,
+          "title" : "Checking existence of `Any (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843384.46,
+          "title" : "Checking existence of `\"Bugünün planı\" StaticText`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.43.05 PM",
+              "payloadId" : "0~OCvNXjSTHPZsds31C_5mga79IdZ5w2v9OXO93pdR6b2rk89dO-OWBLOKZJX6L_PVE_OdEF60v-qcxNuIj0muvg==",
+              "timestamp" : 1798843385.167,
+              "uuid" : "F95B261E-012A-4852-9729-983F4DF8000C"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843384.58,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843384.583,
+              "title" : "Find the \"Bugün menüsü\" Button"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843384.699,
+              "title" : "Check for interrupting elements affecting \"Bugün menüsü\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.43.05 PM",
+                  "payloadId" : "0~OCvNXjSTHPZsds31C_5mga79IdZ5w2v9OXO93pdR6b2rk89dO-OWBLOKZJX6L_PVE_OdEF60v-qcxNuIj0muvg==",
+                  "timestamp" : 1798843385.167,
+                  "uuid" : "F95B261E-012A-4852-9729-983F4DF8000C"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798843385.167,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843384.816,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843385.168,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843384.579,
+          "title" : "Tap \"Bugün menüsü\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.43.08 PM",
+              "payloadId" : "0~wIPn15z5QpTe16DRAAGWNh49_QbpB831DM8trZmKFcWCZKQtaTpY1JUIIdPyL7lkDY0rbybMoKxJc491kPgY6w==",
+              "timestamp" : 1798843388.123,
+              "uuid" : "39A5AFBA-A50F-45F1-9C0D-DFDED5FC5BCC"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843385.962,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843386.527,
+              "title" : "Find the \"Ana ekranı düzenle\" Button"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843387.468,
+              "title" : "Check for interrupting elements affecting \"square.grid.2x2\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.43.08 PM",
+                  "payloadId" : "0~wIPn15z5QpTe16DRAAGWNh49_QbpB831DM8trZmKFcWCZKQtaTpY1JUIIdPyL7lkDY0rbybMoKxJc491kPgY6w==",
+                  "timestamp" : 1798843388.123,
+                  "uuid" : "39A5AFBA-A50F-45F1-9C0D-DFDED5FC5BCC"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798843388.123,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843387.774,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843388.123,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843385.96,
+          "title" : "Tap \"Ana ekranı düzenle\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798843390.038,
+                  "title" : "Checking existence of `\"Bugünün planı\" Switch`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843390.027,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bugünün planı\" Switch`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843388.978,
+          "title" : "Waiting 5.0s for \"Bugünün planı\" Switch to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.43.13 PM",
+              "payloadId" : "0~RJrVN-qi1_UsOwNGMgQZxefs9aT0NsbwuGHflNPft7meHKk5PSfJHxfeLEFVbdiweILJxmDzQgx-XInphlF2MQ==",
+              "timestamp" : 1798843393.244,
+              "uuid" : "13CE0DFE-F35D-4827-ABC7-738FB562F059"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843390.558,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843390.564,
+              "title" : "Find the \"Bugünün planı\" Switch"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843390.927,
+              "title" : "Check for interrupting elements affecting \"Bugünün planı\" Switch"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.43.13 PM",
+                  "payloadId" : "0~RJrVN-qi1_UsOwNGMgQZxefs9aT0NsbwuGHflNPft7meHKk5PSfJHxfeLEFVbdiweILJxmDzQgx-XInphlF2MQ==",
+                  "timestamp" : 1798843393.244,
+                  "uuid" : "13CE0DFE-F35D-4827-ABC7-738FB562F059"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798843391.099,
+                  "title" : "Find the \"Bugünün planı\" Switch"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798843391.758,
+                  "title" : "Find the \"Bugünün planı\" Switch"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798843392.29,
+                  "title" : "Find the \"Bugünün planı\" Switch"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798843393.244,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843391.098,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843393.244,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843390.558,
+          "title" : "Tap \"Bugünün planı\" Switch[0.92, 0.50]"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843394.403,
+          "title" : "Find the \"Bugünün planı\" Switch"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.43.15 PM",
+              "payloadId" : "0~DoiZw954WOIND0Z8RPjtOZkTQkQio3it29yGla7lmdvYZzBZ1k6tIcAWc-dwIKPQcLDPW6eAX6c7ES2mfznJug==",
+              "timestamp" : 1798843395.793,
+              "uuid" : "946F09FB-1966-46A6-BCC2-454BFB993EC7"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843394.782,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843394.785,
+              "title" : "Find the Switch (First Match)"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843395.298,
+              "title" : "Check for interrupting elements affecting \"1\" Switch"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.43.15 PM",
+                  "payloadId" : "0~DoiZw954WOIND0Z8RPjtOZkTQkQio3it29yGla7lmdvYZzBZ1k6tIcAWc-dwIKPQcLDPW6eAX6c7ES2mfznJug==",
+                  "timestamp" : 1798843395.793,
+                  "uuid" : "946F09FB-1966-46A6-BCC2-454BFB993EC7"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798843395.793,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843395.477,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798843395.793,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843394.782,
+          "title" : "Tap Switch (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843395.797,
+          "title" : "Find the \"Bugünün planı\" Switch"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "List26UITests.testTheDaysEventsAreOnToday()"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "@objc List26UITests.testTheDaysEventsAreOnToday()"
+            }
+          ],
+          "isAssociatedWithFailure" : true,
+          "startTime" : 1798843396.491,
+          "title" : "XCTAssertEqual failed: (\"Optional(\"1\")\") is not equal to (\"Optional(\"0\")\")"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798843397.217,
+          "title" : "Tear Down"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "049C1622-4A5E-4958-9841-87C3F35F2EF6",
+        "deviceName" : "test",
+        "modelName" : "iPhone 16 Pro Max",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}
