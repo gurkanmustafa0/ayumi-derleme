@@ -22,6 +22,9 @@ public enum CoachLook {
         public let day: String
 
         public let about: String
+
+
+        public var faulty = false
     }
 
 
@@ -88,7 +91,10 @@ public enum CoachLook {
 
     public static let roundCharLimit = 6_000
 
-    public static let roundByteBound = roundCharLimit * 8 + maxAsksPerRound * 400 + 2_000
+    public static let roundByteBound = roundByteLimit + maxCallsPerReply * 400 + 2_000
+
+
+    public static let roundByteLimit = 24_000
 
     public static let maxCallsPerReply = 8
 
@@ -165,7 +171,12 @@ public enum CoachLook {
             var fields: [String: JSONValue] = [:]
             if case .object(let input)? = o["input"] { fields = input }
             func word(_ key: String) -> String { if case .string(let s)? = fields[key] { return s }; return "" }
-            asks.append(Ask(id: id, topic: Topic(rawValue: word("konu")), day: word("gun"), about: word("ne")))
+            let known = fields.allSatisfy { k, v in
+                guard ["konu", "gun", "ne"].contains(k) else { return false }
+                if case .string = v { return true }
+                return false
+            }
+            asks.append(Ask(id: id, topic: Topic(rawValue: word("konu")), day: word("gun"), about: word("ne"), faulty: !known))
         }
 
 
@@ -187,9 +198,17 @@ public enum CoachLook {
     }
 
 
+    static func sentBytes(_ text: String) -> Int {
+        (try? JSONEncoder().encode(text).count) ?? text.utf8.count * 6 + 2
+    }
+    static let cut = "(devamı sığmadı; eksik)"
+    static let noRoom = "Sığmadı."
 
-    static func answer(_ ask: Ask, from source: Source, closed: Bool, room: Int = answerCharLimit) -> (text: String, isError: Bool) {
+
+
+    static func answer(_ ask: Ask, from source: Source, closed: Bool, room: Int = roundByteLimit) -> (text: String, isError: Bool) {
         if closed { return ("Bakma hakkın bitti. Elindeki bilgiyle cevap ver; bakamadığını söyle.", true) }
+        if ask.faulty { return ("Geçersiz istek: yalnız konu, gun ve ne yazılır, üçü de yazı. Okunmadı.", true) }
         let offered = source.topics
         guard let topic = ask.topic, offered.contains(topic) else {
             return ("Bu konu okunamıyor. Okunabilenler: " + Topic.allCases.filter(offered.contains).map(\.rawValue).joined(separator: ", "), true)
@@ -202,12 +221,14 @@ public enum CoachLook {
         case .notAllowed: return ("Bu bilgi Koç'la paylaşılmıyor; okunmadı. Kayıt yok demek değildir.", true)
         case .unreadable: return ("Kayıtlar şu an okunamadı. Kayıt yok demek değildir; bakamadığını söyle.", true)
         }
-        let limit = min(answerCharLimit, room)
-        var text = ""
+        let limit = room - sentBytes(cut)
+        var text = "", used = 2
         for line in lines {
             let next = "- " + CoachContext.dataLine(line) + "\n"
-            guard text.count + next.count + 40 <= limit else { text += "(devamı sığmadı; eksik)"; break }
+            let size = sentBytes(next) - 2
+            guard used + size <= limit else { text += cut; break }
             text += next
+            used += size
         }
         return (text, false)
     }
@@ -218,11 +239,14 @@ public enum CoachLook {
 
     public static func continuation(of round: Round, from source: Source, closed: Bool) -> [ClaudeRequest.Message] {
         var results: [JSONValue] = []
-        var room = roundCharLimit
+        var room = roundByteLimit
         for (i, ask) in round.asks.enumerated() {
-            let reply = i < maxAsksPerRound ? answer(ask, from: source, closed: closed, room: room)
+
+            let later = (round.asks.count - i - 1) * sentBytes(noRoom)
+            var reply = i < maxAsksPerRound ? answer(ask, from: source, closed: closed, room: room - later)
                 : ("Bir seferde en çok \(maxAsksPerRound) okuma. Gerekliyse yeniden iste.", true)
-            room = max(0, room - reply.0.count)
+            if sentBytes(reply.0) > room - later { reply = (noRoom, true) }
+            room -= sentBytes(reply.0)
             var block: [String: JSONValue] = ["type": .string("tool_result"), "tool_use_id": .string(ask.id),
                                                "content": .string(reply.0)]
             if reply.1 { block["is_error"] = .bool(true) }

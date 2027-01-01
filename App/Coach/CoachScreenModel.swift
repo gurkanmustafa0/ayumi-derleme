@@ -395,6 +395,14 @@ final class CoachScreenModel {
         }
         return lines == item.profileAtPreparation
     }
+
+    private func lookStands(_ was: CoachLook.Source?) -> Bool {
+        guard let was else { return true }
+        guard let now = lookSource() else { return false }
+        if let a = was as? CoachDayBook { return (now as? CoachDayBook) == a }
+        return now.topics == was.topics
+    }
+
     private func permitsTransport(_ item: PendingSend, generation: Int, day: LocalDay, key: String?, replyID: UUID, expectedLedger: AIBudgetLedger) -> Bool {
         guard chatSnapshotIsCurrent() else { return false }
         guard isRehearsal || (hasKey && key != nil && CoachVault.apiKey() == key) else { return false }
@@ -1764,7 +1772,11 @@ final class CoachScreenModel {
 
 
 
-        if task == .chat, !readOnly, !importOnly, !readOnlySession, image == nil, request.web == nil, let source = lookSource() {
+
+
+
+        if task == .chat, !isRehearsal, !readOnly, !importOnly, !initialSession, !readOnlySession, !privacy.next, !privacy.forbidsKeeping,
+           !queuedSelfStart, image == nil, request.web == nil, let source = lookSource() {
             request = CoachCall.offeringLook(request, from: source, exchange: exchange, ledger: book, now: Date())
         }
 
@@ -1987,7 +1999,11 @@ final class CoachScreenModel {
         liveReply = ""
         firstTextAt = nil
 
-        let look: CoachLook.Source? = item.request.lookTools != nil ? lookSource() : nil
+
+
+        var look: CoachLook.Source? = item.request.lookTools != nil ? lookSource() : nil
+        if let now = look, item.request.lookTools != [CoachLook.tool(topics: now.topics)] { look = nil }
+        let reading = look
         Task {
             defer { if let attempt { Self.liveAttempts.remove(attempt) } }
             guard let before = self.ledger else { self.isSending = false; self.failQueued("Bütçe kaydı okunamadı.", mayHaveArrived: false); return }
@@ -1996,9 +2012,14 @@ final class CoachScreenModel {
             let result = await CoachCall.run(request: item.request, gate: gate, apiKey: key, ledger: &ledger,
                                              exchange: exchange, now: Date(), timeZone: .current, ceiling: item.maxCost,
                                              transport: transport,
-                                             look: look,
+                                             look: reading,
+                                             onLook: { live.restart() },
                                              maySend: { [weak self] in
-                                                 await self?.permitsTransport(item, generation: generation, day: requestDay, key: key, replyID: replyID, expectedLedger: before) == true
+
+
+
+                                                 guard await self?.lookStands(reading) == true else { return false }
+                                                 return await self?.permitsTransport(item, generation: generation, day: requestDay, key: key, replyID: replyID, expectedLedger: before) == true
                                              },
                                              onText: { live.add($0) },
                                              keep: { result, bills in
@@ -3564,9 +3585,27 @@ final class LiveReply: @unchecked Sendable {
     private let pace: @MainActor () async -> Void
     @MainActor private var showedReadableText = false
 
+    private let isPlain: Bool
+
+
+
+    func restart() {
+        lock.lock()
+        guard !stopped else { lock.unlock(); return }
+        text = ""
+        first = nil
+        reader = isPlain ? nil : CoachReplyReader()
+        lock.unlock()
+        Task { @MainActor in
+            self.showedReadableText = false
+            self.show("", Date())
+        }
+    }
+
     init(isPlain: Bool, pace: @escaping @MainActor () async -> Void = {
         try? await Task.sleep(nanoseconds: 100_000_000)
     }, show: @escaping @MainActor (String, Date) -> Void) {
+        self.isPlain = isPlain
         reader = isPlain ? nil : CoachReplyReader()
         self.pace = pace
         self.show = show
@@ -3613,7 +3652,7 @@ final class LiveReply: @unchecked Sendable {
 
 
 
-struct CoachDayBook: CoachLook.Source {
+struct CoachDayBook: CoachLook.Source, Equatable {
     let state: CoachPilotState
     let today: LocalDay
 
@@ -3627,7 +3666,11 @@ struct CoachDayBook: CoachLook.Source {
         let p: [Int] = day.split(separator: "-").compactMap { Int($0) }
         guard p.count == 3, let asked = try? LocalDay(year: p[0], month: p[1], day: p[2]) else { return .unreadable }
 
-        guard let lines = state.lookLines(on: asked, today: today) else { return .notAllowed }
-        return lines.isEmpty ? .none : .lines(lines)
+        do {
+            guard let lines = try state.lookLines(on: asked, today: today) else { return .notAllowed }
+            return lines.isEmpty ? .none : .lines(lines)
+        } catch {
+            return .unreadable
+        }
     }
 }
