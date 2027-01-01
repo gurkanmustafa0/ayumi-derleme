@@ -24,6 +24,10 @@ on:
         description: "Yüklemeden imzala (imza denemesi; yüklemede gerekmez)"
         type: boolean
         default: false
+      trial:
+        description: "Deneme kopyası: ayrı uygulama (Ayumi Deneme, kimlik sonunda .deneme), widget ve Sağlık yok"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,6 +46,10 @@ jobs:
       MODE: dry
       MYAPP_BUILD: ${{ inputs.build_number || github.run_number }}
       MYAPP_VERSION: "1.0"
+
+
+      MYAPP_TRIAL: ${{ inputs.trial == true && '1' || '' }}
+      TRIAL: ${{ inputs.trial == true && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,11 +84,13 @@ jobs:
         run: |
           set -euo pipefail
           export MYAPP_BUNDLE_ID="${BUNDLE_ID:-com.example.myapp}"
+
+          if [ "$MYAPP_TRIAL" = 1 ]; then export MYAPP_BUNDLE_ID="$MYAPP_BUNDLE_ID.deneme"; fi
           export MYAPP_TEAM_ID="${APPLE_TEAM_ID:-}"
           bash tools/testflight/make-xcodeproj.sh "$RUNNER_TEMP/Myapp.swiftpm" "$RUNNER_TEMP/xc"
           sips -g pixelWidth -g hasAlpha "$RUNNER_TEMP/xc/Assets.xcassets/AppIcon.appiconset/icon.png"
           cd "$RUNNER_TEMP/xc" && xcodegen generate --spec project.yml
-          plutil -p Myapp.entitlements
+          [ "$MYAPP_TRIAL" = 1 ] || plutil -p Myapp.entitlements
 
       - name: Dry run (archive without signing)
         if: env.MODE == 'dry'
@@ -98,13 +108,21 @@ jobs:
           plutil -p "$APP/Info.plist"
           ls "$APP"
           ls "$APP" | grep -q '^AppIcon' || { echo "::error::Uygulama simgesi pakete girmedi."; exit 1; }
-          ls "$APP"/PlugIns/*.appex >/dev/null 2>&1 || { echo "::error::Widget eklentisi pakete girmedi."; exit 1; }
-          plutil -p "$APP/PlugIns/MyappWidget.appex/Info.plist" | grep -E 'CFBundleIdentifier|NSExtensionPointIdentifier|MyappAppGroup'
+          if [ "$MYAPP_TRIAL" = 1 ]; then
+            [ ! -d "$APP/PlugIns" ] || { echo "::error::Deneme kopyasında eklenti olmamalı."; exit 1; }
+          else
+            ls "$APP"/PlugIns/*.appex >/dev/null 2>&1 || { echo "::error::Widget eklentisi pakete girmedi."; exit 1; }
+            plutil -p "$APP/PlugIns/MyappWidget.appex/Info.plist" | grep -E 'CFBundleIdentifier|NSExtensionPointIdentifier|MyappAppGroup'
+          fi
 
 
           xcodebuild -showBuildSettings -project Myapp.xcodeproj -scheme Myapp -configuration Release \
             | grep -E ' SWIFT_ACTIVE_COMPILATION_CONDITIONS| SWIFT_VERSION| PRODUCT_BUNDLE_IDENTIFIER'
-          otool -L "$APP/Myapp" | grep HealthKit || { echo "::error::HealthKit bağlanmadı (MYAPP_HEALTHKIT kapalı mı?)."; exit 1; }
+          if [ "$MYAPP_TRIAL" = 1 ]; then
+            ! otool -L "$APP/Myapp" | grep HealthKit || { echo "::error::Deneme kopyasına HealthKit bağlanmış."; exit 1; }
+          else
+            otool -L "$APP/Myapp" | grep HealthKit || { echo "::error::HealthKit bağlanmadı (MYAPP_HEALTHKIT kapalı mı?)."; exit 1; }
+          fi
 
 
           echo "PAKET-DOSYALARI"; (cd "$APP" && find . -type f | sort)
