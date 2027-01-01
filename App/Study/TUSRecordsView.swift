@@ -229,10 +229,10 @@ struct TUSLibraryPage: View {
                     Divider().padding(.leading, 66)
                     link(.bookOrder, "Kitap sırası", "arrow.up.arrow.down", nil)
                     Divider().padding(.leading, 66)
-                    link(.fill, "Doldurma", "play.rectangle", "Videolar ve bitiş tahmini")
-                    Divider().padding(.leading, 66)
-                    link(.plan, "Çalışma önerisi", "lightbulb", "Boş vakit ve sayfa önerisi")
-                    Divider().padding(.leading, 66)
+
+
+
+
                     link(.roadmap, "Turlar ve hafıza haritası", "map", nil)
                     Divider().padding(.leading, 66)
                     link(.contentGoal, "İçerik hedefi", "flag", nil)

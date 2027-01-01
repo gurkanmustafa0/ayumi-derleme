@@ -17,8 +17,7 @@ public struct StudyCoachEstimateEvidence: Equatable, Sendable {
             } else {
                 fillParts.append("kayıtlı video hızı için yeterli veri yok")
             }
-            if fill.totalLeft == nil { fillParts.append("toplam kalan süre doğrulanamadı") }
-            if fill.finish == nil { fillParts.append("güvenilir bitiş tarihi yok") }
+            if fill.current.flatMap(fill.book)?.finish == nil { fillParts.append("güvenilir bitiş tarihi yok") }
 
 
             fillParts.append("hız tahmini, okul/izin takvimi dahil değil")

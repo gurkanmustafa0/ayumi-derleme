@@ -183,7 +183,13 @@ extension PilotStudyWorkspace {
             ids.append(b.id)
         }
         if fill {
-            try editFill { $0.settingOrder(ids) }
+
+
+
+            var next = self
+            try next.editFill { $0.settingOrder(ids) }
+            try next.setStudyOrder(ids + next.studyOrder.filter { !ids.contains($0) })
+            self = next
         } else {
             try setStudyOrder(ids)
         }
@@ -655,8 +661,12 @@ extension PilotStudyWorkspace {
         }
     }
 
-    public mutating func coachSetFillTarget(_ day: LocalDay?) throws {
-        try editFill { $0.settingTarget(day) }
+
+    public mutating func coachSetFillTarget(_ day: LocalDay?, on today: LocalDay) throws {
+        guard let now = try fillProgress(on: today).current else {
+            throw StudyCoachRefusal("Doldurulan bir kitap yok; hedef günü kitabın sayfasından verilir.")
+        }
+        try setBookTarget(day, source: now.rawValue)
     }
 
 
@@ -749,8 +759,12 @@ public enum StudyCoachLines {
         var books: [(rank: Int, line: String)] = []
         if fill.isTracked {
             var parts: [String] = []
-            if let left = fill.totalLeft { parts.append("toplam kalan " + short(left)) }
-            if let count = fill.totalVideoCountRemaining { parts.append("toplam kalan \(count) video") }
+
+
+            let now = fill.current.flatMap(fill.book)
+            if let now, let title = catalog.sources.first(where: { $0.id == now.id.rawValue })?.title {
+                parts.append("şimdiki kitap \(title)" + (now.left.map { ", kalan " + short($0) } ?? ", kalan süresi bilinmiyor"))
+            }
             if let count = fill.videoCountPlan {
                 parts.append("bugünkü kaydedilen adet \(count.recordedToday)/\(count.goal); dakika bütçesinden ayrı")
             }
@@ -759,7 +773,7 @@ public enum StudyCoachLines {
                 parts.append(fill.targetPassed ? "hedef \(t.description) geçti" : "hedef \(t.description)")
                 if let per = fill.perDayForTarget { parts.append("günde \(short(per)) gerekiyor") }
             }
-            if let f = fill.finish { parts.append("bu hızla \(f.description)") }
+            if let f = now?.finish { parts.append("bu hızla \(f.description)") }
             if fill.todayMinutes > 0 { parts.append("bugün \(short(fill.todayMinutes)) video") }
             parts += evidence.fillParts
             fillLine = "Doldurma: " + (parts.isEmpty ? "başladı" : parts.joined(separator: ", "))

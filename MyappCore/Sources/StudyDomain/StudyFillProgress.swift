@@ -146,6 +146,20 @@ public struct StudyFillProgress: Equatable, Sendable {
     public var dailyVideoCountGoal: Int? = nil
     public var targetUsesVideoCount: Bool = false
 
+
+
+
+    public struct BookTarget: Equatable, Sendable {
+        public let day: LocalDay
+        public let perDay: Int?
+    }
+
+
+    public var bookTargets: [RecordID: BookTarget] = [:]
+
+
+    public var current: RecordID? { order.first { book($0).map { !$0.isDone } ?? false } }
+
     public func book(_ id: RecordID) -> Book? { books.first { $0.id == id } }
 
 
@@ -195,10 +209,9 @@ public struct StudyFillProgress: Equatable, Sendable {
 
     public var targetGap: TargetGap? {
         guard target != nil, !targetPassed, perDayForTarget == nil else { return nil }
-        let open = order.compactMap(book).filter { !$0.isDone }
-        let untimed = open.filter { $0.left == nil }.map(\.id)
-        if !untimed.isEmpty { return .noVideoTime(untimed) }
-        return open.isEmpty ? .allFilled : .nothingLeft
+
+        guard let now = current.flatMap(book) else { return .allFilled }
+        return now.left == nil ? .noVideoTime([now.id]) : .nothingLeft
     }
 
 
@@ -497,14 +510,21 @@ public struct StudyFillProgress: Equatable, Sendable {
 
 
 
+
+
+
+
         let subject = Set(books.filter { $0.kind == .subject }.map(\.id.rawValue))
         func hasInfo(_ id: UUID) -> Bool {
             stage.book(id)?.hasCurrentFillInfo == true || catalog.topics.contains { $0.sourceID == id && stage.topic($0.id) != nil }
         }
+        let earlier = stage.order ?? []
         var order: [UUID] = []
-        for id in stage.order ?? [] where subject.contains(id) && !order.contains(id) { order.append(id) }
-        for id in (plan?.order ?? []) + catalog.sources.map(\.id)
-            where subject.contains(id) && hasInfo(id) && !order.contains(id) { order.append(id) }
+        for id in plan?.order ?? [] where subject.contains(id) && (hasInfo(id) || earlier.contains(id)) && !order.contains(id) {
+            order.append(id)
+        }
+        for id in earlier where subject.contains(id) && !order.contains(id) { order.append(id) }
+        for id in catalog.sources.map(\.id) where subject.contains(id) && hasInfo(id) && !order.contains(id) { order.append(id) }
 
 
 
@@ -541,23 +561,36 @@ public struct StudyFillProgress: Equatable, Sendable {
         let ordered = order.compactMap { id in books.first { $0.id.rawValue == id } }
             + books.filter { !order.contains($0.id.rawValue) }
         let total = running
-        let target = try? stage.target?.value()
+
+        func todayOn(_ id: UUID) -> Int {
+            whole(records.filter { $0.day == today && $0.sourceID.rawValue == id }.reduce(0.0) { $0 + videoMinutes($1) })
+        }
+        var bookTargets: [RecordID: BookTarget] = [:]
+        for b in books where b.kind == .subject {
+            guard let day = try? stage.book(b.id.rawValue)?.target?.value() else { continue }
+            var per: Int?
+            if !b.isDone, day >= today, let left = b.left, left > 0 {
+                let days = max(1, day.days(since: today) + 1)
+                per = (left + todayOn(b.id.rawValue) + days - 1) / days
+            }
+            bookTargets[b.id] = BookTarget(day: day, perDay: per)
+        }
+        let currentID = order.first { id in books.first { $0.id.rawValue == id }.map { !$0.isDone } ?? false }
+        let target = currentID.flatMap { bookTargets[RecordID($0)]?.day }
 
         let todayRecords = records.filter { $0.day == today }
         let todayAll = whole(todayRecords.reduce(0.0) { $0 + videoMinutes($1) })
         let open = Set(order.filter { id in books.first { $0.id.rawValue == id }.map { !$0.isDone || doneToday.contains(id) } ?? false })
         let todayOpen = whole(todayRecords.filter { open.contains($0.sourceID.rawValue) }.reduce(0.0) { $0 + videoMinutes($1) })
-        var perDay: Int?
-        if stage.targetUsesVideoCount != true, let target, target >= today, let total, total > 0 {
-            let days = max(1, target.days(since: today) + 1)
-            let startOfDay = total + todayOpen
-            perDay = (startOfDay + days - 1) / days
-        }
-        return StudyFillProgress(books: ordered, order: order.map(RecordID.init), pace: pace, totalLeft: total,
+        _ = todayOpen
+        let perDay: Int? = currentID.flatMap { bookTargets[RecordID($0)]?.perDay }
+        var made = StudyFillProgress(books: ordered, order: order.map(RecordID.init), pace: pace, totalLeft: total,
                                  finish: (total ?? 0) > 0 ? pace.flatMap { day(after: total ?? 0, pace: $0, today: today) } : nil,
                                  target: target, perDayForTarget: perDay, todayMinutes: todayAll, today: today,
                                  isTracked: !stage.isEmpty, dailyVideoCountGoal: stage.dailyVideoCountGoal,
-                                  targetUsesVideoCount: stage.targetUsesVideoCount == true)
+                                  targetUsesVideoCount: false)
+        made.bookTargets = bookTargets
+        return made
     }
 
 

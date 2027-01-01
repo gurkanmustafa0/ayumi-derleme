@@ -83,6 +83,7 @@ struct StudyProgressCard: View {
     @AppStorage(TUSGoal.key) private var goal = 0
     @AppStorage(TUSExam.key) private var examStored = TUSExam.defaultDay
     @AppStorage(TUSExam.exactKey) private var examExact = false
+    @AppStorage("tus.dayPlan.useMeasuredPace") private var useMeasuredPace = false
     @State private var showExam = false
     @Environment(\.plannedStudyMinutes) private var planned
     @Environment(\.unplacedStudyMinutes) private var unplaced
@@ -120,6 +121,9 @@ struct StudyProgressCard: View {
                             Text("Hedef yok").tag(0)
                             ForEach(TUSGoal.choices, id: \.self) { Text(Self.hours($0)).tag($0) }
                         }
+
+
+                        Toggle("Kaydedilmiş hızımı sayfa önerisinde kullan", isOn: $useMeasuredPace)
                     } label: {
                         Label(goal > 0 ? "Genel hedef \(Self.hours(goal))" : "Genel hedef koy", systemImage: "target").font(.subheadline)
                     }

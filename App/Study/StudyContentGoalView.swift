@@ -59,8 +59,6 @@ struct StudyContentGoalCard: View {
                             if progress.mayOfferOptionalWork, let left = progress.remainingMinutes {
                                 Text("Kalan \(left) dk: istersen tekrar kuyruğundan, soru çözümünden veya yeni bölümden birini seç. Henüz plana eklenmedi.")
                                     .font(.subheadline)
-                                Button("Şu an \(min(30, left)) dk boş vaktim var") { offerFreeTime(min(30, left)) }
-                                    .buttonStyle(.bordered).disabled(busy)
                             } else if progress.remainingMinutes == nil {
                                 Text(Self.noTimeLeftText(TUSGoal.today(planned: planned)))
                                     .font(.subheadline)

@@ -176,5 +176,6 @@ public enum CoachGuide {
     metin
     metin
     metin
+    metin
     """ + "\n" + manualOnly.map { "- " + $0 }.joined(separator: "\n")
 }

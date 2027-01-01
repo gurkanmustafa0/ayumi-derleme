@@ -154,6 +154,10 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
 
         public var filled: Filled?
 
+
+
+        public var target: PilotStudyDay?
+
         public init(source: UUID, kind: BookKind? = nil, videoMinutes: Int? = nil, watchedBefore: Int? = nil,
                     remaining: Remaining? = nil, filled: Filled? = nil, videoCounts: [VideoCountDay]? = nil) {
             self.source = source; self.kind = kind; self.videoMinutes = videoMinutes
@@ -161,12 +165,12 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
             self.videoCounts = videoCounts
         }
         public var isQuestionBook: Bool { kind == .questions }
-        var isEmpty: Bool { kind == nil && videoMinutes == nil && watchedBefore == nil && remaining == nil && filled == nil && videoCounts == nil }
+        var isEmpty: Bool { kind == nil && videoMinutes == nil && watchedBefore == nil && remaining == nil && filled == nil && videoCounts == nil && target == nil }
 
 
         var hasCurrentFillInfo: Bool {
             guard let counts = videoCounts else { return true }
-            return kind != nil || videoMinutes != nil || watchedBefore != nil || remaining != nil || filled != nil
+            return kind != nil || videoMinutes != nil || watchedBefore != nil || remaining != nil || filled != nil || target != nil
                 || counts.last.map { $0.total != nil || $0.watched != nil } == true
         }
     }
@@ -229,6 +233,7 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
             guard sources.contains(b.source) else { throw Problem.unknownBook(b.source) }
             guard seen.insert(b.source).inserted else { throw Problem.repeated(b.source) }
             try minutes(b.videoMinutes); try minutes(b.watchedBefore); try remaining(b.remaining); try filled(b.filled)
+            if let t = b.target, (try? t.value()) == nil { throw Problem.invalidDay }
             if let counts = b.videoCounts {
                 guard !counts.isEmpty, counts.count <= Self.videoCountHistoryLimit else { throw Problem.invalidValue }
                 var previous: LocalDay?
@@ -405,6 +410,15 @@ extension PilotStudyWorkspace {
             counts.append(.init(day: PilotStudyDay(day), total: total, watched: watched, watchedToday: watchedToday))
         }
         try editFill { $0.updatingBook(source) { $0.videoCounts = counts.isEmpty ? nil : counts } }
+    }
+
+
+
+    public mutating func setBookTarget(_ day: LocalDay?, source: UUID) throws {
+        guard journal.catalog.sources.contains(where: { $0.id == source }), !isQuestionBook(source) else {
+            throw PilotFillStage.Problem.invalidValue
+        }
+        try editFill { $0.updatingBook(source) { $0.target = day.map(PilotStudyDay.init) } }
     }
 
 

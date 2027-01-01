@@ -311,9 +311,7 @@ struct StudyPilotView: View {
             todaySummary
         case .contentGoal:
             StudyContentGoalCard(workspace: workspace, busy: sessionOpen,
-                                 editorOpen: $contentGoalEditorOpen, offerFreeTime: { minutes in
-                freeTimeChoice = minutes; path.append(.plan)
-            }) { expected, next in
+                                 editorOpen: $contentGoalEditorOpen) { expected, next in
                 guard !sessionOpen, workspace.contentGoal == expected else {
                     message = "İçerik hedefi değişti; yeniden aç."
                     return false
@@ -341,7 +339,9 @@ struct StudyPilotView: View {
                               showTimer: { path = [] },
                               primary: bookAction(id))
             case .bookOrder: TUSBookOrderEditor(workspace: workspace, commit: { commit($0) })
-            case .fill: TUSFillScreen(workspace: workspace, commit: { commit($0) })
+
+
+            case .fill: TUSBookOrderEditor(workspace: workspace, commit: { commit($0) })
             case .cards: TUSCardsScreen(workspace: workspace, commit: { commit($0) })
             case .cardStudy:
                 TUSCardStudyScreen(workspace: workspace, commit: { commit($0) }, onAttemptOpen: { cardAttemptOpen = $0 })
@@ -802,7 +802,7 @@ enum StudyPilotPage: Hashable {
         case .addTopic: return "Konu ekle"
         case .bulk: return "Toplu konu ekle"
         case .bookOrder: return "Kitap sırası"
-        case .fill: return "Doldurma"
+        case .fill: return "Kitap sırası"
         case .plan: return "Çalışma önerisi"
         case .book: return "Kitap"
         case .reviewAdd: return "Tekrar ekle"

@@ -18,6 +18,16 @@ extension PilotStudyWorkspace {
 
 
 
+
+
+
+
+    public var studyOrder: [UUID] {
+        (bookPlan?.order ?? fillStage?.order ?? []).filter { id in
+            !isQuestionBook(id) && journal.catalog.sources.contains { $0.id == id }
+        }
+    }
+
     public var studyPlan: PilotBookPlan? {
         bookPlan.map { plan in plan.replacingOrder(plan.order.filter { !isQuestionBook($0) }) }
     }
@@ -35,9 +45,11 @@ extension PilotStudyWorkspace {
             try next.updateCatalog(catalog, fillStage: (fillStage ?? PilotFillStage()).updatingBook(book.id) { $0.kind = .questions })
         } else {
             try next.updateCatalog(catalog)
-            let othersWaiting = bookPlan == nil && before.sources.contains { !isQuestionBook($0.id) }
+
+
+            let othersWaiting = bookPlan == nil && studyOrder.isEmpty && before.sources.contains { !isQuestionBook($0.id) }
             if !othersWaiting {
-                let plan = next.bookPlan ?? PilotBookPlan(order: [])
+                let plan = next.bookPlan ?? PilotBookPlan(order: studyOrder)
                 try next.setBookPlan(plan.replacingOrder(plan.order + [book.id]))
             }
         }
