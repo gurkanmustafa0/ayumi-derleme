@@ -50,7 +50,24 @@ final class JourneyUITests: XCTestCase {
     }
     private func show(_ e: XCUIElement, _ what: String) {
         for _ in 0..<8 where !(e.exists && e.isHittable) { app.swipeUp() }
+
+
+
+        for _ in 0..<6 where e.exists && covered(e) {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+        }
         XCTAssertTrue(e.waitForExistence(timeout: 5) && e.isHittable, "\(what) yok")
+        XCTAssertFalse(covered(e), "\(what) çubuğun arkasında kaldı")
+    }
+
+    private func covered(_ e: XCUIElement) -> Bool {
+        let box = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        var top = app.windows.firstMatch.frame.maxY
+        for bar in [app.tabBars.firstMatch, box, app.keyboards.firstMatch] where bar.exists && bar.frame.minY > app.windows.firstMatch.frame.midY {
+            top = min(top, bar.frame.minY)
+        }
+        return e.frame.maxY > top
     }
     private func closeKeyboard() {
         guard app.keyboards.firstMatch.exists else { return }
