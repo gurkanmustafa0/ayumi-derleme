@@ -65,6 +65,16 @@ final class LifePilotScreenModel {
 
 
 
+
+
+    func matchesDisk() -> Bool {
+        do {
+            let stored = try store.load(.life, supportedSchema: LifePilotState.schemaVersion)
+            let fresh = try stored.map { try LifePilotSession.decode($0.payload) } ?? LifePilotState()
+            return state == fresh
+        } catch { return false }
+    }
+
     func confirmed() -> Bool {
         do {
             let stored = try store.load(.life, supportedSchema: LifePilotState.schemaVersion)

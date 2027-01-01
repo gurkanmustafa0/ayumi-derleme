@@ -66,26 +66,36 @@ public enum CoachLook {
 
     public static func read(_ entries: [Entry], about: String) -> Read {
         guard !entries.isEmpty else { return .none }
-        let wanted = CoachStance.folded(about).split(separator: " ").map(String.init)
-        func words(_ s: String) -> [String] { CoachStance.folded(s).split(separator: " ").map(String.init) }
+        let all = entries.map(\.title).joined(separator: ", ")
+        let wanted = words(about)
+        if wanted.isEmpty {
+
+            guard about.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .lines(["Ad anlaşılmadı; okunmadı. Olanlar: " + all]) }
+            return .lines(entries.flatMap(shown))
+        }
+
 
 
         func names(_ asked: String, _ word: String) -> Bool {
-            word.hasPrefix(asked) || (word.count >= 4 && asked.hasPrefix(word))
+            word == asked || (asked.count >= 3 && word.hasPrefix(asked)) || (word.count >= 4 && asked.hasPrefix(word))
         }
-        var kept = entries
-        if !wanted.isEmpty {
-            let byTitle = entries.filter { e in let w = words(e.title); return wanted.allSatisfy { x in w.contains { names(x, $0) } } }
-            kept = byTitle.isEmpty ? entries.filter { e in
-                let w = words(e.title) + e.lines.flatMap(words)
-                return wanted.allSatisfy { x in w.contains { names(x, $0) } }
-            } : byTitle
+        func holds(_ e: Entry, _ pool: [String], exact: Bool) -> Bool { wanted.allSatisfy { x in pool.contains { exact ? $0 == x : names(x, $0) } } }
+
+
+
+        let exact = entries.filter { holds($0, words($0.title), exact: true) }
+        if !exact.isEmpty {
+            return .lines((exact.count > 1 ? ["Bu adı \(exact.count) kayıt taşıyor; hepsi aşağıda."] : []) + exact.flatMap(shown))
         }
-        guard !kept.isEmpty else {
-            return .lines(["Bu adla kayıt bulunamadı. Olanlar: " + entries.map(\.title).joined(separator: ", ")])
+        var kept = entries.filter { holds($0, words($0.title), exact: false) }
+        if kept.isEmpty { kept = entries.filter { e in holds(e, words(e.title) + e.lines.flatMap(words), exact: false) } }
+        if kept.isEmpty { return .lines(["Bu adla kayıt bulunamadı; okunmadı. Olanlar: " + all]) }
+        if kept.count > 1 {
+            return .lines(["Bu ad birden çok kayda uyuyor; hiçbiri okunmadı. Hangisi: " + kept.map(\.title).joined(separator: ", ")])
         }
-        return .lines(kept.flatMap { e in [e.title + ":"] + e.lines.map { "  " + $0 } })
+        return .lines(kept.flatMap(shown))
     }
+    private static func shown(_ e: Entry) -> [String] { [e.title + ":"] + e.lines.map { "  " + $0 } }
 
     public struct Table: Source {
         public var days: [String: [String]]
@@ -138,9 +148,11 @@ public enum CoachLook {
     public static let tool: JSONValue = tool(topics: Topic.allCases)
 
     private static let says: [Topic: String] = [
-        .gun: "gun: bir günün planı, etkinlikleri ve kayıtları (gun YYYY-AA-GG zorunlu)",
-        .kitaplar: "kitaplar: kitaplar ve kaldığı yer", .tekrarlar: "tekrarlar", .yanlislar: "yanlislar: yanlış sorular",
-        .hedefler: "hedefler", .olcumler: "olcumler: tartı ve ölçümler", .beslenme: "beslenme: beslenme hedefi ve öğünler",
+        .gun: "gun: bir günün planı, etkinlikleri ve kayıtları, bütün olarak (gun YYYY-AA-GG zorunlu; ne kullanılmaz)",
+        .kitaplar: "kitaplar: kitapların ilk tur ve tekrar durumu, kaldığı yer, şimdiki hâliyle (ne: kitap adı; gun kullanılmaz; doldurma aşaması okunmaz)", .tekrarlar: "tekrarlar", .yanlislar: "yanlislar: yanlış sorular",
+        .hedefler: "hedefler: kapanmış dönemlerin sonuçları (açık hedefler zaten önünde; gun kullanılmaz)",
+        .olcumler: "olcumler: tartı ve ölçü kayıtları (ne: kilo, bel gibi; gun kullanılmaz)",
+        .beslenme: "beslenme: bir günün öğünleri ve günlük hedef (gun; boşsa bugün; ne kullanılmaz)",
         .antrenmanlar: "antrenmanlar", .etkinlikler: "etkinlikler", .hatirlaticilar: "hatirlaticilar",
         .aliskanliklar: "aliskanliklar", .sohbetler: "sohbetler: önceki sohbetlerin özeti",
     ]
@@ -162,8 +174,8 @@ public enum CoachLook {
                 "type": .string("object"),
                 "properties": .object([
                     "konu": .object(["type": .string("string"), "enum": .array(offered.map { .string($0.rawValue) })]),
-                    "gun": .object(["type": .string("string"), "description": .string("YYYY-AA-GG; gerekmiyorsa boş")]),
-                    "ne": .object(["type": .string("string"), "description": .string("kitap adı ya da konu; gerekmiyorsa boş")]),
+                    "gun": .object(["type": .string("string"), "description": .string("yalnız gun kullanan konularda: YYYY-AA-GG; gerekmiyorsa boş")]),
+                    "ne": .object(["type": .string("string"), "description": .string("yalnız ne kullanan konularda: kaydın adı; gerekmiyorsa boş")]),
                 ]),
                 "required": .array([.string("konu")]),
                 "additionalProperties": .bool(false),
@@ -201,7 +213,11 @@ public enum CoachLook {
         var asks: [Ask] = []
         for block in raw.content {
             guard case .object(let o) = block, o["type"] == .string("tool_use") else { continue }
-            guard o["name"] == .string(toolName), case .string(let id)? = o["id"], !id.isEmpty else { return nil }
+
+
+
+            guard o["name"] == .string(toolName), case .string(let id)? = o["id"], !id.isEmpty, id.utf8.count <= maxIDBytes,
+                  id.utf8.allSatisfy({ ($0 >= 48 && $0 <= 57) || ($0 >= 65 && $0 <= 90) || ($0 >= 97 && $0 <= 122) || $0 == 95 || $0 == 45 }) else { return nil }
             var fields: [String: JSONValue] = [:]
             if case .object(let input)? = o["input"] { fields = input }
             func word(_ key: String) -> String { if case .string(let s)? = fields[key] { return s }; return "" }
@@ -219,6 +235,16 @@ public enum CoachLook {
                             cacheRead: raw.usage.cache_read_input_tokens ?? 0, output: raw.usage.output_tokens)
         return Round(model: raw.model, usage: usage, content: raw.content, asks: asks)
     }
+
+
+    public static let maxIDBytes = 64
+
+
+
+    static let usesDay: Set<Topic> = [.gun, .beslenme]
+    static let usesAbout: Set<Topic> = [.kitaplar, .tekrarlar, .yanlislar, .hedefler, .olcumler, .antrenmanlar, .etkinlikler, .hatirlaticilar,
+                                        .aliskanliklar, .sohbetler]
+    static func words(_ s: String) -> [String] { CoachStance.folded(s).split(separator: " ").map(String.init) }
 
     static func isDay(_ text: String) -> Bool {
         let parts = text.split(separator: "-", omittingEmptySubsequences: false)
@@ -247,9 +273,17 @@ public enum CoachLook {
         guard let topic = ask.topic, offered.contains(topic) else {
             return ("Bu konu okunamıyor. Okunabilenler: " + Topic.allCases.filter(offered.contains).map(\.rawValue).joined(separator: ", "), true)
         }
+        if !ask.day.isEmpty, !usesDay.contains(topic) {
+            return ("Bu konuda gun kullanılmaz: \(topic.rawValue) yalnız şimdiki durumuyla okunur, geçmiş bir günün durumu okunamaz. Okunmadı.", true)
+        }
+        let about = ask.about.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !about.isEmpty, !usesAbout.contains(topic) {
+            return ("Bu konuda ne kullanılmaz: \(topic.rawValue) daraltılmadan, bütün olarak okunur. İstiyorsan ne'yi boş bırakıp yeniden iste. Okunmadı.", true)
+        }
+        if !about.isEmpty, words(about).isEmpty { return ("ne anlaşılır bir sözcük taşımıyor. Okunmadı.", true) }
         if topic == .gun || !ask.day.isEmpty, !isDay(ask.day) { return ("gun YYYY-AA-GG biçiminde, takvimde olan bir gün olmalı.", true) }
         let lines: [String]
-        switch source.read(topic, day: ask.day, about: ask.about) {
+        switch source.read(topic, day: ask.day, about: about) {
         case .lines(let l) where !l.isEmpty: lines = l
         case .lines, .none: return ("Kayıt yok.", false)
         case .notAllowed: return ("Bu bilgi Koç'la paylaşılmıyor; okunmadı. Kayıt yok demek değildir.", true)

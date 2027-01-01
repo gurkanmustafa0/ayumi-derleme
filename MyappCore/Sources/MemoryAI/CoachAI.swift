@@ -1667,13 +1667,14 @@ public enum CoachCall {
 
 
                 func stop() -> Result<CoachCallResult, CoachCallError> { .failure(.nothingToShow(cost: cost, cut: true, outputTokens: 0)) }
+
+
+
+                onLook()
                 guard let look, current.lookTools != nil, looks < lookRounds else { return stop() }
                 let next = current.adding(CoachLook.continuation(of: round, from: look, closed: false))
                 guard let ceiling, let nextNano = next.worstCaseNanoDollars,
                       add(cost, exchange.money(nanoDollars: nextNano)) <= ceiling else { return stop() }
-
-
-                onLook()
                 current = next
                 looks += 1
                 part += 1

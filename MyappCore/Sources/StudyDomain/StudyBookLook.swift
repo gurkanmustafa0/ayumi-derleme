@@ -19,12 +19,7 @@ extension StudyBookFacts {
         }
 
         func chapter(of page: Int, in book: RecordID) -> String? {
-            var best: (title: String, width: Int)?
-            for t in catalog.topics where t.sourceID == book.rawValue {
-                guard let f = t.firstPage, let l = t.lastPage, f <= page, page <= l else { continue }
-                if best == nil || l - f < best!.width { best = (t.title, l - f) }
-            }
-            return best?.title
+            topic(source: book, page: page).flatMap { id in catalog.topics.first { $0.id == id.rawValue }?.title }
         }
         return shelf.books.map { b in
             var out: [String] = []
@@ -53,9 +48,12 @@ extension StudyBookFacts {
                     }
                 }
             }
-            let mine = records.filter { $0.sourceID == b.id }.sorted { ($0.day, $0.pages?.last ?? 0) > ($1.day, $1.pages?.last ?? 0) }
+
+
+            let mine = records.filter { $0.sourceID == b.id }.sorted { ($0.day, $0.id.rawValue.uuidString) > ($1.day, $1.id.rawValue.uuidString) }
             for r in mine.prefix(lastRecords) {
-                var parts: [String] = []
+
+                var parts: [String] = [StudyBookShelf.countsForFirstPass(r) ? "ilk tur" : "tekrar ya da soru (ilk turu ilerletmez)"]
                 if let p = r.pages { parts.append(p.first == p.last ? "sayfa \(p.first)" : "sayfa \(p.first)–\(p.last)") }
                 if let t = r.topicID, let title = catalog.topics.first(where: { $0.id == t.rawValue })?.title { parts.append("konu \(title)") }
                 if let s = r.totalSeconds, s.isFinite, s >= 60 { parts.append(length(Int(s / 60))) } else if r.totalSeconds == nil { parts.append("süresi yok") }
@@ -63,6 +61,7 @@ extension StudyBookFacts {
                 out.append("Kayıt \(r.day.description): " + (parts.isEmpty ? "ayrıntı yok" : parts.joined(separator: ", ")))
             }
             if mine.count > lastRecords { out.append("Daha eski \(mine.count - lastRecords) kayıt var.") }
+            if Set(mine.prefix(lastRecords).map(\.day)).count < min(mine.count, lastRecords) { out.append("Aynı günün kayıtlarının kendi aralarındaki sırası bilinmiyor.") }
             var reviews: [String] = []
             if !b.overdue.isEmpty { reviews.append("\(b.overdue.count) gecikmiş") }
             if !b.dueToday.isEmpty { reviews.append("\(b.dueToday.count) bugün") }

@@ -64,3 +64,27 @@ extension CoachPilotState {
         return out
     }
 }
+
+
+
+
+extension CoachPilotState {
+    public func lookPastPeriods() -> [(title: String, lines: [String])] {
+        (goals?.past ?? []).reversed().map { closed in
+            let p = closed.period
+            let end = (try? p.endDay().description) ?? "?"
+            var lines: [String] = []
+            for g in p.goals {
+                let r = closed.results.result(for: g.id)
+                var line = "Hedef: \(g.title)"
+                if let progress = GoalText.progress(g, r) { line += " — \(progress)" }
+                line += " — " + GoalText.verdict(g, r, final: true)
+                lines.append(line)
+            }
+            lines += GoalText.lines(closed.results)
+            if let note = closed.note, !note.isEmpty { lines.append("Notu: \(note)") }
+            lines.append("Kapatıldığı gün: \(closed.closedOn)")
+            return ("Dönem \(p.start) – \(end)", lines)
+        }
+    }
+}

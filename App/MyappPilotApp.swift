@@ -1128,12 +1128,23 @@ struct MyappPilotApp: App {
               !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty) else { return nil }
         var book = CoachDayBook(state: state, today: day)
 
-        if let workspace = study.workspace {
-            if let facts = try? StudyBookFacts.read(workspace, on: day) {
+
+
+
+
+        if study.loadProblem != nil {
+            book.books = .unreadable
+        } else if let workspace = study.workspace {
+            if study.matchesDisk(), let facts = try? StudyBookFacts.read(workspace, on: day) {
                 book.books = .read(facts.lookBooks().map { CoachLook.Entry(title: $0.title, lines: $0.lines) })
             } else {
                 book.books = .unreadable
             }
+        }
+        if life.state != nil, life.loadProblem == nil, life.matchesDisk() {
+            book.life = life.state
+        } else {
+            book.lifeUnreadable = life.state != nil || life.loadProblem != nil
         }
         return book
     }

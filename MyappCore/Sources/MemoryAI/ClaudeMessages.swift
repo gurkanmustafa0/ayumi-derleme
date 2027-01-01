@@ -501,6 +501,10 @@ public enum ClaudeReply: Equatable, Sendable {
         var isDamaged: Bool {
             (stop_reason ?? "").isEmpty || stop_reason == ClaudeReply.damagedStop || content.contains { ($0.type == "text") != ($0.text != nil) }
                 || isInterrupted
+
+
+
+                || (stop_reason != "tool_use" && content.contains { $0.type == "tool_use" })
         }
 
 

@@ -12,6 +12,9 @@ import MemoryAI
 #if canImport(SyncContracts)
 import SyncContracts
 #endif
+#if canImport(LifeDomain)
+import LifeDomain
+#endif
 
 
 
@@ -401,6 +404,11 @@ final class CoachScreenModel {
         guard let now = lookSource() else { return false }
         if let a = was as? CoachDayBook { return (now as? CoachDayBook) == a }
         return now.topics == was.topics
+    }
+
+    private func permitsTurn(_ reading: CoachLook.Source?, _ item: PendingSend, generation: Int, day: LocalDay, key: String?, replyID: UUID,
+                             expectedLedger: AIBudgetLedger) -> Bool {
+        lookStands(reading) && permitsTransport(item, generation: generation, day: day, key: key, replyID: replyID, expectedLedger: expectedLedger)
     }
 
     private func permitsTransport(_ item: PendingSend, generation: Int, day: LocalDay, key: String?, replyID: UUID, expectedLedger: AIBudgetLedger) -> Bool {
@@ -1775,7 +1783,8 @@ final class CoachScreenModel {
 
 
 
-        if task == .chat, !isRehearsal, !readOnly, !importOnly, !initialSession, !readOnlySession, !privacy.next, !privacy.forbidsKeeping,
+
+        if task == .chat, queuedPlanDay == nil, !isRehearsal, !readOnly, !importOnly, !initialSession, !readOnlySession, !privacy.next, !privacy.forbidsKeeping,
            !queuedSelfStart, image == nil, request.web == nil, let source = lookSource() {
             request = CoachCall.offeringLook(request, from: source, exchange: exchange, ledger: book, now: Date())
         }
@@ -2018,8 +2027,8 @@ final class CoachScreenModel {
 
 
 
-                                                 guard await self?.lookStands(reading) == true else { return false }
-                                                 return await self?.permitsTransport(item, generation: generation, day: requestDay, key: key, replyID: replyID, expectedLedger: before) == true
+
+                                                 await self?.permitsTurn(reading, item, generation: generation, day: requestDay, key: key, replyID: replyID, expectedLedger: before) == true
                                              },
                                              onText: { live.add($0) },
                                              keep: { result, bills in
@@ -3664,7 +3673,19 @@ struct CoachDayBook: CoachLook.Source, Equatable {
     }
     var books: Books? = nil
 
-    var topics: [CoachLook.Topic] { books == nil ? [.gun] : [.gun, .kitaplar] }
+
+    var life: LifePilotState? = nil
+
+
+    var lifeUnreadable = false
+
+    var topics: [CoachLook.Topic] {
+        [.gun] + (books == nil ? [] : [.kitaplar]) + [.hedefler] + (life == nil && !lifeUnreadable ? [] : [.olcumler, .beslenme])
+    }
+    private func asked(_ day: String) -> LocalDay? {
+        let p: [Int] = day.split(separator: "-").compactMap { Int($0) }
+        return p.count == 3 ? try? LocalDay(year: p[0], month: p[1], day: p[2]) : nil
+    }
     func lines(_ topic: CoachLook.Topic, day: String, about: String) -> [String]? {
         if case .lines(let l) = read(topic, day: day, about: about) { return l }
         return nil
@@ -3673,6 +3694,22 @@ struct CoachDayBook: CoachLook.Source, Equatable {
         if topic == .kitaplar, let books {
             guard case .read(let entries) = books else { return .unreadable }
             return CoachLook.read(entries, about: about)
+        }
+        if topic == .hedefler {
+            let past = state.lookPastPeriods().map { CoachLook.Entry(title: $0.title, lines: $0.lines) }
+
+            guard !past.isEmpty else { return .lines(["Kapanmış dönem yok. Açık hedefler önündeki özette."]) }
+            return CoachLook.read(past, about: about)
+        }
+        if topic == .olcumler || topic == .beslenme, lifeUnreadable { return .unreadable }
+        if topic == .olcumler, let life {
+            return CoachLook.read(life.lookMeasurements(today: today).map { CoachLook.Entry(title: $0.title, lines: $0.lines) }, about: about)
+        }
+        if topic == .beslenme, let life {
+
+            guard let on = day.isEmpty ? today : asked(day) else { return .unreadable }
+            guard on <= today, let first = try? today.adding(days: -CoachPilotState.lookBack), on >= first else { return .notAllowed }
+            return .lines(life.lookMealLines(on: on))
         }
         guard topic == .gun else { return .notAllowed }
         let p: [Int] = day.split(separator: "-").compactMap { Int($0) }
