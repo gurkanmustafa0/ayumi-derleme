@@ -96,10 +96,8 @@ extension CoachCommandRunner {
     func writtenStamp(_ c: CoachCommand) -> String? {
         switch c.kind {
         case .editEvent, .removeEvent:
-            guard let title = c.cleanTitle, let day = CoachCommand.day(c.date), let state = life.state else { return nil }
-            let rows = life.events(on: day).filter { Self.same($0.title, title) }
-
-            return Self.stampOne("event", rows.compactMap { row in state.events.first(where: { $0.id == row.id }) })
+            guard let title = c.cleanTitle, let day = CoachCommand.day(c.date), let found = life.storedEvents(named: title, on: day) else { return nil }
+            return Self.stampOne("event", found)
         case .logExercise:
             guard life.state != nil else { return nil }
             guard let workout = life.todayWorkout else { return ClaudeBridge.noTarget }
@@ -117,10 +115,7 @@ extension CoachCommandRunner {
     }
 
     static func stampOne<T: Encodable>(_ tag: String, _ found: [T]) -> String? {
-        guard found.count == 1, let one = found.first else {
-            return found.isEmpty ? ClaudeBridge.noTarget : ClaudeBridge.manyTargets
-        }
-        return ClaudeBridge.fingerprint(one).map { tag + "|" + $0 }
+        ClaudeBridge.stampOne(tag, found)
     }
 }
 

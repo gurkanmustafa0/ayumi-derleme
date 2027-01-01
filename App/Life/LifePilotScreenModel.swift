@@ -1093,6 +1093,15 @@ final class LifePilotScreenModel {
 
     func events(on day: LocalDay) -> [LifePilotState.EventRecord] { state?.events(on: day) ?? [] }
 
+
+
+    func storedEvents(named title: String, on day: LocalDay) -> [LifePilotState.EventRecord]? {
+        guard let state else { return nil }
+        let key = TaskShaping.matchKey(title)
+        return state.events(on: day).filter { TaskShaping.matchKey($0.title) == key }
+            .compactMap { row in state.events.first(where: { $0.id == row.id }) }
+    }
+
     func events(inPlanningDay day: LocalDay) -> [LifePilotState.PlanningDayEvent] { state?.events(inPlanningDay: day) ?? [] }
 
     var upcomingEvents: [LifePilotState.EventRecord] {
