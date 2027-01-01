@@ -1,0 +1,3080 @@
+{
+  "testIdentifier" : "List26UITests/testCardsGoOnPastTheDailyLimit()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testCardsGoOnPastTheDailyLimit",
+  "testName" : "testCardsGoOnPastTheDailyLimit()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2027-01-01 at 05.12.15 PM.mp4",
+              "payloadId" : "0~mRmHaptOcm5kuBcyc1TCsQKgPK017-xLkxe4_Cv5SkK0qihY2z31rO3fK-ucoOnd685CdtANj6fnq4GgZdmDqQ==",
+              "timestamp" : 1798823535.42,
+              "uuid" : "DF3E42D2-141B-4954-B8B1-C25FDC3F4E3D"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823535.42,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823535.359,
+          "title" : "Start Test at 2027-01-01 17:12:15.359"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823535.421,
+          "title" : "Set Up"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823535.423,
+                  "title" : "Terminate com.example.myapp:13273"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823539.743,
+                  "title" : "Setting up automation session"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823542.218,
+                  "title" : "Wait for com.example.myapp to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823535.423,
+              "title" : "Launch com.example.myapp"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823535.423,
+          "title" : "Open com.example.myapp"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823548.09,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823548.083,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823547.08,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.35 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823555.55,
+              "uuid" : "7BD17DB7-06D3-4362-BF4D-B7C7B46AAAD1"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823554.368,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823554.448,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823555.042,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823554.907,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.35 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823555.55,
+                  "uuid" : "7BD17DB7-06D3-4362-BF4D-B7C7B46AAAD1"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823555.55,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823555.112,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823555.552,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823554.367,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823556.617,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823556.616,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823555.559,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.37 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823557.502,
+              "uuid" : "395B8B54-92FB-4449-9105-8A874591518A"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823556.862,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823556.867,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823557.117,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823557.011,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.37 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823557.502,
+                  "uuid" : "395B8B54-92FB-4449-9105-8A874591518A"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823557.502,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823557.178,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823557.504,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823556.862,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823558.844,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823558.843,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823557.81,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.39 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823559.398,
+              "uuid" : "9E66896F-0A83-41AB-A1E1-CD81355E04FC"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823558.931,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823558.938,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823559.049,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823558.999,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.39 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823559.398,
+                  "uuid" : "9E66896F-0A83-41AB-A1E1-CD81355E04FC"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823559.398,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823559.101,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823559.399,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823558.931,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823560.461,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823560.457,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823559.405,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.41 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823561.236,
+              "uuid" : "6C5F6FEA-82FE-4A1F-BDA6-31043BFB3359"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823560.641,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823560.647,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823560.873,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823560.777,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.41 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823561.236,
+                  "uuid" : "6C5F6FEA-82FE-4A1F-BDA6-31043BFB3359"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823561.236,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823560.916,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823561.239,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823560.639,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823562.307,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823562.305,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823561.247,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.43 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823563.018,
+              "uuid" : "78E9DB92-FA83-4DB6-8D12-2382C032F677"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823562.41,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823562.42,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823562.617,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823562.546,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.43 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823563.018,
+                  "uuid" : "78E9DB92-FA83-4DB6-8D12-2382C032F677"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823563.018,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823562.677,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823563.019,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823562.41,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823564.034,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823564.033,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823563.024,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.44 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823564.785,
+              "uuid" : "901BF150-852B-4410-B4D0-62C83C8DBE2D"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823564.208,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823564.213,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823564.389,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823564.272,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.44 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823564.785,
+                  "uuid" : "901BF150-852B-4410-B4D0-62C83C8DBE2D"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823564.785,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823564.444,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823564.787,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823564.208,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823565.82,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823565.817,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823564.794,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.46 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823566.568,
+              "uuid" : "E4F630C2-E3FB-455F-A5B8-CDB31F625E26"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823565.976,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823565.979,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823566.151,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823566.06,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.46 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823566.568,
+                  "uuid" : "E4F630C2-E3FB-455F-A5B8-CDB31F625E26"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823566.568,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823566.233,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823566.569,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823565.975,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823567.62,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823567.617,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823566.581,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.48 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823568.509,
+              "uuid" : "BFC4707C-0316-4D0B-B7E5-CED04731B45A"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823567.777,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823567.781,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823568.102,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823567.983,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.48 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823568.509,
+                  "uuid" : "BFC4707C-0316-4D0B-B7E5-CED04731B45A"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823568.509,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823568.158,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823568.517,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823567.777,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823569.626,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823569.617,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823568.531,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.50 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823570.404,
+              "uuid" : "31374A7C-979E-4449-AFEC-41EDD3123F4B"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823569.759,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823569.77,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823569.992,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823569.909,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.50 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823570.404,
+                  "uuid" : "31374A7C-979E-4449-AFEC-41EDD3123F4B"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823570.404,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823570.056,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823570.406,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823569.759,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823571.434,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823571.433,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823570.412,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.52 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823572.137,
+              "uuid" : "6D196A64-168A-4BF2-A078-2BB6FEB42E12"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823571.569,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823571.572,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823571.787,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823571.707,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.52 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823572.137,
+                  "uuid" : "6D196A64-168A-4BF2-A078-2BB6FEB42E12"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823572.137,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823571.833,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823572.138,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823571.568,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823573.218,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823573.217,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823572.146,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.54 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823574.229,
+              "uuid" : "438C3120-6C8C-4294-A943-A95F7AEE9CCC"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823573.561,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823573.564,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823573.809,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823573.699,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.54 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823574.229,
+                  "uuid" : "438C3120-6C8C-4294-A943-A95F7AEE9CCC"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823574.229,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823573.872,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823574.231,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823573.56,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823575.29,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823575.283,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823574.237,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.56 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823576.11,
+              "uuid" : "17B9CFC6-EF9C-4F57-AE79-AA8A055E5A18"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823575.465,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823575.469,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823575.727,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823575.614,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.56 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823576.11,
+                  "uuid" : "17B9CFC6-EF9C-4F57-AE79-AA8A055E5A18"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823576.11,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823575.78,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823576.112,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823575.465,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823577.171,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823577.167,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823576.119,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.58 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823578.019,
+              "uuid" : "FD9F4C48-B290-465F-BFE9-1FAF2BD76BDA"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823577.394,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823577.402,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823577.613,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823577.514,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.58 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823578.019,
+                  "uuid" : "FD9F4C48-B290-465F-BFE9-1FAF2BD76BDA"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823578.019,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823577.683,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823578.022,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823577.393,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823579.038,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823579.036,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823578.027,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.12.59 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823579.792,
+              "uuid" : "A801A0DF-833F-4464-ABBD-88E2EDFE1976"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823579.151,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823579.159,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823579.438,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823579.349,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.12.59 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823579.792,
+                  "uuid" : "A801A0DF-833F-4464-ABBD-88E2EDFE1976"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823579.792,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823579.488,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823579.795,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823579.151,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823580.822,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823580.817,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823579.803,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.01 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823581.605,
+              "uuid" : "108C36E3-0563-4FEB-9A98-77A25E2F9AD2"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823580.974,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823580.979,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823581.233,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823581.11,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.01 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823581.605,
+                  "uuid" : "108C36E3-0563-4FEB-9A98-77A25E2F9AD2"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823581.605,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823581.29,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823581.606,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823580.974,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823582.696,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823582.686,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823581.614,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.03 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823583.58,
+              "uuid" : "0BEAE544-D8E5-4C88-8FF3-232ADD546AD6"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823582.812,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823582.816,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823583.194,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823583.081,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.03 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823583.58,
+                  "uuid" : "0BEAE544-D8E5-4C88-8FF3-232ADD546AD6"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823583.58,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823583.262,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823583.582,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823582.812,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823584.623,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823584.618,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823583.598,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.05 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823585.348,
+              "uuid" : "F1800AB4-5DD2-4C7F-8FA2-09FC4EABC7F1"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823584.752,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823584.757,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823584.973,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823584.911,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.05 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823585.348,
+                  "uuid" : "F1800AB4-5DD2-4C7F-8FA2-09FC4EABC7F1"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823585.348,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823585.03,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823585.349,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823584.752,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823586.371,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823586.367,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823585.358,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.07 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823587.153,
+              "uuid" : "143DE0E1-58D3-45F4-849B-1BB4595423BD"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823586.494,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823586.499,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823586.744,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823586.656,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.07 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823587.153,
+                  "uuid" : "143DE0E1-58D3-45F4-849B-1BB4595423BD"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823587.153,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823586.823,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823587.156,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823586.494,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823588.219,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823588.217,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823587.166,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.08 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823588.969,
+              "uuid" : "F013DBF6-29A5-4797-9662-5FDFE9BE20C6"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823588.439,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823588.443,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823588.623,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823588.552,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.08 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823588.969,
+                  "uuid" : "F013DBF6-29A5-4797-9662-5FDFE9BE20C6"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823588.969,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823588.663,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823588.97,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823588.438,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823589.995,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823589.993,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823588.978,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.10 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823590.929,
+              "uuid" : "202D2BC2-7B96-4D84-AC3E-64C718D786CF"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823590.2,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823590.209,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823590.526,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823590.412,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.10 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823590.929,
+                  "uuid" : "202D2BC2-7B96-4D84-AC3E-64C718D786CF"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823590.929,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823590.589,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823590.931,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823590.2,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823592.021,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823592.018,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823590.989,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.12 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823592.82,
+              "uuid" : "BF75263C-B3F7-40B4-84FA-78920BFA037D"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823592.211,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823592.216,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823592.446,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823592.35,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.12 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823592.82,
+                  "uuid" : "BF75263C-B3F7-40B4-84FA-78920BFA037D"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823592.82,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823592.507,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823592.821,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823592.211,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823593.881,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823593.877,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823592.828,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.15 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823595.889,
+              "uuid" : "CAE453D9-A8BC-4D5A-B639-21CB411D82DD"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823594.46,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823594.523,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823595.364,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823595.205,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.15 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823595.889,
+                  "uuid" : "CAE453D9-A8BC-4D5A-B639-21CB411D82DD"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823595.889,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823595.462,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823595.892,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823594.46,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823596.957,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823596.956,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823595.91,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.17 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823597.685,
+              "uuid" : "098C3517-72C7-41D9-A0B1-341717789D78"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823597.191,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823597.195,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823597.346,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823597.294,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.17 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823597.685,
+                  "uuid" : "098C3517-72C7-41D9-A0B1-341717789D78"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823597.685,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823597.384,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823597.687,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823597.191,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823598.736,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823598.734,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823597.694,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.19 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823599.405,
+              "uuid" : "46561C92-693A-4A18-9966-B7196A9C3476"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823598.93,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823598.936,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823599.075,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823599.03,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.19 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823599.405,
+                  "uuid" : "46561C92-693A-4A18-9966-B7196A9C3476"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823599.405,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823599.109,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823599.405,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823598.93,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823600.42,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823600.417,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823599.408,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.21 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823601.189,
+              "uuid" : "36EE7008-73A9-4E2C-AFA7-A7E629B6C7A4"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823600.552,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823600.558,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823600.791,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823600.692,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.21 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823601.189,
+                  "uuid" : "36EE7008-73A9-4E2C-AFA7-A7E629B6C7A4"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823601.189,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823600.866,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823601.19,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823600.551,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823602.217,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823602.216,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823601.193,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.23 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823603.008,
+              "uuid" : "E1217957-5FBD-425A-BF4C-61BCD75F4A43"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823602.319,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823602.341,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823602.622,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823602.531,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.23 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823603.008,
+                  "uuid" : "E1217957-5FBD-425A-BF4C-61BCD75F4A43"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823603.008,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823602.667,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823603.009,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823602.319,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823604.035,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823604.033,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823603.019,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.24 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823604.71,
+              "uuid" : "B8E3AD38-9FCE-4491-8D4F-B97B14AC1E86"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823604.147,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823604.151,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823604.339,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823604.254,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.24 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823604.71,
+                  "uuid" : "B8E3AD38-9FCE-4491-8D4F-B97B14AC1E86"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823604.71,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823604.399,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823604.712,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823604.147,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823605.77,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823605.768,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823604.718,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.26 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823606.677,
+              "uuid" : "09E0E4FA-A612-4F84-B427-E98B6961A284"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823605.978,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823605.982,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823606.267,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823606.143,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.26 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823606.677,
+                  "uuid" : "09E0E4FA-A612-4F84-B427-E98B6961A284"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823606.677,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823606.326,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823606.678,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823605.978,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823607.742,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823607.74,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823606.681,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.28 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823608.501,
+              "uuid" : "BC8006D0-6B9A-44B4-ABB0-9BE06D9903D4"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823607.882,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823607.887,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823608.101,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823608.024,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.28 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823608.501,
+                  "uuid" : "BC8006D0-6B9A-44B4-ABB0-9BE06D9903D4"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823608.501,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823608.18,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823608.502,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823607.881,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823609.57,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823609.567,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823608.506,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.30 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823610.478,
+              "uuid" : "8A53AD01-0252-4DA8-974E-E247D734A148"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823609.768,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823609.771,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823610.134,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823610.04,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.30 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823610.478,
+                  "uuid" : "8A53AD01-0252-4DA8-974E-E247D734A148"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823610.478,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823610.176,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823610.479,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823609.767,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823611.514,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823611.508,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823610.489,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.32 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823612.434,
+              "uuid" : "28F3EFC1-8047-4EC2-8BB5-CD81F12D483F"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823611.71,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823611.72,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823612.043,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823611.942,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.32 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823612.434,
+                  "uuid" : "28F3EFC1-8047-4EC2-8BB5-CD81F12D483F"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823612.434,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823612.104,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823612.435,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823611.71,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823613.45,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823613.447,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823612.438,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.34 PM",
+              "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+              "timestamp" : 1798823614.258,
+              "uuid" : "4EC7A3A9-2911-4AB8-AFF0-45313EB83DD3"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823613.639,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823613.643,
+              "title" : "Find the \"Bildim\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823613.887,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823613.765,
+              "title" : "Check for interrupting elements affecting \"Bildim\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.34 PM",
+                  "payloadId" : "0~EeBZrkzuOShkPZFNxxnE_enT7C5rttOSxTh4cbT5RjB2ZyuPtzp81dZIsZJbxDSmZvzUULxZKMM34EGwTgSojw==",
+                  "timestamp" : 1798823614.258,
+                  "uuid" : "4EC7A3A9-2911-4AB8-AFF0-45313EB83DD3"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823614.258,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823613.945,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823614.258,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823613.638,
+          "title" : "Tap \"Bildim\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823615.286,
+                  "title" : "Checking existence of `\"Cevabı göster\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823615.284,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Cevabı göster\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823614.262,
+          "title" : "Waiting 10.0s for \"Cevabı göster\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 05.13.36 PM",
+              "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+              "timestamp" : 1798823616.229,
+              "uuid" : "4FC231F6-89A3-4E2E-8961-FC5112F4210F"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823615.47,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823615.478,
+              "title" : "Find the \"Cevabı göster\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823615.806,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823615.668,
+              "title" : "Check for interrupting elements affecting \"Cevabı göster\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 05.13.36 PM",
+                  "payloadId" : "0~Z-gAP6iURNz9bG5AS_Lur4tJ0SA9uCG-5WXm-DS-zlc3Ujyo351_kTXS4JhM9lAiz3VjYdTD9bxOH4U6jX9C3g==",
+                  "timestamp" : 1798823616.229,
+                  "uuid" : "4FC231F6-89A3-4E2E-8961-FC5112F4210F"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823616.229,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823615.862,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823616.23,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823615.47,
+          "title" : "Tap \"Cevabı göster\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Bildim\" Button`_0_4B208348-09D4-431D-96B2-36955E233724.txt",
+              "payloadId" : "0~ucDRpE1dOu9-6d2fo0ZMixGbdoF5zc-3xqggtgK8A3-qP7zwDr1RxxpGZ8vCcFm2_Z2GhPGH9BgthFI5Shdw2w==",
+              "timestamp" : 1798823617.846,
+              "uuid" : "648E8275-7D25-4432-B549-0F9EAFFB7674"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Bildim\" Button`_0_749B3ADC-09F0-43E5-9723-736A272867BF.txt",
+              "payloadId" : "0~ucDRpE1dOu9-6d2fo0ZMixGbdoF5zc-3xqggtgK8A3-qP7zwDr1RxxpGZ8vCcFm2_Z2GhPGH9BgthFI5Shdw2w==",
+              "timestamp" : 1798823618.493,
+              "uuid" : "93F542C1-193B-400C-82C0-156BAC08176E"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Bildim\" Button`_0_6FF5FE86-0308-463C-BA35-936232AEB5FF.txt",
+              "payloadId" : "0~ucDRpE1dOu9-6d2fo0ZMixGbdoF5zc-3xqggtgK8A3-qP7zwDr1RxxpGZ8vCcFm2_Z2GhPGH9BgthFI5Shdw2w==",
+              "timestamp" : 1798823619.458,
+              "uuid" : "1FBF0E43-3995-48C9-A726-151F5DB50C7B"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Bildim\" Button`_0_9B3588AB-9811-4FBE-9487-6E8C5933AA7F.txt",
+              "payloadId" : "0~ucDRpE1dOu9-6d2fo0ZMixGbdoF5zc-3xqggtgK8A3-qP7zwDr1RxxpGZ8vCcFm2_Z2GhPGH9BgthFI5Shdw2w==",
+              "timestamp" : 1798823620.402,
+              "uuid" : "66150BEC-B830-47DC-9854-368EC8DC450F"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Bildim\" Button`_0_020B6A0A-4CEA-4FF3-8655-D50BB952C41D.txt",
+              "payloadId" : "0~ucDRpE1dOu9-6d2fo0ZMixGbdoF5zc-3xqggtgK8A3-qP7zwDr1RxxpGZ8vCcFm2_Z2GhPGH9BgthFI5Shdw2w==",
+              "timestamp" : 1798823621.453,
+              "uuid" : "87CE9885-C8B5-4784-A68E-48FC85564410"
+            }
+          ],
+          "childActivities" : [
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Bildim\" Button`_0_4B208348-09D4-431D-96B2-36955E233724.txt",
+                  "payloadId" : "0~ucDRpE1dOu9-6d2fo0ZMixGbdoF5zc-3xqggtgK8A3-qP7zwDr1RxxpGZ8vCcFm2_Z2GhPGH9BgthFI5Shdw2w==",
+                  "timestamp" : 1798823617.846,
+                  "uuid" : "648E8275-7D25-4432-B549-0F9EAFFB7674"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823617.29,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823617.839,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823617.846,
+                  "title" : "Debug description for `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823617.286,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Bildim\" Button`_0_749B3ADC-09F0-43E5-9723-736A272867BF.txt",
+                  "payloadId" : "0~ucDRpE1dOu9-6d2fo0ZMixGbdoF5zc-3xqggtgK8A3-qP7zwDr1RxxpGZ8vCcFm2_Z2GhPGH9BgthFI5Shdw2w==",
+                  "timestamp" : 1798823618.493,
+                  "uuid" : "93F542C1-193B-400C-82C0-156BAC08176E"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823618.266,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823618.491,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823618.493,
+                  "title" : "Debug description for `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823618.265,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Bildim\" Button`_0_6FF5FE86-0308-463C-BA35-936232AEB5FF.txt",
+                  "payloadId" : "0~ucDRpE1dOu9-6d2fo0ZMixGbdoF5zc-3xqggtgK8A3-qP7zwDr1RxxpGZ8vCcFm2_Z2GhPGH9BgthFI5Shdw2w==",
+                  "timestamp" : 1798823619.458,
+                  "uuid" : "1FBF0E43-3995-48C9-A726-151F5DB50C7B"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823619.316,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823619.457,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823619.458,
+                  "title" : "Debug description for `\"Bildim\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823619.315,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Bildim\" Button`_0_9B3588AB-9811-4FBE-9487-6E8C5933AA7F.txt",
+                  "payloadId" : "0~ucDRpE1dOu9-6d2fo0ZMixGbdoF5zc-3xqggtgK8A3-qP7zwDr1RxxpGZ8vCcFm2_Z2GhPGH9BgthFI5Shdw2w==",
+                  "timestamp" : 1798823620.402,
+                  "uuid" : "66150BEC-B830-47DC-9854-368EC8DC450F"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823620.284,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823620.402,
+                  "title" : "Debug description for `\"Bildim\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823620.402,
+                  "title" : "Capturing element debug description"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823620.283,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Bildim\" Button`_0_020B6A0A-4CEA-4FF3-8655-D50BB952C41D.txt",
+                  "payloadId" : "0~ucDRpE1dOu9-6d2fo0ZMixGbdoF5zc-3xqggtgK8A3-qP7zwDr1RxxpGZ8vCcFm2_Z2GhPGH9BgthFI5Shdw2w==",
+                  "timestamp" : 1798823621.453,
+                  "uuid" : "87CE9885-C8B5-4784-A68E-48FC85564410"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823621.272,
+                  "title" : "Checking existence of `\"Bildim\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823621.453,
+                  "title" : "Debug description for `\"Bildim\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798823621.453,
+                  "title" : "Capturing element debug description"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823621.271,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bildim\" Button`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823621.454,
+              "title" : "Checking existence of `\"Bildim\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823616.264,
+          "title" : "Waiting 5.0s for \"Bildim\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_F3EAD2F0-1352-4475-B1C0-3A5AAEAD8352.myapp",
+              "payloadId" : "0~tNBgSNG0bDa9TWWRBx3e8vTAgypfoN_LUHmmYAeDxqBnhjfP79L_QpKHR19ruYyxH9Zi6RQvJRlH8-drltg80Q==",
+              "timestamp" : 1798823621.889,
+              "uuid" : "4C212F7E-D604-4FBF-AD29-09193606EC37"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 05.13.41 PM",
+              "payloadId" : "0~oSBDCBNUMVFkCn584BmSi4UmMNHvC_lLZAzzJAk3jGHSpdz-5G-xaK4vmPODkCwUy2uc3BZIEFGq_pqA3ji4_A==",
+              "timestamp" : 1798823621.89,
+              "uuid" : "219894BB-6E18-4649-97AE-13FF8B2AE140"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823621.611,
+              "title" : "Requesting snapshot of accessibility hierarchy for app with pid 14281"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823621.889,
+              "title" : "App UI hierarchy for com.example.myapp"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798823621.89,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823621.602,
+          "title" : "Collecting debug information to assist test failure triage"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "List26UITests.testCardsGoOnPastTheDailyLimit()"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "@objc List26UITests.testCardsGoOnPastTheDailyLimit()"
+            }
+          ],
+          "isAssociatedWithFailure" : true,
+          "startTime" : 1798823622.004,
+          "title" : "XCTAssertTrue failed"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798823622.728,
+          "title" : "Tear Down"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "2843735E-ED0F-4AAD-82E3-37EF276C84E6",
+        "deviceName" : "test",
+        "modelName" : "iPad Pro 11-inch (M4)",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}
