@@ -1,0 +1,67 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "A76FD2DA-19A1-4EE2-9997-DD3E5C4B3042",
+      "deviceName" : "test",
+      "modelName" : "iPhone 16 Pro Max",
+      "osBuildNumber" : "23C54",
+      "osVersion" : "26.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "duration" : "Ran for 58 seconds",
+  "durationInSeconds" : 58.31863510608673,
+  "hasMediaAttachments" : false,
+  "hasPerformanceMetrics" : false,
+  "startTime" : 1798843072.955,
+  "testDescription" : "Test case with 1 run",
+  "testIdentifier" : "JourneyUITests/testADeleteCardTakesOnlyItsOwnEvent()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testADeleteCardTakesOnlyItsOwnEvent",
+  "testName" : "testADeleteCardTakesOnlyItsOwnEvent()",
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ],
+  "testResult" : "Failed",
+  "testRuns" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "name" : "JourneyUITests.testADeleteCardTakesOnlyItsOwnEvent()",
+                  "nodeType" : "Source Code Reference"
+                },
+                {
+                  "name" : "@objc JourneyUITests.testADeleteCardTakesOnlyItsOwnEvent()",
+                  "nodeType" : "Source Code Reference"
+                }
+              ],
+              "name" : "XCTAssertTrue failed - silme kartı gelmedi",
+              "nodeType" : "Test Case Run",
+              "result" : "Failed"
+            }
+          ],
+          "duration" : "58s",
+          "durationInSeconds" : 58.31863510608673,
+          "name" : "Test Scheme Action",
+          "nodeIdentifier" : "1",
+          "nodeType" : "Test Plan Configuration",
+          "result" : "Failed"
+        }
+      ],
+      "details" : "iOS Simulator 26.2",
+      "duration" : "58s",
+      "durationInSeconds" : 58.31863510608673,
+      "name" : "iPhone 16 Pro Max",
+      "nodeIdentifier" : "A76FD2DA-19A1-4EE2-9997-DD3E5C4B3042",
+      "nodeType" : "Device",
+      "result" : "Failed"
+    }
+  ]
+}
