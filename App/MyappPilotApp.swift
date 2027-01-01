@@ -1126,7 +1126,16 @@ struct MyappPilotApp: App {
     private var coachDayBook: CoachLook.Source? {
         guard today.localConflict == nil, let state = today.state, let day = today.day,
               !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty) else { return nil }
-        return CoachDayBook(state: state, today: day)
+        var book = CoachDayBook(state: state, today: day)
+
+        if let workspace = study.workspace {
+            if let facts = try? StudyBookFacts.read(workspace, on: day) {
+                book.books = .read(facts.lookBooks().map { CoachLook.Entry(title: $0.title, lines: $0.lines) })
+            } else {
+                book.books = .unreadable
+            }
+        }
+        return book
     }
 
 

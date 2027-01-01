@@ -53,6 +53,40 @@ public enum CoachLook {
 
 
 
+
+
+    public struct Entry: Equatable, Sendable {
+        public let title: String
+        public let lines: [String]
+        public init(title: String, lines: [String]) { self.title = title; self.lines = lines }
+    }
+
+
+
+
+    public static func read(_ entries: [Entry], about: String) -> Read {
+        guard !entries.isEmpty else { return .none }
+        let wanted = CoachStance.folded(about).split(separator: " ").map(String.init)
+        func words(_ s: String) -> [String] { CoachStance.folded(s).split(separator: " ").map(String.init) }
+
+
+        func names(_ asked: String, _ word: String) -> Bool {
+            word.hasPrefix(asked) || (word.count >= 4 && asked.hasPrefix(word))
+        }
+        var kept = entries
+        if !wanted.isEmpty {
+            let byTitle = entries.filter { e in let w = words(e.title); return wanted.allSatisfy { x in w.contains { names(x, $0) } } }
+            kept = byTitle.isEmpty ? entries.filter { e in
+                let w = words(e.title) + e.lines.flatMap(words)
+                return wanted.allSatisfy { x in w.contains { names(x, $0) } }
+            } : byTitle
+        }
+        guard !kept.isEmpty else {
+            return .lines(["Bu adla kayıt bulunamadı. Olanlar: " + entries.map(\.title).joined(separator: ", ")])
+        }
+        return .lines(kept.flatMap { e in [e.title + ":"] + e.lines.map { "  " + $0 } })
+    }
+
     public struct Table: Source {
         public var days: [String: [String]]
         public var topics: [Topic: [String]]

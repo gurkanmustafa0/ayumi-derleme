@@ -1,0 +1,77 @@
+import Foundation
+import SharedKernel
+
+
+
+
+public struct StudyBookLook: Equatable, Sendable {
+    public let title: String
+    public let lines: [String]
+}
+
+extension StudyBookFacts {
+
+    public func lookBooks(lastRecords: Int = 3) -> [StudyBookLook] {
+        let shelf = StudyBookShelf.make(self)
+        func name(_ id: RecordID) -> String { catalog.sources.first { $0.id == id.rawValue }?.title ?? "kitap" }
+        func length(_ minutes: Int) -> String {
+            minutes < 60 ? "\(minutes) dk" : (minutes % 60 == 0 ? "\(minutes / 60) sa" : "\(minutes / 60) sa \(minutes % 60) dk")
+        }
+
+        func chapter(of page: Int, in book: RecordID) -> String? {
+            var best: (title: String, width: Int)?
+            for t in catalog.topics where t.sourceID == book.rawValue {
+                guard let f = t.firstPage, let l = t.lastPage, f <= page, page <= l else { continue }
+                if best == nil || l - f < best!.width { best = (t.title, l - f) }
+            }
+            return best?.title
+        }
+        return shelf.books.map { b in
+            var out: [String] = []
+            switch b.role {
+            case .main:
+                out.append(shelf.mainIsGuess ? "Durum: şu an okunan kitap (çalışma sırası ayarlanmamış; son kayıtlardan çıkarıldı)" : "Durum: şu an okunan kitap")
+            case .queued(let after): out.append("Durum: sırada bekliyor, \(name(after)) bitince")
+            case .finished(let marked):
+                let day = marked ?? b.finishedOn
+                out.append("Durum: ilk tur bitti" + (day.map { " (\($0.description))" } ?? ""))
+            case .unplanned: out.append(b.lastDay == nil ? "Durum: başlanmadı, çalışma sırasında değil" : "Durum: çalışma sırasında değil")
+            }
+            if let count = b.pageCount {
+                out.append("Sayfa: \(count) sayfanın \(min(b.pagesRead, count)) sayfası okundu" + (b.percent.map { " (%\($0))" } ?? ""))
+            } else if b.pagesRead > 0 {
+                out.append("Sayfa: \(b.pagesRead) sayfa okundu (kitabın sayfa sayısı girilmemiş)")
+            }
+            if !b.isFinished {
+                switch b.place {
+                case .start(let page), .continueAt(let page):
+                    out.append("Kaldığı yer: sıradaki sayfa \(page)" + (chapter(of: page, in: b.id).map { " (bölüm: \($0))" } ?? ""))
+                case .noPageLeft: out.append("Kaldığı yer: kayıtlı sayfalar kitabın sonuna geldi; ilk tur bitti diye işaretlenmemiş")
+                case .waiting, .notStarted, .firstPassDone:
+                    if let page = b.nextPage, b.lastDay != nil {
+                        out.append("Kaldığı yer: sıradaki sayfa \(page)" + (chapter(of: page, in: b.id).map { " (bölüm: \($0))" } ?? ""))
+                    }
+                }
+            }
+            let mine = records.filter { $0.sourceID == b.id }.sorted { ($0.day, $0.pages?.last ?? 0) > ($1.day, $1.pages?.last ?? 0) }
+            for r in mine.prefix(lastRecords) {
+                var parts: [String] = []
+                if let p = r.pages { parts.append(p.first == p.last ? "sayfa \(p.first)" : "sayfa \(p.first)–\(p.last)") }
+                if let t = r.topicID, let title = catalog.topics.first(where: { $0.id == t.rawValue })?.title { parts.append("konu \(title)") }
+                if let s = r.totalSeconds, s.isFinite, s >= 60 { parts.append(length(Int(s / 60))) } else if r.totalSeconds == nil { parts.append("süresi yok") }
+                if let q = r.questions { parts.append("\(q.total) soru (\(q.correct) doğru, \(q.incorrect) yanlış, \(q.blank) boş)") }
+                out.append("Kayıt \(r.day.description): " + (parts.isEmpty ? "ayrıntı yok" : parts.joined(separator: ", ")))
+            }
+            if mine.count > lastRecords { out.append("Daha eski \(mine.count - lastRecords) kayıt var.") }
+            var reviews: [String] = []
+            if !b.overdue.isEmpty { reviews.append("\(b.overdue.count) gecikmiş") }
+            if !b.dueToday.isEmpty { reviews.append("\(b.dueToday.count) bugün") }
+            if let next = b.upcoming.first { reviews.append("sıradaki \(next.dueDay.description)") }
+            if !reviews.isEmpty { out.append("Tekrar: " + reviews.joined(separator: ", ")) }
+            if b.wrongQuestionsDue > 0 { out.append("Bekleyen yanlış soru: \(b.wrongQuestionsDue)") }
+            if b.minutes > 0 { out.append("Toplam kayıtlı süre: \(length(b.minutes))") }
+            if let end = b.estimatedFinish { out.append("Bitiş tahmini (son 14 günün hızıyla): \(end.description)") }
+            return StudyBookLook(title: name(b.id), lines: out)
+        }
+    }
+}

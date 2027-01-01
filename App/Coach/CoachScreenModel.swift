@@ -3656,12 +3656,24 @@ struct CoachDayBook: CoachLook.Source, Equatable {
     let state: CoachPilotState
     let today: LocalDay
 
-    var topics: [CoachLook.Topic] { [.gun] }
+
+    enum Books: Equatable, Sendable {
+
+        case unreadable
+        case read([CoachLook.Entry])
+    }
+    var books: Books? = nil
+
+    var topics: [CoachLook.Topic] { books == nil ? [.gun] : [.gun, .kitaplar] }
     func lines(_ topic: CoachLook.Topic, day: String, about: String) -> [String]? {
         if case .lines(let l) = read(topic, day: day, about: about) { return l }
         return nil
     }
     func read(_ topic: CoachLook.Topic, day: String, about: String) -> CoachLook.Read {
+        if topic == .kitaplar, let books {
+            guard case .read(let entries) = books else { return .unreadable }
+            return CoachLook.read(entries, about: about)
+        }
         guard topic == .gun else { return .notAllowed }
         let p: [Int] = day.split(separator: "-").compactMap { Int($0) }
         guard p.count == 3, let asked = try? LocalDay(year: p[0], month: p[1], day: p[2]) else { return .unreadable }
