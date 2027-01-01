@@ -223,7 +223,7 @@ public enum CoachLook {
     public static func round(status: Int, data: Data) -> Round? {
 
 
-        guard (200..<300).contains(status), !ClaudeReply.isDamaged(data), let raw = try? JSONDecoder().decode(Raw.self, from: data),
+        guard (200..<300).contains(status), ClaudeReply.isWhole(data), let raw = try? JSONDecoder().decode(Raw.self, from: data),
               raw.stop_reason == "tool_use" else { return nil }
         var asks: [Ask] = []
         for block in raw.content {
@@ -233,8 +233,11 @@ public enum CoachLook {
             guard case .object(let o) = block, case .string(let kind)? = o["type"] else { return nil }
             switch kind {
             case "text": guard case .string? = o["text"] else { return nil }
-            case "thinking": guard case .string? = o["thinking"], case .string? = o["signature"] else { return nil }
-            case "redacted_thinking": guard case .string? = o["data"] else { return nil }
+
+
+
+            case "thinking": guard case .string? = o["thinking"], case .string(let sign)? = o["signature"], !sign.isEmpty else { return nil }
+            case "redacted_thinking": guard case .string(let hidden)? = o["data"], !hidden.isEmpty else { return nil }
             case "tool_use": guard case .object? = o["input"] else { return nil }
             default: return nil
             }

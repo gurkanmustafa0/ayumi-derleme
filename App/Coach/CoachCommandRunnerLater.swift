@@ -125,10 +125,15 @@ extension CoachCommandRunner {
         case .logMeasure:
             let metrics: [String: LifePilotState.Metric] = ["bel": .waist, "boyun": .neck, "kalca": .hip, "sagkol": .rightArm, "solkol": .leftArm, "gogus": .chest]
             guard let metric = c.string("metric").flatMap({ metrics[$0] }), let cm = c.amount else { return "Eksik bilgi." }
+
             var taken: Date?
-            if let day = CoachCommand.day(c.date), day != life.day {
-                guard let start = try? day.start(in: life.timeZone) else { return "Tarih anlaşılamadı." }
-                taken = start
+            if c.date != nil {
+                guard let written = CoachCommand.day(c.date) else { return "Tarih anlaşılamadı." }
+                switch LifePilotState.measureDay(written: written, now: Date(), zone: life.timeZone) {
+                case .now: break
+                case .earlier(let start): taken = start
+                case .future: return "Gelecek bir güne ölçüm yazılmaz."
+                }
             }
             life.message = nil
             switch life.addMeasurement(metric, value: cm, condition: nil, confirmed: false, takenAt: taken) {

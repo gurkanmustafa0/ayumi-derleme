@@ -333,8 +333,15 @@ public enum ClaudeBridge {
     public static func remoteRefusal(_ ok: CoachCommand) -> String? {
         guard ok.spec.bridge, ok.manualOnlyReason == nil, ok.tier == .a || ok.tier == .b else { return notFromAfarReason }
         if ok.kind == .editStudyRecord, ok.minutes == nil || !CoachCommand.onlyChatTimeArgs(ok.args) { return chatTimeOnlyReason }
+
+
+
+        if ok.kind == .addEvent, CoachCommand.appOnlyEventArgs.contains(where: { ok.args[$0] != nil }) { return appOnlyFieldsReason }
+        if ok.kind == .addMeal, ok.date != nil { return appOnlyFieldsReason }
         return nil
     }
+
+    public static let appOnlyFieldsReason = "Yineleme, hatırlatma ve geçmiş güne öğün uzaktan yazılmaz; uygulamadaki Koç'a söyle ya da ekrandan gir."
 
     public static let chatTimeOnlyReason = "Uzaktan yalnız sohbetten yazılan TUS süresi düzeltilir (yalnız kitap, tarih ve minutes); sayfa, soru ve notu uygulamada düzelt."
 

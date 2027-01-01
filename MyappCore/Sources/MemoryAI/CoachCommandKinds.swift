@@ -31,6 +31,11 @@ extension CoachCommand {
 
 
     public static let noHourWord = "yok"
+
+    public static let wholeSeriesWord = "seri"
+
+
+    public static let appOnlyEventArgs = ["every", "unit", "until", "remind", "remindAt"]
     static let eventReminds = ["yok", "saat", "aksam", "sabah", "hafta", "ozel"]
 
 
@@ -268,11 +273,18 @@ extension CoachCommand {
                 guard let n = Self.day(string("newDate")), n >= today, n <= last else { return nil }
                 a["newDate"] = .string(n.description)
             }
+
+
+            if self.args["scope"] != nil {
+                guard choice("scope", [Self.wholeSeriesWord]) != nil else { return nil }
+            }
+            let whole = self.args["scope"] != nil
             let allDay = start == Self.noHourWord
             if start != nil { guard allDay || Self.minute(start) != nil else { return nil } }
             if end != nil { guard !allDay, Self.minute(end) != nil else { return nil } }
             if let m = minutes { guard !allDay, (0...360).contains(m) else { return nil } }
             guard !a.isEmpty || start != nil || end != nil || minutes != nil else { return nil }
+            if whole { a["scope"] = .string(Self.wholeSeriesWord) }
             return CoachCommand(kind: kind, title: t, minutes: minutes, start: start, end: end, date: date, args: a)
         case .addGoal:
             guard let t = Self.cleanText(title, limit: 60) else { return nil }
@@ -444,7 +456,8 @@ extension CoachCommand {
             if start == Self.noHourWord { parts.append("bütün gün") } else if let s = start { parts.append("saat: \(s)") }
             if let e = end { parts.append("bitiş: \(e)") }
             if let m = minutes { parts.append("yol: \(m) dk") }
-            return "Etkinliği düzelt: \(when) · \(t) · " + (parts + eventExtrasLine).joined(separator: ", ")
+            let scope = string("scope") == Self.wholeSeriesWord ? " (yinelenen bütün günleri)" : ""
+            return "Etkinliği düzelt\(scope): \(when) · \(t) · " + (parts + eventExtrasLine).joined(separator: ", ")
         case .addGoal:
             if let d = Self.day(date) {
                 return "Tarihli hedef ekle: \(t) · \(dayName(d))" + (string("book").map { " · \($0)" + (string("measure") == "doldurma" ? " (doldurma)" : string("measure") == Self.reviewMeasure ? " (tekrar)" : " (ilk tur)") }
