@@ -1,0 +1,25 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Günümü planla
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+1	173,313	Kapat
+düğme	173,313	Kapat
+yazı	417,313	Günümü planla
+1	670,313	Diğer seçenekler
+düğme	670,313	Diğer seçenekler
+43	670,313	Daha Fazla
+yazı	214,374	1 Ocak Cuma
+yazı	260,435	Bugün neler yapacaksın?
+uzun-alan	417,539	Gün planın
+1	655,539	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	417,716	[kapalı] Koç’a gönder
+43	360,716	[kapalı] Yukarı Ok Dairesi
+yazı	417,716	[kapalı] Koç’a gönder
+düğme	417,780	[kapalı] Saatli planı önizle
+43	347,780	[kapalı] Saat
+yazı	417,780	[kapalı] Saatli planı önizle
+1	689,633	Düşey sarma çubuğu, 1 sayfa = %0
+1	689,633	Düşey sarma çubuğu, 1 sayfa = %0
