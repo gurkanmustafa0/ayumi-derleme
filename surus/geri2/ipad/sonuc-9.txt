@@ -1,0 +1,38 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Planı uygula
+beklendi
+bakıldı
+HATA bulunamadı: Bugün
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	35,57	Kenar Çubuğunu Göster
+yazı	417,57	Koç
+düğme	688,57	Yeni sohbet
+düğme	744,57	Sohbetler
+düğme	799,57	Daha Fazla
+düğme	399,119	Sabah brifingi. Ders hedefi 1 sa 53 dk.
+43	70,120	İleri
+yazı	160,119	Ders hedefi 1 sa 53 dk.
+düğme	759,120	Günün gidişatını gizle
+yazı	723,178	Fizyo 53 dk
+yazı	116,234	Planı yazdım.
+yazı	126,275	Günün planı
+yazı	405,304	14:17, Fizyo, 53 dk
+yazı	100,304	14:17
+yazı	153,304	Fizyo
+yazı	711,304	53 dk
+yazı	123,332	Toplam ders
+yazı	405,332	Toplam ders, 53 dk
+yazı	149,359	Bateri: saatsiz iş oluyor
+yazı	126,385	Fizyo: ekleniyor
+yazı	208,411	Bateri planda yok; listende saatsiz duruyor.
+43	87,438	Seçili
+yazı	126,438	Uygulandı
+1	816,599	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,599	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	38,1155	Ekle ve seçenekler
+43	38,1155	Ekle
+1	417,1157	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	796,1155	[kapalı] Gönder
