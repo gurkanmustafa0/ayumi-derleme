@@ -1404,7 +1404,9 @@ extension CoachPilotState {
 
         if i == 0 {
             let old = before.record(for: day), off = Set(draft.replacing + draft.recalling)
-            r.accepted[i].firstWas = FirstPlanState(locks: old.locks, tasks: old.tasks.filter { off.contains($0.id) })
+
+            let late = Set(draft.nextPins.map(\.taskID))
+            r.accepted[i].firstWas = FirstPlanState(locks: old.locks, tasks: old.tasks.filter { off.contains($0.id) || late.contains($0.id) })
         }
         if draft.replacesEarlierPlan {
             r.accepted[i].replaced = draft.replacing + draft.recalling
