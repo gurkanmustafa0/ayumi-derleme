@@ -1,0 +1,84 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "FC50AC54-03EE-420B-A79D-13B9C8744868",
+      "deviceName" : "test",
+      "modelName" : "iPad Pro 11-inch (M4)",
+      "osBuildNumber" : "23C54",
+      "osVersion" : "26.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "duration" : "Ran for 23 seconds",
+  "durationInSeconds" : 23.92602300643921,
+  "hasMediaAttachments" : false,
+  "hasPerformanceMetrics" : false,
+  "startTime" : 1798836301.326,
+  "testDescription" : "Test case with 1 run",
+  "testIdentifier" : "NavigationUITests/testPagesOneAfterAnother()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/NavigationUITests/testPagesOneAfterAnother",
+  "testName" : "testPagesOneAfterAnother()",
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ],
+  "testResult" : "Failed",
+  "testRuns" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "name" : "Complete Issue Description.txt",
+                  "nodeIdentifier" : "994DFA62-6032-4B83-B56E-EF988966E748",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "details" : "0~TVMSIW5UCUD-ssmuC6b_tFRdgVDafWkQCQTJlSUEKWx6ylCTsJ-RWdnywc18lmzrGdOI1gFcYmnhl-rZ7YUt2Q==",
+                  "name" : "App UI hierarchy for com.example_0_753CF84E-7236-4278-A33F-018E9675184C.myapp",
+                  "nodeIdentifier" : "7FB87B52-F400-44EB-BB0B-BCBF889AF228",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "details" : "0~G5huX2TIydzwW81q27nOzo8kyPt51fOeJccYZbbN2CerLLUZO1F3Hbb_P3mFKI6L2go66UwWX7Rs2VWbD9cefA==",
+                  "name" : "UI Snapshot 2027-01-01 at 08.45.24 PM",
+                  "nodeIdentifier" : "90B9BF5D-4D34-4B61-9523-D6B504529843",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "name" : "NavigationUITests.testPagesOneAfterAnother()",
+                  "nodeType" : "Source Code Reference"
+                },
+                {
+                  "name" : "@objc NavigationUITests.testPagesOneAfterAnother()",
+                  "nodeType" : "Source Code Reference"
+                }
+              ],
+              "name" : "Failed to tap \"Beslenme\" StaticText: No matches found for first query match sequence: `Descendants matching type StaticText` -> `Elements matching predicate '\"Beslenme\" IN identifiers'`, given input App element pid: 44077\nPossibly caused by runtime issues:\nAutomation type mismatch: computed Other from legacy attributes vs StaticText from modern attribute. Input attributes and values: {\n    \"XC_kAXXCAttributeAutomationType\" = 48;\n    \"XC_kAXXCAttributeElementBaseType\" = UILabel;\n    \"XC_kAXXCAttributeElementType\" = UILabel;\n    \"XC_kAXXCAttributeTraits\" = 8590000128;\n}\nSee test report attachments for more detail.",
+              "nodeType" : "Test Case Run",
+              "result" : "Failed"
+            }
+          ],
+          "duration" : "23s",
+          "durationInSeconds" : 23.92602300643921,
+          "name" : "Test Scheme Action",
+          "nodeIdentifier" : "1",
+          "nodeType" : "Test Plan Configuration",
+          "result" : "Failed"
+        }
+      ],
+      "details" : "iOS Simulator 26.2",
+      "duration" : "23s",
+      "durationInSeconds" : 23.92602300643921,
+      "name" : "iPad Pro 11-inch (M4)",
+      "nodeIdentifier" : "FC50AC54-03EE-420B-A79D-13B9C8744868",
+      "nodeType" : "Device",
+      "result" : "Failed"
+    }
+  ]
+}

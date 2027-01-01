@@ -1,0 +1,432 @@
+{
+  "testIdentifier" : "NavigationUITests/testGoingBackAtOnceIsKept()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/NavigationUITests/testGoingBackAtOnceIsKept",
+  "testName" : "testGoingBackAtOnceIsKept()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2027-01-01 at 08.44.34 PM.mp4",
+              "payloadId" : "0~J60gY6MGfzJww51KLpTEMHP-CDWwj7QLdwo3x_X6WFlLVcjCRcjEhQyW0Fp6F3OmKtujs6P7ZAFcGoNoKrirnw==",
+              "timestamp" : 1798836274.062,
+              "uuid" : "C9206A58-41B9-4116-869E-FCCB9435E77B"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836274.062,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836274.008,
+          "title" : "Start Test at 2027-01-01 20:44:34.008"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836274.076,
+                  "title" : "Wait for com.example.myapp to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836274.081,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836274.065,
+              "title" : "Setting device orientation to Landscape Left"
+            },
+            {
+              "childActivities" : [
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798836274.086,
+                      "title" : "Terminate com.example.myapp:40594"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798836278.21,
+                      "title" : "Setting up automation session"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798836279.946,
+                      "title" : "Wait for com.example.myapp to idle"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836274.086,
+                  "title" : "Launch com.example.myapp"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836274.085,
+              "title" : "Open com.example.myapp"
+            },
+            {
+              "childActivities" : [
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798836288.451,
+                      "title" : "Checking existence of `Button (First Match)`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836288.449,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836287.437,
+              "title" : "Waiting 20.0s for Button (First Match) to exist"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836274.062,
+          "title" : "Set Up"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 08.44.50 PM",
+              "payloadId" : "0~u420Ms_f0jFaRP0JERGFZ9L7RLJO2DWxN9bZqCMl7yJPn9CO7UFYhl3mBKakUly4kLkbxYiOMdASf4rauCU6WA==",
+              "timestamp" : 1798836290.368,
+              "uuid" : "F4DC3BCB-5197-47F2-81E3-33B26C4062FF"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836289.016,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836289.045,
+              "title" : "Find the Button (First Match)"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836289.897,
+                  "title" : "Wait for com.apple.springboard to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836289.962,
+                  "title" : "Ignoring failure to get hierarchy for remote element in process 30200 (Error getting main window kAXErrorServerNotFound)"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836289.964,
+                  "title" : "Ignoring failure to get hierarchy for remote element in process 30200 (Error getting main window kAXErrorServerNotFound)"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836289.698,
+              "title" : "Check for interrupting elements affecting \"Bateri: 30 / 45 dk\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 08.44.50 PM",
+                  "payloadId" : "0~u420Ms_f0jFaRP0JERGFZ9L7RLJO2DWxN9bZqCMl7yJPn9CO7UFYhl3mBKakUly4kLkbxYiOMdASf4rauCU6WA==",
+                  "timestamp" : 1798836290.368,
+                  "uuid" : "F4DC3BCB-5197-47F2-81E3-33B26C4062FF"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836290.368,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836289.98,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836290.37,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836289.015,
+          "title" : "Tap Button (First Match)"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836291.985,
+                  "title" : "Checking existence of `\"Yaşam\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836291.984,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Yaşam\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836290.965,
+          "title" : "Waiting 5.0s for \"Yaşam\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 08.44.54 PM",
+              "payloadId" : "0~EVaT2oI8XNBhxlYcP5y8bzw2VMg0ZoBeNf6R3gt60cxhPagUEm2Dr0ba0ujpdop0t-aHq06uYRDCx45MEoaShA==",
+              "timestamp" : 1798836294.663,
+              "uuid" : "D4BB7F63-0133-45D2-97D5-194B5947A2F6"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836294.003,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836294.046,
+              "title" : "Find the \"Yaşam\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836294.3,
+                  "title" : "Wait for com.apple.springboard to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836294.349,
+                  "title" : "Ignoring failure to get hierarchy for remote element in process 30200 (Error getting main window kAXErrorServerNotFound)"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836294.351,
+                  "title" : "Ignoring failure to get hierarchy for remote element in process 30200 (Error getting main window kAXErrorServerNotFound)"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836294.119,
+              "title" : "Check for interrupting elements affecting \"BackButton\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 08.44.54 PM",
+                  "payloadId" : "0~EVaT2oI8XNBhxlYcP5y8bzw2VMg0ZoBeNf6R3gt60cxhPagUEm2Dr0ba0ujpdop0t-aHq06uYRDCx45MEoaShA==",
+                  "timestamp" : 1798836294.663,
+                  "uuid" : "D4BB7F63-0133-45D2-97D5-194B5947A2F6"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836294.663,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836294.358,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836294.664,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836294.003,
+          "title" : "Tap \"Yaşam\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Vücut ölçümleri\" StaticText`_0_5AD327B3-220C-4B5A-8EC3-12972B2F7DF4.txt",
+              "payloadId" : "0~jHCEZqtkbHHiWoxg2xaQ5d5QE_KxYa4GENpjJ4806_NuT4tgnzZQyDMDImjKMJYy9-C0_5SESFLXrWCurmeV-Q==",
+              "timestamp" : 1798836296.423,
+              "uuid" : "89153A69-E942-4CC8-8AE7-13FAF569E13A"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Vücut ölçümleri\" StaticText`_0_0754A5B2-6E0D-4FEA-8205-F69F713E6DA9.txt",
+              "payloadId" : "0~jHCEZqtkbHHiWoxg2xaQ5d5QE_KxYa4GENpjJ4806_NuT4tgnzZQyDMDImjKMJYy9-C0_5SESFLXrWCurmeV-Q==",
+              "timestamp" : 1798836297.769,
+              "uuid" : "00280429-5545-4C5B-9FF0-BF76B1C3877D"
+            }
+          ],
+          "childActivities" : [
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Vücut ölçümleri\" StaticText`_0_5AD327B3-220C-4B5A-8EC3-12972B2F7DF4.txt",
+                  "payloadId" : "0~jHCEZqtkbHHiWoxg2xaQ5d5QE_KxYa4GENpjJ4806_NuT4tgnzZQyDMDImjKMJYy9-C0_5SESFLXrWCurmeV-Q==",
+                  "timestamp" : 1798836296.423,
+                  "uuid" : "89153A69-E942-4CC8-8AE7-13FAF569E13A"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836295.676,
+                  "title" : "Checking existence of `\"Vücut ölçümleri\" StaticText`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836296.418,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836296.423,
+                  "title" : "Debug description for `\"Vücut ölçümleri\" StaticText`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836295.675,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Vücut ölçümleri\" StaticText`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Vücut ölçümleri\" StaticText`_0_0754A5B2-6E0D-4FEA-8205-F69F713E6DA9.txt",
+                  "payloadId" : "0~jHCEZqtkbHHiWoxg2xaQ5d5QE_KxYa4GENpjJ4806_NuT4tgnzZQyDMDImjKMJYy9-C0_5SESFLXrWCurmeV-Q==",
+                  "timestamp" : 1798836297.769,
+                  "uuid" : "00280429-5545-4C5B-9FF0-BF76B1C3877D"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836296.734,
+                  "title" : "Checking existence of `\"Vücut ölçümleri\" StaticText`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836297.767,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836297.769,
+                  "title" : "Debug description for `\"Vücut ölçümleri\" StaticText`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836296.734,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Vücut ölçümleri\" StaticText`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836297.771,
+              "title" : "Checking existence of `\"Vücut ölçümleri\" StaticText`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836294.667,
+          "title" : "Waiting 3.0s for \"Vücut ölçümleri\" StaticText to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_165D4EC2-5FAC-4846-8AE2-07E5563EA635.myapp",
+              "payloadId" : "0~9-Yngg5ByLnKIB6PsZmzyT-GZ0pB8TTCeSloRd_xRuXo_cGELVmaaETUrTGW33F3SuVOgNKZLRT7CzqsVpqisg==",
+              "timestamp" : 1798836299.938,
+              "uuid" : "157BDF26-7E8A-4B2C-9C6C-1B1E63EB23E2"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 08.44.59 PM",
+              "payloadId" : "0~4d--9P-xQrukxiV7WZBzQwVLyqeVq-zDHWNH2FNHVbjelvUHtHTflk1T1zkTEo_jMtTWxhJDg92yKfEzSdhdEA==",
+              "timestamp" : 1798836299.939,
+              "uuid" : "82ACFA54-EB4F-4BAE-817E-F59766DF51B1"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836299.756,
+              "title" : "Requesting snapshot of accessibility hierarchy for app with pid 43218"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836299.938,
+              "title" : "App UI hierarchy for com.example.myapp"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836299.939,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836299.756,
+          "title" : "Collecting debug information to assist test failure triage"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "NavigationUITests.testGoingBackAtOnceIsKept()"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "@objc NavigationUITests.testGoingBackAtOnceIsKept()"
+            }
+          ],
+          "isAssociatedWithFailure" : true,
+          "startTime" : 1798836299.959,
+          "title" : "XCTAssertTrue failed - 1. tur: geri dönülmedi"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836301.071,
+          "title" : "Tear Down"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "FC50AC54-03EE-420B-A79D-13B9C8744868",
+        "deviceName" : "test",
+        "modelName" : "iPad Pro 11-inch (M4)",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}

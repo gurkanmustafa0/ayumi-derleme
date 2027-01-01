@@ -1,0 +1,299 @@
+{
+  "testIdentifier" : "NavigationUITests/testPagesOneAfterAnother()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/NavigationUITests/testPagesOneAfterAnother",
+  "testName" : "testPagesOneAfterAnother()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2027-01-01 at 08.45.01 PM.mp4",
+              "payloadId" : "0~dCAkVdG1Ib4SyPrSWDO8Xf9tXB-FvpBgbE2kE60Uo8SquyZZTZmbQ0lnRdhUSrz8FJn_lpODTZdHcYQhDUKIuw==",
+              "timestamp" : 1798836301.351,
+              "uuid" : "06F47BDD-3F20-485E-9976-BC1B2B9CBEB1"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836301.351,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836301.326,
+          "title" : "Start Test at 2027-01-01 20:45:01.326"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836301.365,
+                  "title" : "Wait for com.example.myapp to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836301.367,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836301.352,
+              "title" : "Setting device orientation to Landscape Left"
+            },
+            {
+              "childActivities" : [
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798836301.371,
+                      "title" : "Terminate com.example.myapp:43218"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798836305.064,
+                      "title" : "Setting up automation session"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798836306.371,
+                      "title" : "Wait for com.example.myapp to idle"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836301.37,
+                  "title" : "Launch com.example.myapp"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836301.37,
+              "title" : "Open com.example.myapp"
+            },
+            {
+              "childActivities" : [
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798836319.369,
+                      "title" : "Checking existence of `Button (First Match)`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836319.367,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836318.328,
+              "title" : "Waiting 20.0s for Button (First Match) to exist"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836301.351,
+          "title" : "Set Up"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836320.735,
+                  "title" : "Checking existence of `\"Yaşam\" StaticText`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836320.734,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Yaşam\" StaticText`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836319.709,
+          "title" : "Waiting 5.0s for \"Yaşam\" StaticText to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 08.45.21 PM",
+              "payloadId" : "0~94H8W5cHQliF8_hC0N1iNgyzC_374TQngtQGZ6qVstczl732JYVbRCwWmtu45w2EoaTqVUL8xDda_cnSz049cQ==",
+              "timestamp" : 1798836321.507,
+              "uuid" : "E1899222-628D-44C0-AA7B-5F7642BCD603"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836320.89,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836320.898,
+              "title" : "Find the \"Yaşam\" StaticText"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836321.144,
+                  "title" : "Wait for com.apple.springboard to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836321.187,
+                  "title" : "Ignoring failure to get hierarchy for remote element in process 30200 (Error getting main window kAXErrorServerNotFound)"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836321.19,
+                  "title" : "Ignoring failure to get hierarchy for remote element in process 30200 (Error getting main window kAXErrorServerNotFound)"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836321.028,
+              "title" : "Check for interrupting elements affecting \"Yaşam\" StaticText"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 08.45.21 PM",
+                  "payloadId" : "0~94H8W5cHQliF8_hC0N1iNgyzC_374TQngtQGZ6qVstczl732JYVbRCwWmtu45w2EoaTqVUL8xDda_cnSz049cQ==",
+                  "timestamp" : 1798836321.507,
+                  "uuid" : "E1899222-628D-44C0-AA7B-5F7642BCD603"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836321.507,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836321.196,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836321.507,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836320.889,
+          "title" : "Tap \"Yaşam\" StaticText"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836321.51,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836322.906,
+                  "title" : "Find the \"Beslenme\" StaticText (retry 1)"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798836324.399,
+                  "title" : "Find the \"Beslenme\" StaticText (retry 2)"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836321.512,
+              "title" : "Find the \"Beslenme\" StaticText"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836321.51,
+          "title" : "Tap \"Beslenme\" StaticText"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836324.786,
+          "title" : "Requesting snapshot of accessibility hierarchy for app with pid 44077"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "",
+              "name" : "Complete Issue Description.txt",
+              "uuid" : "B4A50C06-9901-423A-95AE-0A006AAB344C"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_753CF84E-7236-4278-A33F-018E9675184C.myapp",
+              "payloadId" : "0~TVMSIW5UCUD-ssmuC6b_tFRdgVDafWkQCQTJlSUEKWx6ylCTsJ-RWdnywc18lmzrGdOI1gFcYmnhl-rZ7YUt2Q==",
+              "timestamp" : 1798836324.983,
+              "uuid" : "7FB87B52-F400-44EB-BB0B-BCBF889AF228"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 08.45.24 PM",
+              "payloadId" : "0~G5huX2TIydzwW81q27nOzo8kyPt51fOeJccYZbbN2CerLLUZO1F3Hbb_P3mFKI6L2go66UwWX7Rs2VWbD9cefA==",
+              "timestamp" : 1798836324.983,
+              "uuid" : "90B9BF5D-4D34-4B61-9523-D6B504529843"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "Complete Issue Description"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836324.983,
+              "title" : "App UI hierarchy for com.example.myapp"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798836324.983,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "NavigationUITests.testPagesOneAfterAnother()"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "@objc NavigationUITests.testPagesOneAfterAnother()"
+            }
+          ],
+          "isAssociatedWithFailure" : true,
+          "startTime" : 1798836324.983,
+          "title" : "Failed to tap \"Beslenme\" StaticText: No matches found for first query match sequence: `Descendants matching type StaticText` -> `Elements matching predicate '\"Beslenme\" IN identifiers'`, given input App element pid: 44077\nPossibly caused by runtime issues:\nAutomation type mismatch: computed Other from legacy attributes vs StaticText from modern attribute. Input attributes and values: {\n    \"XC_kAXXCAttributeAutomationType\" = 48;\n    \"XC_kAXXCAttributeElementBaseType\" = UILabel;\n    \"XC_kAXXCAttributeElementType\" = UILabel;\n    \"XC_kAXXCAttributeTraits\" = 8590000128;\n}\nSee test report attachments for more detail."
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798836325.004,
+          "title" : "Tear Down"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "FC50AC54-03EE-420B-A79D-13B9C8744868",
+        "deviceName" : "test",
+        "modelName" : "iPad Pro 11-inch (M4)",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FC50AC54-03EE-420B-A79D-13B9C8744868",
+        "deviceName" : "test",
+        "exportedFileName" : "24904A7E-1867-4C9C-A2C6-64BEC8E3CB70.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "Complete Issue Description.txt"
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FC50AC54-03EE-420B-A79D-13B9C8744868",
+        "deviceName" : "test",
+        "exportedFileName" : "7FB87B52-F400-44EB-BB0B-BCBF889AF228.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_753CF84E-7236-4278-A33F-018E9675184C.myapp",
+        "timestamp" : 1798836324.983
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "FC50AC54-03EE-420B-A79D-13B9C8744868",
+        "deviceName" : "test",
+        "exportedFileName" : "90B9BF5D-4D34-4B61-9523-D6B504529843",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2027-01-01 at 08.45.24 PM",
+        "timestamp" : 1798836324.983
+      }
+    ],
+    "testIdentifier" : "NavigationUITests/testPagesOneAfterAnother()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/NavigationUITests/testPagesOneAfterAnother"
+  }
+]
