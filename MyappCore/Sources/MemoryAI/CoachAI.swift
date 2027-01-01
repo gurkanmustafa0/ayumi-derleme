@@ -1579,6 +1579,7 @@ public enum CoachCall {
                            ceiling given: Money? = nil,
                            transport: AITransport,
                            look: CoachLook.Source? = nil,
+                           onLook: @escaping @Sendable () -> Void = {},
                            maySend: @Sendable () async -> Bool = { true },
                            onText: @escaping @Sendable (String) -> Void = { _ in },
                            keep: @Sendable (CoachCallResult, [CoachBill]) -> Void = { _, _ in },
@@ -1666,6 +1667,10 @@ public enum CoachCall {
 
 
                 func stop() -> Result<CoachCallResult, CoachCallError> { .failure(.nothingToShow(cost: cost, cut: true, outputTokens: 0)) }
+
+
+
+                onLook()
                 guard let look, current.lookTools != nil, looks < lookRounds else { return stop() }
                 let next = current.adding(CoachLook.continuation(of: round, from: look, closed: false))
                 guard let ceiling, let nextNano = next.worstCaseNanoDollars,

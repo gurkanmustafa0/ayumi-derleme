@@ -917,7 +917,7 @@ extension DayIntent {
     static func isLesson(_ title: String, area: String?) -> Bool {
         let name = (try? cleanTitle(UntimedWork.split(title).title)) ?? title
         let activity = ["spor", "antrenman", "idman", "bateri", "davul", "bateri dersi", "davul dersi"]
-            .contains(TaskShaping.words(name).joined(separator: " "))
+            .contains(TaskShaping.words(name).joined(separator: " ")) || activityKind(name) == .shower
         return area == "tus" ? !activity : isTUSBlock(name)
     }
 
@@ -1047,7 +1047,7 @@ extension DayIntent {
         for (what, no, yes) in answers {
 
 
-            let planned = tasks.contains { $0.area == "tus" ? what == .study : Self.kind($0.title) == what }
+            let planned = tasks.contains { Self.isLesson($0.title, area: $0.area) ? what == .study : Self.kind($0.title) == what }
                 || fixed.contains { Self.kind($0.title) == what }
             let saidNo = mentioned.contains { !$0.asks && !Self.keeps($0.words) && Self.says({ $0 != "degil" && Self.isNo($0) }, of: what, in: $0.words) }
             let agreed = no && !planned && !wants(what) && saidNo
@@ -1237,7 +1237,24 @@ extension DayIntent {
         }.map(\.element)
         var refusedNow: [DayRefusal] = [], compared: Set<String> = []
         if tasks.isEmpty { problems.append("Planda hiç iş yok.") }
-        for (t, start) in ordered {
+
+
+
+
+
+        var exact: [Int: UUID] = [:]
+        do {
+            var free = listed
+            for (n, (t, _)) in ordered.enumerated() {
+                guard let name = try? Self.cleanTitle(UntimedWork.split(t.title).title) else { continue }
+                let module = Self.isLesson(t.title, area: t.area) ? study : life, key = TaskShaping.matchKey(name)
+                if let i = free.firstIndex(where: { $0.module == module && TaskShaping.matchKey($0.title) == key && $0.minutes == t.minutes }) {
+                    exact[n] = free.remove(at: i).id
+                }
+            }
+        }
+        let held = Set(exact.values)
+        for (n, (t, start)) in ordered.enumerated() {
             var title = try Self.cleanTitle(UntimedWork.split(t.title).title)
             let lesson = Self.isLesson(t.title, area: t.area)
             let module = lesson ? study : life
@@ -1275,7 +1292,7 @@ extension DayIntent {
 
 
             let named = listed.indices.filter { listed[$0].module == module && TaskShaping.matchKey(listed[$0].title) == key }
-            if let i = named.first(where: { listed[$0].minutes == t.minutes }) ?? named.first {
+            if let i = named.first(where: { listed[$0].id == exact[n] }) ?? named.first(where: { !held.contains(listed[$0].id) }) {
                 let own = listed.remove(at: i)
                 if own.minutes != t.minutes {
                     out.resizing[own.id] = t.minutes
@@ -1291,13 +1308,14 @@ extension DayIntent {
                         return TaskShaping.matchKey(String(name[..<open])) == key
                     }
                     let before = own.minutes + (listed + old).filter { $0.module == module && TaskShaping.matchKey($0.title) == key }.reduce(0) { $0 + $1.minutes }
-                    let now = ordered.filter { ($0.0.area == "tus") == (t.area == "tus") && same($0.0.title) }.reduce(0) { $0 + $1.0.minutes }
+                    var now = 0
+                    for (other, _) in ordered where Self.isLesson(other.title, area: other.area) == lesson && same(other.title) { now += other.minutes }
                     if before != now { changes.append("\(own.title): \(TodayText.duration(before)) → \(TodayText.duration(now))") }
                 }
 
                 let chain = LessonChain.key(own.id)
                 let parts = listed.filter { LessonChain.key($0.id) == chain }.map(\.id)
-                let again = ordered.filter { $0.0.area == t.area && TaskShaping.matchKey($0.0.title) == key }.count
+                let again = ordered.filter { Self.isLesson($0.0.title, area: $0.0.area) == lesson && TaskShaping.matchKey($0.0.title) == key }.count
                 if again == 1 { out.dropping += parts; listed.removeAll { parts.contains($0.id) } }
                 jobs.append(Job(id: own.id, title: own.title, minutes: t.minutes, start: start, lesson: lesson))
             } else {
@@ -1527,8 +1545,19 @@ extension DayIntent {
 
 
             let retold = leave != nil || returnFrom != nil || returnBy != nil
-            let studies = kind == .other && ((!retold && prior?.studies == true)
-                || (last ?? first).map { back in lessons.contains { from < $0.1 && $0.0 < back } } == true)
+
+
+
+            var standing: [(Int, Int)] = []
+            if whole != true {
+                for l in r.locks {
+                    let isLesson: Bool = r.tasks.contains { (t: CoachPilotState.TaskRecord) -> Bool in t.id == l.taskID && t.module == Codes.module(.study) }
+                    let isDone: Bool = r.completed.contains { $0.taskID == l.taskID }
+                    if isLesson, !isDone { standing.append((l.start, l.end)) }
+                }
+            }
+            let inside = (last ?? first).map { back in (lessons + (prior?.studies == true ? standing : [])).contains { from < $0.1 && $0.0 < back } } == true
+            let studies = kind == .other && ((!retold && prior?.studies == true) || inside)
             let works = kind == .library || studies
             let there = works ? max(nowMinute - max(travel ?? 0, 0), 0) : max(nowMinute, 0)
             let start = try leave.map(Self.minute) ?? prior?.start ?? there

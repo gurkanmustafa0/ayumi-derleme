@@ -1124,9 +1124,33 @@ struct MyappPilotApp: App {
 
 
     private var coachDayBook: CoachLook.Source? {
+
+
+
         guard today.localConflict == nil, let state = today.state, let day = today.day,
-              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty) else { return nil }
-        return CoachDayBook(state: state, today: day)
+              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty),
+              today.matchesDisk() else { return nil }
+        var book = CoachDayBook(state: state, today: day)
+
+
+
+
+
+        if study.loadProblem != nil {
+            book.books = .unreadable
+        } else if let workspace = study.workspace {
+            if study.matchesDisk(), let facts = try? StudyBookFacts.read(workspace, on: day) {
+                book.books = .read(facts.lookBooks().map { CoachLook.Entry(title: $0.title, lines: $0.lines) })
+            } else {
+                book.books = .unreadable
+            }
+        }
+        if life.state != nil, life.loadProblem == nil, life.matchesDisk() {
+            book.life = life.state
+        } else {
+            book.lifeUnreadable = life.state != nil || life.loadProblem != nil
+        }
+        return book
     }
 
 

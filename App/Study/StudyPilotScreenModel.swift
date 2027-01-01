@@ -232,6 +232,13 @@ final class StudyPilotScreenModel {
         return workspace == fresh.workspace
     }
 
+
+
+    func matchesDisk() -> Bool {
+        guard let fresh = try? PilotStudyOwnerSession(stored: read()) else { return false }
+        return fresh.workspace == workspace
+    }
+
     private func read() throws -> PilotStudyStoredPayload? {
         guard let stored = try store.load(.study, supportedSchema: PilotStudyWorkspace.schemaVersion) else {
             return nil

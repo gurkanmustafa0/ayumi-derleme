@@ -143,6 +143,16 @@ final class TodayScreenModel {
 
 
 
+    func matchesDisk() -> Bool {
+        do {
+            let stored = try store.load(.coach, supportedSchema: CoachPilotState.schemaVersion)
+            let fresh = try stored.map { try CoachPilotSession.decode($0.payload) } ?? CoachPilotState()
+            return state == fresh
+        } catch { return false }
+    }
+
+
+
     @ObservationIgnored let writeGate = WriteGate()
 
     func load() {

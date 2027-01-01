@@ -22,6 +22,9 @@ public enum CoachLook {
         public let day: String
 
         public let about: String
+
+
+        public var faulty = false
     }
 
 
@@ -49,6 +52,63 @@ public enum CoachLook {
 
 
 
+
+
+
+    public struct Entry: Equatable, Sendable {
+        public let title: String
+        public let lines: [String]
+        public init(title: String, lines: [String]) { self.title = title; self.lines = lines }
+    }
+
+
+
+
+    public static func read(_ entries: [Entry], about: String) -> Read {
+        guard !entries.isEmpty else { return .none }
+        let all = entries.map(\.title).joined(separator: ", ")
+        let wanted = words(about)
+        if wanted.isEmpty {
+
+            guard about.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .lines(["Ad anlaşılmadı; okunmadı. Olanlar: " + all]) }
+            return .lines(entries.flatMap(shown))
+        }
+
+
+
+
+        func canName(_ w: String) -> Bool { w.count >= 3 && !w.allSatisfy(\.isNumber) }
+        guard wanted.contains(where: canName) else { return .lines(["Ad anlaşılmadı; okunmadı. Olanlar: " + all]) }
+
+
+
+        func names(_ asked: String, _ word: String) -> Bool {
+            if word == asked { return true }
+            guard canName(asked) else { return false }
+            if word.hasPrefix(asked) { return true }
+            return word.count >= 4 && asked.hasPrefix(word) && endings.contains(String(asked.dropFirst(word.count)))
+        }
+        func holds(_ e: Entry, _ pool: [String], exact: Bool) -> Bool { wanted.allSatisfy { x in pool.contains { exact ? $0 == x : names(x, $0) } } }
+
+
+
+        let exact = entries.filter { holds($0, words($0.title), exact: true) }
+        if !exact.isEmpty {
+            return .lines((exact.count > 1 ? ["Bu adı \(exact.count) kayıt taşıyor; hepsi aşağıda."] : []) + exact.flatMap(shown))
+        }
+        var kept = entries.filter { holds($0, words($0.title), exact: false) }
+        if kept.isEmpty { kept = entries.filter { e in holds(e, words(e.title) + e.lines.flatMap(words).filter(canName), exact: false) } }
+        if kept.isEmpty { return .lines(["Bu adla kayıt bulunamadı; okunmadı. Olanlar: " + all]) }
+        if kept.count > 1 {
+            return .lines(["Bu ad birden çok kayda uyuyor; hiçbiri okunmadı. Hangisi: " + kept.map(\.title).joined(separator: ", ")])
+        }
+        return .lines(kept.flatMap(shown))
+    }
+
+    static let endings: Set<String> = ["e", "a", "i", "u", "ye", "ya", "yi", "yu", "de", "da", "te", "ta", "den", "dan", "ten", "tan", "in", "un",
+                                       "nin", "nun", "le", "la", "yle", "yla", "deki", "daki", "teki", "taki", "si", "su", "sini", "sunu",
+                                       "sinde", "sunda", "sinden", "sundan", "sine", "suna", "m", "im", "um", "mi", "mu", "mde", "mda", "mden", "mdan"]
+    private static func shown(_ e: Entry) -> [String] { [e.title + ":"] + e.lines.map { "  " + $0 } }
 
     public struct Table: Source {
         public var days: [String: [String]]
@@ -88,7 +148,10 @@ public enum CoachLook {
 
     public static let roundCharLimit = 6_000
 
-    public static let roundByteBound = roundCharLimit * 8 + maxAsksPerRound * 400 + 2_000
+    public static let roundByteBound = roundByteLimit + maxCallsPerReply * 400 + 2_000
+
+
+    public static let roundByteLimit = 24_000
 
     public static let maxCallsPerReply = 8
 
@@ -98,9 +161,11 @@ public enum CoachLook {
     public static let tool: JSONValue = tool(topics: Topic.allCases)
 
     private static let says: [Topic: String] = [
-        .gun: "gun: bir günün planı, etkinlikleri ve kayıtları (gun YYYY-AA-GG zorunlu)",
-        .kitaplar: "kitaplar: kitaplar ve kaldığı yer", .tekrarlar: "tekrarlar", .yanlislar: "yanlislar: yanlış sorular",
-        .hedefler: "hedefler", .olcumler: "olcumler: tartı ve ölçümler", .beslenme: "beslenme: beslenme hedefi ve öğünler",
+        .gun: "gun: bir günün planı, etkinlikleri ve kayıtları, bütün olarak (gun YYYY-AA-GG zorunlu; ne kullanılmaz)",
+        .kitaplar: "kitaplar: kitapların ilk tur ve tekrar durumu, kaldığı yer, şimdiki hâliyle (ne: kitap adı; gun kullanılmaz; doldurma aşaması okunmaz)", .tekrarlar: "tekrarlar", .yanlislar: "yanlislar: yanlış sorular",
+        .hedefler: "hedefler: kapanmış dönemlerin sonuçları (açık hedefler zaten önünde; gun kullanılmaz)",
+        .olcumler: "olcumler: tartı ve ölçü kayıtları (ne: kilo, bel gibi; gun kullanılmaz)",
+        .beslenme: "beslenme: bir günün öğünleri ve günlük hedef (gun; boşsa bugün; ne kullanılmaz)",
         .antrenmanlar: "antrenmanlar", .etkinlikler: "etkinlikler", .hatirlaticilar: "hatirlaticilar",
         .aliskanliklar: "aliskanliklar", .sohbetler: "sohbetler: önceki sohbetlerin özeti",
     ]
@@ -122,8 +187,8 @@ public enum CoachLook {
                 "type": .string("object"),
                 "properties": .object([
                     "konu": .object(["type": .string("string"), "enum": .array(offered.map { .string($0.rawValue) })]),
-                    "gun": .object(["type": .string("string"), "description": .string("YYYY-AA-GG; gerekmiyorsa boş")]),
-                    "ne": .object(["type": .string("string"), "description": .string("kitap adı ya da konu; gerekmiyorsa boş")]),
+                    "gun": .object(["type": .string("string"), "description": .string("yalnız gun kullanan konularda: YYYY-AA-GG; gerekmiyorsa boş")]),
+                    "ne": .object(["type": .string("string"), "description": .string("yalnız ne kullanan konularda: kaydın adı; gerekmiyorsa boş")]),
                 ]),
                 "required": .array([.string("konu")]),
                 "additionalProperties": .bool(false),
@@ -160,12 +225,32 @@ public enum CoachLook {
               raw.stop_reason == "tool_use" else { return nil }
         var asks: [Ask] = []
         for block in raw.content {
-            guard case .object(let o) = block, o["type"] == .string("tool_use") else { continue }
-            guard o["name"] == .string(toolName), case .string(let id)? = o["id"], !id.isEmpty else { return nil }
+
+
+
+            guard case .object(let o) = block, case .string(let kind)? = o["type"] else { return nil }
+            switch kind {
+            case "text": guard case .string? = o["text"] else { return nil }
+            case "thinking": guard case .string? = o["thinking"] else { return nil }
+            case "redacted_thinking": guard case .string? = o["data"] else { return nil }
+            case "tool_use": break
+            default: return nil
+            }
+            guard kind == "tool_use" else { continue }
+
+
+
+            guard o["name"] == .string(toolName), case .string(let id)? = o["id"], !id.isEmpty, id.utf8.count <= maxIDBytes,
+                  id.utf8.allSatisfy({ ($0 >= 48 && $0 <= 57) || ($0 >= 65 && $0 <= 90) || ($0 >= 97 && $0 <= 122) || $0 == 95 || $0 == 45 }) else { return nil }
             var fields: [String: JSONValue] = [:]
             if case .object(let input)? = o["input"] { fields = input }
             func word(_ key: String) -> String { if case .string(let s)? = fields[key] { return s }; return "" }
-            asks.append(Ask(id: id, topic: Topic(rawValue: word("konu")), day: word("gun"), about: word("ne")))
+            let known = fields.allSatisfy { k, v in
+                guard ["konu", "gun", "ne"].contains(k) else { return false }
+                if case .string = v { return true }
+                return false
+            }
+            asks.append(Ask(id: id, topic: Topic(rawValue: word("konu")), day: word("gun"), about: word("ne"), faulty: !known))
         }
 
 
@@ -174,6 +259,16 @@ public enum CoachLook {
                             cacheRead: raw.usage.cache_read_input_tokens ?? 0, output: raw.usage.output_tokens)
         return Round(model: raw.model, usage: usage, content: raw.content, asks: asks)
     }
+
+
+    public static let maxIDBytes = 64
+
+
+
+    static let usesDay: Set<Topic> = [.gun, .beslenme]
+    static let usesAbout: Set<Topic> = [.kitaplar, .tekrarlar, .yanlislar, .hedefler, .olcumler, .antrenmanlar, .etkinlikler, .hatirlaticilar,
+                                        .aliskanliklar, .sohbetler]
+    static func words(_ s: String) -> [String] { CoachStance.folded(s).split(separator: " ").map(String.init) }
 
     static func isDay(_ text: String) -> Bool {
         let parts = text.split(separator: "-", omittingEmptySubsequences: false)
@@ -187,27 +282,45 @@ public enum CoachLook {
     }
 
 
+    static func sentBytes(_ text: String) -> Int {
+        (try? JSONEncoder().encode(text).count) ?? text.utf8.count * 6 + 2
+    }
+    static let cut = "(devamı sığmadı; eksik)"
+    static let noRoom = "Sığmadı."
 
-    static func answer(_ ask: Ask, from source: Source, closed: Bool, room: Int = answerCharLimit) -> (text: String, isError: Bool) {
+
+
+    static func answer(_ ask: Ask, from source: Source, closed: Bool, room: Int = roundByteLimit) -> (text: String, isError: Bool) {
         if closed { return ("Bakma hakkın bitti. Elindeki bilgiyle cevap ver; bakamadığını söyle.", true) }
+        if ask.faulty { return ("Geçersiz istek: yalnız konu, gun ve ne yazılır, üçü de yazı. Okunmadı.", true) }
         let offered = source.topics
         guard let topic = ask.topic, offered.contains(topic) else {
             return ("Bu konu okunamıyor. Okunabilenler: " + Topic.allCases.filter(offered.contains).map(\.rawValue).joined(separator: ", "), true)
         }
+        if !ask.day.isEmpty, !usesDay.contains(topic) {
+            return ("Bu konuda gun kullanılmaz: \(topic.rawValue) yalnız şimdiki durumuyla okunur, geçmiş bir günün durumu okunamaz. Okunmadı.", true)
+        }
+        let about = ask.about.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !about.isEmpty, !usesAbout.contains(topic) {
+            return ("Bu konuda ne kullanılmaz: \(topic.rawValue) daraltılmadan, bütün olarak okunur. İstiyorsan ne'yi boş bırakıp yeniden iste. Okunmadı.", true)
+        }
+        if !about.isEmpty, words(about).isEmpty { return ("ne anlaşılır bir sözcük taşımıyor. Okunmadı.", true) }
         if topic == .gun || !ask.day.isEmpty, !isDay(ask.day) { return ("gun YYYY-AA-GG biçiminde, takvimde olan bir gün olmalı.", true) }
         let lines: [String]
-        switch source.read(topic, day: ask.day, about: ask.about) {
+        switch source.read(topic, day: ask.day, about: about) {
         case .lines(let l) where !l.isEmpty: lines = l
         case .lines, .none: return ("Kayıt yok.", false)
         case .notAllowed: return ("Bu bilgi Koç'la paylaşılmıyor; okunmadı. Kayıt yok demek değildir.", true)
         case .unreadable: return ("Kayıtlar şu an okunamadı. Kayıt yok demek değildir; bakamadığını söyle.", true)
         }
-        let limit = min(answerCharLimit, room)
-        var text = ""
+        let limit = room - sentBytes(cut)
+        var text = "", used = 2
         for line in lines {
             let next = "- " + CoachContext.dataLine(line) + "\n"
-            guard text.count + next.count + 40 <= limit else { text += "(devamı sığmadı; eksik)"; break }
+            let size = sentBytes(next) - 2
+            guard used + size <= limit else { text += cut; break }
             text += next
+            used += size
         }
         return (text, false)
     }
@@ -218,11 +331,14 @@ public enum CoachLook {
 
     public static func continuation(of round: Round, from source: Source, closed: Bool) -> [ClaudeRequest.Message] {
         var results: [JSONValue] = []
-        var room = roundCharLimit
+        var room = roundByteLimit
         for (i, ask) in round.asks.enumerated() {
-            let reply = i < maxAsksPerRound ? answer(ask, from: source, closed: closed, room: room)
+
+            let later = (round.asks.count - i - 1) * sentBytes(noRoom)
+            var reply = i < maxAsksPerRound ? answer(ask, from: source, closed: closed, room: room - later)
                 : ("Bir seferde en çok \(maxAsksPerRound) okuma. Gerekliyse yeniden iste.", true)
-            room = max(0, room - reply.0.count)
+            if sentBytes(reply.0) > room - later { reply = (noRoom, true) }
+            room -= sentBytes(reply.0)
             var block: [String: JSONValue] = ["type": .string("tool_result"), "tool_use_id": .string(ask.id),
                                                "content": .string(reply.0)]
             if reply.1 { block["is_error"] = .bool(true) }

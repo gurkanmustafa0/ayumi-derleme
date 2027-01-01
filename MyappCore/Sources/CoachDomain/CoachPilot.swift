@@ -1633,10 +1633,15 @@ extension CoachPilotState {
 
 
 
-            if let next = try? day.adding(days: 1), let late = r.accepted[position].late {
+
+
+
+            if let next = try? day.adding(days: 1) {
                 let n = record(for: next), still = Set(untouchedLate(on: day).map(\.task.id))
                 let there = Set(n.tasks.map(\.id) + n.completed.map(\.taskID))
-                if late.contains(where: { there.contains($0.task.id) && !still.contains($0.task.id) }) { throw CoachPilotError.undoConflicts }
+                let mine = Set((r.accepted[position].late ?? []).map(\.task.id))
+                let all = Set(r.accepted.flatMap { $0.late ?? [] }.map(\.task.id))
+                if all.contains(where: { there.contains($0) && !(still.contains($0) && mine.contains($0)) }) { throw CoachPilotError.undoConflicts }
             }
         }
 
