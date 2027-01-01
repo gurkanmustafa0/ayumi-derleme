@@ -35,7 +35,15 @@ public struct LifePilotState: Codable, Equatable, Sendable {
 
 
 
-    public static let schemaVersion = 11
+
+
+
+
+
+
+
+
+    public static let schemaVersion = 14
     static let operationMemory = 2000
 
     public static let targetRange = 1...14
@@ -76,6 +84,13 @@ public struct LifePilotState: Codable, Equatable, Sendable {
     public var pieces: [DrumPiece]
 
     public var sleep: [SleepRecord]
+
+
+    var healthImportKeys: [String]?
+
+
+
+    public internal(set) var scheduleImports: [ScheduleSession]?
     public var appliedOperations: [UUID]
 
     public init(weeklyWorkoutTarget: Int = 4) {
@@ -106,6 +121,7 @@ public struct LifePilotState: Codable, Equatable, Sendable {
 
 
         case water = "waterMl", waterTarget = "waterTargetMl"
+        case healthImportKeys, scheduleImports
     }
 
     public init(from decoder: Decoder) throws {
@@ -130,6 +146,8 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         recipes = try c.decodeIfPresent([RecipeRecord].self, forKey: .recipes) ?? []
         pieces = try c.decodeIfPresent([DrumPiece].self, forKey: .pieces) ?? []
         sleep = try c.decodeIfPresent([SleepRecord].self, forKey: .sleep) ?? []
+        healthImportKeys = try c.decodeIfPresent([String].self, forKey: .healthImportKeys)
+        scheduleImports = try c.decodeIfPresent([ScheduleSession].self, forKey: .scheduleImports)
         appliedOperations = try c.decode([UUID].self, forKey: .appliedOperations)
     }
 
@@ -154,6 +172,8 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         try c.encode(recipes, forKey: .recipes)
         try c.encode(pieces, forKey: .pieces)
         try c.encode(sleep, forKey: .sleep)
+        try c.encodeIfPresent(healthImportKeys, forKey: .healthImportKeys)
+        try c.encodeIfPresent(scheduleImports, forKey: .scheduleImports)
         try c.encode(appliedOperations, forKey: .appliedOperations)
     }
 
@@ -254,6 +274,19 @@ public struct LifePilotState: Codable, Equatable, Sendable {
 
         public var carbsGrams: Double? = nil
         public var fatGrams: Double? = nil
+
+
+
+
+        public var eatenMinute: Int? = nil
+
+        public var loggedMinute: Int? = nil
+
+        public var timeByOwner: Bool? = nil
+
+        public static let minutes = 0..<(24 * 60 + LocalDay.planningRolloverMinutes)
+
+        public static let together = 30
 
         public init(id: UUID, day: LocalDay, title: String, proteinGrams: Double?, kilocalories: Double?,
                     carbsGrams: Double? = nil, fatGrams: Double? = nil, isEstimate: Bool = false) {
@@ -381,6 +414,7 @@ public struct LifePilotState: Codable, Equatable, Sendable {
     func bodyMeasurements() throws -> [BodyMeasurement] { try measurements.map(Self.bodyMeasurement) }
 
     static func mealLog(_ m: MealRecord) throws -> MealLog {
+        guard [m.eatenMinute, m.loggedMinute].allSatisfy({ $0.map(MealRecord.minutes.contains) ?? true }) else { throw LifePilotError.invalidInput("meal") }
         do {
             return try MealLog(id: RecordID(m.id), day: try day(m.day), proteinGrams: m.proteinGrams,
                                kilocalories: m.kilocalories, carbsGrams: m.carbsGrams, fatGrams: m.fatGrams,
@@ -439,6 +473,14 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         try record({ guard Self.targetRange.contains(weeklyWorkoutTarget) else { throw LifePilotError.invalidRecord("") } }, "target")
         try record({ try validateHabits() }, "habits")
         try record({ try validateSleep() }, "sleep")
+        if let keys = healthImportKeys {
+            guard keys.count <= 4096, keys == Set(keys).sorted(), keys.allSatisfy(HealthImport.validKey)
+            else { throw LifePilotError.invalidRecord("healthImportKeys") }
+        }
+        if let sessions = scheduleImports {
+            guard sessions.count <= Self.scheduleMemory, Set(sessions.map(\.id)).count == sessions.count,
+                  sessions.allSatisfy({ !$0.seen.isEmpty && $0.seen.count <= 400 }) else { throw LifePilotError.invalidRecord("scheduleImports") }
+        }
         try record({ try validateNutritionTargets() }, "nutritionTargets")
         try record({ guard recipes.count <= Self.maximumRecipes else { throw LifePilotError.invalidRecord("") } }, "recipes")
         try record({ try validatePieces() }, "piece")
@@ -566,16 +608,59 @@ public struct LifePilotState: Codable, Equatable, Sendable {
     }
 
 
-    public mutating func saveMeal(_ meal: MealRecord, operationID: OperationID) throws -> Bool {
+
+
+
+
+
+
+    public mutating func saveMeal(_ meal: MealRecord, operationID: OperationID, loggedAt: Int? = nil) throws -> Bool {
         var m = meal
         m.title = try Self.cleanText(meal.title, allowEmpty: true)
-        _ = try Self.mealLog(m)
-        if let existing = meals.firstIndex(where: { $0.id == m.id }), meals[existing].day != m.day {
-            throw LifePilotError.invalidInput("mealDay")
+        var together: [UUID] = []
+        if let old = meals.first(where: { $0.id == m.id }) {
+            guard old.day == m.day else { throw LifePilotError.invalidInput("mealDay") }
+            m.loggedMinute = old.loggedMinute
+            if m.timeByOwner != true { m.eatenMinute = old.eatenMinute; m.timeByOwner = old.timeByOwner }
+        } else {
+            m.loggedMinute = loggedAt
+            let near = loggedAt.map { at in meals.filter { o in o.day == m.day && o.loggedMinute.map { abs($0 - at) < MealRecord.together } == true } } ?? []
+            if m.timeByOwner != true {
+                m.timeByOwner = nil
+                m.eatenMinute = near.isEmpty ? loggedAt : nil
+            }
+            together = near.filter { $0.timeByOwner != true && $0.eatenMinute != nil }.map(\.id)
         }
+        _ = try Self.mealLog(m)
         return try once(operationID) { s in
+            for id in together { if let i = s.meals.firstIndex(where: { $0.id == id }) { s.meals[i].eatenMinute = nil } }
             if let i = s.meals.firstIndex(where: { $0.id == m.id }) { s.meals[i] = m } else { s.meals.append(m) }
         }
+    }
+
+
+    public func mealTimeLines(on day: LocalDay) -> [String] {
+        let timed = meals(on: day).compactMap { m in m.eatenMinute.map { (m, $0) } }.sorted { $0.1 < $1.1 }
+        guard !timed.isEmpty else { return [] }
+        let parts = timed.map { m, at in
+            "\(m.title.isEmpty ? "Öğün" : m.title) \(String(format: "%02d:%02d", (at / 60) % 24, at % 60))\(m.timeByOwner == true ? "" : " (kaydettiği an)")"
+        }
+        return ["Bugün saati bilinen öğünler: " + parts.joined(separator: ", ") + ". «Kaydettiği an» yeme saati olmayabilir; saati olmayan öğün için saat söyleme."]
+    }
+
+
+
+
+    public func timedMealCount(through last: LocalDay, days: Int) -> Int {
+        guard let first = try? last.adding(days: -(days - 1)) else { return 0 }
+        return meals.filter { $0.timeByOwner == true && $0.eatenMinute != nil && $0.day >= first.description && $0.day <= last.description }.count
+    }
+
+
+
+
+    public func ownerMealMinute(on day: LocalDay) -> Int? {
+        meals(on: day).filter { $0.timeByOwner == true }.compactMap(\.eatenMinute).max()
     }
 
     public mutating func removeMeal(_ id: UUID, operationID: OperationID) throws -> Bool {

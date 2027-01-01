@@ -46,6 +46,14 @@ public struct StudyFinishEstimate: Equatable, Sendable {
     }
 
 
+
+    public static func paceDays(records: [StudyWorkRecord], source: RecordID, today: LocalDay, window: Int = 14) -> Int {
+        guard window > 0 else { return 0 }
+        let start = (try? today.adding(days: -(window - 1))) ?? today
+        return Set(records.filter { $0.sourceID == source && $0.day <= today && $0.day >= start && $0.pages != nil }.map(\.day)).count
+    }
+
+
     static func covered(_ spans: [PageSpan], within limit: Int) -> Int {
         var total = 0
         var cursor = 1

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UserNotifications
 
 
@@ -95,8 +96,12 @@ struct NotificationSettingsView: View {
     @AppStorage(NotificationCoordinator.quietStartKey) private var quietStart = NotificationCoordinator.defaultQuietStart
     @AppStorage(NotificationCoordinator.quietEndKey) private var quietEnd = NotificationCoordinator.defaultQuietEnd
     @AppStorage(DailyNotifier.detailsKey) private var eveningDetails = DailyNotifier.detailsDefault
+    @AppStorage(DailyNotifier.followUpKey) private var followUp = false
+    @AppStorage("coach.checkIn.on") private var coachWritesFirst = true
     @AppStorage(DailyNotifier.motivationKey) private var motivation = true
     @AppStorage(DailyNotifier.nightQuizKey) private var nightQuiz = true
+
+    @AppStorage(CoachNotifyDevice.key) private var coachHere = false
     @State private var status: String?
     @AppStorage(HomePlace.savedKey) private var homeSaved = false
     @AppStorage(HomePlace.onKey) private var homeOn = true
@@ -136,13 +141,28 @@ struct NotificationSettingsView: View {
                 } footer: {
                     Text(Self.switchFooter)
                 }
+                if UIDevice.current.userInterfaceIdiom != .phone {
+                    Section {
+                        Toggle("Koç bildirimleri bu cihaza da gelsin", isOn: $coachHere)
+                            .onChange(of: coachHere) { _, _ in resync() }
+                    } footer: {
+                        Text("Kapalıyken sabah, akşam, tekrar ve Koç hatırlatmaları yalnız telefona gelir. Planındaki işlerin başlangıç bildirimi ve uzun süren sayaç sorusu bundan etkilenmez.")
+                    }
+                }
                 Section {
                     Toggle("Öğleden sonra motivasyon sözü (14:30)", isOn: $motivation)
                         .onChange(of: motivation) { _, _ in resync() }
+                    if UIDevice.current.userInterfaceIdiom == .phone {
+                        Toggle("Plan gecikirse Koç hatırlatsın", isOn: $followUp)
+                            .onChange(of: followUp) { _, _ in resync() }
+                    }
+                    if UIDevice.current.userInterfaceIdiom == .phone {
+                        Toggle("Koç'u açınca fark ettiğini ilk o yazsın", isOn: $coachWritesFirst)
+                    }
                     Toggle("Gece soruları (23:00)", isOn: $nightQuiz)
                         .onChange(of: nightQuiz) { _, _ in resync() }
                 } footer: {
-                    Text("Motivasyon: her gün farklı kısa bir söz; günlük sınır seçtiysen ve dolarsa ilk bu atlanır. Gece soruları: TUS çalıştığın günlerde 23:00'te \"Bugünün konularından 5 soru\"; dokununca koç soruları hazır açılır, sen gönderirsin.")
+                    Text("“İlk o yazsın” açıkken Koç ekranını açtığında, plandan belirgin geride kaldıysan ya da son haftalarda gidişatın değiştiyse Koç bunu kendi cümlesiyle yazar. Günde en çok 2 kez; her biri ücretli bir Koç mesajıdır. Yalnız iPhone'da çalışır, bildirim göndermez. Çalışırken, sabit işin sırasında, sessiz saatlerde ve “Her mesajdan önce sor” açıkken yazmaz.")
                 }
                 Section {
                     Toggle("Akşam bildiriminde günün rakamlarını göster", isOn: $eveningDetails)
@@ -173,7 +193,10 @@ struct NotificationSettingsView: View {
                     Group {
                         Label("07:30 · Günaydın ve günün sözü", systemImage: "sun.max")
                         Label("08:00 · O günün TUS tekrarları", systemImage: "arrow.clockwise")
-                        Label("14:30 · Kısa motivasyon sözü", systemImage: "flame")
+                        if motivation { Label("14:30 · Kısa motivasyon sözü", systemImage: "flame") }
+                        if followUp && UIDevice.current.userInterfaceIdiom == .phone {
+                            Label("14:00, 15:30, 18:00 · Gecikme takibi", systemImage: "clock")
+                        }
                         Label("Hatırlatıcı gününde · seçtiğin saatte (saat yoksa 09:00)", systemImage: "checklist")
                         Label("Planlı işin saati gelince · “Hadi derse!”", systemImage: "bell")
                         Label("Eve gelince · günün kalan işi, günde bir kez (ev kayıtlıysa)", systemImage: "house")

@@ -70,7 +70,6 @@ enum TUSFill {
 
 
     static let maxHours = 400
-    static let hourChoices = Array(0...maxHours)
     static let minuteChoices = Array(0...59)
 }
 
@@ -406,8 +405,6 @@ struct TUSChapterFillEditor: View {
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                         .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 90)
-                    ScreenKeyboardButton(text: Binding(get: { counts[p] ?? "" }, set: { counts[p] = $0 }),
-                                         title: p.title, multiline: false)
                 }
             }
             Button("Soru sayılarını kaydet") { saveCounts() }
@@ -536,7 +533,7 @@ struct TUSFillScreen: View {
                     }
                 }
             } header: { Text("Bitirme hedefi · tüm doldurma sırası") }
-            TUSDailyVideoCountGoalEditor(workspace: workspace, commit: commit)
+            TUSDailyVideoCountGoalRemoval(workspace: workspace, commit: commit)
             TUSFillForecastSection(progress: progress, book: nil, commit: commit)
 
             Section {
@@ -810,33 +807,23 @@ private struct TUSVideoCountEditor: View {
     }
 }
 
-private struct TUSDailyVideoCountGoalEditor: View {
+
+
+private struct TUSDailyVideoCountGoalRemoval: View {
     let workspace: PilotStudyWorkspace
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
-    @State private var draft = ""
-    private var stored: Int? { workspace.fillStage?.dailyVideoCountGoal }
-    private var candidate: Int? {
-        guard let n = Int(draft), (1...PilotFillStage.videoCountLimit).contains(n) else { return nil }
-        return n
-    }
-    private func save(_ goal: Int?) {
-        let expected = stored
-        _ = commit { ws in
-            guard ws.fillStage?.dailyVideoCountGoal == expected else { throw PilotFillStage.Problem.invalidValue }
-            try ws.editFill { $0.settingDailyVideoCountGoal(goal) }
-        }
-    }
+
     var body: some View {
-        Section {
-            TextField("Günde kaç video?", text: $draft).keyboardType(.numberPad)
-            Button("Günlük adet hedefini kaydet") { if let candidate { save(candidate) } }
-                .disabled(candidate == nil)
-            if stored != nil { Button("Günlük adet hedefini kaldır", role: .destructive) { save(nil) } }
-        } header: { Text("Günlük video adedi hedefi") } footer: {
-            Text("Bu hedef toplam doldurma sırasına uygulanır. Bugünkü adet kaydın hedefi ilerletir. Süreye dönüşmez; saat planı ve sayaç ayrı çalışır. Sabit adet hedefi varsa tarihten hesaplanan adet yalnız öneridir.")
+        if let goal = workspace.fillStage?.dailyVideoCountGoal {
+            Section {
+                Button("Günlük adet hedefini kaldır", role: .destructive) {
+                    _ = commit { ws in
+                        guard ws.fillStage?.dailyVideoCountGoal == goal else { throw PilotFillStage.Problem.invalidValue }
+                        try ws.editFill { $0.settingDailyVideoCountGoal(nil) }
+                    }
+                }
+            } header: { Text("Günde \(goal) video hedefin duruyor") }
         }
-        .onAppear { draft = stored.map { String($0) } ?? "" }
-        .onChange(of: stored) { _, value in draft = value.map { String($0) } ?? "" }
     }
 }
 

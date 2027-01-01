@@ -161,6 +161,9 @@ public enum UnassignedStudyError: Error, Equatable, Sendable {
     case unknownRecord
 
     case confirmationRequired
+
+
+    case alreadyWritten
 }
 
 extension PilotStudyWorkspace {
@@ -248,6 +251,29 @@ extension PilotStudyWorkspace {
             : .saveParts(session: session.rawValue, records: stored)
         try appendStudy(PilotStudyEvent(operation: operation, mutation: mutation))
         return records
+    }
+
+
+
+
+    public mutating func saveUnassignedTime(record: UUID, day: LocalDay, minutes: Int, note: String, operation: UUID) throws {
+        if try journal.projection().records.contains(where: { $0.id.rawValue == record }) { return }
+        let value = try StudyWorkRecord(id: RecordID(record), day: day, sourceID: RecordID(UnassignedStudy.sourceID),
+                                        secondsByPhase: [UnassignedStudy.phase.domain: TimeInterval(minutes * 60)], note: note)
+        try appendStudy(PilotStudyEvent(operation: operation, mutation: .save(record: PilotStudyRecord(value), fromTimer: false)))
+    }
+
+
+
+
+
+    public mutating func saveUnassignedTimes(_ parts: [(record: UUID, minutes: Int)], day: LocalDay, note: String,
+                                             operation: () -> UUID = { UUID() }) throws {
+        let have = Set(try journal.projection().records.map(\.id.rawValue))
+        guard !parts.contains(where: { have.contains($0.record) }) else { throw UnassignedStudyError.alreadyWritten }
+        for part in parts {
+            try saveUnassignedTime(record: part.record, day: day, minutes: part.minutes, note: note, operation: operation())
+        }
     }
 
 

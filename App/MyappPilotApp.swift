@@ -37,7 +37,11 @@ struct MyappPilotApp: App {
     @State private var today: TodayScreenModel
     @State private var study: StudyPilotScreenModel
     @State private var life: LifePilotScreenModel
+    #if AYUMI_SHOTS
+    @State private var coach = ShotCoach.model()
+    #else
     @State private var coach = CoachScreenModel()
+    #endif
     @State private var profile: ProfileScreenModel
 
     @State private var link = ClaudeLink()
@@ -49,11 +53,19 @@ struct MyappPilotApp: App {
     @State private var recoveryCache = RecoveryCache()
     @State private var selectedTab: PilotTab = .today
 
+    @State private var sidebarColumns: NavigationSplitViewVisibility = .automatic
+
+    @State private var sidebarBeside = false
+
 
     @State private var lastMainTab: PilotTab = .today
 
     @State private var showAppSettings = false
     @State private var showThoughts = false
+
+    @State private var longTimerAsk: LongTimerAsk?
+
+    @State private var longTimerTurn = 0
     #if AYUMI_SHOTS
     @State private var shotPage = false
     #endif
@@ -166,7 +178,24 @@ struct MyappPilotApp: App {
             readings.reading(studyModel.workspace, on: day) == .unavailable
         }
 
-        todayModel.coachFacts = { day in
+        lifeModel.eventsChanged = { [weak todayModel] dates in todayModel?.eventsChanged(dates) }
+        todayModel.localReservations = { day in
+            guard let state = lifeModel.state else { return [] }
+
+
+            return state.reservations(on: day).map {
+                CalendarBusy.Entry(title: $0.event.title, start: $0.start, end: $0.end, openEnded: $0.openEnded)
+            } + state.jobReservations(on: day).map { CalendarBusy.Entry(title: $0.title, start: $0.start, end: $0.end, openEnded: false) }
+        }
+        todayModel.confirmEventSource = { lifeModel.confirmed() }
+        todayModel.eventQuestions = { day, showTitles in
+            lifeModel.events(inPlanningDay: day).compactMap { row -> String? in
+                guard let minute = row.minute, row.event.needsTiming else { return nil }
+                let label = showTitles ? row.title : "Etkinlik"
+                return "\(TodayText.clock(minute % 1440)) \(label). Bitiş ve gidiş süresi bilinmiyor. İkisini sor. Bu saatten sonraki boşluk geçici olarak kapalı, etkinliği tekrar ekleme."
+            }
+        }
+        todayModel.coachFacts = { [weak todayModel] day in
             var facts = CoachDayFacts()
             let gate = StudyTimeToday(reading: readings.reading(studyModel.workspace, on: day),
                                       activity: readings.activity(studyModel.workspace, on: day))
@@ -174,14 +203,29 @@ struct MyappPilotApp: App {
             facts.runs = readings.runs(studyModel.workspace, on: day)
             guard let life = lifeModel.state else { return facts }
             facts.workoutDone = life.workout(on: day) != nil
+
+
+            facts.includeRecordedMeals(life.meals(on: day).map(\.title))
             facts.drumsMinutes = life.practice(.drums, on: day)?.minutes ?? 0
             let week = (0..<7).compactMap { try? day.startOfISOWeek.adding(days: $0) }
             facts.weekWorkouts = week.filter { life.workout(on: $0) != nil }.count
-            facts.weekTarget = life.weeklyWorkoutTarget
+            let configured = life.weeklyWorkoutTarget
+            facts.weekTarget = min(configured, todayModel?.gymAccess(day) ?? configured)
             let names = life.recipes.map(\.name)
             facts.smoothie = names.first { TaskShaping.matchKey($0).contains("smoothie") }
             facts.snack = names.first { TaskShaping.matchKey($0).contains("protein bar") }
             return facts
+        }
+        todayModel.studyRuns = { readings.runs(studyModel.workspace, on: $0) ?? [] }
+
+        todayModel.studyTickRecords = { day in
+            guard !studyModel.hasUnsavedSession, let runs = readings.runs(studyModel.workspace, on: day) else { return nil }
+            return (runs, readings.reading(studyModel.workspace, on: day).minutes ?? 0)
+        }
+        todayModel.saveStudyTick = { records, day, title in
+            studyModel.clockEdit { ws in
+                try ws.saveUnassignedTimes(records.map { (record: $0.id, minutes: $0.minutes) }, day: day, note: title)
+            }
         }
         if let theme = todayModel.state?.theme { ThemeStore.shared.show(theme) }
         coachUndo = CoachUndo(store: store, documents: [
@@ -237,8 +281,9 @@ struct MyappPilotApp: App {
 
 
     private var tomorrowNotice: String? {
-        guard let day = life.day, let tomorrow = try? day.adding(days: 1) else { return nil }
-        let events = life.events(on: tomorrow)
+        guard let day = today.day, let tomorrow = try? day.adding(days: 1) else { return nil }
+
+        let events = life.events(on: tomorrow).filter { ($0.minute ?? 24 * 60) >= LocalDay.planningRolloverMinutes }
         guard !events.isEmpty else { return nil }
         let parts = events.map { e in e.minute.map { "\(e.title) \(TodayText.clock($0))" } ?? e.title }
         return "Yarın: " + parts.joined(separator: " · ")
@@ -279,8 +324,12 @@ struct MyappPilotApp: App {
         days.filter { life.state?.workout(on: $0) != nil }.count
     }
 
-    private func drumDays(_ days: [LocalDay]) -> Int {
-        days.filter { d in life.state?.practice(.drums, on: d).map { $0.done || $0.minutes > 0 } ?? false }.count
+
+    private func workoutText(_ days: [LocalDay]) -> String {
+        guard let first = days.first, let configured = life.state?.weeklyWorkoutTarget else { return "Kayıt yok" }
+        let capacity = min(configured, today.gymAccess(first) ?? configured)
+        let target = today.state?.workoutDayTarget(capacity, weekOf: first) ?? capacity
+        return CoachPilotState.workoutWeekText(done: workouts(days), target: target)
     }
 
 
@@ -357,6 +406,10 @@ struct MyappPilotApp: App {
     private var weeklyReport: WeeklyReport? {
         guard let day = life.day, let state = life.state else { return nil }
         let (this, last) = Self.weekDays(day)
+
+
+        let partWeek = this.count < 7
+        let wholeLast = (0..<7).compactMap { try? day.startOfISOWeek.adding(days: $0 - 7) }
         func row(_ title: String, _ symbol: String, _ kind: WeeklyComparison.Kind,
                  _ value: (LocalDay) -> Int?, _ text: @escaping (Int) -> String) -> WeeklyReport.Row {
             let c = WeeklyComparison.make(this: perDay(this, value), last: perDay(last, value), kind: kind)
@@ -367,19 +420,23 @@ struct MyappPilotApp: App {
                 note = c.value != nil && c.recordedDays < c.days ? "\(c.recordedDays)/\(c.days) gün kayıtlı" : nil
             }
             return WeeklyReport.Row(title: title, systemImage: symbol, value: c.value.map(text) ?? "Kayıt yok",
-                                    previous: c.previous.map(text) ?? "kayıt yok", better: c.better, note: note)
+                                    previous: c.previous.map(text) ?? "kayıt yok", better: c.better, note: note,
+                                    previousWhole: partWeek && kind != .average
+                                        ? WeeklyComparison.make(this: perDay(wholeLast, value), last: [], kind: kind).value.map(text) : nil,
+                                    partWeek: partWeek)
         }
         let duration: (Int) -> String = { $0 > 0 ? TodayText.duration($0) : "0" }
-        let target = state.weeklyWorkoutTarget
 
 
         let done: (Bool) -> Int? = { $0 ? 1 : nil }
         let currentTUS = studyTotal(this), previousTUS = studyTotal(last)
+        let wholeTUS = partWeek ? Self.studyTimeText(studyTotal(wholeLast)) : nil
         let tusRow: WeeklyReport.Row
         if currentTUS == .unavailable || previousTUS == .unavailable {
             tusRow = WeeklyReport.Row(title: "TUS", systemImage: "books.vertical",
                 value: Self.studyTimeText(currentTUS), previous: Self.studyTimeText(previousTUS),
-                better: nil, note: "Doğrulanamayan süre karşılaştırmaya alınmadı")
+                better: nil, note: "Doğrulanamayan süre karşılaştırmaya alınmadı",
+                previousWhole: wholeTUS, partWeek: partWeek)
         } else {
             let comparison = WeeklyComparison.make(this: perDay(this, studyTimedMinutes),
                 last: perDay(last, studyTimedMinutes), kind: .total)
@@ -387,12 +444,15 @@ struct MyappPilotApp: App {
                 value: comparison.value.map(duration) ?? Self.studyTimeText(currentTUS),
                 previous: comparison.previous.map(duration) ?? Self.studyTimeText(previousTUS),
                 better: comparison.better, note: comparison.value != nil && comparison.recordedDays < comparison.days
-                    ? "\(comparison.recordedDays)/\(comparison.days) gün kayıtlı" : nil)
+                    ? "\(comparison.recordedDays)/\(comparison.days) gün kayıtlı" : nil,
+                previousWhole: wholeTUS, partWeek: partWeek)
         }
         var rows = [
             tusRow,
-            row("Spor", "figure.strengthtraining.traditional", .events, { d in
-                done(state.workout(on: d) != nil) }) { "\($0)/\(target)" },
+            WeeklyReport.Row(title: "Spor", systemImage: "figure.strengthtraining.traditional",
+                             value: workoutText(this), previous: workoutText(last), better: nil,
+                             note: state.weeklyWorkoutTarget <= 7 ? "İki haftada da aynı günlere kadar olan kayıtlar gösterilir. İzin günleri haftalık hedeften düşebilir." : "İki hafta için de güncel antrenman hedefi kullanılır.",
+                             previousWhole: partWeek ? workoutText(wholeLast) : nil, partWeek: partWeek),
             row("Bateri", "music.note", .events, { d in
                 done(state.practice(.drums, on: d).map { $0.done || $0.minutes > 0 } ?? false) }) { "\($0) gün" },
             row("Yeşil gün", "flame.fill", .count, { d in
@@ -407,7 +467,7 @@ struct MyappPilotApp: App {
             let before = today.topPostponeReason(on: last)
             rows.append(WeeklyReport.Row(title: "Erteleme sebebi", systemImage: "moon.zzz",
                                          value: "\(top.reason.title) · \(top.count)",
-                                         previous: before.map { "\($0.reason.title) · \($0.count)" }, better: nil))
+                                         previous: before.map { "\($0.reason.title) · \($0.count)" }, better: nil, partWeek: partWeek))
         }
 
         var notes: [String] = []
@@ -556,6 +616,39 @@ struct MyappPilotApp: App {
         studyReadings.lastRecordDay(study.workspace, upTo: day)
     }
 
+
+
+
+    private var lastCoachInput: Date? {
+        CoachOwnerInteraction.latest(in: coach.chats, outbox: coach.outbox, through: Date())
+    }
+
+
+
+    private func illnessPause(on day: LocalDay, now: Date) -> Bool {
+        CoachOwnerInteraction.pausesStudy(on: day, now: now, zone: .current, chats: coach.chats, outbox: coach.outbox)
+    }
+
+    private func checkIns(day: LocalDay, now: Date) -> [DailyNudges.Nudge] {
+        guard UIDevice.current.userInterfaceIdiom == .phone, DailyNotifier.followUpOn,
+              let state = today.state, today.day == day, !state.isAway(day),
+              !state.hasRefused(.study, on: day), state.planForm(on: day).showsTimes,
+              let board = today.board(), study.syncHoldReason == nil, studyReading(day) != .unavailable,
+              !coach.isRehearsal, !coach.readOnlySession, today.localConflict == nil else { return [] }
+        let carried = Set(state.carriedStudy(on: day).map(\.id))
+        let lessons = board.items.filter {
+            today.isStudyTask($0.taskID) && !today.leftTheList($0.taskID) && !carried.contains($0.taskID.rawValue)
+        }
+        let progress = activeStudyTimer != nil || lastStudyDay(before: day) == day ||
+            lessons.contains { $0.state == .done }
+        var busy = today.calendarBusy.entries.map { $0.start..<$0.end }
+        busy += state.fixedBlocks(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
+        busy += board.items.filter { !today.isStudyTask($0.taskID) }.map { $0.range.start..<$0.range.end }
+        return DailyNudges.followUps(on: day, now: now, timeZone: .current,
+                                    firstStart: lessons.map { $0.range.start }.min(), hasProgress: progress,
+                                    lastResponse: lastCoachInput, busy: busy)
+    }
+
     private func syncDailyNotifications(askPermission: Bool) {
 
 
@@ -563,13 +656,21 @@ struct MyappPilotApp: App {
         OpenWorkNotifier.attach(today)
         Task { await OpenWorkNotifier.refresh() }
         guard let day = life.day else { return }
+
+
+
+        guard DailyNotifier.hereOn else {
+            if !askPermission && notificationMemo.signature == "off-here" { return }
+            notificationMemo.signature = "off-here"
+            Task { await DailyNotifier.replaceAll([], askPermission: false) }
+            return
+        }
         let (this, _) = Self.weekDays(day)
         let tusText = Self.studyTodayText(studyReading(day), studyToday(day))
         var todayParts: [String] = ["TUS " + tusText]
         todayParts.append(life.state?.workout(on: day) != nil ? "spor ✓" : "spor —")
         if (life.state?.practice(.drums, on: day)).map({ $0.done || $0.minutes > 0 }) == true { todayParts.append("bateri ✓") }
-        let target = life.state?.weeklyWorkoutTarget ?? 4
-        let weekText = "TUS \(Self.studyTimeText(studyTotal(this))) · spor \(workouts(this))/\(target) · \(greenDays(this)) yeşil gün"
+        let weekText = "TUS \(Self.studyTimeText(studyTotal(this))) · spor \(workoutText(this)) · \(greenDays(this)) yeşil gün"
 
 
 
@@ -589,12 +690,14 @@ struct MyappPilotApp: App {
                   let note = HabitText.eveningPrep(routine, tomorrow: next) else { return nil }
             return note.title + ": " + note.body
         }
+        let paused = illnessPause(on: day, now: now)
         let nudges = DailyNudges.plan(now: now, timeZone: .current, name: TodayScreenModel.ownerName,
                                       todaySummary: details ? todayParts.joined(separator: " · ") : nil,
                                       weekSummary: details ? weekText : nil,
                                       lastStudyDay: lastStudyDay(before: day),
                                       eveningFeedback: details ? life.feedbackFacts.map { facts in
                                           var f = facts
+                                          if let cap = today.gymAccess(day) { f.weeklyTarget = min(f.weeklyTarget, cap) }
                                           f.sleepWarning = life.state?.sleepWarning(endingOn: day)
 
                                           f.health = HealthLink.shared.eveningHealth(now: now, timeZone: .current)
@@ -602,16 +705,58 @@ struct MyappPilotApp: App {
                                       } : nil,
                                       eveningPrep: EveningPrep.line(),
                                       nightQuiz: DailyNotifier.nightQuizOn && lastStudyDay(before: day) == day,
+                                      declinedStudy: { [coach = today.state] in
+                                          ($0 == day && paused) || coach?.hasRefused(.study, on: $0) == true
+                                      },
                                       isAway: { [coach = today.state] in coach?.isAway($0) ?? false })
         var requests = nudges.map { DailyNotifier.Request(id: $0.id, title: $0.title, body: $0.body, fire: $0.fire) }
+
+
+
+
+        if DailyNotifier.nightQuizOn, lastStudyDay(before: day) == day {
+            let quizID = DailyNudges.nightQuizPrefix + day.description
+
+            let fixed = activeStudyTimer != nil ? nil : requests.first { $0.id == quizID }?.fire
+            requests.removeAll { $0.id.hasPrefix(DailyNudges.nightQuizPrefix) }
+            let studyTasks = today.day == day ? today.tasks.filter { $0.module == "study" } : []
+            let over = DailyNudges.studyIsOver(hasPlan: today.day == day && today.acceptedPlan != nil, studyTasks: studyTasks.count,
+                                               studyDone: studyTasks.filter { today.completedTaskIDs.contains($0.id) }.count,
+                                               timerOpen: activeStudyTimer != nil, studiedToday: true)
+            let key = "notify.nightQuiz.over." + day.description
+
+            let since = DailyNudges.nightQuizOverSince(
+                stored: (UserDefaults.standard.object(forKey: key) as? Double).map { Date(timeIntervalSince1970: $0) }, over: over, now: now)
+            if let since { UserDefaults.standard.set(since.timeIntervalSince1970, forKey: key) }
+            else { UserDefaults.standard.removeObject(forKey: key) }
+            if let note = DailyNudges.nightQuizNote(day: day, fixed: fixed, overSince: since, now: now) {
+                requests.append(DailyNotifier.Request(id: note.id, title: note.title, body: note.body, fire: note.fire))
+            }
+        }
         requests += reviewRequests(from: day)
+        let followUps = paused ? [] : checkIns(day: day, now: now)
+        let answered = lastCoachInput.map { input in
+            (try? LocalDay(containing: input, in: .current)) == day &&
+                Calendar.current.component(.hour, from: input) >= 14
+        } ?? false
+        let followUpDay = DailyNotifier.followUpOn && UIDevice.current.userInterfaceIdiom == .phone &&
+            (!followUps.isEmpty || answered || activeStudyTimer != nil)
+        if followUpDay || today.state?.hasRefused(.study, on: day) == true {
+            requests.removeAll { $0.id == "study-gap-\(day)" }
+        }
+        if !followUps.isEmpty {
+            requests += followUps.map { DailyNotifier.Request(id: $0.id, title: $0.title, body: $0.body, fire: $0.fire) }
+        }
         if DailyNotifier.motivationOn {
-            requests += DailyNudges.motivation(now: Date(), timeZone: .current)
+            requests += DailyNudges.motivation(now: now, timeZone: .current, skip: { [state = today.state] date in
+                (date == day && paused) || state?.isAway(date) == true || state?.hasRefused(.study, on: date) == true
+            })
+                .filter { !followUpDay || $0.id != "motivation-\(day)" }
                 .map { DailyNotifier.Request(id: $0.id, title: $0.title, body: $0.body, fire: $0.fire) }
         }
 
 
-        let signature = requests.map { "\($0.id)|\($0.body)|\($0.fire.timeIntervalSince1970)" }.joined(separator: "\n")
+        let signature = requests.map { "\($0.id)|\($0.title)|\($0.body)|\($0.fire.timeIntervalSince1970)" }.joined(separator: "\n")
         if !askPermission && signature == notificationMemo.signature { return }
         notificationMemo.signature = signature
         Task { await DailyNotifier.replaceAll(requests, askPermission: askPermission) }
@@ -707,7 +852,9 @@ struct MyappPilotApp: App {
 
         let studyListed: Int = today.tasks.filter { $0.module == "study" }.reduce(0) { $0 + $1.minutes }
         let studyPlanned: Int = goal > 0 ? goal : studyListed
-        let tusShare: Double? = studyPlanned > 0 ? gate.goalShare(goal: studyPlanned) : DayShare.share(done: gate.leastMinutes ?? 0, planned: 0)
+
+
+        let tusShare: Double? = studyPlanned > 0 ? gate.goalShare(goal: studyPlanned) : nil
         let tus = DayRing(slot: .tus, title: "TUS", value: studyPlanned > 0 ? "\(studied) / \(TodayText.duration(studyPlanned))" : studied,
                           share: tusShare, action: { selectedTab = .study })
         let fixed: [CoachPilotState.BlockRecord] = today.state.map { $0.settings.fixed(on: day) + $0.record(for: day).fixed } ?? []
@@ -766,6 +913,36 @@ struct MyappPilotApp: App {
     }
 
 
+    private func schoolAcademicLine(_ day: LocalDay) -> String? {
+        guard let state = today.state, state.schoolStudyMinutes(on: day) > 0 else { return nil }
+        let tus = studyReading(day) == .noRecords ? 0 : studyToday(day).exactMinutes
+        let totals = state.academicStudyTotals(on: day, recordedTUSMinutes: tus)
+        let prefix = deviceSync.enabled && (!deviceSync.waiting.isEmpty || !deviceSync.quarantined.isEmpty) ? "Bu cihazda kayıtlı: " : ""
+        let school = prefix + "Okul çalışması: " + TodayText.duration(totals.schoolMinutes)
+        if let combined = totals.combinedRecordedMinutes {
+            return school + " · TUS + okul kaydedilen toplam: " + TodayText.duration(combined)
+        }
+        return school + " · TUS + okul toplamı henüz doğrulanamadı"
+    }
+
+    private func schoolStudyLines(_ day: LocalDay) -> [String] {
+        guard let summary = schoolAcademicLine(day), let state = today.state else { return [] }
+        let rows = (state.schoolStudy?.entries ?? []).filter { $0.day == day.description }
+        return [summary] + rows.map { "   \($0.title) · \(TodayText.duration($0.minutes))" }
+    }
+
+    private var schoolCoachLines: [String] {
+        guard let day = today.day, let state = today.state else { return ["Okul çalışması kaydı okunamadı."] }
+        var lines = [schoolAcademicLine(day) ?? "Bugün kayıtlı okul çalışması yok (çalışmadığı anlamına gelmez)."]
+        let first = (try? day.adding(days: -13)) ?? day
+        let rows = (state.schoolStudy?.entries ?? []).filter { $0.day >= first.description && $0.day <= day.description }
+            .sorted { a, b in a.day == b.day ? a.id.uuidString < b.id.uuidString : a.day > b.day }
+        lines += rows.prefix(30).map { "Okul kaydı \($0.day): \($0.title) · \(TodayText.duration($0.minutes))" }
+        if rows.count > 30 { lines.append("Önceki 14 günde \(rows.count - 30) okul kaydı daha var; ayrıntısı gönderilmedi.") }
+        return lines
+    }
+
+
 
     private var coachHighlightLines: [String] {
         guard let day = life.day else { return [] }
@@ -773,6 +950,19 @@ struct MyappPilotApp: App {
         let goal = today.dailyStudyGoal.minutes ?? 0
         let studied = Self.studyTodayText(studyReading(day), gate)
         var lines: [String] = ["TUS bugün: " + (goal > 0 ? "\(studied) / \(TodayText.duration(goal))" : studied)]
+        let pending = deviceSync.enabled && (!deviceSync.waiting.isEmpty || !deviceSync.quarantined.isEmpty)
+        let measured = studyReading(day) == .noRecords ? nil : gate.exactMinutes
+        if let line = CoachBriefing.progressLine(measured: measured, goal: today.day == day ? goal : nil, pendingSync: pending) {
+            lines.append(line)
+        }
+        if let state = life.state {
+            lines.append(state.workout(on: day) != nil ? "Bugünkü antrenman kaydedildi." : "Bugün antrenman kaydı yok.")
+        }
+
+
+        if today.day == day, let coachState = today.state, let habits = HabitText.coachLines(coachState, weekOf: day) {
+            lines.append(habits)
+        }
         if let a = studyReadings.activity(study.workspace, on: day) {
             if a.unsavedFinishedCount > 0 { lines.append("TUS oturumu: kaydedilmeyi bekliyor") }
             else if a.confirmationNeededCount > 0 { lines.append("TUS oturumu: süre onayı bekliyor") }
@@ -789,10 +979,85 @@ struct MyappPilotApp: App {
         lines.append("Bateri bugün: " + (drums.map { $0.minutes > 0 ? TodayText.duration($0.minutes) : ($0.done ? "yapıldı" : "—") } ?? "henüz yok"))
         let gaps = neglected(on: day)
         if !gaps.isEmpty { lines.append("Bir süredir yok: " + NeglectedGoals.line(gaps)) }
-        if let week = life.week { lines.append("Spor bu hafta: \(week.completed)/\(week.target)") }
+        if life.state != nil { lines.append("Spor bu hafta: " + workoutText(Self.weekDays(day).this)) }
         if life.goodStreak > 1 { lines.append("Yeşil gün serisi: \(life.goodStreak) gün") }
         if let next = life.upcomingEvents.first { lines.append("Yaklaşan · \(Self.shortDay(next.day)): \(next.title)") }
+        lines += waitingJobLines(day)
         lines += dayFactLines(day)
+        return lines
+    }
+
+
+
+
+
+
+
+    private func keptRanges(on day: LocalDay) -> [Range<Int>]? {
+        guard let state = today.state, let lifeState = life.state else { return nil }
+        guard let his = hisCalendar(on: day) else { return nil }
+        guard var kept = try? state.keptRanges(on: day) else { return nil }
+        kept += his.map { $0.start..<$0.end }
+        kept += lifeState.reservations(on: day).map { $0.start..<$0.end }
+        if day == today.day { kept += (today.board()?.items ?? []).filter { $0.state != .done }.map { $0.range.start..<$0.range.end } }
+        return kept
+    }
+
+
+
+
+
+
+
+
+
+
+    private func hisCalendar(on day: LocalDay) -> [CalendarBusy.Entry]? {
+        #if canImport(EventKit)
+        guard calendarLink.reading else { return [] }
+        guard let events = calendarLink.freshEvents(on: day) else { return nil }
+        return CalendarBusy.allTimed(events: events, day: day, timeZone: today.timeZone)
+        #else
+        return []
+        #endif
+    }
+
+
+
+
+
+    private func scheduleOutside(on day: LocalDay) -> [ScheduleImport.Kept]? {
+        guard let state = today.state else { return nil }
+        guard let his = hisCalendar(on: day) else { return nil }
+
+
+        var kept = his.compactMap { ScheduleImport.Kept(title: $0.title.isEmpty ? "Apple Takvim" : $0.title, start: $0.start, end: $0.end) }
+        kept += state.fixedBlocks(on: day).compactMap { ScheduleImport.Kept(title: $0.title, start: $0.start, end: $0.end) }
+        return kept
+    }
+
+
+    private var readsHisCalendar: Bool {
+        #if canImport(EventKit)
+        return calendarLink.reading
+        #else
+        return false
+        #endif
+    }
+
+
+
+
+    private func waitingJobLines(_ day: LocalDay) -> [String] {
+        guard let state = life.state else { return [] }
+        let jobs = state.waitingJobs
+        var lines = jobs.prefix(12).compactMap {
+            state.waitingLine($0, today: day, nowMinute: today.nowMinute, kept: { keptRanges(on: $0) })
+        }
+        if jobs.count > 12 { lines.append("Bekleyen \(jobs.count - 12) iş daha var (Yaşam → Hatırlatıcılar'da hepsi durur).") }
+        if !lines.isEmpty, !readsHisCalendar {
+            lines.append("Bekleyen işlerde boş yer yalnız Ayumi'deki kayıtlara göre söylendi: Apple Takvim bağlı değil, oradaki işleri bilinmiyor.")
+        }
         return lines
     }
 
@@ -831,10 +1096,68 @@ struct MyappPilotApp: App {
     }
 
 
+
+    private func coachChart(_ request: CoachVisual.Request) -> CoachVisual.Chart? {
+
+
+        guard let day = today.day ?? life.day,
+              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty) else { return nil }
+        let back = request.record == .studyDaily ? request.count : request.count * 7
+        var reading: [LocalDay: Int] = [:]
+        if request.record != .sportWeekly {
+            for offset in 0..<back {
+                guard let d = try? day.adding(days: -offset), studyReading(d) != .noRecords,
+                      let minutes = studyToday(d).exactMinutes else { continue }
+                reading[d] = minutes
+            }
+        }
+
+        let studied = reading
+        let goals: [String: Int] = today.studyGoals(days: back + 1)
+        let done: Set<LocalDay> = Set((life.state?.workouts ?? []).compactMap { Self.localDay($0.day) })
+        let records = CoachVisual.Records(studied: { studied[$0] }, goal: { goals[$0.description] }, workout: { done.contains($0) },
+                                          firstWorkout: done.min())
+        return CoachVisual.chart(request, today: day, records: records)
+    }
+
+
+
+
+    private var coachDayBook: CoachLook.Source? {
+
+
+
+        guard today.localConflict == nil, let state = today.state, let day = today.day,
+              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty),
+              today.matchesDisk() else { return nil }
+        var book = CoachDayBook(state: state, today: day)
+
+
+
+
+
+        if study.loadProblem != nil {
+            book.books = .unreadable
+        } else if let workspace = study.workspace {
+            if study.matchesDisk(), let facts = try? StudyBookFacts.read(workspace, on: day) {
+                book.books = .read(facts.lookBooks().map { CoachLook.Entry(title: $0.title, lines: $0.lines) })
+            } else {
+                book.books = .unreadable
+            }
+        }
+        if life.state != nil, life.loadProblem == nil, life.matchesDisk() {
+            book.life = life.state
+        } else {
+            book.lifeUnreadable = life.state != nil || life.loadProblem != nil
+        }
+        return book
+    }
+
+
     private var coachContext: CoachContext { coachContext(codes: false) }
 
 
-    private func coachContext(codes: Bool) -> CoachContext {
+    private func coachContext(codes: Bool, now: Date = Date()) -> CoachContext {
         var plan: [String] = []
         if let board = today.board() {
             let meals = today.mealIDs
@@ -854,7 +1177,6 @@ struct MyappPilotApp: App {
         plan += today.calendarLines(showTitles: calendarTitlesToCoach)
 
 
-        let now = Date()
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "tr_TR")
         formatter.dateFormat = "d MMMM yyyy EEEE"
@@ -873,18 +1195,42 @@ struct MyappPilotApp: App {
 
 
         var highlights: [String] = coachHighlightLines
+
+
+        if !codes { highlights += schoolCoachLines }
         highlights += life.nutritionGoalLines
         highlights += life.sleepLines
         highlights += today.notesLines
-        if let facts = life.feedbackFacts {
+        if var facts = life.feedbackFacts {
+            if let day = today.day, let cap = today.gymAccess(day) { facts.weeklyTarget = min(facts.weeklyTarget, cap) }
             highlights.append(DayFeedback.sport(facts, todayStillOpen: true))
         }
         highlights += coachGoalLines
         highlights += coachHealthLines
-        let rows = weeklyReport?.rows ?? []
-        let weekLines: [String] = rows.map { row in
-            if let previous = row.previous { return "\(row.title): \(row.value) (geçen hafta \(previous))" }
+        let report = weeklyReport
+        let rows = report?.rows ?? []
+        var weekLines: [String] = rows.map { row in
+            if let beside = row.besideLine { return "\(row.title): \(row.value) (\(beside))" }
             return "\(row.title): \(row.value)"
+        }
+        if !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty) {
+
+
+            if let planningDay = today.day, let state = today.state {
+                let days = Self.weekDays(planningDay).this.filter { $0 < planningDay }
+                let goals = today.studyGoals(days: 15)
+                func row(_ d: LocalDay) -> WeeklyReview.Day {
+                    WeeklyReview.Day(day: d, closed: true, away: state.isAway(d),
+                                     studied: studyReading(d) == .noRecords ? nil : studyToday(d).exactMinutes,
+                                     goal: goals[d.description])
+                }
+                let pairs = days.compactMap { d -> (WeeklyReview.Day, WeeklyReview.Day)? in
+                    guard let before = try? d.adding(days: -7) else { return nil }
+                    return (row(d), row(before))
+                }
+                weekLines += WeeklyReview.coachComparison(pairs)
+                if let trend = weekTrend { weekLines.append(WeekTrend.coachLine(trend)) }
+            }
         }
 
 
@@ -894,7 +1240,7 @@ struct MyappPilotApp: App {
             planLines: plan,
             highlightLines: highlights,
             weekLines: weekLines,
-            profileLines: profile.coachLines,
+            profileLines: codes ? [] : profile.coachLines,
             recipeLines: life.recipeLines,
             studyLines: coachStudyLines,
             tusLines: coachTUSLines,
@@ -911,7 +1257,11 @@ struct MyappPilotApp: App {
         let runner = CoachCommandRunner(today: today, life: life, coach: coach, profile: profile, link: link,
                                         open: openScreen, sync: deviceSync,
                                         backup: { CoachStrongBackup.make(store) },
-                                        restorePrevious: restorePreviousCopy, study: study, goalBooks: goalBooks)
+                                        restorePrevious: restorePreviousCopy, study: study, goalBooks: goalBooks, keptOn: { keptRanges(on: $0) },
+                                        periodResults: {
+                                            guard let period = today.goalBook.period, let day = today.day else { return nil }
+                                            return GoalsFormat.results(period, today: day, context: goalsContext)
+                                        })
         return CoachLineRunner(run: { command, card, item in await runner.runLine(command, card: card, item: item) },
                                stamp: { runner.stamp($0) }, stale: { runner.staleTarget($0, expected: $1) })
     }
@@ -985,13 +1335,50 @@ struct MyappPilotApp: App {
     }
 
 
+
+
+
+    private var togetherLines: [String] {
+        guard let day = today.day, let coach = today.state, coach.learnsFromRecords, let state = life.state,
+              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty),
+              let last = try? day.adding(days: -1) else { return [] }
+        var days: [LocalDay: PlanCorrelation.Day] = [:]
+        for back in 0...PlanCorrelation.coachWindow {
+
+
+            guard let d = try? last.adding(days: -back), !coach.isAway(d) else { continue }
+            let night = state.sleep(on: d)
+            days[d] = coach.correlationDay(d, sleepMinutes: night?.minutes, bedMinute: night?.bed, workoutRecorded: state.workout(on: d) != nil,
+                                           drumsMinutes: state.practice(.drums, on: d)?.minutes, mealMinute: state.ownerMealMinute(on: d))
+        }
+
+        return PlanCorrelation.coachLines(through: last, days: days, timedMeals: days.keys.reduce(0) { $0 + state.timedMealCount(through: $1, days: 1) })
+            + state.mealTimeLines(on: day)
+    }
+
+
     private var newLessonCount: Int {
         guard let state = today.state, let now = learnedNow else { return 0 }
         return state.learned(now).filter { $0.state != .accepted }.count
     }
 
+
+
+    private var weekTrend: WeekTrend.Finding? {
+        guard let day = today.day, let state = today.state, study.workspace != nil,
+              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty) else { return nil }
+        let goals = today.studyGoals(days: WeekTrend.span * 7 + 8)
+        let weeks = WeekTrend.closedWeeks(before: day,
+            studied: { studyReading($0) == .noRecords ? nil : studyToday($0).exactMinutes },
+            goal: { goals[$0.description] }, away: { state.isAway($0) })
+        return WeekTrend.read(weeks)
+    }
+
     private var learnedNow: CoachLearning.Result? {
-        guard let day = today.day, let state = today.state, let days = learningDays else { return nil }
+        guard let day = today.day, let state = today.state else { return nil }
+        guard state.learnsFromRecords else { return CoachLearning.Result() }
+
+        guard !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty), let days = learningDays else { return nil }
         return CoachLearning.read(days, recoveries: state.finishedRecoveries(before: day) { studyReading($0).minutes })
     }
 
@@ -1062,11 +1449,82 @@ struct MyappPilotApp: App {
 
 
 
+    private func datedStanding(_ goal: CoachPilotState.LongTermGoal, due: LocalDay, on day: LocalDay) -> CoachPilotState.DatedGoalStanding {
+        var progress: StudyGoalProgress?
+        if goal.reviews == true, let workspace = study.workspace, let facts = try? StudyBookFacts.read(workspace, on: day) {
+
+            progress = StudyGoalProgress.review(facts: facts, book: goal.bookID)
+        } else if let book = goal.bookID, let workspace = study.workspace, let facts = try? StudyBookFacts.read(workspace, on: day) {
+            progress = goal.fills == true ? StudyGoalProgress.fill(facts: facts, book: book)
+                : StudyGoalProgress.make(facts: facts, shelf: StudyBookShelf.make(facts), book: book)
+        }
+        return .make(left: progress?.pagesLeft, pace: progress?.pagesPerDay, samples: progress?.paceDays ?? 0, today: day, due: due)
+    }
+
+
+
+    private func datedMinutesLeft(_ goal: CoachPilotState.LongTermGoal, on day: LocalDay) -> Double? {
+        guard goal.fills != true, let workspace = study.workspace, let facts = try? StudyBookFacts.read(workspace, on: day) else { return nil }
+        if goal.reviews == true { return StudyGoalProgress.review(facts: facts, book: goal.bookID).minutesLeft }
+        guard let book = goal.bookID else { return nil }
+        return StudyGoalProgress.make(facts: facts, shelf: StudyBookShelf.make(facts), book: book).minutesLeft
+    }
+
+
+
+
+
+    private func immovable(on day: LocalDay) -> [Range<Int>]? {
+        guard let state = today.state, let lifeState = life.state, let his = hisCalendar(on: day) else { return nil }
+
+        return his.map { $0.start..<$0.end } + state.fixedBlocks(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
+            + lifeState.heldRanges(on: day) + state.lockedOtherWork(on: day)
+    }
+
+    private func datedRoom(due: LocalDay, on day: LocalDay) -> CoachPilotState.GoalRoom? {
+        var read: [LocalDay: [Range<Int>]?] = [:]
+        return .make(today: day, nowMinute: life.nowMinute, due: due) { d in
+            if let seen = read[d] { return seen }
+            let kept = immovable(on: d); read[d] = kept; return kept
+        }
+    }
+
+
+
+
+    private func lateGoal(_ day: LocalDay) -> CoachCheckIn.LateGoal? {
+        var behind: [CoachCheckIn.LateGoal] = []
+        for g in today.goalBook.longTerm {
+            guard let due = g.dueDay else { continue }
+            let standing = datedStanding(g, due: due, on: day)
+            let room = datedRoom(due: due, on: day), minutes = datedMinutesLeft(g, on: day)
+            if standing.isLate(room: room, minutesNeeded: minutes),
+               let line = standing.line(unit: g.fills == true ? "bölüm" : "s.", room: room, minutesNeeded: minutes) {
+                behind.append(.init(goal: g.id, due: due, title: g.title, wish: g.wish == true, standing: line))
+            }
+        }
+        return CoachCheckIn.LateGoal.first(behind)
+    }
+
+
+
+
     private var coachGoalLines: [String] {
         var lines: [String] = []
         let book = today.goalBook
         let day = today.day
         for g in book.longTerm {
+
+
+            if let due = g.dueDay, let day {
+                guard let line = datedStanding(g, due: due, on: day).line(unit: g.fills == true ? "bölüm" : "s.", room: datedRoom(due: due, on: day),
+                                                                         minutesNeeded: datedMinutesLeft(g, on: day)) else { continue }
+                lines.append("Günü belli hedef" + (g.wish == true ? " (söz değil, dilek)" : "")
+                             + (g.reviews == true ? (g.bookID == nil ? " (bütün TUS kitaplarının tekrar edilen sayfalarıyla ölçülür)" : " (kitabın tekrar edilen sayfalarıyla ölçülür)") : "")
+                             + ": " + GoalText.longTerm(g)
+                             + " (" + GoalText.daysLeft(due, today: day) + "): " + line)
+                continue
+            }
             let left = day.flatMap { GoalText.timeLeft(g.month, today: $0) }
             lines.append("Uzun dönem hedef: " + GoalText.longTerm(g) + (left.map { " (\($0))" } ?? ""))
         }
@@ -1085,6 +1543,8 @@ struct MyappPilotApp: App {
             }
         }
         lines += today.state?.lessonLines ?? []
+        lines += today.state?.observationLines(learnedNow) ?? []
+        lines += togetherLines
         lines += today.state?.thoughtLines ?? []
         lines += life.state?.pieceLines ?? []
         if let stage = context.stage {
@@ -1125,6 +1585,8 @@ struct MyappPilotApp: App {
 
 
     private func refreshCalendar() {
+
+        life.keptOn = { keptRanges(on: $0) }
         #if canImport(EventKit)
         today.laterEvents = { [weak link = calendarLink] in link?.busyEvents(on: $0) ?? [] }
         calendarLink.onEvents = { today.setCalendarEvents($0) }
@@ -1142,8 +1604,7 @@ struct MyappPilotApp: App {
         return "Ayumi \(version) (\(build))"
     }
 
-    private func claudeSummary(_ share: ClaudeLink.Share) -> (text: String, openTasks: [String])? {
-        guard let day = try? LocalDay(planningDayContaining: Date(), in: .current) else { return nil }
+    private func claudeSummary(_ share: ClaudeLink.Share, day: LocalDay, now: Date) -> (text: String, openTasks: [String])? {
 
 
         let studyLines: [String]? = share.contains(.study)
@@ -1152,8 +1613,8 @@ struct MyappPilotApp: App {
             ? life.upcomingEvents.prefix(10).map { e in
                 e.minute.map { "\(e.day) \(String(format: "%02d:%02d", $0 / 60, $0 % 60)) \(e.title)" } ?? "\(e.day) \(e.title)"
             } : nil
-        let text = ClaudeBridge.summaryText(context: coachContext(codes: true), plan: share.contains(.plan), study: studyLines,
-                                            notes: share.contains(.notes) ? profile.coachLines : nil, calendar: events, version: Self.appVersion)
+        let text = ClaudeBridge.summaryText(context: coachContext(codes: true, now: now), plan: share.contains(.plan), study: studyLines,
+                                            notes: share.contains(.notes) ? profile.currentCoachLines() : nil, calendar: events, version: Self.appVersion)
         return (text, share.contains(.plan) ? today.openTaskTitles : [])
     }
 
@@ -1251,7 +1712,7 @@ struct MyappPilotApp: App {
         let action = taken.action
         if action.hasPrefix(HomeQuickActions.nightQuizPrefix) {
             openNightQuiz(String(action.dropFirst(HomeQuickActions.nightQuizPrefix.count)))
-            return (.coach, .done)
+            return (.study, .done)
         }
         if let request = ShortcutRequest(action: action) {
             return runShortcut(request, taken)
@@ -1315,13 +1776,11 @@ struct MyappPilotApp: App {
 
 
 
+
     private func openNightQuiz(_ dayText: String) {
         let p = dayText.split(separator: "-").compactMap { Int($0) }
-        let day = (p.count == 3 ? try? LocalDay(year: p[0], month: p[1], day: p[2]) : nil) ?? life.day
-        let lines = day.flatMap { d in study.workspace.map { StudyRecentLines.lines(workspace: $0, endingOn: d, days: 1) } } ?? []
-        coach.preparedPrompt = CoachPreparedPrompt.nightQuiz(studyLines: lines)
-            ?? "Gece soruları: bugün çalıştığım TUS konularından bana 5 soru sor; konuları şimdi yazacağım."
-        selectedTab = .coach
+        study.promptDay = (p.count == 3 ? try? LocalDay(year: p[0], month: p[1], day: p[2]) : nil) ?? life.day
+        selectedTab = .study
     }
 
 
@@ -1366,7 +1825,12 @@ struct MyappPilotApp: App {
 
         deviceSync.onModuleChanged = { module in if let owner = module.document { reload(owner) } }
 
-        deviceSync.documents.holdIncoming = { $0 == .study ? study.syncHoldReason : nil }
+        deviceSync.documents.holdIncoming = { [weak coach, weak study] module in
+            if let coach, !coach.runningCards.isEmpty {
+                return "Koç işlemi sürüyor. Eşitleme işlem bitince devam edecek."
+            }
+            return module == .study ? study?.syncHoldReason : nil
+        }
         deviceSync.documents.chat = ChatSyncHooks(read: { coach.chatSyncRead() },
                                                   join: { coach.joinSyncedChats($0, preferringOther: $1,
                                                                                 setAside: { deviceSync.setAsideChats($0) }) })
@@ -1400,7 +1864,8 @@ struct MyappPilotApp: App {
             }
         }
         return LiveTimer(device: DeviceSync.deviceName, deviceID: DeviceSync.liveDeviceID, title: title,
-                         running: timer.status == .running, seconds: snap.totalSeconds, at: now)
+                         running: timer.status == .running, seconds: snap.totalSeconds, at: now,
+                         session: timer.sessionID.rawValue)
     }
 
 
@@ -1408,11 +1873,13 @@ struct MyappPilotApp: App {
 
 
         today.refreshClock(); life.refreshClock()
-        link.summary = { claudeSummary($0) }
+        link.summary = { claudeSummary($0, day: $1, now: $2) }
+        link.screenDay = { today.day }
+        link.summaryBasis = { deviceSync.summaryBasis }
 
 
 
-        link.run = { CoachCommandRunner(today: today, life: life, study: study, goalBooks: goalBooks, fromAfar: true).run($0) }
+        link.run = { CoachCommandRunner(today: today, life: life, study: study, goalBooks: goalBooks, keptOn: { keptRanges(on: $0) }, fromAfar: true).run($0) }
 
         link.stamp = { CoachCommandRunner(today: today, life: life, study: study, goalBooks: goalBooks).bridgeStamp($0) }
 
@@ -1472,9 +1939,125 @@ struct MyappPilotApp: App {
         ZStack {
             Color.clear.sheet(isPresented: $study.finishOpen) { StudyFinishSheet(study: study).tint(Theme.accent) }
             Color.clear.sheet(isPresented: $showThoughts) { thoughtsSheet }
+            Color.clear.sheet(item: $life.scheduleRows) {
+                ScheduleDraftSheet(model: life, rows: $0.rows, notes: $0.notes, outside: { scheduleOutside(on: $0) })
+            }
+            Color.clear.sheet(item: $longTimerAsk) { ask in
+                LongTimerSheet(ask: ask, study: study, onContinue: continueLongTimer, onFinishNow: finishLongTimer)
+                    .tint(Theme.accent)
+            }
+            .task(id: longTimerKey) { await watchLongTimer() }
+            .onChange(of: deviceSync.otherAnswers) { _, answers in
+
+
+
+                guard let timer = activeStudyTimer, let net = answers[timer.sessionID.rawValue] else { return }
+                let session = timer.sessionID.rawValue
+                guard net > (LongTimerMemory.continuedAt(session) ?? 0) else { return }
+                LongTimerMemory.setContinued(session, at: net)
+                if longTimerAsk?.id == session, longTimerAsk?.proposed == nil { longTimerAsk = nil }
+                longTimerTurn += 1
+            }
+            .task(id: study.stopProposal) {
+
+
+
+                guard let proposal = study.stopProposal else { return }
+                while !Task.isCancelled {
+                    guard let timer = activeStudyTimer, timer.sessionID.rawValue == proposal.session else {
+                        study.stopProposal = nil
+                        return
+                    }
+                    if !study.finishOpen, !showThoughts, longTimerAsk == nil {
+                        longTimerAsk = LongTimerAsk(id: proposal.session, startedAt: timer.startedAt,
+                                                    proposed: LongTimerCheck.first(minute: proposal.minute, after: timer.startedAt, in: .current))
+                        study.stopProposal = nil
+                        return
+                    }
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                }
+            }
             #if AYUMI_SHOTS
             Color.clear.sheet(isPresented: $shotPage) { shotPageView }
             #endif
+        }
+    }
+
+
+
+    private var longTimerKey: String {
+        guard let timer = activeStudyTimer else { return "none" }
+        return [timer.sessionID.rawValue.uuidString, timer.status == .running ? "running" : "still",
+                String(timer.lastTransitionAt.timeIntervalSinceReferenceDate), String(longTimerTurn),
+                scenePhase == .active ? "front" : "back"].joined(separator: "|")
+    }
+
+
+
+
+
+    private func watchLongTimer() async {
+        guard let timer = activeStudyTimer, timer.status == .running else {
+            longTimerAsk = nil
+            await NotificationCoordinator.shared.update(source: "timer", items: [], askPermission: false)
+            await NotificationCoordinator.shared.clearDelivered(source: "timer")
+            return
+        }
+        let session = timer.sessionID.rawValue
+        if let shown = longTimerAsk, shown.id != session { longTimerAsk = nil }
+        let continued = LongTimerMemory.continuedAt(session)
+        let now = Date()
+        let due = LongTimerCheck.asks(timer, at: now, evidence: PilotStudyClockSource.evidence(), continuedAt: continued)
+
+
+        let fire = LongTimerCheck.fire(timer, at: now, evidence: PilotStudyClockSource.evidence(), continuedAt: continued)
+            ?? (due && scenePhase != .active ? now.addingTimeInterval(5) : nil)
+        var items: [NotificationCoordinator.Item] = []
+        if let fire {
+            items = [.init(key: "long-" + session.uuidString + "-" + String(Int(LongTimerCheck.due(continuedAt: continued))),
+                           title: "Sayaç 3 saattir açık",
+                           body: "Hâlâ çalışıyor musun, yoksa açık mı kaldı? Cevap verene kadar saymaya devam eder.",
+                           fire: fire, priority: NotificationRank.longTimer)]
+        }
+        await NotificationCoordinator.shared.update(source: "timer", items: items, askPermission: false)
+        if !due, let fire {
+            try? await Task.sleep(nanoseconds: UInt64(max(1, fire.timeIntervalSince(now))) * 1_000_000_000)
+        }
+
+
+        while !Task.isCancelled, scenePhase == .active {
+            guard let open = activeStudyTimer, open.sessionID.rawValue == session, open.status == .running,
+                  LongTimerCheck.asks(open, at: Date(), evidence: PilotStudyClockSource.evidence(),
+                                      continuedAt: LongTimerMemory.continuedAt(session)) else { return }
+            if !study.finishOpen, !showThoughts {
+                longTimerAsk = LongTimerAsk(id: session, startedAt: open.startedAt)
+                return
+            }
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
+        }
+    }
+
+
+
+    private func continueLongTimer(_ session: UUID) {
+        guard let timer = activeStudyTimer, timer.sessionID.rawValue == session, timer.status == .running,
+              let net = LongTimerCheck.net(timer, at: Date(), evidence: PilotStudyClockSource.evidence()) else { return }
+        LongTimerMemory.setContinued(session, at: net)
+        longTimerTurn += 1
+
+
+        deviceSync.noteContinued(session: session, at: net)
+        Task { await NotificationCoordinator.shared.clearDelivered(source: "timer") }
+    }
+
+
+
+
+    private func finishLongTimer(_ session: UUID) {
+        Task {
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard let timer = study.openTimer, timer.sessionID.rawValue == session, timer.status == .running else { return }
+            study.finish()
         }
     }
 
@@ -1487,151 +2070,217 @@ struct MyappPilotApp: App {
         ThoughtsView(today: today, life: life, study: study, askCoach: { prepareCoachDraft($0) }).tint(Theme.accent)
     }
 
+
+
+
+
+    private var rootShell: some View {
+        AdaptiveShell {
+
+
+
+                TabView(selection: $selectedTab) {
+                    ForEach(PilotTab.main, id: \.self) { tab in
+                        swipeableScreen(tab)
+                            .softAppear()
+                            .tag(tab)
+                            .tabItem { Label(tab.title, systemImage: tab.symbol) }
+                    }
+                }
+                .onChange(of: selectedTab, initial: true) { _, tab in openSettingsTabAsSheet(tab) }
+        } regular: {
+
+                NavigationSplitView(columnVisibility: $sidebarColumns) {
+                    List(selection: Binding<PilotTab?>(get: { selectedTab },
+                                                       set: { if let t = $0 { selectedTab = t } })) {
+                        Section {
+                            ForEach(PilotTab.main, id: \.self) { tab in
+                                Label(tab.title, systemImage: tab.symbol).tag(tab)
+                            }
+                        }
+                        Section("Ayarlar") {
+                            Label(PilotTab.notifications.title, systemImage: PilotTab.notifications.symbol)
+                                .tag(PilotTab.notifications)
+                            Label(PilotTab.data.title, systemImage: PilotTab.data.symbol).tag(PilotTab.data)
+
+
+                            Button { openAppSettings(at: nil) } label: {
+                                Label("Tüm ayarlar", systemImage: "slider.horizontal.3")
+                            }
+                            .foregroundStyle(Theme.text)
+                        }
+                    }
+                    .navigationTitle("Ayumi")
+                    .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
+                } detail: {
+                    swipeableScreen(selectedTab).softAppear()
+                        .environment(\.sidebarAction, SidebarAction { withAnimation { sidebarColumns = .all } })
+                }
+
+
+
+
+                .background(GeometryReader { geo in
+                    Color.clear.onChange(of: geo.size.width > geo.size.height, initial: true) { _, wide in
+                        sidebarBeside = wide
+                        sidebarColumns = wide ? .all : .detailOnly
+                    }
+                })
+                .onChange(of: selectedTab) { _, _ in
+                    if !sidebarBeside { sidebarColumns = .detailOnly }
+                }
+        }
+    }
+
+
+    private var rootWithSheets: some View {
+        rootShell
+
+        .environment(\.waitingApprovals, link.awaitingApproval.count)
+        .environment(\.appSettings, AppSettingsAction(isPresented: showAppSettings, open: { route in
+            openAppSettings(at: route)
+        }))
+        .sheet(isPresented: $showAppSettings, onDismiss: { settingsPath = [] }) {
+            AppSettingsSheet(path: $settingsPath,
+                             planSettings: { AnyView(CoachSettingsView(model: today)) },
+                             notifications: { AnyView(notificationsScreen) },
+                             data: { AnyView(dataScreen) },
+                             saveTheme: { today.saveTheme($0) },
+                             coachSettings: { AnyView(CoachSettingsSheet(model: coach, link: link)) })
+        }
+        .tint(Theme.accent)
+        .preferredColorScheme(Theme.scheme)
+
+        .fullScreenCover(isPresented: $study.focusOpen, onDismiss: {
+            if study.finishAfterFocus { study.finishAfterFocus = false; study.finishOpen = true }
+        }) { StudyFocusView(study: study).tint(Theme.accent) }
+        .background(rootSheets)
+    }
+
+
+    private var rootWithLinks: some View {
+        rootWithSheets
+        .onChange(of: today.state?.theme) { _, theme in if let theme { ThemeStore.shared.show(theme) } }
+        .environment(deviceSync)
+        #if canImport(EventKit)
+
+        .environment(calendarLink)
+        .modifier(CalendarAdoptionAlert(link: calendarLink))
+        #endif
+        .environment(\.locale, Locale(identifier: "tr_TR"))
+        #if AYUMI_SHOTS
+        .task { openShot() }
+        #endif
+        .task {
+            today.gymAccess = { [weak coach] day in
+                coach?.chats.gymAccess(in: day, now: Date(), zone: .current)
+            }
+            syncDailyNotifications(askPermission: false)
+        }
+        .task { refreshCalendar() }
+    }
+
+
+    private var rootWithRecords: some View {
+        rootWithLinks
+
+
+
+        .onChange(of: selectedTab) { _, tab in
+            if PilotTab.main.contains(tab) { lastMainTab = tab }
+            if tab != .life { life.pageRequests.cancel() }
+        }
+        .onChange(of: recordedWork, initial: true) { _, work in
+            tickPlan(work)
+
+
+            syncDailyNotifications(askPermission: false)
+        }
+
+
+
+
+        .onChange(of: lastCoachInput) { _, _ in
+            syncDailyNotifications(askPermission: false)
+        }
+        .onChange(of: activeStudyTimer != nil) { _, _ in
+            syncDailyNotifications(askPermission: false)
+        }
+        .onChange(of: widgetSnapshot, initial: true) { _, snapshot in WidgetBridge.publish(snapshot) }
+    }
+
+
+    private var rootWithMessages: some View {
+        rootWithRecords
+        .onOpenURL { url in if url == WidgetSnapshot.route { showToday() } }
+        .onReceive(NotificationCenter.default.publisher(for: .coachSettingsChanged)) { note in
+            coachChangedNotificationSettings(note.userInfo?["keys"] as? [String] ?? [])
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+            WidgetBridge.invalidate()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
+            WidgetBridge.publish(widgetSnapshot)
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
-            AdaptiveShell {
+            rootWithMessages
+                .onChange(of: life.workTakenBack) { _, _ in tickPlan(recordedWork, takeBack: true) }
+                .task { HomeQuickActions.install() }
+                .onChange(of: quickActions.revision, initial: true) { _, _ in runQuickActions() }
+                .task { await syncClaude(force: true) }
+                .task { await syncDevices(); await HealthLink.shared.refresh() }
+                .task { await runClock() }
+                .onChange(of: scenePhase) { _, phase in scenePhaseChanged(phase) }
+        }
+    }
+
+    private func runClock() async {
+
+
+        var tick = 0
+        while !Task.isCancelled {
 
 
 
-                    TabView(selection: $selectedTab) {
-                        ForEach(PilotTab.main, id: \.self) { tab in
-                            swipeableScreen(tab)
-                                .softAppear()
-                                .tag(tab)
-                                .tabItem { Label(tab.title, systemImage: tab.symbol) }
-                        }
-                    }
-                    .onChange(of: selectedTab, initial: true) { _, tab in openSettingsTabAsSheet(tab) }
-            } regular: {
 
-                    NavigationSplitView {
-                        List(selection: Binding<PilotTab?>(get: { selectedTab },
-                                                           set: { if let t = $0 { selectedTab = t } })) {
-                            Section {
-                                ForEach(PilotTab.main, id: \.self) { tab in
-                                    Label(tab.title, systemImage: tab.symbol).tag(tab)
-                                }
-                            }
-                            Section("Ayarlar") {
-                                Label(PilotTab.notifications.title, systemImage: PilotTab.notifications.symbol)
-                                    .tag(PilotTab.notifications)
-                                Label(PilotTab.data.title, systemImage: PilotTab.data.symbol).tag(PilotTab.data)
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
 
-
-                                Button { openAppSettings(at: nil) } label: {
-                                    Label("Tüm ayarlar", systemImage: "slider.horizontal.3")
-                                }
-                                .foregroundStyle(Theme.text)
-                            }
-                        }
-                        .navigationTitle("Ayumi")
-                        .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
-                    } detail: {
-                        swipeableScreen(selectedTab).softAppear()
-                    }
+            guard !Task.isCancelled else { break }
+            today.refreshClock(); life.refreshClock()
+            today.followStudyTimer()
+            tick += 1
+            if tick % 20 == 0 {
+                syncDailyNotifications(askPermission: false); refreshCalendar()
+                if scenePhase == .active { WidgetBridge.publish(widgetSnapshot) }
             }
-
-            .environment(\.waitingApprovals, link.awaitingApproval.count)
-            .environment(\.appSettings, AppSettingsAction(isPresented: showAppSettings, open: { route in
-                openAppSettings(at: route)
-            }))
-            .sheet(isPresented: $showAppSettings, onDismiss: { settingsPath = [] }) {
-                AppSettingsSheet(path: $settingsPath,
-                                 planSettings: { AnyView(CoachSettingsView(model: today)) },
-                                 notifications: { AnyView(notificationsScreen) },
-                                 data: { AnyView(dataScreen) },
-                                 saveTheme: { today.saveTheme($0) },
-                                 coachSettings: { AnyView(CoachSettingsSheet(model: coach, link: link)) })
-            }
-            .tint(Theme.accent)
-            .preferredColorScheme(Theme.scheme)
-
-            .fullScreenCover(isPresented: $study.focusOpen, onDismiss: {
-                if study.finishAfterFocus { study.finishAfterFocus = false; study.finishOpen = true }
-            }) { StudyFocusView(study: study).tint(Theme.accent) }
-            .background(rootSheets)
-            .onChange(of: today.state?.theme) { _, theme in if let theme { ThemeStore.shared.show(theme) } }
-            .environment(deviceSync)
-            #if canImport(EventKit)
-
-            .environment(calendarLink)
-            .modifier(CalendarAdoptionAlert(link: calendarLink))
-            #endif
-            .environment(\.locale, Locale(identifier: "tr_TR"))
-            #if AYUMI_SHOTS
-            .task { openShot() }
-            #endif
-            .task { syncDailyNotifications(askPermission: false) }
-            .task { refreshCalendar() }
+            if tick % 4 == 0 { tickPlan(recordedWork) }
 
 
+            await syncDevices()
+            if tick % 4 == 0 { await syncClaude() }
+        }
+    }
 
-            .onChange(of: selectedTab) { _, tab in
-                if PilotTab.main.contains(tab) { lastMainTab = tab }
-                if tab != .life { life.pageRequests.cancel() }
-            }
-            .onChange(of: recordedWork, initial: true) { _, work in tickPlan(work) }
-            .onChange(of: widgetSnapshot, initial: true) { _, snapshot in WidgetBridge.publish(snapshot) }
-            .onOpenURL { url in if url == WidgetSnapshot.route { showToday() } }
-            .onReceive(NotificationCenter.default.publisher(for: .coachSettingsChanged)) { note in
-                coachChangedNotificationSettings(note.userInfo?["keys"] as? [String] ?? [])
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
-                WidgetBridge.invalidate()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
-                WidgetBridge.publish(widgetSnapshot)
-            }
-            .onChange(of: life.workTakenBack) { _, _ in tickPlan(recordedWork, takeBack: true) }
-            .task { HomeQuickActions.install() }
-            .onChange(of: quickActions.revision, initial: true) { _, _ in runQuickActions() }
-            .task { await syncClaude(force: true) }
-            .task { await syncDevices(); await HealthLink.shared.refresh() }
-            .task {
+    private func scenePhaseChanged(_ phase: ScenePhase) {
+        if phase == .active {
+            deviceSync.cameToFront()
+            today.refreshClock(); life.refreshClock()
+            today.followStudyTimer()
+            refreshCalendar()
+            tickPlan(recordedWork)
+
+            replanNotifications()
 
 
-                var tick = 0
-                while !Task.isCancelled {
+            WidgetBridge.publish(widgetSnapshot)
+            Task { await syncDevices(); await syncClaude(); await HealthLink.shared.refresh() }
+        } else if phase == .background {
 
-
-
-
-                    try? await Task.sleep(nanoseconds: 15_000_000_000)
-
-                    guard !Task.isCancelled else { break }
-                    today.refreshClock(); life.refreshClock()
-                    today.followStudyTimer()
-                    tick += 1
-                    if tick % 20 == 0 {
-                        syncDailyNotifications(askPermission: false); refreshCalendar()
-                        if scenePhase == .active { WidgetBridge.publish(widgetSnapshot) }
-                    }
-                    if tick % 4 == 0 { tickPlan(recordedWork) }
-
-
-                    await syncDevices()
-                    if tick % 4 == 0 { await syncClaude() }
-                }
-            }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active {
-                    deviceSync.cameToFront()
-                    today.refreshClock(); life.refreshClock()
-                    today.followStudyTimer()
-                    refreshCalendar()
-                    tickPlan(recordedWork)
-
-                    replanNotifications()
-
-
-                    WidgetBridge.publish(widgetSnapshot)
-                    Task { await syncDevices(); await syncClaude(); await HealthLink.shared.refresh() }
-                } else if phase == .background {
-
-                    syncDailyNotifications(askPermission: false)
-                    Task { await syncDevices() }
-                }
-            }
+            syncDailyNotifications(askPermission: false)
+            Task { await syncDevices() }
         }
     }
 
@@ -1677,7 +2326,9 @@ struct MyappPilotApp: App {
             days.append(evaluationDay(d, planningDay: planningDay, goals: goals, state: state))
         }
         let unsettled: Bool = deviceSync.enabled && (!deviceSync.waiting.isEmpty || !deviceSync.quarantined.isEmpty)
-        return WeeklyEvaluation.make(days: days, weeklyWorkoutTarget: state.weeklyWorkoutTarget, syncUnsettled: unsettled)
+        let capacity = min(state.weeklyWorkoutTarget, today.gymAccess(start) ?? state.weeklyWorkoutTarget)
+        let target = today.state?.workoutDayTarget(capacity, weekOf: start) ?? capacity
+        return WeeklyEvaluation.make(days: days, weeklyWorkoutTarget: target, syncUnsettled: unsettled)
     }
 
 
@@ -1691,6 +2342,23 @@ struct MyappPilotApp: App {
         }
         let unsettled: Bool = deviceSync.enabled && (!deviceSync.waiting.isEmpty || !deviceSync.quarantined.isEmpty)
         return WeeklyReview.make(this: week(shift), last: week(shift + 7), base: base, proteinTarget: state.proteinTarget, newLessons: newLessonCount, syncUnsettled: unsettled)
+    }
+
+
+
+    private func weeklyDigest(lastWeek: Bool) -> WeeklyReview.Digest? {
+        guard let base = weeklyEvaluation(lastWeek: lastWeek), let day = today.day ?? life.day, let state = life.state else { return nil }
+        let goals: [String: Int] = today.studyGoals(days: 22)
+        let shift = lastWeek ? 7 : 0, count = lastWeek ? 7 : day.isoWeekday
+        func week(_ back: Int) -> [WeeklyReview.Day] {
+            guard let start = try? day.startOfISOWeek.adding(days: -back) else { return [] }
+            return (0..<count).compactMap { n in (try? start.adding(days: n)).map { reviewDay($0, planningDay: day, goals: goals, state: state) } }
+        }
+        let unsettled: Bool = deviceSync.enabled && (!deviceSync.waiting.isEmpty || !deviceSync.quarantined.isEmpty)
+        guard let start = try? day.startOfISOWeek.adding(days: -shift) else { return nil }
+        let capacity = min(state.weeklyWorkoutTarget, today.gymAccess(start) ?? state.weeklyWorkoutTarget)
+        let target = today.state?.workoutDayTarget(capacity, weekOf: start) ?? capacity
+        return WeeklyReview.digest(this: week(shift), last: week(shift + 7), base: base, workoutTarget: target, proteinTarget: state.proteinTarget, syncUnsettled: unsettled, weekOver: lastWeek)
     }
 
     private func reviewDay(_ d: LocalDay, planningDay: LocalDay, goals: [String: Int], state: LifePilotState) -> WeeklyReview.Day {
@@ -1714,17 +2382,16 @@ struct MyappPilotApp: App {
         let facts = book.flatMap { b in TUSExam.day.flatMap { StudySimulation.facts(b, exam: $0, away: away) } }
         let learned = learnedNow?.lessons ?? []
         func minutes(_ kind: CoachLearning.DayKind) -> Int? { today.state?.lesson("study." + kind.rawValue)?.value ?? learned.first { $0.id == "study." + kind.rawValue }?.value }
+
+        let confirmed = today.state?.lesson("study.ward")?.value != nil || today.state?.lesson("study.free")?.value != nil
         let ward = minutes(.ward), free = minutes(.free)
 
 
         let studied = Set((studyReadings.savedSeconds(study.workspace) ?? [:]).filter { $0.value > 0 }.keys)
         let gone = Set((1...56).compactMap { n in day.flatMap { try? $0.adding(days: -n) } }.filter { today.state?.isAway($0) ?? false })
         let rhythm = day.flatMap { StudySimulation.rhythm(studied, today: $0, away: gone) }
-        let days = rhythm.map { "Son \($0.of) günün \($0.days) tanesinde süreli ders kaydın var; ötekileri çalışılmamış saydım, değilse azalt. " } ?? "Kaç gün çalıştığın henüz bilinmiyor; yılda 30 gün ara varsaydım. "
-        let note = days + (ward != nil && free != nil ? "Süreler, ders çalıştığın günlerin gerçek süresi."
-            : "Gerçek çalışma süren henüz tam bilinmiyor; bilinmeyen gün türünde 4 saat (staj) ve 7 saat (boş) varsaydım.")
-        return TUSSimulationView(facts: facts, measured: .init(wardMinutes: ward ?? 240, freeMinutes: free ?? 420, offPerYear: rhythm.map { StudySimulation.restDays($0) } ?? 30, reviewShare: facts?.reviewShare ?? 20),
-                                 measuredNote: note, examText: TUSExam.label)
+        return TUSSimulationView(facts: facts, ward: ward, free: free, rhythm: rhythm, confirmed: confirmed, examText: TUSExam.label,
+                                 openBook: { study.requestedBook = $0; selectedTab = .study })
     }
 
     private func evaluationDay(_ d: LocalDay, planningDay: LocalDay, goals: [String: Int],
@@ -1878,8 +2545,20 @@ struct MyappPilotApp: App {
         switch tab {
         case .today:
             TodayView(model: today, study: study, rings: rings, dayShare: dayShare(rings),
+                      schoolAcademicLine: today.day.flatMap { schoolAcademicLine($0) },
+                      eventModel: life, submitPlan: { text, id, date in
+                          guard today.planningDay(of: Date()) == date else { return "Plan günü değişti. Metni kontrol et." }
+                          guard coach.gate.isOpen, coach.ledger != nil else {
+                              return "Koç kapalı. Saatli satırları çevrimdışı önizleyebilir veya Koç ayarlarını kontrol edebilirsin."
+                          }
+                          coach.updateQueuePath(.checking)
+                          guard coach.submit(text, id: id, planDay: date) else {
+                              return coach.outboxProblem ?? "Plan sıraya alınamadı. Metnin burada duruyor. Koç kuyruğunu kontrol et."
+                          }
+                          return nil
+                      }, openPlanChat: { selectedTab = .coach },
                       notice: tomorrowNotice,
-                      dayEvents: today.day.map { life.events(on: $0) } ?? [],
+                      dayEvents: today.day.map { life.events(inPlanningDay: $0) } ?? [],
                       enableNotifications: { resyncAllNotifications(askPermission: true) },
                       openStudy: { selectedTab = .study },
                       openArea: { slot in
@@ -1903,19 +2582,34 @@ struct MyappPilotApp: App {
                           prepareCalendarCoachPrompt: { prepareCoachDraft($0) })
                 .quickAdd(life: life, openStudy: { selectedTab = .study }, askCoach: { askCoach($0) })
         case .coach:
-            CoachView(model: coach, profile: profile, context: { coachContext }, accept: { s in
-                today.addTask(title: s.title, minutes: s.minutes, tier: .normal,
-                              module: Self.owner(of: s.kind))
+            CoachView(model: coach, profile: profile, context: { coachContext }, chartRecords: { coachChart($0) }, accept: { s, id, madeAt in
+                today.addSuggestion(title: s.title, minutes: s.minutes, module: Self.owner(of: s.kind),
+                                    origin: id, madeAt: madeAt)
             }, addMeal: { meal, id in
                 life.saveCoachMeal(id: id, title: meal.title, kcal: meal.kcal, protein: meal.protein, carbs: meal.carbs,
                                    fat: meal.fat, recipe: meal.recipe, portions: meal.portions)
             }, recipeMealLine: { life.state?.recipeMealLine(recipe: $0.recipe, portions: $0.portions) },
-            proposeDay: { today.propose($0, madeAt: $1, ownerText: $2) },
+            proposeDay: { today.propose($0, madeAt: $1, ownerText: $2, writtenByCoach: true) },
+            wakeProposal: { today.wakeProposal($0, receivedAt: $1, ownerText: $2) }, confirmWake: { today.confirmWake($0) },
             confirmDay: { today.confirm($0) },
-               dayMessage: { today.message }, learn: { profile.learn($0, from: $1, id: $2) }, forget: { profile.remove($0) },
-               runner: coachLineRunner, undo: coachUndo, link: link,
+               dayMessage: { today.message }, learn: { profile.learn($0, from: $1, id: $2, at: $3) }, forget: { profile.remove($0) },
+               runner: coachLineRunner, undo: coachUndo, link: link, openSchedule: { pages in
+                   guard let day = life.day else { return false }
+                   let read = ScheduleText.read(pages: pages, today: day)
+                   if !read.rows.isEmpty { life.scheduleRows = .init(rows: read.rows, notes: read.notes) }
+                   return !read.rows.isEmpty
+               },
                weeklyReport: { weeklyReport }, weeklySections: { weeklyReviewSections(lastWeek: $0) }, recovery: { recoveryCard(asked: $0) }, learned: { AnyView(LearnedView(model: today) { learnedNow }) },
-               newLessons: { newLessonCount }, brief: { coachBrief })
+               newLessons: { newLessonCount }, brief: { coachBrief }, checkIn: { coachCheckIn }, learnedSent: { today.state.map { ($0.lessonLines + $0.observationLines(learnedNow) + togetherLines).joined(separator: "\n") } },
+               learnedWithdrawn: { today.localConflict != nil ? nil : today.state.map { $0.withdrawnLearning ?? CoachScreenModel.noWithdrawal } },
+               look: { coachDayBook }, eventQuestion: {
+                   guard let day = today.day, let entry = life.events(inPlanningDay: day).first(where: { $0.event.needsTiming })
+                   else { return AnyView(EmptyView()) }
+                   return AnyView(VStack(alignment: .leading, spacing: 2) {
+                       Text(entry.title + " · " + entry.event.hoursText).font(.subheadline)
+                       EventTimeButton(model: life, event: entry.event)
+                   }.id(entry.id))
+               })
             .onChange(of: profile.coachLines) { old, new in coach.profileChanged(from: old, to: new) }
         case .totals:
 
@@ -1923,15 +2617,15 @@ struct MyappPilotApp: App {
 
             ProgressScreen(life: life, plans: today, tusText: { Self.studyTimeText(studyReading($0)) },
                            awayNote: { awayNote($0) }, report: progressReport,
-                           evaluation: { weeklyEvaluation(lastWeek: $0) }, review: { weeklyReviewSections(lastWeek: $0) },
+                           digest: { weeklyDigest(lastWeek: $0) },
                            simulation: { AnyView(simulationView) },
                            prepareCoachPrompt: { prepareCoachDraft($0) },
                            goalsCard: AnyView(GoalsCard(model: today, context: goalsContext)), allTime: allTime,
-                           readings: progressReadings, studyPage: AnyView(studyProgressPage),
+                           readings: progressReadings,
                            studyLines: { d in
                                guard let journal = study.workspace?.journal, let p = try? journal.projection() else { return [] }
-                               return StudyRecentLines.lines(records: p.records, catalog: journal.catalog, endingOn: d, days: 1).map { String($0.dropFirst(d.description.count + 3)) }
-                           }, refresh: { await refreshAll() })
+                               return StudyRecentLines.dayLines(records: p.records, catalog: journal.catalog, on: d)
+                           }, schoolLines: { schoolStudyLines($0) }, refresh: { await refreshAll() })
         case .notifications:
             NavigationStack { notificationsScreen }
         case .data:
@@ -1949,29 +2643,9 @@ struct MyappPilotApp: App {
             let night = state.sleep(on: d)
             return today.state?.correlationDay(d, sleepMinutes: night?.minutes, bedMinute: night?.bed,
                                                workoutRecorded: state.workout(on: d) != nil,
-                                               drumsMinutes: state.practice(.drums, on: d)?.minutes) ?? PlanCorrelation.Day()
+                                               drumsMinutes: state.practice(.drums, on: d)?.minutes,
+                                               mealMinute: state.ownerMealMinute(on: d)) ?? PlanCorrelation.Day()
         })
-    }
-
-
-    @ViewBuilder private var studyProgressPage: some View {
-        if let workspace = study.workspace {
-            List { Group {
-                Section {
-                    StudyProgressCard(workspace: workspace).listRowInsets(EdgeInsets())
-                    if let day = life.day, let read = TUSBooks.read(workspace, on: day) {
-                        NavigationLink { TUSRoadmapView(facts: read.facts, embedded: true) } label: { Text("Turlar ve hafıza haritası").frame(minHeight: 44) }
-                    }
-                }
-                TUSMockExamSection(workspace: workspace)
-            }.listRowBackground(Theme.card) }
-            .themedList()
-            .environment(\.plannedStudyMinutes, today.plannedStudyMinutes)
-            .environment(\.unplacedStudyMinutes, today.unplacedStudyMinutes)
-            .environment(\.studyGoalsByDay, today.studyGoals(days: 14))
-        } else {
-            ContentUnavailableView("TUS kayıtları okunamadı", systemImage: "exclamationmark.triangle")
-        }
     }
 
     #if AYUMI_SHOTS
@@ -1984,7 +2658,7 @@ struct MyappPilotApp: App {
         else if name.hasPrefix("koc") { coach.showShot(); selectedTab = .coach }
         else if name == "tema" { openAppSettings(at: .appearance) }
         else if name == "ayarlar" { openAppSettings(at: nil) }
-        else if name == "aklima" { showThoughts = true }
+        else if name.hasPrefix("aklima") { showThoughts = true }
         else if name.hasPrefix("sayfa-") { shotPage = true }
     }
 
@@ -2018,12 +2692,122 @@ struct MyappPilotApp: App {
         let made = CoachBriefing.make(.init(
             nowMinute: today.nowMinute, goal: today.dailyStudyGoal.minutes, studied: facts.studiedMinutes,
             plannedByNow: timed && board != nil ? byNow : nil, workoutDone: facts.workoutDone,
-            weekWorkouts: facts.weekWorkouts, weekTarget: facts.weekTarget, drumsMinutes: life.state == nil ? nil : facts.drumsMinutes,
+            weekWorkouts: facts.weekWorkouts, weekTarget: state.workoutDayTarget(facts.weekTarget, weekOf: day),
+            drumsMinutes: life.state == nil ? nil : facts.drumsMinutes,
             openTitles: open.filter { $0.range.end <= today.nowMinute }.map { today.dashboardTitle($0.taskID) },
             fixedLines: today.fixedLines,
             next: open.first { $0.range.end > today.nowMinute }.map { today.dashboardTitle($0.taskID) },
-            isoWeekday: day.isoWeekday, refusedSport: state.hasRefused(.workout, on: day)))
+            isoWeekday: day.isoWeekday, refusedSport: state.hasRefused(.workout, on: day),
+            unavailableLater: DayDraft.unavailableWorkoutDays(after: day, in: state)))
         return (day.description, made)
+    }
+
+    static let checkInKey = "coach.checkIn.on", checkInLogKey = "coach.checkIn.sent"
+
+
+
+    private static var checkInLog: [CoachCheckIn.Sent]? {
+
+
+        guard UserDefaults.standard.object(forKey: checkInLogKey) != nil else { return [] }
+        guard let data = UserDefaults.standard.data(forKey: checkInLogKey) else { return nil }
+        return try? JSONDecoder().decode([CoachCheckIn.Sent].self, from: data)
+    }
+
+
+
+
+
+
+
+
+
+    private func checkInDue(minute: Int, stamp: Date, log: [CoachCheckIn.Sent]) -> (day: LocalDay, due: CoachCheckIn.Due)? {
+        let defaults = UserDefaults.standard
+        guard UIDevice.current.userInterfaceIdiom == .phone, defaults.object(forKey: Self.checkInKey) as? Bool ?? true,
+              let day = today.day, let state = today.state, today.awayToday == nil, today.localConflict == nil,
+              !state.hasRefused(.study, on: day),
+              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty),
+              study.syncHoldReason == nil, studyReading(day) != .unavailable, activeStudyTimer == nil,
+              !illnessPause(on: day, now: stamp) else { return nil }
+
+
+
+
+
+
+        guard let hisTimes = CoachCheckIn.calendarRanges(hisCalendar(on: day)) else { return nil }
+        if NotificationCoordinator.quietHours?.contains(minuteOfDay: minute % 1440) == true { return nil }
+        let board = today.board()
+
+
+
+        let local: [Range<Int>]? = life.state.map { $0.heldRanges(on: day) }
+        let fixed: [Range<Int>] = state.fixedBlocks(on: day).filter { $0.start < $0.end }.map { $0.start..<$0.end }
+        let work: [Range<Int>] = (board?.items ?? []).filter { !today.isStudyTask($0.taskID) && $0.state != .done }
+            .map { $0.range.start..<$0.range.end }
+        guard let busy = CoachCheckIn.keptTimes(calendar: hisTimes, local: local, fixed: fixed, work: work),
+              CoachCheckIn.isFree(minute, of: busy) else { return nil }
+        let night = Set(state.carriedStudy(on: day).map(\.id))
+        let lessons = (board?.items ?? []).filter { today.isStudyTask($0.taskID) && ($0.state == .done || !night.contains($0.taskID.rawValue)) }
+        let byNow = lessons.reduce(0) { $0 + max(0, min($1.range.end, minute) - $1.range.start) }
+        let later = lessons.filter { $0.state != .done }.reduce(0) { $0 + max(0, $1.range.end - max($1.range.start, minute)) }
+
+        let lastEnd = studyReadings.stretches(study.workspace, on: [day])?[day]?.map(\.upperBound).filter { $0 <= minute }.max()
+
+        let since = lastEnd.map { end in lessons.filter { $0.state != .done }.reduce(0) { $0 + max(0, min($1.range.end, minute) - max($1.range.start, end)) } }
+        let timed = state.planForm(on: day).showsTimes && board != nil
+
+        let rang = CoachCheckIn.justRang(minute, followUpOn: DailyNotifier.followUpOn)
+        guard let due = CoachCheckIn.due(.init(
+            nowMinute: minute, goal: today.dailyStudyGoal.minutes, studied: today.coachFacts(day).studiedMinutes,
+            plannedByNow: !rang && timed ? byNow : nil, trend: weekTrend, lastStudyEnd: lastEnd, plannedLater: timed ? later : nil,
+            plannedSinceLastStudy: !rang && timed ? since : nil, lateGoal: lateGoal(day)),
+                                         day: day, sent: log) else { return nil }
+        return (day, due)
+    }
+
+
+
+
+
+
+
+
+    private var coachCheckIn: CoachScreenModel.CheckIn? {
+        guard let log = Self.checkInLog, let (day, due) = checkInDue(minute: today.nowMinute, stamp: Date(), log: log) else { return nil }
+        let minute = today.nowMinute, defaults = UserDefaults.standard
+
+
+        let token = UUID().uuidString
+        return .init(id: due.id, noticed: due.noticed) {
+
+
+
+
+
+
+
+
+
+
+
+            let stamp = Date()
+            guard let now = Self.checkInLog, let at = CoachCheckIn.moment(stamp, in: .current),
+                  at.day == day, (0...5).contains(at.minute - minute),
+                  NotificationCoordinator.quietHours?.contains(minuteOfDay: at.minute % 1440) != true,
+                  !now.contains(where: { $0.token == token }),
+                  CoachCheckIn.mayReserve(due.id, day: day, minute: at.minute, sent: now),
+                  CoachCheckIn.sameOffer(due, on: day, as: checkInDue(minute: at.minute, stamp: stamp, log: now)),
+                  let data = try? JSONEncoder().encode(CoachCheckIn.adding(.init(day: day.description, minute: at.minute, id: due.id, token: token), to: now)) else { return false }
+            defaults.set(data, forKey: Self.checkInLogKey)
+            return true
+        } back: {
+
+            guard let now = Self.checkInLog, let rest = CoachCheckIn.removing(token: token, from: now),
+                  let data = try? JSONEncoder().encode(rest) else { return }
+            defaults.set(data, forKey: Self.checkInLogKey)
+        }
     }
 
 

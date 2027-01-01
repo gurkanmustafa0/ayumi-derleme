@@ -27,7 +27,6 @@ struct LifePilotView: View {
     @State private var showTargets = false
     @State private var showRecipes = false
     @State private var showWaterEdit = false
-    @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 360
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -53,6 +52,7 @@ struct LifePilotView: View {
             }
             .navigationTitle("Yaşam")
             .toolbar(model.loadProblem == nil ? .hidden : .automatic, for: .navigationBar)
+            .modifier(LifeRootOpener(on: model.loadProblem == nil))
             .sheet(isPresented: $showLayout) { LifeLayoutSheet(layout: $layout) }
             .sheet(item: $editingCard) { kind in LifeCardEditorSheet(layout: $layout, kind: kind) }
             .sheet(isPresented: $showTargets) { NutritionTargetsSheet(model: model) }
@@ -499,8 +499,6 @@ struct LifePilotView: View {
                     Label("Bugünkü kayıt tamam", systemImage: "checkmark.seal")
                 }
                 .buttonStyle(.bordered)
-                Text("İsteğe bağlı. İşaretlemezsen gün \"kısmi\" görünür; ortalamalara yalnız tamam günler girer.")
-                    .font(.caption).foregroundStyle(Theme.muted)
             }
         }
     }
@@ -543,9 +541,18 @@ struct MealDraft: Identifiable {
     var fat: Double?
     var estimate = false
 
+
+    var timed = true
+    var time = Date()
+    var openedTimed = true
+    var openedMinute: Int?
+
     init() {}
 
     init(_ meal: LifePilotState.MealRecord) {
+        timed = meal.eatenMinute != nil
+        openedTimed = timed
+        openedMinute = meal.eatenMinute
         mealID = meal.id
         title = meal.title
         protein = meal.proteinGrams
@@ -573,6 +580,8 @@ struct MealSheet: View {
     @State private var portions = 1.0
 
     @State private var selectedRecipeID: UUID?
+
+    @State private var openedNow = 0
     @Environment(\.dismiss) private var dismiss
 
     static let meals: [String] = ["Kahvaltı", "Öğle", "Akşam", "Ara öğün", "Protein içeceği"]
@@ -597,8 +606,6 @@ struct MealSheet: View {
                         .padding(.vertical, 4)
                     } header: {
                         Text("Son yediklerin")
-                    } footer: {
-                        Text("Dokununca değerler aşağıya dolar; istersen değiştirip kaydet.")
                     }
                 }
                 if draft.mealID == nil, !model.recipes.isEmpty {
@@ -618,12 +625,22 @@ struct MealSheet: View {
                     AmountStepper(title: "Yağ", unit: "g", value: $draft.fat, steps: [5, 10],
                                   range: 0...MealLog.maximumFatGrams, start: 15)
                     Toggle("Tahmini değer", isOn: $draft.estimate)
+                }
+                Section {
+                    Toggle("Yeme saati belli", isOn: $draft.timed)
+                    if draft.timed {
+                        DatePicker("Saat", selection: $draft.time, displayedComponents: .hourAndMinute)
+                    }
                 } footer: {
-                    Text("Bilmediğin değeri \"Bilinmiyor\" bırak; sıfır sayılmaz.")
+                    Text("Dokunmazsan kaydettiğin an yazılır. Birkaç öğünü arka arkaya girersen saat boş kalır; Koç saati olmayan öğünden sonuç çıkarmaz.")
                 }
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
             }.listRowBackground(Theme.card) }
             .themedList()
+            .onAppear {
+                draft.time = draft.openedMinute.map(model.date(atMinute:)) ?? Date()
+                openedNow = model.minute(of: draft.time)
+            }
             .navigationTitle(draft.mealID == nil ? "Öğün ekle" : "Öğünü düzenle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -655,8 +672,6 @@ struct MealSheet: View {
             .padding(.vertical, 4)
         } header: {
             Text("Tariflerim")
-        } footer: {
-            Text("Porsiyonu seç, tarife dokun: değerler aşağıya dolar. Sonra porsiyonu değiştirirsen yeniden hesaplanır.")
         }
         .onChange(of: portions) { _, _ in
             if let id = selectedRecipeID, let recipe = model.recipes.first(where: { $0.id == id }) { fill(recipe) }
@@ -676,8 +691,12 @@ struct MealSheet: View {
             problem = "Bir öğün seç ya da bir değer gir."
             return
         }
+
+        let shown = draft.timed ? model.minute(of: draft.time) : nil
+        let opened = draft.openedTimed ? (draft.openedMinute ?? openedNow) : nil
+        let ownTime: Int?? = shown == opened ? nil : .some(shown)
         if model.saveMeal(id: draft.mealID, title: draft.title, protein: draft.protein, kcal: draft.kcal,
-                          carbs: draft.carbs, fat: draft.fat, estimate: draft.estimate) {
+                          carbs: draft.carbs, fat: draft.fat, estimate: draft.estimate, byHand: true, ownTime: ownTime) {
             dismiss()
         } else {
             problem = model.message
@@ -873,12 +892,9 @@ struct LifeTextField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.subheadline.weight(.semibold))
-            HStack {
-                TextField(title, text: $text, prompt: Text(prompt))
-                    .padding(10)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.4)))
-                ScreenKeyboardButton(text: $text, title: title, multiline: false)
-            }
+            TextField(title, text: $text, prompt: Text(prompt))
+                .padding(10)
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.4)))
         }
     }
 }
@@ -1230,5 +1246,13 @@ struct LifeAmountDetail: View {
         let saved = model.saveCustomAmount(n, correction: correction, water: kind == .water,
             expectedDay: shownDay, expectedWater: shownValue, expectedPractice: shownPractice)
         if saved { dismiss() } else { problem = model.message ?? "Kaydedilemedi." }
+    }
+}
+
+
+private struct LifeRootOpener: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.sidebarOpener() } else { content }
     }
 }

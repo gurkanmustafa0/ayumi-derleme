@@ -39,12 +39,15 @@ public struct CoachCommand: Codable, Equatable, Sendable {
         case aheadTask
 
 
+        case logSchoolStudy, editSchoolStudy, removeSchoolStudy
+
+
         case lockTask, setDayType, setStudyDay, postponePassed, addRoutine, removeRoutine, badDay, reopenDay,
              reorderTasks
 
         case undoWorkout, setWorkoutTarget, addMeal, removeMeal, nutritionComplete, setWaterTarget, setProteinTarget,
              logWeight, clearSleep, clearPractice, setPracticeMinutes, addReminder, completeReminder, removeReminder,
-             setDayColor, removeEvent
+             setDayColor, removeEvent, editEvent
 
         case addGoal, removeGoal, rememberNote, forgetNote, newChat, setDefaultModel, setAskBeforeSend,
              setAutoRunSmall, setBridgeAskEach, openScreen
@@ -52,14 +55,16 @@ public struct CoachCommand: Codable, Equatable, Sendable {
         case addPeriodGoal, removePeriodGoal
 
         case undoDone, habitDone, carryOver, dismissLeftovers, replan, undoPlan, editMeal, addRecipeMeal, saveRecipe,
-             removeRecipe, removeMeasurement, editReminder
+             removeRecipe, removeMeasurement, editReminder, importSchedule
+
+        case logMeasure, setNutritionTargets, logExercise, startPeriod, closePeriod, setHabit, setTheme
 
         case setWakeWindow, addFixedBlock, removeFixedBlock, setTimeRules, setNotifications, setLifeCard, deleteChat
 
         case setRealDataToClaude, setBridgeWrites, setBridgeShare, unpairBridge, wipeServer, setDeviceSync, setChatSync,
              resetSync, syncRecovery, syncResolve, syncFirstStart, restorePreviousCopy
 
-        case addBook, addTopic, setBookPages, setBookStatus, setBookOrder, studyTimer, logStudy, editStudyRecord,
+        case addBook, addTopic, setBookPages, setBookStatus, setBookOrder, studyTimer, logStudy, editStudyRecord, attributePastReview,
              completeReview, scheduleReview, addWrongQuestion, askAgain, setStudyGoal, setExamSettings, archiveDeck, deleteDeck,
              editCard, archiveCard, deleteCard, addStarterDeck, setBookKind, addVideo, setChapterVideos, setWatched,
              setRemaining, setBookVideo, setFilled, setFillOrder, setFillTarget, setQuestionCounts, queueBook, reloadStudy
@@ -588,7 +593,14 @@ public struct CoachCommand: Codable, Equatable, Sendable {
             guard let t = cleanTitle, let d = Self.day(date), d >= today,
                   let last = try? today.adding(days: 366), d <= last else { return nil }
             if start != nil { guard Self.minute(start) != nil else { return nil } }
-            return CoachCommand(kind: kind, title: t, start: start, date: date)
+            if end != nil || minutes != nil {
+                guard let a = Self.minute(start), let b = Self.minute(end), a < b,
+                      let minutes, (0...360).contains(minutes) else { return nil }
+            }
+
+            guard let extras = eventExtras(editing: false), extras["remind"] != .string("saat") || start != nil,
+                  extras["until"].flatMap(Self.textValue).map({ $0 >= d.description }) ?? true else { return nil }
+            return CoachCommand(kind: kind, title: t, minutes: minutes, start: start, end: end, date: date, args: extras)
         case .morningPlan:
             let o = Self.cleanText(title, limit: Self.textLimit), p = cleanNote
             guard o != nil || p != nil else { return nil }
@@ -686,7 +698,8 @@ public struct CoachCommand: Codable, Equatable, Sendable {
             return "Antrenman: bugün yapıldı"
         case .addEvent:
             let when = Self.day(date).map(dayName) ?? (date ?? "")
-            return "Takvime ekle: \(when)\(start.map { " " + $0 } ?? "") · \(title ?? "")"
+            let timing = end.map { "–\($0) · \(minutes ?? 0) dk yol" } ?? ""
+            return "Takvime ekle: \(when)\(start.map { " " + $0 } ?? "")\(timing) · \(title ?? "")" + eventExtrasLine.map { " · " + $0 }.joined()
         case .morningPlan:
             var parts: [String] = []
             if let title { parts.append("engel: \(title)") }

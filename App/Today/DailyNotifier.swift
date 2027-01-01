@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 #if canImport(CoachDomain)
 import CoachDomain
 #endif
@@ -18,9 +19,18 @@ enum DailyNotifier {
 
     static let motivationKey = "notify.motivation"
     static var motivationOn: Bool { (UserDefaults.standard.object(forKey: motivationKey) as? Bool) ?? true }
+    static let followUpKey = "notify.coachCheckIns"
+    static var followUpOn: Bool { UserDefaults.standard.bool(forKey: followUpKey) }
 
     static let nightQuizKey = "notify.nightQuiz"
     static var nightQuizOn: Bool { (UserDefaults.standard.object(forKey: nightQuizKey) as? Bool) ?? true }
+
+
+
+    @MainActor static var hereOn: Bool {
+        CoachNotifyDevice.dailyHere(stored: UserDefaults.standard.object(forKey: CoachNotifyDevice.key) as? Bool,
+                                    isPhone: UIDevice.current.userInterfaceIdiom == .phone)
+    }
 
     struct Request: Sendable {
         let id: String

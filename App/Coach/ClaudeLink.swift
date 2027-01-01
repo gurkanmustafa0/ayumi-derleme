@@ -28,7 +28,6 @@ import SyncContracts
 @Observable
 final class ClaudeLink {
     static let serverKey = "bridge.server"
-    static let ledgerKey = "bridge.ledger"
     static let deviceKey = "bridge.device"
     static let shareKey = "bridge.share"
     static let writesKey = "bridge.writes"
@@ -214,7 +213,30 @@ final class ClaudeLink {
 
 
 
-    var summary: (Share) -> (text: String, openTasks: [String])? = { _ in nil }
+
+
+    var summary: (Share, LocalDay, Date) -> (text: String, openTasks: [String])? = { _, _, _ in nil }
+
+    var screenDay: (() -> LocalDay?)?
+
+
+
+    func summaryPreview() -> String? {
+        let now = Date()
+        guard let day = try? LocalDay(planningDayContaining: now, in: .current) else { return nil }
+        if let screenDay, screenDay() != day { return nil }
+        return summary(share, day, now)?.text
+    }
+
+    var summaryBasis: () -> [String: String]? = { nil }
+
+
+    static let summarySeqKey = "bridge.summarySeq"
+    private func nextSummarySeq() -> Int {
+        let next = max(0, UserDefaults.standard.integer(forKey: Self.summarySeqKey)) + 1
+        UserDefaults.standard.set(next, forKey: Self.summarySeqKey)
+        return next
+    }
     var run: (CoachCommand) -> String? = { _ in "Uygulama hazır değil." }
 
 
@@ -670,6 +692,11 @@ final class ClaudeLink {
         guard let p = proposeDay(intent, day) else { return .init(failure: dayMessage() ?? "Plan hazırlanamadı.") }
         guard p.day == day else { return .init(failure: ClaudeBridge.dayChangedReason) }
 
+
+        if p.draft.isReturned {
+            return .init(failure: ClaudeBridge.returnedReason(p.draft.problems), waits: false)
+        }
+
         if p.draft.changesNothing, !p.draft.unmet.isEmpty {
             return .init(failure: p.draft.unmet.joined(separator: " "), waits: false)
         }
@@ -1033,7 +1060,7 @@ final class ClaudeLink {
             guard current() else { return }
             if let fresh = try? LocalDay(planningDayContaining: Date(), in: .current) { day = fresh }
 
-            if !uploadsHeld, current(), let s = summary(share) {
+            if !uploadsHeld, current(), let s = summary(share, day, Date()) {
                 let stale = lastSummaryAt.map { Date().timeIntervalSince($0) > Self.summaryEvery } ?? true
                 var shared = gptOn == true ? gptLines(gptShare.subtracting(gptHeld)) : nil
                 if force || did || stale || s.text != lastSummary || shared != lastShared {
@@ -1046,8 +1073,16 @@ final class ClaudeLink {
                         guard current() else { return }
                         shared = gptOn == true ? gptLines(gptShare.subtracting(gptHeld)) : nil
                     }
-                    let snapshot = ClaudeBridge.Snapshot(device: device, planningDay: day, timeZone: .current,
-                                                         generatedAt: Date(), text: s.text, openTasks: s.openTasks, shared: shared, sharedRev: gptRev)
+
+
+
+
+                    if !uploadsHeld,
+                          let snapshot = ClaudeBridge.Snapshot.atOnce(device: device, now: Date(), timeZone: .current,
+                                                                      screenDay: screenDay,
+                                                                      summary: { self.summary(share, $0, $1) }, basis: { self.summaryBasis() },
+                                                                      seq: { self.nextSummarySeq() }, shared: shared, sharedRev: gptRev,
+                                                                      seesPlan: { share.contains(.plan) }) {
                     do {
                         try await sendAck("PUT", "/app/snapshot", snapshot)
                     } catch {
@@ -1060,9 +1095,10 @@ final class ClaudeLink {
                         throw error
                     }
                     guard current() else { return }
-                    lastSummary = s.text
+                    lastSummary = snapshot.text
                     lastShared = shared
                     lastSummaryAt = Date()
+                    }
                 }
             }
             if let deliveryProblem {

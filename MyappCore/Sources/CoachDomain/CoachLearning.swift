@@ -73,10 +73,12 @@ public enum CoachLearning {
 
         public var undone: Int
         public var plans: Int
+
+        public var woke: Int?
         public init(day: LocalDay, kind: DayKind? = nil, away: Bool = false, studied: Int? = nil, goal: Int? = nil, runs: [Range<Int>] = [],
-                    work: [Work] = [], reasons: [String: Int] = [:], undone: Int = 0, plans: Int = 0) {
+                    work: [Work] = [], reasons: [String: Int] = [:], undone: Int = 0, plans: Int = 0, woke: Int? = nil) {
             self.day = day; self.kind = kind; self.away = away; self.studied = studied; self.goal = goal; self.runs = runs
-            self.work = work; self.reasons = reasons; self.undone = undone; self.plans = plans
+            self.work = work; self.reasons = reasons; self.undone = undone; self.plans = plans; self.woke = woke
         }
     }
 
@@ -104,7 +106,7 @@ public enum CoachLearning {
 
 
     public static let window = 56
-    static let dayNeed = 5, hourNeed = 10, lengthNeed = 4, timedNeed = 6, reasonNeed = 5, planNeed = 7, recoveryNeed = 2
+    static let dayNeed = 5, wakeNeed = 5, hourNeed = 10, lengthNeed = 4, timedNeed = 6, reasonNeed = 5, planNeed = 7, recoveryNeed = 2
 
     public static func read(_ all: [Day], recoveries: [(day: LocalDay, held: Bool)] = []) -> Result {
         let days = all.filter { !$0.away }.sorted { $0.day < $1.day }
@@ -124,6 +126,17 @@ public enum CoachLearning {
             out.lessons.append(.init(id: "study." + kind.rawValue,
                 text: "\(kind.title): ders çalıştığın günlerde genelde \(TodayText.duration(m)) çalışıyorsun (çoğu gün \(TodayText.duration(low))–\(TodayText.duration(high))).",
                 basis: "\(own.count) günün kaydına göre", value: m))
+        }
+
+
+
+        for kind in DayKind.allCases {
+            let own = days.filter { $0.kind == kind }.compactMap(\.woke).filter { (300..<1080).contains($0) }
+            guard own.count >= wakeNeed else { wait("wake." + kind.rawValue, kind.title + " kalkış saati", own.count, wakeNeed); continue }
+            let sorted = own.sorted(), m = middle(own) / 15 * 15
+            out.lessons.append(.init(id: "wake." + kind.rawValue,
+                text: "\(kind.title): genelde \(TodayText.clock(m)) civarı kalkıyorsun (çoğu gün \(TodayText.clock(sorted[own.count / 4]))–\(TodayText.clock(sorted[own.count * 3 / 4]))).",
+                basis: "kalkışını söylediğin \(own.count) güne göre", value: nil))
         }
 
 
@@ -238,8 +251,25 @@ extension CoachMemory {
         public var day: String
 
         public var mine: Bool?
+
+        public var turn: Int?
     }
     static let lessonLimit = 80, textLimit = 200
+
+
+
+
+
+    mutating func hush(_ lesson: Lesson) { hush(lesson.id, after: lesson.turn) }
+
+    mutating func hush(_ id: String, after turn: Int?) {
+        var all = hushed ?? [:]
+        guard !id.isEmpty, id.count <= Self.idLimit, all[id] != nil || all.count < Self.hushedLimit else { return }
+        all[id] = min(max(all[id] ?? 0, max(turn ?? 0, 0) + 1), Self.turnLimit)
+        hushed = all
+    }
+
+    var hushIsFull: Bool { (hushed ?? [:]).count >= Self.hushedLimit }
 }
 
 
@@ -278,7 +308,7 @@ extension CoachPilotState {
         var reasons: [String: Int] = [:]
         for code in (r.postponeReasons ?? [:]).values { reasons[code, default: 0] += 1 }
         return .init(day: day, kind: kind, away: isAway(day), studied: studied, goal: goal, runs: runs, work: work, reasons: reasons,
-                     undone: r.accepted.filter { $0.restores != nil }.count, plans: r.accepted.filter { $0.restores == nil }.count)
+                     undone: r.accepted.filter { $0.restores != nil }.count, plans: r.accepted.filter { $0.restores == nil }.count, woke: r.woke)
     }
 
 
@@ -330,7 +360,11 @@ extension CoachPilotState {
         let his = accepted && was?.mine == true && was?.text == (words ?? lesson.text) && was?.value == (value ?? lesson.value)
         var m = memory ?? CoachMemory()
         var all = (m.lessons ?? []).filter { $0.id != lesson.id }
-        all.append(.init(id: lesson.id, text: words ?? lesson.text, value: value ?? lesson.value, accepted: accepted, day: day.description, mine: changed || keep || his ? true : nil))
+        all.append(.init(id: lesson.id, text: words ?? lesson.text, value: value ?? lesson.value, accepted: accepted, day: day.description, mine: changed || keep || his ? true : nil,
+
+                         turn: m.hushed?[lesson.id]))
+
+        for dropped in all.dropLast(CoachMemory.lessonLimit) { m.hush(dropped) }
         m.lessons = Array(all.suffix(CoachMemory.lessonLimit))
         memory = m
         remember(operationID)
@@ -341,6 +375,7 @@ extension CoachPilotState {
     @discardableResult
     public mutating func deleteLesson(_ id: String, operationID: OperationID) -> Bool {
         guard !appliedOperations.contains(operationID.rawValue), memory?.lessons?.contains(where: { $0.id == id }) == true else { return false }
+        if let lesson = memory?.lessons?.first(where: { $0.id == id }) { memory?.hush(lesson) }
         memory?.lessons?.removeAll { $0.id == id }
         if memory?.lessons?.isEmpty == true { memory?.lessons = nil }
         if memory?.isEmpty == true { memory = nil }
@@ -349,7 +384,10 @@ extension CoachPilotState {
     }
 
 
-    public func lesson(_ id: String) -> CoachMemory.Lesson? { memory?.lessons?.first { $0.id == id && $0.accepted } }
+    public func lesson(_ id: String) -> CoachMemory.Lesson? {
+        guard let memory else { return nil }
+        return memory.lessons?.first { $0.id == id && $0.accepted && memory.lives($0) }
+    }
 
 
 
@@ -370,8 +408,68 @@ extension CoachPilotState {
     public var wantsGentleRecovery: Bool { lesson("recovery")?.value == 1 }
 
 
+
+    public var learnsFromRecords: Bool { memory?.learning?.off != true }
+
+    @discardableResult
+    public mutating func setLearnsFromRecords(_ on: Bool, operationID: OperationID) -> Bool {
+        guard !appliedOperations.contains(operationID.rawValue), learnsFromRecords != on else { return false }
+        var m = memory ?? CoachMemory()
+
+        m.learning = .init(off: !on, turn: min(max(m.learning?.turn ?? 0, 0), CoachMemory.turnLimit - 1) + 1)
+        memory = m
+        remember(operationID)
+        return true
+    }
+
+
+
+    static func mayBeObserved(_ id: String) -> Bool {
+        id == "hours" || id == "reason" || ["time.", "wake.", "late."].contains { id.hasPrefix($0) }
+    }
+
+
+
+
+
+
+
+    public func observationLines(_ result: CoachLearning.Result?) -> [String] {
+        guard learnsFromRecords, memory?.hushIsFull != true, let result else { return [] }
+        let answered = Set((memory?.lessons ?? []).map(\.id)).union((memory?.hushed ?? [:]).keys)
+        let open = result.lessons.filter { !answered.contains($0.id) && Self.mayBeObserved($0.id) }
+        guard !open.isEmpty else { return [] }
+        return ["Kayıtlardan gözlemler (Kişi henüz doğrulamadı; kesin tercih ya da neden değil, ilişkiyi neden gibi sunma. Plan önerirken gözetebilirsin, gözettiğinde kısaca neye dayandığını söyle. Açık isteği, kuralları ve doğruladıkları bunlardan önce gelir; hedefi, ders süresini ya da bir işin süresini bunlarla değiştirme): "
+                + open.prefix(8).map { $0.text + " [" + $0.basis + "]" }.joined(separator: " ")]
+    }
+
+
+
+
+
+    public var withdrawnLearning: String? {
+        let gone = (memory?.hushed ?? [:]).sorted { $0.key < $1.key }.flatMap { [$0.key, String($0.value)] }
+        let refused = (memory?.lessons ?? []).filter { !$0.accepted }.map(\.id).sorted()
+
+        let reworded = (memory?.lessons ?? []).filter { $0.accepted && $0.mine == true }.sorted { $0.id < $1.id }.flatMap { [$0.id, $0.text, $0.value.map(String.init) ?? ""] }
+
+        let turn = memory?.learning?.turn ?? 0
+        guard !gone.isEmpty || !refused.isEmpty || !reworded.isEmpty || turn > 0 else { return nil }
+
+
+
+
+        let parts: [String] = [String(gone.count)] + gone + [String(refused.count)] + refused + [String(reworded.count)] + reworded + [String(turn), learnsFromRecords ? "açık" : "kapalı"]
+        var h: UInt64 = 0xcbf29ce484222325
+        for part in parts {
+            for b in "\(part.utf8.count):".utf8 + Array(part.utf8) { h ^= UInt64(b); h = h &* 0x100000001b3 }
+        }
+        return "öğrenme-" + String(h, radix: 16)
+    }
+
+
     public var lessonLines: [String] {
-        let all = (memory?.lessons ?? []).filter(\.accepted)
+        let all = (memory?.lessons ?? []).filter { $0.accepted && memory?.lives($0) == true }
         guard !all.isEmpty else { return [] }
         return ["Kişi hakkında öğrenilenler (kendisi doğruladı; açık isteği ve kuralları bunlardan önce gelir): " + all.prefix(20).map { l in l.text + (l.mine == true && !CoachLearning.isReworded(l.text) && l.id != "plan" && l.id != "recovery" ? l.value.map { " (planda: \(TodayText.duration($0)))" } ?? "" : "") }.joined(separator: " ")]
     }

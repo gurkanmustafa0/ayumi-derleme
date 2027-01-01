@@ -263,18 +263,13 @@ struct OptionalTextEntry: View {
         if open || !text.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(.subheadline.weight(.semibold))
-                HStack {
-                    TextField(title, text: $text, prompt: Text(prompt))
-                        .focused($focused)
-                        .submitLabel(.done)
-                        .onSubmit { focused = false }
-                        .padding(10)
-                        .overlay(RoundedRectangle(cornerRadius: 8)
-                            .stroke(focused ? Theme.accent : Color.secondary.opacity(0.4), lineWidth: focused ? 2 : 1))
-                    ScreenKeyboardButton(text: $text, title: title, multiline: false)
-                }
-                Text("Klavye açılmazsa sağdaki klavye düğmesine bas.")
-                    .font(.caption).foregroundStyle(Theme.muted)
+                TextField(title, text: $text, prompt: Text(prompt))
+                    .focused($focused)
+                    .submitLabel(.done)
+                    .onSubmit { focused = false }
+                    .padding(10)
+                    .overlay(RoundedRectangle(cornerRadius: 8)
+                        .stroke(focused ? Theme.accent : Color.secondary.opacity(0.4), lineWidth: focused ? 2 : 1))
             }
         } else {
             Button { open = true; focused = true } label: {

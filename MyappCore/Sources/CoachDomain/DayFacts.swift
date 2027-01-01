@@ -39,6 +39,12 @@ public struct DayOuting: Codable, Equatable, Sendable {
 
     public var travel: Int?
 
+
+
+    public var studies: Bool?
+
+    public var worksThere: Bool { kind == .library || studies == true }
+
     public init(kind: Kind, start: Int, earliest: Int, latest: Int, breakStart: Int? = nil, breakEnd: Int? = nil, travel: Int? = nil) {
         self.travel = travel
         self.kind = kind; self.start = start; self.earliest = earliest; self.latest = latest
@@ -46,6 +52,18 @@ public struct DayOuting: Codable, Equatable, Sendable {
     }
 
     public var isUncertain: Bool { earliest < latest }
+
+
+
+    func names(_ title: String) -> Bool {
+        let words = TaskShaping.words(title)
+        guard let last = words.last else { return false }
+        switch kind {
+        case .internship: return ["staj", "staji", "stajim"].contains(last)
+        case .library: return words.count == 1 && last.hasPrefix("kutuphane")
+        case .other: return words.count == 1 && ["disari", "disarida"].contains(last)
+        }
+    }
 
 
     public static let blockID = UUID(uuidString: "0A7A0000-0025-4D00-8000-0000000000A7")!
@@ -60,14 +78,14 @@ public struct DayOuting: Codable, Equatable, Sendable {
         func block(_ id: UUID, _ title: String, _ s: Int, _ e: Int) -> [CoachPilotState.BlockRecord] {
             s < e ? [.init(id: id, title: title, kind: .fixedObligation, start: s, end: e)] : []
         }
-        guard kind == .library else { return block(Self.blockID, kind.title, start, latest) }
+        guard worksThere else { return block(Self.blockID, kind.title, start, latest) }
         var out = block(Self.wayID, "Yol", start, start + way) + block(Self.blockID, "Eve dönüş", latest - way, latest)
         if let s = breakStart, let e = breakEnd { out += block(Self.breakID, "Kahve ve yemek arası", s, e) }
         return out
     }
 
 
-    var studySpan: [Int]? { kind == .library ? [start, latest] : nil }
+    var studySpan: [Int]? { worksThere ? [start, latest] : nil }
 
     func validate() throws {
         guard start >= 0, start <= earliest, earliest <= latest, latest <= MinuteRange.maxEnd, start < latest else {
@@ -92,6 +110,8 @@ extension CoachPilotState.DayRecord {
                   records.allSatisfy({ UUID(uuidString: $0.key) != nil && (0...MinuteRange.maxEnd).contains($0.value) })
             else { throw CoachPilotError.invalidRecord("tickedBy") }
         }
+        guard (typedBefore ?? [:]).allSatisfy({ UUID(uuidString: $0.key) != nil && (0...MinuteRange.maxEnd).contains($0.value) })
+        else { throw CoachPilotError.invalidRecord("typedBefore") }
         if let woke, !(0..<MinuteRange.maxEnd).contains(woke) { throw CoachPilotError.invalidRecord("woke") }
         try outing?.validate()
         for m in [studyAsked, studyBefore, studyNight] { if let m, !(0...1440).contains(m) { throw CoachPilotError.invalidRecord("studyAsked") } }
@@ -110,6 +130,7 @@ extension CoachPilotState {
     public func hasRefused(_ what: DayRefusal, on day: LocalDay) -> Bool {
         record(for: day).refused?.contains(what.rawValue) ?? false
     }
+
 
 
     @discardableResult

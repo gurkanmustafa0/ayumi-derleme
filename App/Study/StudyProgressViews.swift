@@ -284,23 +284,8 @@ enum TUSReview {
     static func next(for subject: PilotReviewSubject, notebook: PilotNotebookProjection,
                      from day: LocalDay, exam: ReviewSchedule.ExamDate? = TUSExam.date,
                      progress: ReviewProgress = .standard) -> PilotReviewApproval? {
-        guard automatic, !notebook.scheduled.contains(where: { $0.subject == subject }) else { return nil }
-        let history: [(day: LocalDay, recall: Int?)] = notebook.completed
-            .filter { $0.approval.subject == subject }
-            .compactMap { c in (try? c.evidence.day.value()).map { (day: $0, recall: c.evidence.recall) } }
-
-        var limit: Int?
-        switch exam {
-        case .exact(let e)?: if e.days(since: day) <= schedule.finalStretch { limit = schedule.finalGap }
-        case .estimatedMonth(let first)?: if first.days(since: day) <= schedule.finalStretch { limit = schedule.finalGap }
-        case nil: break
-        }
-        let decision = progress.decision(after: history, onOrBefore: day, intervals: schedule.intervals,
-                                         plannedLimit: limit)
-        guard var gap = schedule.gap(completed: decision.step, from: day, examDate: exam) else { return nil }
-        if let cap = decision.maxGap { gap = min(gap, cap) }
-        guard let due = try? day.adding(days: gap) else { return nil }
-        return PilotReviewApproval(id: UUID(), subject: subject, due: PilotStudyDay(due))
+        OwnerReviewPlanning.next(for: subject, notebook: notebook, from: day, enabled: automatic,
+                                 schedule: schedule, exam: exam, progress: progress)
     }
 }
 
@@ -569,78 +554,6 @@ struct TUSExamSettings: View {
             .environment(\.locale, Locale(identifier: "tr_TR"))
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Bitti") { dismiss() } } }
         }
-    }
-}
-
-
-struct TUSAgendaCard: View {
-    let workspace: PilotStudyWorkspace
-    var selectedSource: UUID? = nil
-    @Environment(\.plannedStudyMinutes) private var planned
-
-    var body: some View {
-        TimelineView(.everyMinute) { context in
-            VStack(alignment: .leading, spacing: 10) {
-                Label("Bugünün TUS sırası", systemImage: "list.number").font(.headline)
-                if let day = try? LocalDay(planningDayContaining: context.date, in: .current),
-                   let plan = TUSAgenda.plan(workspace, on: day, goalMinutes: TUSGoal.today(planned: planned),
-                                             selectedSource: selectedSource) {
-                    rows(plan)
-                } else {
-                    Label("Kayıtlar doğrulanamadı.", systemImage: "exclamationmark.triangle")
-                        .font(.subheadline).foregroundStyle(Theme.warning)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
-        }
-    }
-
-    @ViewBuilder
-    private func rows(_ plan: TUSAgenda.Plan) -> some View {
-        let fits = Array(plan.agenda.fits.enumerated())
-        let later = Array(plan.agenda.later.enumerated())
-        if fits.isEmpty && later.isEmpty {
-            Text("Bugün tekrar yok. Sayfa aralığıyla bir çalışma kaydedince sıradaki bölüm burada görünür.")
-                .font(.subheadline).foregroundStyle(Theme.muted)
-        }
-        ForEach(fits, id: \.offset) { pair in
-            row(pair.element, number: pair.offset + 1, plan: plan, dim: false)
-        }
-        if !later.isEmpty {
-            Text("Bugüne sığmayanlar").font(.subheadline.weight(.semibold)).padding(.top, 4)
-            ForEach(later.prefix(5), id: \.offset) { pair in
-                row(pair.element, number: fits.count + pair.offset + 1, plan: plan, dim: true)
-            }
-            if later.count > 5 {
-                DisclosureGroup("Diğer " + String(later.count - 5) + " işi göster") {
-                    ForEach(later.dropFirst(5), id: \.offset) { pair in
-                        row(pair.element, number: fits.count + pair.offset + 1, plan: plan, dim: true)
-                    }
-                }
-                .font(.caption)
-            }
-        }
-        if plan.needsBookChoice {
-            Label("Son çalışma gününde birden fazla kitap var; yeni bölüm için yukarıdan kitap seç.", systemImage: "books.vertical")
-                .font(.caption).foregroundStyle(Theme.muted)
-        }
-        Text(TUSAgenda.summary(plan)).font(.caption).foregroundStyle(Theme.muted)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func row(_ item: StudyAgenda.Item, number: Int, plan: TUSAgenda.Plan, dim: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(String(number) + ".").font(.subheadline.monospacedDigit()).foregroundStyle(Theme.muted)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(TUSAgenda.title(item, workspace, book: plan.bookTitle)).font(.subheadline.weight(.medium))
-                Text(TUSAgenda.label(item.kind) + " · ~" + String(item.minutes) + " dk")
-                    .font(.caption).foregroundStyle(Theme.muted)
-            }
-        }
-        .opacity(dim ? 0.55 : 1)
-        .accessibilityElement(children: .combine)
     }
 }
 

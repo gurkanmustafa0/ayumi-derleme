@@ -25,8 +25,22 @@ final class StudyPilotScreenModel {
     @ObservationIgnored var formOpen = false
 
 
+
+    var requestedBook: UUID?
+
+
     var focusOpen = false
     var finishOpen = false
+
+
+    var promptDay: LocalDay?
+
+
+    struct StopProposal: Equatable {
+        let session: UUID
+        let minute: Int
+    }
+    var stopProposal: StopProposal?
 
     @ObservationIgnored var finishAfterFocus = false
     var clockProblem: String?
@@ -73,7 +87,9 @@ final class StudyPilotScreenModel {
             try save(expected: current, candidate: candidate, shownGeneration: generation)
             return nil
         } catch {
-            return CoachCommandRunner.studyProblem(error)
+
+
+            return session == nil ? WriteTally.studyUncertainText : CoachCommandRunner.studyProblem(error)
         }
     }
 
@@ -214,6 +230,13 @@ final class StudyPilotScreenModel {
         guard !formOpen else { return false }
         load()
         return workspace == fresh.workspace
+    }
+
+
+
+    func matchesDisk() -> Bool {
+        guard let fresh = try? PilotStudyOwnerSession(stored: read()) else { return false }
+        return fresh.workspace == workspace
     }
 
     private func read() throws -> PilotStudyStoredPayload? {

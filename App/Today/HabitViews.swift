@@ -21,7 +21,7 @@ struct HabitsPage: View {
         NavigationStack {
             ScrollView {
                 Group {
-                    if model.habitsToday.isEmpty {
+                    if model.habitsToday.isEmpty && model.flexHabitsToday.isEmpty {
                         ContentUnavailableView("Bugün alışkanlık yok", systemImage: "checkmark.seal",
                                                description: Text("Bugün › ••• › Bugünün işleri'nde her gün tekrar eden bir işi alışkanlık yapabilirsin."))
                     } else { HabitsCard(model: model) }
@@ -43,7 +43,8 @@ struct HabitsCard: View {
 
     var body: some View {
         let habits = model.habitsToday
-        if !habits.isEmpty {
+        let flexible = model.flexHabitsToday
+        if !habits.isEmpty || !flexible.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 header
                 if model.isBadDay {
@@ -56,7 +57,12 @@ struct HabitsCard: View {
                         row(habit)
                     }
                 }
-                if !model.hasMinimums && !model.isBadDay {
+                if !flexible.isEmpty {
+                    if !habits.isEmpty { Divider() }
+                    Text("Haftalık, günü serbest").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    ForEach(flexible) { FlexibleHabitRow(model: model, habit: $0) }
+                }
+                if !habits.isEmpty && !model.hasMinimums && !model.isBadDay {
                     Text("Kötü gün düğmesi için bir alışkanlığa alt sınır ekle: Bugün › ••• › Bugünün işleri.")
                         .font(.caption).foregroundStyle(Theme.muted)
                 }
@@ -106,11 +112,66 @@ struct HabitsCard: View {
             .accessibilityLabel(habit.done ? "\(habit.item.task.title): yaptım" : "\(habit.item.task.title): yaptım olarak işaretle")
             .accessibilityHint(canUndo ? "Dokununca geri alınır; bugün kayıttan yeniden işaretlenmez" : "")
             HabitRowText(habit: habit)
+
+
+                .contextMenu {
+                    ForEach([5, 10, 15, 20, 30], id: \.self) { m in
+                        Button("\(m) dk yaptım (ayrı giriş)") { model.logHabit(habit.id, minutes: m) }
+                    }
+                    if let last = habit.logs.last {
+                        Button("Son girişi geri al (\(last.minutes) dk)", role: .destructive) { model.removeHabitLog(last.id) }
+                    }
+                }
             Spacer(minLength: 4)
-            Text(HabitText.votes(habit.votes))
+            Text(HabitText.week(habit.week))
                 .font(.caption.weight(.semibold)).monospacedDigit()
                 .foregroundStyle(Theme.accent)
                 .padding(.top, 12)
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+
+
+
+@MainActor
+private struct FlexibleHabitRow: View {
+    @Bindable var model: TodayScreenModel
+    let habit: CoachPilotState.HabitDay
+
+    private var choices: [Int] {
+        Array(Set([5, 10, 15, 20, 30, 45, 60, habit.item.task.minutes])).sorted()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(habit.item.task.title).font(.body.weight(.medium))
+                    Text("\(DailyRoutine.repeatText(habit.item)) · \(habit.item.task.minutes) dk")
+                        .font(.caption).foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 4)
+                Text(HabitText.week(habit.week, flexible: true))
+                    .font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.accent)
+            }
+            HStack(spacing: 10) {
+                Menu {
+                    ForEach(choices, id: \.self) { m in
+                        Button("\(m) dk yaptım") { model.logHabit(habit.id, minutes: m) }
+                    }
+                } label: { Label("Yaptım", systemImage: "plus.circle") }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("\(habit.item.task.title): yaptığın süreyi gir")
+                if let last = habit.logs.last {
+                    Text("Bugün: " + habit.logs.map { "\($0.minutes) dk" }.joined(separator: " + "))
+                        .font(.caption).foregroundStyle(Theme.muted)
+                    Button("Geri al") { model.removeHabitLog(last.id) }
+                        .font(.caption)
+                        .accessibilityLabel("\(habit.item.task.title): son \(last.minutes) dakikalık girişi geri al")
+                }
+            }
         }
         .padding(.vertical, 4)
     }
@@ -144,18 +205,14 @@ private struct HabitRowText: View {
 }
 
 
-
 struct HabitLineField: View {
     let title: String
     let prompt: String
     @Binding var text: String
 
     var body: some View {
-        HStack {
-            TextField(title, text: $text, prompt: Text(prompt))
-                .submitLabel(.done)
-            ScreenKeyboardButton(text: $text, title: title, multiline: false)
-        }
+        TextField(title, text: $text, prompt: Text(prompt))
+            .submitLabel(.done)
     }
 }
 

@@ -262,7 +262,6 @@ public struct CardImportSize: Equatable, Sendable {
 
     static let foldedEntryBytes = 42
 
-    public static let limitBytes = PilotStudyWorkspace.syncDocumentLimit
     public static let budgetBytes = PilotStudyWorkspace.syncDocumentLimit * 8 / 10
 
     public static let localLimitBytes = 8_000_000

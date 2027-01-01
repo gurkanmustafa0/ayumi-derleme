@@ -19,7 +19,17 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
         public var selected: Bool
 
         public var done: Bool?
+
+        public var reversedOnPeer: Bool?
         public var reason: String?
+
+
+
+
+
+
+        public var uncertain: Bool?
+        public var isUncertain: Bool { done != true && (uncertain == true || CoachActionCard.isUncertainReason(reason)) }
 
 
 
@@ -70,6 +80,27 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
     public static let interruptedReason = "Uygulama bu kart yapılırken kapandı; yapılmış olabilir. Kontrol et, gerekirse elle düzelt."
 
+    public static func isUncertainReason(_ reason: String?) -> Bool {
+        guard let reason else { return false }
+        return reason == interruptedReason || WriteTally.uncertainTexts.contains(reason)
+    }
+    private var hasUncertainResult: Bool { items.contains { $0.isUncertain } }
+    public var needsUndoReview: Bool { state == .ran && !undone && undoNote != nil }
+
+    public func resultLabel(for item: Item) -> String? {
+        guard state == .ran, item.done == true else { return nil }
+        if undone || item.reversedOnPeer == true { return "Geri alındı" }
+        return needsUndoReview ? "Geri alma sonucunu kontrol et" : "Tamamlandı"
+    }
+
+    public var displayedUndoNote: String? {
+        if hasPendingResult { return nil }
+        if undone && hasUncertainResult {
+            return "Geri alma tamamlandı. Kesintiye uğrayan satırları ayrıca kontrol et."
+        }
+        return undoNote
+    }
+
     public static let textLimit = 300
 
 
@@ -96,8 +127,12 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
 
 
+    private static func needsLocalTick(_ c: CoachCommand) -> Bool {
+        c.kind == .setDefaultModel || c.kind == .rememberNote || c.kind == .attributePastReview || CoachCommand.schoolStudyKinds.contains(c.kind)
+    }
+
     static func startsTicked(_ c: CoachCommand) -> Bool {
-        c.tier == .a && c.kind != .setDefaultModel
+        c.tier == .a && !needsLocalTick(c)
     }
 
 
@@ -107,7 +142,7 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
         let items = commands.enumerated().map { i, c -> Item in
             let r: String?? = results.map { $0.indices.contains(i) ? $0[i] : "Sonuç bilinmiyor." }
             switch r {
-            case .none: return Item(command: c, tier: c.tier, selected: true)
+            case .none: return Item(command: c, tier: c.tier, selected: dismissed || !needsLocalTick(c))
             case .some(.none): return Item(command: c, tier: c.tier, selected: true, done: true)
             case .some(.some(let why)): return Item(command: c, tier: c.tier, selected: true, done: false, reason: why)
             }
@@ -115,6 +150,14 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
         let id = UUID(uuidString: Self.stableID(day + commands.map { $0.line() }.joined(separator: "|"))) ?? UUID()
         return CoachActionCard(id: id, items: items, day: day, state: results != nil ? .ran : (dismissed ? .dismissed : .pending))
+    }
+
+
+
+    public static func suggestionID(answer: UUID, index: Int, value: CoachSuggestion) -> UUID {
+        let title = value.title.precomposedStringWithCanonicalMapping
+        let seed = "suggestion|\(answer.uuidString)|\(index)|\(value.kind.rawValue)|\(value.minutes)|\(title)"
+        return UUID(uuidString: stableID(seed)) ?? answer
     }
 
     static func stableID(_ text: String) -> String {
@@ -125,7 +168,13 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
         return String(s[0..<8]) + "-" + String(s[8..<12]) + "-" + String(s[12..<16]) + "-" + String(s[16..<20]) + "-" + String(s[20..<32])
     }
 
-    public var isPending: Bool { state == .pending && !items.isEmpty }
+    public var isPending: Bool { state == .pending && !items.isEmpty && !hasPendingResult }
+
+
+    private var hasPendingResult: Bool {
+        state == .pending && (autoRan || journalID != nil || undone || undoNote != nil ||
+            items.contains { $0.done != nil || $0.reason != nil || $0.reversedOnPeer == true })
+    }
     public var selectedCount: Int { items.filter(\.selected).count }
 
 
@@ -137,9 +186,10 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
 
     public var runsWithoutTap: Bool {
-        !isStrong && !items.isEmpty && items.allSatisfy { item in
+        isPending && !isStrong && items.allSatisfy { item in
             let spec = item.command.spec
-            return item.command.tier != .c && item.command.manualOnlyReason == nil
+            return !Self.needsLocalTick(item.command)
+                && item.command.tier != .c && item.command.manualOnlyReason == nil
                 && (!spec.modules.isEmpty || !spec.defaults.isEmpty)
         }
     }
@@ -148,10 +198,15 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
     public var title: String {
         switch state {
-        case .pending: return isStrong ? "Ayrıca onay gerekiyor" : "Yapacaklarım"
+        case .pending:
+            if hasPendingResult { return "İşlem sonucu belirsiz" }
+            return isStrong ? "Ayrıca onay gerekiyor" : "Yapacaklarım"
         case .dismissed: return "Vazgeçildi"
         case .ran:
-            let done = items.filter { $0.done == true }.count
+            if hasUncertainResult { return "İşlem sonucu belirsiz" }
+            if undone { return "Geri alındı" }
+            if needsUndoReview { return "Geri alma kontrolü gerekiyor" }
+            let done = items.filter { $0.done == true && $0.reversedOnPeer != true }.count
             if done == 0 {
                 let expired = !items.isEmpty && items.allSatisfy { $0.reason == Self.dayChangedReason }
                 return expired ? "Süresi doldu" : "Hiçbir işlem yapılmadı"
@@ -163,13 +218,13 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
 
     public mutating func toggle(_ index: Int) {
-        guard state == .pending, items.indices.contains(index) else { return }
+        guard isPending, items.indices.contains(index) else { return }
         items[index].selected.toggle()
     }
 
 
     public var toRun: [(index: Int, command: CoachCommand)] {
-        guard state == .pending else { return [] }
+        guard isPending else { return [] }
         return items.enumerated().filter { $0.element.selected }.map { ($0.offset, $0.element.command) }
     }
 
@@ -182,6 +237,7 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
                 items[i].done = CoachLineResult.isDone(r)
                 items[i].reason = r
+                if items[i].done != true, Self.isUncertainReason(r) { items[i].uncertain = true }
             } else {
                 items[i].done = false
                 items[i].reason = items[i].selected ? "Yapılmadı." : Self.notSelectedReason
@@ -200,6 +256,7 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
         for i in items.indices {
             items[i].done = false
             items[i].reason = items[i].selected ? Self.interruptedReason : Self.notSelectedReason
+            if items[i].selected { items[i].uncertain = true }
         }
         state = .ran
         self.journalID = journalID
@@ -207,22 +264,34 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
 
     public mutating func expire() {
-        guard state == .pending else { return }
+        guard state == .pending, !hasPendingResult else { return }
         for i in items.indices { items[i].done = false; items[i].reason = Self.dayChangedReason }
         state = .ran
     }
 
     public mutating func dismiss() {
-        guard state == .pending else { return }
+        guard state == .pending, !hasPendingResult else { return }
         state = .dismissed
     }
 
 
     public var appNote: String? {
+        if hasPendingResult { return "[Uygulama: Kartın işlem sonucu belirsiz. Kontrol etmeden tekrarlama.]" }
+
+
+        if needsUndoReview {
+            if items.contains(where: { $0.reversedOnPeer == true }) {
+                return "[Uygulama: Bazı işlemler geri alındı. Kalan kayıtları kontrol etmeden işlemleri tekrarlama.]"
+            }
+            return "[Uygulama: Geri alma tam doğrulanamadı. Kayıtları kontrol etmeden işlemleri tekrarlama.]"
+        }
         let commands = items.map(\.command)
-        let results: [String?]? = state == .ran ? items.map { $0.done == true ? nil : ($0.reason ?? "Yapılmadı.") } : nil
+        let results: [String?]? = state == .ran ? items.map { $0.reversedOnPeer == true ? "Geri alındı." : ($0.done == true ? nil : ($0.reason ?? "Yapılmadı.")) } : nil
         var note = CoachCommand.appNote(commands: commands, results: results, dismissed: state == .dismissed, dropped: dropped)
-        if undone, let n = note { note = String(n.dropLast(2)) + ". Sonra Geri al ile geri alındı.]" }
+        if undone, let n = note {
+            let result = hasUncertainResult ? "Geri alma sonrasında kesintiye uğrayan satırları kontrol et." : "Sonra Geri al ile geri alındı."
+            note = String(n.dropLast(2)) + ". " + result + "]"
+        }
         return note
     }
 
@@ -235,29 +304,88 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
 
 
+    func hasSameOperations(as other: CoachActionCard) -> Bool {
+        id == other.id && day == other.day &&
+            items.elementsEqual(other.items, by: { $0.command == $1.command })
+    }
+
+
+
 
     public static func merged(_ a: CoachActionCard, _ b: CoachActionCard) -> CoachActionCard? {
-        guard a.id == b.id, a.day == b.day, a.items.map(\.command) == b.items.map(\.command) else { return nil }
+        guard a.hasSameOperations(as: b) else { return nil }
         guard a != b else { return a }
 
 
-        func key(_ c: CoachActionCard) -> (Int, Int, String) {
-            (c.state.rank, c.items.filter { $0.done == true }.count, Self.sortKey(c))
-        }
-        let aFirst = key(a) >= key(b)
+        let left = (a.state.rank, a.items.lazy.filter { $0.done == true }.count, a.hasPendingResult ? 1 : 0)
+        let right = (b.state.rank, b.items.lazy.filter { $0.done == true }.count, b.hasPendingResult ? 1 : 0)
+        let aFirst = left == right ? Self.sortKey(a) >= Self.sortKey(b) : left > right
         var m = aFirst ? a : b
         let other = aFirst ? b : a
         if m.state == .ran, other.state == .ran {
-            for i in m.items.indices where m.items[i].done != true && other.items[i].done == true {
-                m.items[i] = other.items[i]
+            for i in m.items.indices where m.items[i].done != true {
+                let alternate = other.items[i]
+                if alternate.done == true || (alternate.isUncertain && !m.items[i].isUncertain) {
+                    m.items[i] = alternate
+                }
             }
         }
-        let drops = [a.dropped, b.dropped].max { ($0.count, $0.joined()) < ($1.count, $1.joined()) } ?? m.dropped
+        let drops = [a.dropped, b.dropped].max {
+            $0.count == $1.count ? $0.lexicographicallyPrecedes($1) : $0.count < $1.count
+        } ?? m.dropped
         m.dropped = drops
+
+
+        if other.hasPendingResult {
+            let rejected = m.state == .ran && m.journalID == nil && !m.undone && !m.items.isEmpty
+                && !m.hasUncertainResult && m.items.allSatisfy { $0.done == false }
+            if m.state == .dismissed || rejected {
+                var held = other
+                held.dropped = drops
+                return held
+            }
+
+
+            if m.state == .ran {
+                for i in m.items.indices where m.items[i].done != true {
+                    m.items[i].done = false
+                    if !m.items[i].isUncertain { m.items[i].reason = interruptedReason }
+                    m.items[i].uncertain = true
+                }
+            }
+        }
+
+        guard m.state == other.state else { return m }
         m.autoRan = a.autoRan || b.autoRan
         m.journalID = [a.journalID, b.journalID].compactMap { $0 }.max { $0.uuidString < $1.uuidString }
         m.undone = a.undone || b.undone
         m.undoNote = [a.undoNote, b.undoNote].compactMap { $0 }.max()
+        if a.state == .ran && b.state == .ran {
+            let done = m.items.indices.filter { m.items[$0].done == true }
+            let reversed = done.filter { i in
+                (a.items[i].done == true && (a.undone || a.items[i].reversedOnPeer == true)) ||
+                (b.items[i].done == true && (b.undone || b.items[i].reversedOnPeer == true))
+            }
+            if !done.isEmpty {
+
+
+                let complete = [a, b].filter { card in done.allSatisfy { card.items[$0].done == true } }
+                m.journalID = complete.compactMap(\.journalID).max { $0.uuidString < $1.uuidString }
+                m.undone = reversed.count == done.count
+                m.undoNote = complete.compactMap(\.undoNote).max()
+
+
+                if m.undoNote == nil, [a, b].contains(where: { card in
+                    !card.undone && card.undoNote != nil && card.items.contains { $0.done == true }
+                }) {
+                    m.undoNote = "Geri alma tam doğrulanamadı. Kayıtları kontrol et."
+                }
+            }
+            if !reversed.isEmpty {
+                for i in done { m.items[i].reversedOnPeer = !m.undone && reversed.contains(i) ? true : nil }
+                m.undoNote = m.undone && !m.hasUncertainResult ? "Geri alındı." : "Bazı işlemler geri alındı. Kalan kayıtları ilgili ekrandan kontrol et."
+            }
+        }
         return m
     }
 
@@ -278,7 +406,7 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
     public mutating func untickBigSteps() {
         guard state == .pending else { return }
-        for i in items.indices where items[i].command.tier != .a { items[i].selected = false }
+        for i in items.indices where !Self.startsTicked(items[i].command) { items[i].selected = false }
     }
 
 
@@ -290,6 +418,7 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
 
     public func runnable() -> Result<[(index: Int, command: CoachCommand)], Quarantine> {
+        guard !hasPendingResult else { return .failure(Quarantine("bekleyen kartta önceki işlem veya geri alma bilgisi var", uncertain: true)) }
         guard isValid, let today = CoachChatLog.day(day) else { return .failure(Quarantine("kartın günü okunamadı")) }
         let strong = items.contains { $0.tier == .bPlus || $0.command.tier == .bPlus }
         if strong, items.count != 1 { return .failure(Quarantine("önemli adım tek başına olmalı")) }
@@ -325,8 +454,15 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
     public struct Quarantine: Error, Equatable, Sendable {
         public let why: String
-        public init(_ why: String) { self.why = why }
-        public var text: String { "Bu kart doğrulanamadı (\(why)); yapılmadı. İstersen koça yeniden söyle." }
+        private let uncertain: Bool
+        public init(_ why: String, uncertain: Bool = false) {
+            self.why = why
+            self.uncertain = uncertain
+        }
+        public var text: String {
+            if uncertain { return "Kart daha önce işlenmiş olabilir. Tekrar denemeden önce kayıtlarını kontrol et." }
+            return "Bu kart doğrulanamadı (\(why)); yapılmadı. İstersen koça yeniden söyle."
+        }
     }
 
 
@@ -386,12 +522,24 @@ public struct CoachUndoJournal: Codable, Equatable, Sendable {
 
         public var inFlight: UUID?
 
+        fileprivate var completedRun: String?
+
+
+        public fileprivate(set) var skippedParts: Bool?
+
+
+        public fileprivate(set) var restoring: Bool?
+
+
+        fileprivate var supportsSettingRetries: Bool?
+
         public init(id: UUID = UUID(), createdAt: Date, documents: [Document], settings: [Setting], inFlight: UUID? = nil) {
             self.id = id
             self.createdAt = createdAt
             self.documents = documents
             self.settings = settings
             self.inFlight = inFlight
+            self.supportsSettingRetries = true
         }
 
 
@@ -421,15 +569,24 @@ public struct CoachUndoJournal: Codable, Equatable, Sendable {
 
     public mutating func remove(_ id: UUID) { entries.removeAll { $0.id == id } }
 
+    public mutating func startRestore(_ id: UUID) -> Bool {
+        guard let i = entries.firstIndex(where: { $0.id == id }),
+              entries[i].inFlight == nil, entries[i].restoring != true else { return false }
+        entries[i].restoring = true
+        return true
+    }
+
 
 
 
 
 
     @discardableResult
-    public mutating func keepOnly(_ id: UUID, documents: Set<String>, settings: Set<String>) -> Bool {
+    public mutating func keepOnly(_ id: UUID, documents: Set<String>, settings: Set<String>, skippedParts: Bool = false) -> Bool {
         guard let i = entries.firstIndex(where: { $0.id == id }) else { return false }
         var entry = entries[i]
+        entry.restoring = nil
+        if skippedParts { entry.skippedParts = true }
         entry.documents.removeAll { !documents.contains($0.name) }
         entry.settings.removeAll { !settings.contains($0.key) }
         if entry.isEmpty {
@@ -446,8 +603,11 @@ public struct CoachUndoJournal: Codable, Equatable, Sendable {
 
 
 
-    public mutating func close(_ id: UUID, current: (String) -> Data?, setting: (String) -> JSONValue?) -> UUID? {
-        guard let entry = entry(id) else { return nil }
+    public mutating func close(_ id: UUID, card: CoachActionCard? = nil, current: (String) -> Data?, setting: (String) -> JSONValue?) -> UUID? {
+        guard var entry = entry(id) else { return nil }
+        if let card, entry.inFlight == card.id, card.journalID == id {
+            entry.completedRun = Self.runKey(card)
+        }
         let closed = Self.closing(entry, current: current, setting: setting)
         entries.removeAll { $0.id == id }
         guard let closed else { return nil }
@@ -469,6 +629,31 @@ public struct CoachUndoJournal: Codable, Equatable, Sendable {
     }
 
     public func entry(_ id: UUID) -> Entry? { entries.first { $0.id == id } }
+
+    private static func runKey(_ card: CoachActionCard) -> String? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        guard let data = try? encoder.encode(card.items.map(\.command)) else { return nil }
+        let done = card.items.map { $0.done == true ? "1" : "0" }.joined()
+        return CoachActionCard.fingerprint(card.id.uuidString + "|" + card.day + "|" + done + "|" + data.base64EncodedString())
+    }
+
+
+
+    public func localEntryID(for card: CoachActionCard) -> UUID? {
+        guard card.state == .ran, !card.undone, let id = card.journalID else { return nil }
+        guard !card.items.contains(where: { $0.reversedOnPeer == true }), let key = Self.runKey(card) else { return nil }
+        if let direct = entry(id) {
+            guard direct.inFlight == nil, direct.restoring != true, direct.completedRun == nil || direct.completedRun == key else { return nil }
+            return id
+        }
+
+
+        if CoachActionCard.legacy(commands: card.items.map(\.command), results: nil,
+                                  dismissed: false, day: card.day)?.id == card.id { return nil }
+        let candidates = entries.filter { $0.inFlight == nil && $0.completedRun == key }
+        return candidates.count == 1 && candidates.first?.restoring != true ? candidates.first?.id : nil
+    }
 
     public enum DocumentState: Equatable, Sendable {
 
@@ -518,6 +703,10 @@ public struct CoachUndoJournal: Codable, Equatable, Sendable {
 
 
     public static func changedSettings(_ entry: Entry, current: (String) -> JSONValue?) -> [Setting] {
-        entry.settings.filter { $0.before != $0.after && current($0.key) != $0.after }
+        entry.settings.filter { setting in
+            guard setting.before != setting.after else { return false }
+            let now = current(setting.key)
+            return now != setting.after && (entry.supportsSettingRetries != true || now != setting.before)
+        }
     }
 }

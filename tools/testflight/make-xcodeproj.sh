@@ -14,6 +14,10 @@
 
 
 
+
+
+
+
 set -euo pipefail
 
 PKG="${1:?usage: make-xcodeproj.sh <Myapp.swiftpm> <output-dir>}"
@@ -22,11 +26,21 @@ BUNDLE_ID="${MYAPP_BUNDLE_ID:?set MYAPP_BUNDLE_ID}"
 BUILD="${MYAPP_BUILD:?set MYAPP_BUILD}"
 TEAM_ID="${MYAPP_TEAM_ID:-}"
 VERSION="${MYAPP_VERSION:-1.0}"
+TRIAL="${MYAPP_TRIAL:-}"
 
 [[ "$BUNDLE_ID" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || { echo "bad MYAPP_BUNDLE_ID: $BUNDLE_ID" >&2; exit 2; }
 [[ "$BUILD" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "bad MYAPP_BUILD: $BUILD" >&2; exit 2; }
 [[ -z "$TEAM_ID" || "$TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "bad MYAPP_TEAM_ID (10 letters/digits)" >&2; exit 2; }
 [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || { echo "bad MYAPP_VERSION: $VERSION" >&2; exit 2; }
+
+
+if [ "$TRIAL" = 1 ]; then
+  [[ "$BUNDLE_ID" == *.deneme ]] || { echo "refusing: trial build needs a bundle id ending in .deneme, got $BUNDLE_ID" >&2; exit 2; }
+  [ "${MYAPP_UITESTS:-}" != 1 ] || { echo "refusing: no UI tests in a trial build" >&2; exit 2; }
+else
+  [ -z "$TRIAL" ] || { echo "bad MYAPP_TRIAL: $TRIAL" >&2; exit 2; }
+  [[ "$BUNDLE_ID" != *.deneme* ]] || { echo "refusing: $BUNDLE_ID is the trial copy's id; set MYAPP_TRIAL=1" >&2; exit 2; }
+fi
 [ -d "$PKG/Core" ] && [ -d "$PKG/App" ] || { echo "not a make-playground.sh package: $PKG" >&2; exit 2; }
 [ ! -e "$OUT" ] || { echo "refusing: $OUT already exists" >&2; exit 2; }
 
@@ -44,8 +58,10 @@ cp -R "$PKG/App" "$OUT/Sources/App"
 
 
 [ -f "$ROOT/App/Today/WidgetSnapshot.swift" ] || { echo "App/Today/WidgetSnapshot.swift missing" >&2; exit 2; }
-cp -R "$ROOT/Widget" "$OUT/Widget"
-cp "$ROOT/App/Today/WidgetSnapshot.swift" "$OUT/Widget/WidgetSnapshot.swift"
+if [ "$TRIAL" != 1 ]; then
+  cp -R "$ROOT/Widget" "$OUT/Widget"
+  cp "$ROOT/App/Today/WidgetSnapshot.swift" "$OUT/Widget/WidgetSnapshot.swift"
+fi
 
 GROUP_ID="group.$BUNDLE_ID.shared"
 
@@ -87,6 +103,29 @@ if [ -n "$TEAM_ID" ]; then
   WIDGET_REQ_LINE='        OTHER_CODE_SIGN_FLAGS: "--requirements $(SRCROOT)/MyappWidget.req"'
 fi
 
+
+
+DISPLAY_NAME="Ayumi"
+WIDGET_DEP="    dependencies:
+      - target: MyappWidget"
+GROUP_PLIST="        MyappAppGroup: \"$GROUP_ID\"
+        CFBundleURLTypes:
+          - CFBundleURLName: \"$BUNDLE_ID.widget-route\"
+            CFBundleURLSchemes:
+              - myapp-widget"
+ENTITLEMENTS="    entitlements:
+      path: Myapp.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups:
+          - \"$GROUP_ID\""
+CONDITIONS=" MYAPP_HEALTHKIT MYAPP_WIDGET"
+if [ "$TRIAL" = 1 ]; then
+  DISPLAY_NAME="Ayumi Deneme"
+  WIDGET_DEP="" GROUP_PLIST="" ENTITLEMENTS="" CONDITIONS="" WIDGET_REQ_LINE=""
+fi
+
 cat > "$OUT/project.yml" <<YAML
 
 name: Myapp
@@ -105,8 +144,7 @@ targets:
     sources:
       - path: Sources
       - path: Assets.xcassets
-    dependencies:
-      - target: MyappWidget
+$WIDGET_DEP
     scheme: {}
     info:
       path: Info.plist
@@ -116,7 +154,7 @@ targets:
 
 
         CFBundleLocalizations: [tr]
-        CFBundleDisplayName: Ayumi
+        CFBundleDisplayName: $DISPLAY_NAME
         CFBundleName: Myapp
         CFBundleShortVersionString: "\$(MARKETING_VERSION)"
         CFBundleVersion: "\$(CURRENT_PROJECT_VERSION)"
@@ -125,11 +163,7 @@ targets:
         NSHealthShareUsageDescription: "$HEALTH_TEXT"
         NSHealthUpdateUsageDescription: "Ayumi Sağlık'a veri yazmaz; yalnız okuduğu verileri günlük planına ekler."
         NSLocationWhenInUseUsageDescription: "$LOCATION_TEXT"
-        MyappAppGroup: "$GROUP_ID"
-        CFBundleURLTypes:
-          - CFBundleURLName: "$BUNDLE_ID.widget-route"
-            CFBundleURLSchemes:
-              - myapp-widget
+$GROUP_PLIST
         NSCalendarsFullAccessUsageDescription: "Takvimindeki etkinlikleri günlük plana meşgul saat olarak eklemek ve senin seçtiğin işleri takvime yazmak için."
         UILaunchScreen: {}
         UIApplicationSceneManifest:
@@ -143,13 +177,7 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-    entitlements:
-      path: Myapp.entitlements
-      properties:
-        com.apple.developer.healthkit: true
-        com.apple.developer.healthkit.access: []
-        com.apple.security.application-groups:
-          - "$GROUP_ID"
+$ENTITLEMENTS
     settings:
       base:
         PRODUCT_NAME: Myapp
@@ -160,7 +188,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
         SWIFT_VERSION: "5.0"
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "\$(inherited) MYAPP_HEALTHKIT MYAPP_WIDGET"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "\$(inherited)$CONDITIONS"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Automatic
@@ -169,6 +197,9 @@ targets:
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
 $TEAM_LINE
 $APP_REQ_LINE
+YAML
+
+[ "$TRIAL" = 1 ] || cat >> "$OUT/project.yml" <<YAML
   MyappWidget:
     type: app-extension
     platform: iOS
@@ -240,4 +271,8 @@ fi
 echo "Wrote $OUT/project.yml"
 echo "  core files: $(find "$OUT/Sources/Core" -name '*.swift' | wc -l | tr -d ' ')"
 echo "  app files:  $(find "$OUT/Sources/App" -name '*.swift' | wc -l | tr -d ' ')"
-echo "  widget:     $(find "$OUT/Widget" -name '*.swift' | wc -l | tr -d ' ') files, $BUNDLE_ID.widget, $GROUP_ID"
+if [ "$TRIAL" = 1 ]; then
+  echo "  trial copy: $BUNDLE_ID, no widget, no App Group, no Apple Health"
+else
+  echo "  widget:     $(find "$OUT/Widget" -name '*.swift' | wc -l | tr -d ' ') files, $BUNDLE_ID.widget, $GROUP_ID"
+fi

@@ -214,22 +214,23 @@ extension LifePilotState {
 
 
     public mutating func addMeal(fromRecipe recipeID: UUID, portions: Double, on day: LocalDay,
-                                 mealID: UUID = UUID(), operationID: OperationID) throws -> Bool {
+                                 mealID: UUID = UUID(), operationID: OperationID, loggedAt: Int? = nil) throws -> Bool {
         guard let recipe = recipes.first(where: { $0.id == recipeID }) else {
             if appliedOperations.contains(operationID.rawValue) { return false }
             throw LifePilotError.unknownRecord
         }
-        return try saveMeal(try Self.recipeMeal(recipe, portions: portions, day: day, id: mealID), operationID: operationID)
+        return try saveMeal(try Self.recipeMeal(recipe, portions: portions, day: day, id: mealID), operationID: operationID, loggedAt: loggedAt)
     }
 
 
-    public mutating func addMeal(fromRecipe recipeID: UUID, grams: Double, on day: LocalDay, mealID: UUID = UUID(), operationID: OperationID) throws -> Bool {
+    public mutating func addMeal(fromRecipe recipeID: UUID, grams: Double, on day: LocalDay, mealID: UUID = UUID(), operationID: OperationID,
+                                 loggedAt: Int? = nil) throws -> Bool {
         guard let recipe = recipes.first(where: { $0.id == recipeID }) else {
             if appliedOperations.contains(operationID.rawValue) { return false }
             throw LifePilotError.unknownRecord
         }
         guard let n = Self.portions(of: recipe, grams: grams) else { throw LifePilotError.invalidInput("recipeGrams") }
-        return try saveMeal(try Self.recipeMeal(recipe, portions: n, day: day, grams: grams, id: mealID), operationID: operationID)
+        return try saveMeal(try Self.recipeMeal(recipe, portions: n, day: day, grams: grams, id: mealID), operationID: operationID, loggedAt: loggedAt)
     }
 
 

@@ -32,16 +32,12 @@ struct LifeSleepPage: View {
             }
             Section {
                 LabeledContent("Kaynak", value: "Yaşam kaydı")
-            } footer: {
-                Text(Self.sourceNote)
             }
         }.listRowBackground(Theme.card) }
         .themedList()
         .navigationTitle("Uyku")
         .navigationBarTitleDisplayMode(.inline)
     }
-
-    static let sourceNote = "Uyku elle ya da Apple Sağlık bağlıysa oradan, yalnız boş gecelere eklenir; girdiğin değer değişmez. Uyku evreleri okunmaz. Kayıt olmayan gece boş kalır, 0 sayılmaz."
 
     static func nightText(_ night: LifePilotState.SleepRecord) -> String {
         let span: String = LifePilotScreenModel.clock(night.bed) + "–" + LifePilotScreenModel.clock(night.wake)
@@ -57,37 +53,109 @@ struct LifeHealthPage: View {
     @State private var link = HealthLink.shared
     @Environment(\.appSettings) private var appSettings
 
+    @State private var selected: LocalDay?
+    @State private var result: HealthLink.Preview?
+    @State private var failed = false
+    @State private var loading = false
+    @State private var generation = UUID()
+    @Environment(\.scenePhase) private var phase
+
+    private var day: LocalDay? {
+        guard let today = model.day else { return nil }
+        return min(selected ?? today, today)
+    }
+
+    private func choose(_ value: LocalDay?) {
+        selected = value == model.day ? nil : value
+        result = nil
+        failed = false
+    }
+
+    private func load() async {
+        let token = UUID()
+        generation = token
+        let zone = model.timeZone
+        failed = false
+        loading = false
+        guard let target = day, link.isConnected, phase == .active else { result = nil; return }
+        loading = true
+        defer { if generation == token { loading = false } }
+        do {
+            let snapshot = try await link.preview(on: target, zone: zone)
+            guard !Task.isCancelled, generation == token, day == target, link.isConnected,
+                  model.timeZone == zone else { return }
+            result = snapshot
+        } catch {
+            if !Task.isCancelled && generation == token { failed = true; result = nil }
+        }
+    }
+
+    @ViewBuilder private func controls(_ value: LocalDay, today: LocalDay) -> some View {
+        let date = Binding<Date>(get: { (try? value.start(in: model.timeZone)) ?? model.dayDate },
+                                 set: { choose(try? LocalDay(containing: $0, in: model.timeZone)) })
+        HStack {
+            Button { choose(try? value.adding(days: -1)) } label: {
+                Image(systemName: "chevron.left").frame(width: 44, height: 44)
+            }.accessibilityLabel("Önceki gün")
+            Spacer()
+            DatePicker("Tarih", selection: date, in: ...model.dayDate, displayedComponents: .date)
+                .labelsHidden().environment(\.timeZone, model.timeZone)
+            Spacer()
+            Button { choose(try? value.adding(days: 1)) } label: {
+                Image(systemName: "chevron.right").frame(width: 44, height: 44)
+            }.disabled(value >= today).accessibilityLabel("Sonraki gün")
+        }.buttonStyle(.borderless)
+    }
+
+    @ViewBuilder private func figures(_ data: HealthLink.Preview) -> some View {
+        LabeledContent("Adım", value: data.steps.map { HealthLink.number($0) } ?? "—")
+        LabeledContent("Aktif enerji", value: data.energy.map { HealthLink.number($0) + " kcal" } ?? "—")
+        if let night = data.night {
+            LabeledContent("Uyku", value: LifePilotScreenModel.clock(night.bed) + "–" + LifePilotScreenModel.clock(night.wake))
+        }
+        if let walk = data.walk { LabeledContent("Yürüyüş", value: "\(walk) dk") }
+        if let weight = data.weight { LabeledContent("Kilo", value: LifeNumber.format(weight) + " kg") }
+        if data.workout { LabeledContent("Antrenman", value: "Var") }
+        let empty = data.steps == nil && data.energy == nil && data.night == nil && data.walk == nil &&
+            data.weight == nil && !data.workout
+        if data.partial { Text("Bazı veriler okunamadı.") }
+        else if empty { Text("Bu gün için veri bulunamadı.") }
+        if data.partial || empty {
+            DisclosureGroup("Okuma izinleri") { Text(HealthLink.permissionHint).font(.footnote) }
+        }
+        LabeledContent("Son okuma", value: data.readAt.formatted(date: .abbreviated, time: .shortened))
+    }
+
     var body: some View {
-        let status: HealthReadStatus = link.readStatus(on: model.day, now: model.now)
         List { Group {
-            Section("Bugün") {
-                LabeledContent("Durum", value: status.summary)
-                if case .readToday = status, let kcal = link.figures?.activeKcal {
-                    LabeledContent("Aktif enerji", value: HealthLink.number(kcal) + " kcal")
-                }
-                if let readAt = link.figures?.readAt {
-                    LabeledContent("Son okuma", value: readAt.formatted(date: .abbreviated, time: .shortened))
-                }
-                LabeledContent("Kaynak", value: "Apple Sağlık · yalnız okunur")
+            if let value = day, let today = model.day {
+                Section { controls(value, today: today) }
             }
             Section {
-                Text(Self.explanation(status)).font(.subheadline).foregroundStyle(Theme.muted)
-                if let note = link.status {
-                    Text(note).font(.footnote).foregroundStyle(Theme.muted)
-                }
-                if appSettings != nil, status != .unavailable {
+                if !HealthLink.isBuiltIn || !link.isConnected {
+                    Text(link.readStatus(on: model.day, now: model.now).summary)
+                } else if let result, result.day == day {
+                    figures(result)
+                } else if failed {
+                    Button("Okunamadı · Yeniden dene") { Task { await load() } }
+                } else if loading { ProgressView() }
+            }
+            if appSettings != nil, HealthLink.isBuiltIn {
+                Section {
                     Button { appSettings?.open(.data) } label: {
                         Label("Sağlık ayarları", systemImage: "heart.text.square")
                     }
-                    .frame(minHeight: 44)
                 }
-            } footer: {
-                Text("Sağlık'a hiçbir şey yazılmaz. Adım ve aktif enerji yalnız gösterilir, kaydedilmez. Uyku, kilo ve antrenman Yaşam kaydı olur; eşitleme ya da Claude bağlantısı açıksa onların kurallarıyla paylaşılır.")
             }
         }.listRowBackground(Theme.card) }
         .themedList()
         .navigationTitle("Apple Sağlık")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if day != model.day { Button("Bugün") { choose(nil) } }
+        }
+        .task(id: "\(day?.description ?? "")-\(link.isConnected)-\(model.timeZone.identifier)-\(phase == .active)") { await load() }
+        .refreshable { await load() }
     }
 
     static func explanation(_ status: HealthReadStatus) -> String {
@@ -158,8 +226,6 @@ struct LifeHistoryHub: View {
                 hubButton("Bugünkü bateriyi düzelt", symbol: "pencil") { correction = .drums }
             } header: {
                 Text("Yanlış giriş")
-            } footer: {
-                Text("Son dokunuşu birkaç saniye içinde “Geri al” ile de alabilirsin. Düzeltme yalnız bugünkü kaydı değiştirir.")
             }
         }.listRowBackground(Theme.card) }
         .themedList()
