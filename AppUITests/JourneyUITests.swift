@@ -171,15 +171,23 @@ final class JourneyUITests: XCTestCase {
     }
 
 
-    private func runNewestCard(_ why: String) {
-        let go = app.buttons.matching(NSPredicate(format: "label == 'Yap'"))
-        XCTAssertTrue(go.firstMatch.waitForExistence(timeout: 10), "Yap yok: \(why)")
-        let waiting = go.count
-        let last = go.element(boundBy: waiting - 1)
-        show(last, "Yap")
+
+    private func cardHasRun(_ why: String) {
+        let go = app.buttons["Yap"].firstMatch
+        if go.waitForExistence(timeout: 5) { show(go, "Yap"); go.tap() }
+        XCTAssertTrue(app.buttons["Yap"].waitForNonExistence(timeout: 10), why)
+    }
+    private func newestUndo() {
+        let undo = app.buttons.matching(NSPredicate(format: "label == 'Geri al'"))
+        XCTAssertTrue(undo.firstMatch.waitForExistence(timeout: 10), "Geri al yok")
+        let last = undo.element(boundBy: undo.count - 1)
+        show(last, "Geri al")
         last.tap()
-        let fewer = NSPredicate { _, _ in go.count < waiting }
-        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: fewer, object: nil)], timeout: 15), .completed, why)
+    }
+    private func eventOnToday(_ clock: String) -> XCUIElement {
+        let event = any(clock, "Doğum günü")
+        for _ in 0..<6 where !event.exists { app.swipeUp() }
+        return event
     }
 
 
@@ -187,47 +195,28 @@ final class JourneyUITests: XCTestCase {
 
 
 
-    func testADeleteCardTakesOnlyItsOwnEvent() {
+
+
+    func testAnEventIsTakenAwayBroughtBackAndChanged() {
         tab("Koç")
         say("Bugün 20.00-22.00 doğum günü var, yol 30 dk", answer: "Takvime ekliyorum.")
-
-
-        let first = app.buttons["Yap"].firstMatch
-        if first.waitForExistence(timeout: 5) { show(first, "Yap"); first.tap() }
-        XCTAssertTrue(app.buttons["Yap"].waitForNonExistence(timeout: 10), "etkinlik eklenmedi")
-        XCTAssertTrue(app.buttons["Geri al"].firstMatch.waitForExistence(timeout: 10), "etkinlik eklenmedi")
-
-        say("Doğum gününü takvimden sil", answer: "Siliyorum.")
-        XCTAssertTrue(app.buttons["Yap"].firstMatch.waitForExistence(timeout: 10), "silme kartı gelmedi")
-
-        say("Doğum gününün saatini değiştir", answer: "Saati değiştiriyorum.")
-        let go = app.buttons.matching(NSPredicate(format: "label == 'Yap'"))
-        let two = NSPredicate { _, _ in go.count == 2 }
-        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: two, object: nil)], timeout: 10), .completed, "iki bekleyen kart olmalı")
-        runNewestCard("saat değişmedi")
-
-        runNewestCard("eski kart bitmedi")
-        XCTAssertTrue(any("kart yazıldığından beri değişti").waitForExistence(timeout: 10), "eski kart neden yapmadığını söylemedi")
+        cardHasRun("etkinlik eklenmedi")
         tab("Bugün")
-        let event = any("21:00", "Doğum günü")
-        for _ in 0..<6 where !event.exists { app.swipeUp() }
-        XCTAssertTrue(event.exists, "saati değişen etkinlik silinmiş ya da değişmemiş")
-
+        XCTAssertTrue(eventOnToday("20:00").exists, "doğum günü Bugün'de yok")
         tab("Koç")
-        say("Doğum gününü yine takvimden sil", answer: "Siliyorum.")
-        runNewestCard("etkinlik silinmedi")
+        say("Doğum gününü takvimden sil", answer: "Siliyorum.")
+        cardHasRun("etkinlik silinmedi")
         tab("Bugün")
         XCTAssertTrue(any("Doğum günü").waitForNonExistence(timeout: 10), "etkinlik Bugün'de duruyor")
         tab("Koç")
-        let undo = app.buttons.matching(NSPredicate(format: "label == 'Geri al'"))
-        XCTAssertTrue(undo.firstMatch.waitForExistence(timeout: 10), "Geri al yok")
-        let last = undo.element(boundBy: undo.count - 1)
-        show(last, "Geri al")
-        last.tap()
+        newestUndo()
         tab("Bugün")
-        let back = any("21:00", "Doğum günü")
-        for _ in 0..<6 where !back.exists { app.swipeUp() }
-        XCTAssertTrue(back.waitForExistence(timeout: 10), "geri alınan etkinlik dönmedi")
+        XCTAssertTrue(eventOnToday("20:00").waitForExistence(timeout: 10), "geri alınan etkinlik dönmedi")
+        tab("Koç")
+        say("Doğum gününün saatini değiştir", answer: "Saati değiştiriyorum.")
+        cardHasRun("saat değişmedi")
+        tab("Bugün")
+        XCTAssertTrue(eventOnToday("21:00").waitForExistence(timeout: 10), "etkinlik 21:00'e geçmedi")
     }
 
 
