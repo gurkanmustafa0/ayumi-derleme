@@ -70,6 +70,8 @@ enum TUSCourses {
     static let clinical: [String] = ["Dahiliye", "Pediatri", "Genel Cerrahi", "Kadın Hastalıkları ve Doğum", "Küçük Stajlar"]
     static let kinds: [String] = ["Ders notu", "Soru bankası", "Ders kitabı", "Video", "Deneme"]
 
+    static let questionKind = "Soru bankası"
+
     static func group(of course: String) -> StudyCourseGroup {
         basic.contains(course) ? .basic : .clinical
     }

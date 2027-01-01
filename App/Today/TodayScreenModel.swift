@@ -2255,7 +2255,8 @@ final class TodayScreenModel {
         guard let state, state.ownerDefaultsPending, !routineVault.isLocked else { return }
         applyingRoutine = true
         defer { applyingRoutine = false }
-        perform { s, _ in s.applyOwnerDefaults(operationID: Self.newOperation()) }
+        let today = day
+        perform { s, _ in s.applyOwnerDefaults(today: today, operationID: Self.newOperation()) }
     }
 
 

@@ -817,6 +817,8 @@ struct TUSBookDetail: View {
 
     var startVideo: ((UUID, UUID?) -> Void)? = nil
 
+    var showTimer: (() -> Void)? = nil
+
     var primary: TUSBookAction? = nil
     @State private var pageText = ""
     @State private var pageMessage: String?
@@ -909,7 +911,7 @@ struct TUSBookDetail: View {
             }
         }
 
-        TUSFillSection(workspace: workspace, source: source, commit: commit, startVideo: startVideo)
+        TUSFillSection(workspace: workspace, source: source, commit: commit, startVideo: startVideo, showTimer: showTimer)
 
         Section {
             HStack {
@@ -1112,13 +1114,11 @@ struct TUSBookOrderEditor: View {
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
 
     private var catalog: StudyCatalog { workspace.journal.catalog }
-    private var order: [UUID] { workspace.bookPlan?.order ?? [] }
+    private var order: [UUID] { workspace.studyPlan?.order ?? [] }
 
     var body: some View {
         Section {
-            if order.isEmpty {
-                Text("Henüz sıra yok. Aşağıdan kitapları çalışacağın sırayla ekle.").foregroundStyle(Theme.muted)
-            }
+            if order.isEmpty { Text("Sırada kitap yok.").foregroundStyle(Theme.muted) }
             ForEach(Array(order.enumerated()), id: \.element) { pair in
                 HStack(spacing: 10) {
                     Text(String(pair.offset + 1) + ".").monospacedDigit().foregroundStyle(Theme.muted)
@@ -1139,10 +1139,9 @@ struct TUSBookOrderEditor: View {
                 next.move(fromOffsets: from, toOffset: to)
                 save(next)
             }
-        } header: { Text("Çalışma sırası") } footer: {
-            Text("Sırayı değiştirmek için sağdaki tutamaçtan sürükle. Yeni sayfalar sıradaki ilk bitmemiş kitaptan gelir (ana kitap). Biten kitaplar tekrarlarla sürer. Sıradan çıkarmak hiçbir kaydı silmez.")
-        }
-        let rest = catalog.sources.filter { !order.contains($0.id) }
+        } header: { Text("Çalışma sırası") }
+
+        let rest = catalog.sources.filter { !order.contains($0.id) && !workspace.isQuestionBook($0.id) }
         if !rest.isEmpty {
             Section("Sırada olmayanlar") {
                 ForEach(rest, id: \.id) { s in
@@ -1160,8 +1159,7 @@ struct TUSBookOrderEditor: View {
     }
 
     private func save(_ next: [UUID]) {
-        let plan = (workspace.bookPlan ?? PilotBookPlan(order: [])).replacingOrder(next)
-        _ = commit { try $0.setBookPlan(plan) }
+        _ = commit { try $0.setStudyOrder(next) }
     }
 
     private func add(_ id: UUID) { save(order + [id]) }

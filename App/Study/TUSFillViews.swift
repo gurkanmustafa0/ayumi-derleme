@@ -108,6 +108,8 @@ struct TUSFillSection: View {
 
     var startVideo: ((UUID, UUID?) -> Void)? = nil
 
+    var showTimer: (() -> Void)? = nil
+
     @State private var editing: TUSChapterRef?
     @State private var bookVideo = 0
     @State private var watchedBefore = 0
@@ -139,8 +141,17 @@ struct TUSFillSection: View {
                     .font(.caption).foregroundStyle(Theme.warning)
             }
             if book.kind == .subject, let start = startVideo, !book.isDone {
-                Button { start(source, progress.next(limit: 50).first { $0.source.rawValue == source }?.chapter?.rawValue) } label: {
-                    Label("Video / Doldurma başlat", systemImage: "play.rectangle")
+
+
+
+
+
+                if TUSFill.timerIsOpen(workspace) {
+                    TUSOpenTimerRow(showTimer: showTimer)
+                } else {
+                    Button { start(source, progress.next(limit: 50).first { $0.source.rawValue == source }?.chapter?.rawValue) } label: {
+                        Label("Video / Doldurma başlat", systemImage: "play.rectangle")
+                    }
                 }
             }
         } header: { Text("Doldurma") } footer: {
@@ -232,7 +243,7 @@ struct TUSFillSection: View {
             }
             .sheet(item: $editing) { ref in
                 TUSChapterFillEditor(workspace: workspace, source: source, chapter: ref.id, commit: commit,
-                                     startVideo: startVideo)
+                                     startVideo: startVideo, showTimer: showTimer)
             }
         }
     }
@@ -273,6 +284,7 @@ struct TUSChapterFillEditor: View {
     let chapter: UUID
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
     var startVideo: ((UUID, UUID?) -> Void)? = nil
+    var showTimer: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -384,8 +396,12 @@ struct TUSChapterFillEditor: View {
         }
         if let startVideo, entry?.filled == nil, !bookMarked {
             Section {
-                Button { dismiss(); startVideo(source, chapter) } label: {
-                    Label("Bu bölüm için Video / Doldurma başlat", systemImage: "play.rectangle")
+                if TUSFill.timerIsOpen(workspace) {
+                    TUSOpenTimerRow(showTimer: showTimer.map { go in { dismiss(); go() } })
+                } else {
+                    Button { dismiss(); startVideo(source, chapter) } label: {
+                        Label("Bu bölüm için Video / Doldurma başlat", systemImage: "play.rectangle")
+                    }
                 }
             }
         }
@@ -882,6 +898,34 @@ private struct TUSFillForecastSection: View {
             }
         } header: { Text(book == nil ? "Günde X yaparsam? · tüm sıra" : "Günde X yaparsam? · bu kitap") } footer: {
             Text(book == nil ? "Bugün dahil, kalan işten itibaren her gün bu hızla devam varsayılır. Sayı süreye çevrilmez. Girilen hız kaydolmaz; yalnız düğmeye basarsan tüm sıra için hedef tarih değişir." : "Yalnız bu kitabın tahminidir; tüm sıra hedefini değiştirmez. Bugün dahil, kalan işe göre hesaplanır.")
+        }
+    }
+}
+
+extension TUSFill {
+
+
+    static func timerIsOpen(_ workspace: PilotStudyWorkspace) -> Bool {
+        (try? workspace.journal.projection()).flatMap { StudyCoachEdit.openSession($0) } != nil
+    }
+}
+
+
+struct TUSOpenTimerRow: View {
+    var showTimer: (() -> Void)?
+
+    var body: some View {
+        if let showTimer {
+            Button(action: showTimer) {
+                HStack {
+                    Label("Sayaç açık. Yenisi için önce onu bitir", systemImage: "timer")
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                }
+            }
+            .accessibilityIdentifier("tus-open-timer-row")
+        } else {
+            Label("Sayaç açık. Yenisi için önce onu bitir", systemImage: "timer").foregroundStyle(Theme.muted)
         }
     }
 }

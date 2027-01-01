@@ -110,16 +110,9 @@ extension PilotStudyWorkspace {
         guard !catalog.sources.contains(where: { StudyCoachEdit.key($0.title) == StudyCoachEdit.key(title) }) else {
             throw StudyCoachRefusal("\"\(title)\" adlı bir kitap zaten var.")
         }
-        let next = try StudyCatalog(sources: catalog.sources + [StudySourceDraft(id: id, title: title, course: course,
-                                                                                 group: group, pageCount: pages)],
-                                    topics: catalog.topics)
-        if questionBook {
-            var stage = fillStage ?? PilotFillStage()
-            stage = stage.updatingBook(id) { $0.kind = .questions }
-            try updateCatalog(next, fillStage: stage)
-        } else {
-            try updateCatalog(next)
-        }
+
+        try addBook(StudySourceDraft(id: id, title: title, course: course, group: group, pageCount: pages),
+                    questionBook: questionBook)
         return id
     }
 
@@ -164,6 +157,7 @@ extension PilotStudyWorkspace {
         let plan = bookPlan ?? PilotBookPlan(order: [])
         switch status {
         case .main:
+            guard !isQuestionBook(b.id) else { throw StudyCoachRefusal("\"\(b.title)\" soru kitabı; çalışma sırasına girmez.") }
             let shelf = StudyBookShelf.make(try StudyBookFacts.read(self, on: day))
             let done = Set(shelf.books.filter(\.isFinished).map(\.id.rawValue))
             guard !done.contains(b.id) else { throw StudyCoachRefusal("\"\(b.title)\" bitmiş görünüyor; önce bitti işaretini kaldır.") }
@@ -183,15 +177,15 @@ extension PilotStudyWorkspace {
         for n in names {
             let b = try coachBook(n)
             guard !ids.contains(b.id) else { throw StudyCoachRefusal("\"\(b.title)\" sırada iki kez var.") }
-            if fill, fillStage?.kind(b.id) == .questions {
-                throw StudyCoachRefusal("\"\(b.title)\" soru kitabı; doldurma sırasına girmez.")
+            if isQuestionBook(b.id) {
+                throw StudyCoachRefusal("\"\(b.title)\" soru kitabı; " + (fill ? "doldurma" : "çalışma") + " sırasına girmez.")
             }
             ids.append(b.id)
         }
         if fill {
             try editFill { $0.settingOrder(ids) }
         } else {
-            try setBookPlan((bookPlan ?? PilotBookPlan(order: [])).replacingOrder(ids))
+            try setStudyOrder(ids)
         }
     }
 
@@ -594,7 +588,7 @@ extension PilotStudyWorkspace {
 
     public mutating func coachSetBookKind(book: String, questions: Bool) throws {
         let b = try coachBook(book)
-        try editFill { $0.updatingBook(b.id) { $0.kind = questions ? .questions : nil } }
+        try setBookKind(b.id, questions: questions)
     }
 
 

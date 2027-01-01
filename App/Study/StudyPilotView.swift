@@ -125,6 +125,8 @@ struct StudyPilotView: View {
 
     @State private var claudeDeckPreview: ClaudeDeckInput?
     @State private var sourceKind = "Ders notu"
+
+    @State private var questionBook = false
     @Environment(\.plannedStudyMinutes) private var planned
     @Environment(\.unplacedStudyMinutes) private var unplaced
     @Environment(\.studyGoalsByDay) private var dayGoals
@@ -336,6 +338,7 @@ struct StudyPilotView: View {
             case .book(let id):
                 TUSBookDetail(workspace: workspace, source: id, commit: { commit($0) },
                               startVideo: { source, chapter in startBook(source, phase: .video, topic: chapter) },
+                              showTimer: { path = [] },
                               primary: bookAction(id))
             case .bookOrder: TUSBookOrderEditor(workspace: workspace, commit: { commit($0) })
             case .fill: TUSFillScreen(workspace: workspace, commit: { commit($0) })
@@ -443,7 +446,17 @@ struct StudyPilotView: View {
         .pickerStyle(.menu)
         Picker("Tür", selection: $sourceKind) { ForEach(TUSCourses.kinds, id: \.self) { Text($0).tag($0) } }
             .pickerStyle(.menu)
-            .onChange(of: sourceKind) { _, kind in if !course.isEmpty { sourceTitle = course + " · " + kind } }
+            .onChange(of: sourceKind) { _, kind in
+                if !course.isEmpty { sourceTitle = course + " · " + kind }
+                questionBook = kind == TUSCourses.questionKind
+            }
+
+
+        Picker("Kitap türü", selection: $questionBook) {
+            Text("Konu kitabı").tag(false)
+            Text("Soru kitabı").tag(true)
+        }
+        .pickerStyle(.menu)
         TextField("Kitabın adı", text: $sourceTitle)
         TextField("Toplam sayfa", text: $pageCount).keyboardType(.numberPad)
         Button("Kaydet", action: addSource).fontWeight(.semibold).disabled(course.isEmpty)
@@ -738,8 +751,11 @@ struct StudyPilotView: View {
         }
         do {
             let item = StudySourceDraft(id: UUID(), title: sourceTitle, course: course, group: group, pageCount: try number(pageCount))
-            let catalog = try StudyCatalog(sources: workspace.journal.catalog.sources + [item], topics: workspace.journal.catalog.topics)
-            if commit({ try $0.updateCatalog(catalog) }) { sourceID = item.id; sourceTitle = ""; course = ""; pageCount = "" }
+
+
+            _ = try StudyCatalog(sources: workspace.journal.catalog.sources + [item], topics: workspace.journal.catalog.topics)
+            let questions = questionBook
+            if commit({ try $0.addBook(item, questionBook: questions) }) { sourceID = item.id; sourceTitle = ""; course = ""; pageCount = "" }
         } catch { message = "Kaynak adı, ders ve sayfa sayısını kontrol et." }
     }
     private func addTopic() {

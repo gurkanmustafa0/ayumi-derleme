@@ -98,9 +98,35 @@ extension CoachPilotState {
     public static let drumsItemID = UUID(uuidString: "B47E2100-0045-4D00-8000-000000000045")!
 
 
+
     public var ownerDefaultsPending: Bool {
-        routine != nil && !Set(ownerDefaults ?? []).isSuperset(of: [Self.drumsDefault, Self.timeRulesDefault,
-                                                                     Self.wednesdayDrumsDefault])
+        routine != nil && (!(ownerDefaults ?? []).contains(Self.timeRulesDefault) || appDrumsItemStands || appWednesdayDrumsStand)
+    }
+
+
+    static let wednesdayDrumsRemovedDefault = "wednesdayDrumsRemoved"
+
+
+
+
+
+    var appWednesdayDrumsStand: Bool {
+        let marks = ownerDefaults ?? []
+        return marks.contains(Self.wednesdayDrumsDefault) && !marks.contains(Self.wednesdayDrumsRemovedDefault)
+            && Self.wednesdayDrumsBlocks.allSatisfy(settings.everyDay.contains)
+    }
+
+
+    static let drumsRemovedDefault = "drums45Removed"
+
+
+
+
+
+    var appDrumsItemStands: Bool {
+        let marks = ownerDefaults ?? []
+        return marks.contains(Self.drumsDefault) && !marks.contains(Self.drumsRemovedDefault)
+            && (routine?.items.contains(Self.defaultDrumsItem) ?? false)
     }
 
 
@@ -109,42 +135,49 @@ extension CoachPilotState {
 
 
 
-    public mutating func applyOwnerDefaults(itemID: UUID = CoachPilotState.drumsItemID, operationID: OperationID) -> Bool {
+
+
+
+
+
+
+
+
+
+
+
+
+
+    public mutating func applyOwnerDefaults(today: LocalDay? = nil, operationID: OperationID) -> Bool {
         guard !appliedOperations.contains(operationID.rawValue), let current = routine else { return false }
         var done = ownerDefaults ?? []
-        var changed = false
+        var changed = false, remembered = false
+        if let today, appDrumsItemStands {
+            var next = current
+            next.items.removeAll { $0 == Self.defaultDrumsItem }
+
+            guard (try? setRoutine(next, today: today, operationID: operationID)) != nil else { return false }
+            done.append(Self.drumsRemovedDefault)
+            changed = true
+            remembered = true
+        }
+
+
+
+
+        if today != nil, appWednesdayDrumsStand {
+            settings.everyDay.removeAll(where: Self.wednesdayDrumsBlocks.contains)
+            done.append(Self.wednesdayDrumsRemovedDefault)
+            changed = true
+        }
         if !done.contains(Self.timeRulesDefault) {
             if settings.timeRules == nil { settings.timeRules = .ownerDefault }
             done.append(Self.timeRulesDefault)
             changed = true
         }
-        if !done.contains(Self.drumsDefault) {
-            let hasDrums = current.items.contains { TaskShaping.isDrums($0.task.title) }
-            if !hasDrums, current.items.count < Self.routineItemLimit {
-                let task = TaskRecord(id: itemID, title: Self.drumsTitle, minutes: Self.drumsMinutes, priority: 5,
-                                      tier: .normal, module: .life)
-                var next = current
-                next.items.append(DailyRoutine.Item(task: task, weekdays: DailyRoutine.everyDay))
-                routine = next
-            }
-            done.append(Self.drumsDefault)
-            changed = true
-        }
-        if !done.contains(Self.wednesdayDrumsDefault) {
-
-
-            let locale = Locale(identifier: "tr_TR")
-            let has = settings.everyDay.contains {
-                $0.title.lowercased(with: locale).contains("bateri") && ($0.weekdays?.contains(3) ?? true)
-            }
-            let ids = Set(settings.everyDay.map(\.id))
-            if !has { settings.everyDay += Self.wednesdayDrumsBlocks.filter { !ids.contains($0.id) } }
-            done.append(Self.wednesdayDrumsDefault)
-            changed = true
-        }
         guard changed else { return false }
         ownerDefaults = done
-        remember(operationID)
+        if !remembered { remember(operationID) }
         return true
     }
 }
