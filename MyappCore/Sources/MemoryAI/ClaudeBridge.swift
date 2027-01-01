@@ -559,6 +559,13 @@ public enum ClaudeBridge {
 
 
 
+    public static func stampOne<T: Encodable>(_ tag: String, _ found: [T]) -> String? {
+        guard found.count == 1, let one = found.first else { return found.isEmpty ? noTarget : manyTargets }
+        return fingerprint(one).map { tag + "|" + $0 }
+    }
+
+
+
     static func unusableStamp(_ stamp: String?) -> Bool {
         guard let stamp else { return true }
         return stamp.isEmpty || stamp == noTarget || stamp == manyTargets

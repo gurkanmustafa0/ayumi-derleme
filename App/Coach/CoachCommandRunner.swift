@@ -75,8 +75,13 @@ struct CoachCommandRunner {
         }
 
 
-        today.refreshClock()
-        life.refreshClock()
+
+
+
+        let bound = Self.writtenTargetKinds.contains(c.kind)
+        guard CoachBoundLine.held({ bound ? stamp(c) : nil }, through: { today.refreshClock(); life.refreshClock() }) else {
+            return CoachBoundLine.movedText
+        }
 
 
 
@@ -125,6 +130,10 @@ struct CoachCommandRunner {
     static func waitsForServer(_ c: CoachCommand) -> Bool {
         c.kind == .wipeServer || c.kind == .syncFirstStart
     }
+
+
+
+    static let writtenTargetKinds: Set<CoachCommand.Kind> = [.editEvent, .removeEvent, .logExercise, .setHabit, .closePeriod]
 
 
     static func needsTarget(_ c: CoachCommand) -> Bool {
@@ -188,6 +197,10 @@ struct CoachCommandRunner {
 
     func staleTarget(_ c: CoachCommand, expected: String?) -> String? {
         guard Self.needsTarget(c) else { return nil }
+
+
+
+        if Self.writtenTargetKinds.contains(c.kind) { today.refreshClock(); life.refreshClock() }
         if let expected, let now = stamp(c), now == expected { return nil }
         if c.kind == .attributePastReview {
             return "Hedef değişti ya da doğrulanamadı. Bu denemede yeni kayıt yazılmadı; önceki bir işlem varsa kayıtlarını kontrol et."
