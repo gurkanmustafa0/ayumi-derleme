@@ -1,0 +1,79 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Koç
+beklendi
+nokta [220.0, 843.0]
+beklendi
+yazıldı
+dokunuldu: Gönder
+beklendi
+kaydırıldı [264.0, 500.0, 264.0, 150.0]
+beklendi
+kaydırıldı [264.0, 500.0, 264.0, 150.0]
+beklendi
+dokunuldu: Planı uygula
+beklendi
+dokunuldu: Bugün
+beklendi
+kaydırıldı [220.0, 700.0, 220.0, 300.0]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	163,77	Önceki gün
+düğme	220,77	1 Ocak Cuma
+düğme	277,77	Sonraki gün
+düğme	118,29	Bildirimleri aç
+43	60,29	bell.badge
+yazı	118,29	Bildirimleri aç
+düğme	265,29	Gösterme
+yazı	78,130	Kronometre
+yazı	220,209	00:00:00, Hazır, Bugün 01:00:00
+yazı	154,198	00:00:00
+yazı	54,243	Hazır
+yazı	348,243	Bugün 01:00:00
+düğme	220,291	Başlat
+43	192,292	Oynat
+yazı	220,291	Başlat
+yazı	220,381	Bugün, %59
+yazı	55,381	Bugün
+yazı	389,381	%59
+düğme	90,468	TUS: 1 sa / 1 sa 53 dk
+düğme	90,468	%53, TUS, 1 sa / 1 sa 53 dk
+yazı	90,443	%53
+yazı	90,498	TUS
+yazı	90,523	1 sa / 1 sa 53 dk
+düğme	219,468	Bateri: 30 / 45 dk
+düğme	219,468	%66, Bateri, 30 / 45 dk
+yazı	220,443	%66
+yazı	220,498	Bateri
+yazı	220,523	30 / 45 dk
+düğme	349,468	Antrenman: Bugün yok
+düğme	349,468	–, Antrenman, Bugün yok
+yazı	349,443	–
+yazı	349,498	Antrenman
+yazı	349,523	Bugün yok
+yazı	83,586	Bugünün planı
+düğme	402,587	Günümü planla
+yazı	36,648	14:17
+yazı	153,648	TUS çalışması, Kilitli, 53 dk
+yazı	145,638	TUS çalışması
+43	212,639	Kilitli
+yazı	110,660	53 dk
+düğme	364,649	Başlat: TUS çalışması
+düğme	404,649	Tamamla: TUS çalışması
+yazı	42,703	Saatsiz
+yazı	56,746	Bateri, 45 dk
+yazı	56,736	Bateri
+yazı	52,758	45 dk
+düğme	350,747	Tamamla: Bateri
+düğme	402,747	İşlemler: Bateri
+43	402,747	Daha Fazla
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %100
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %100
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+43	43,891	parlaklık en yüksek
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
