@@ -1,0 +1,25 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Listedeki 1 işten plan çıkar
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+1	179,313	Vazgeç
+düğme	179,313	Vazgeç
+yazı	417,313	Yeni plan
+1	650,313	Kabul et
+düğme	650,313	Kabul et
+yazı	417,398	Saat 07:30 — günün kalanı şöyle olur. Kabul edersen:
+43	178,449	Ekle
+yazı	223,441	Bateri
+yazı	236,460	plana giriyor
+yazı	645,449	45 dk
+yazı	417,516	SAATLER
+yazı	220,557	07:30–08:15
+yazı	309,557	Bateri
+düğme	417,639	Kabul et
+43	376,639	Seçildi
+yazı	418,639	Kabul et
+1	689,633	Düşey sarma çubuğu, 1 sayfa = %0
+1	689,633	Düşey sarma çubuğu, 1 sayfa = %0
