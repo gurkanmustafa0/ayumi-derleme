@@ -399,9 +399,20 @@ final class CoachScreenModel {
         return lines == item.profileAtPreparation
     }
 
+
+
+
+    private func lookNow() -> CoachLook.Source? {
+        guard let source = lookSource() else { return nil }
+        guard var book = source as? CoachDayBook, chatsProblem == nil else { return source }
+        let talks = chats.lookTalks()
+        if !talks.isEmpty { book.talks = talks }
+        return book
+    }
+
     private func lookStands(_ was: CoachLook.Source?) -> Bool {
         guard let was else { return true }
-        guard let now = lookSource() else { return false }
+        guard let now = lookNow() else { return false }
         if let a = was as? CoachDayBook { return (now as? CoachDayBook) == a }
         return now.topics == was.topics
     }
@@ -1785,7 +1796,7 @@ final class CoachScreenModel {
 
 
         if task == .chat, queuedPlanDay == nil, !isRehearsal, !readOnly, !importOnly, !initialSession, !readOnlySession, !privacy.next, !privacy.forbidsKeeping,
-           !queuedSelfStart, image == nil, request.web == nil, let source = lookSource() {
+           !queuedSelfStart, image == nil, request.web == nil, let source = lookNow() {
             request = CoachCall.offeringLook(request, from: source, exchange: exchange, ledger: book, now: Date())
         }
 
@@ -2010,7 +2021,7 @@ final class CoachScreenModel {
 
 
 
-        var look: CoachLook.Source? = item.request.lookTools != nil ? lookSource() : nil
+        var look: CoachLook.Source? = item.request.lookTools != nil ? lookNow() : nil
         if let now = look, item.request.lookTools != [CoachLook.tool(topics: now.topics)] { look = nil }
         let reading = look
         Task {
@@ -3679,8 +3690,13 @@ struct CoachDayBook: CoachLook.Source, Equatable {
 
     var lifeUnreadable = false
 
+
+
+    var talks: CoachTalkLook? = nil
+
     var topics: [CoachLook.Topic] {
         [.gun] + (books == nil ? [] : [.kitaplar]) + [.hedefler] + (life == nil && !lifeUnreadable ? [] : [.olcumler, .beslenme])
+            + (talks == nil ? [] : [.sohbetler])
     }
     private func asked(_ day: String) -> LocalDay? {
         let p: [Int] = day.split(separator: "-").compactMap { Int($0) }
@@ -3701,6 +3717,7 @@ struct CoachDayBook: CoachLook.Source, Equatable {
             guard !past.isEmpty else { return .lines(["Kapanmış dönem yok. Açık hedefler önündeki özette."]) }
             return CoachLook.read(past, about: about)
         }
+        if topic == .sohbetler, let talks { return talks.read(day: day, about: about, zone: .current) }
         if topic == .olcumler || topic == .beslenme, lifeUnreadable { return .unreadable }
         if topic == .olcumler, let life {
             return CoachLook.read(life.lookMeasurements(now: Date()).map { CoachLook.Entry(title: $0.title, lines: $0.lines) }, about: about)

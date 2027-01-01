@@ -77,17 +77,10 @@ public enum CoachLook {
 
 
 
-        func canName(_ w: String) -> Bool { w.count >= 3 && !w.allSatisfy(\.isNumber) }
         guard wanted.contains(where: canName) else { return .lines(["Ad anlaşılmadı; okunmadı. Olanlar: " + all]) }
 
 
 
-        func names(_ asked: String, _ word: String) -> Bool {
-            if word == asked { return true }
-            guard canName(asked) else { return false }
-            if word.hasPrefix(asked) { return true }
-            return word.count >= 4 && asked.hasPrefix(word) && endings.contains(String(asked.dropFirst(word.count)))
-        }
         func holds(_ e: Entry, _ pool: [String], exact: Bool) -> Bool { wanted.allSatisfy { x in pool.contains { exact ? $0 == x : names(x, $0) } } }
 
 
@@ -103,6 +96,13 @@ public enum CoachLook {
             return .lines(["Bu ad birden çok kayda uyuyor; hiçbiri okunmadı. Hangisi: " + kept.map(\.title).joined(separator: ", ")])
         }
         return .lines(kept.flatMap(shown))
+    }
+    static func canName(_ w: String) -> Bool { w.count >= 3 && !w.allSatisfy(\.isNumber) }
+    static func names(_ asked: String, _ word: String) -> Bool {
+        if word == asked { return true }
+        guard canName(asked) else { return false }
+        if word.hasPrefix(asked) { return true }
+        return word.count >= 4 && asked.hasPrefix(word) && endings.contains(String(asked.dropFirst(word.count)))
     }
 
     static let endings: Set<String> = ["e", "a", "i", "u", "ye", "ya", "yi", "yu", "de", "da", "te", "ta", "den", "dan", "ten", "tan", "in", "un",
@@ -167,7 +167,7 @@ public enum CoachLook {
         .olcumler: "olcumler: tartı ve ölçü kayıtları (ne: kilo, bel gibi; gun kullanılmaz)",
         .beslenme: "beslenme: bir günün öğünleri ve günlük hedef (gun; boşsa bugün; ne kullanılmaz)",
         .antrenmanlar: "antrenmanlar", .etkinlikler: "etkinlikler", .hatirlaticilar: "hatirlaticilar",
-        .aliskanliklar: "aliskanliklar", .sohbetler: "sohbetler: önceki sohbetlerin özeti",
+        .aliskanliklar: "aliskanliklar", .sohbetler: "sohbetler: bu sohbetten önceki sohbetlerde yazılanlar, olduğu gibi (ikisi de boş: sohbet listesi; gun: o gün yazılanlar; ne: geçen sözcük). Sildiği sohbet ve notu silinen konuşma okunmaz",
     ]
 
 
@@ -221,7 +221,9 @@ public enum CoachLook {
 
 
     public static func round(status: Int, data: Data) -> Round? {
-        guard (200..<300).contains(status), let raw = try? JSONDecoder().decode(Raw.self, from: data),
+
+
+        guard (200..<300).contains(status), !ClaudeReply.isDamaged(data), let raw = try? JSONDecoder().decode(Raw.self, from: data),
               raw.stop_reason == "tool_use" else { return nil }
         var asks: [Ask] = []
         for block in raw.content {
@@ -231,9 +233,9 @@ public enum CoachLook {
             guard case .object(let o) = block, case .string(let kind)? = o["type"] else { return nil }
             switch kind {
             case "text": guard case .string? = o["text"] else { return nil }
-            case "thinking": guard case .string? = o["thinking"] else { return nil }
+            case "thinking": guard case .string? = o["thinking"], case .string? = o["signature"] else { return nil }
             case "redacted_thinking": guard case .string? = o["data"] else { return nil }
-            case "tool_use": break
+            case "tool_use": guard case .object? = o["input"] else { return nil }
             default: return nil
             }
             guard kind == "tool_use" else { continue }
@@ -265,7 +267,7 @@ public enum CoachLook {
 
 
 
-    static let usesDay: Set<Topic> = [.gun, .beslenme]
+    static let usesDay: Set<Topic> = [.gun, .beslenme, .sohbetler]
     static let usesAbout: Set<Topic> = [.kitaplar, .tekrarlar, .yanlislar, .hedefler, .olcumler, .antrenmanlar, .etkinlikler, .hatirlaticilar,
                                         .aliskanliklar, .sohbetler]
     static func words(_ s: String) -> [String] { CoachStance.folded(s).split(separator: " ").map(String.init) }

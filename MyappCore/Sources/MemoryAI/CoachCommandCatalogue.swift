@@ -187,7 +187,9 @@ extension CoachCommand {
             return Spec(kind, .life, "Takvime etkinlik ekle",
                         [.init("title", "", required: true), .init("date", "YYYY-AA-GG", required: true),
                          .init("start", "SS:DD, yalnız söylediyse"), .init("end", "aynı gün SS:DD"),
-                         .init("minutes", "gidiş dk, 0 dahil. Bitişle birlikte ver, bilinmiyorsa ikisini de sor")],
+                         .init("minutes", "gidiş dk, 0 dahil. Bitişle birlikte ver, bilinmiyorsa ikisini de sor"),
+                         .init("every", "yineleme sayısı"), .init("unit", "gun|hafta|ay|yil"), .init("until", "son gün"),
+                         .init("remind", "yok|saat|aksam|sabah|hafta|ozel"), .init("remindAt", "YYYY-AA-GGTSS:DD, ozel ile")],
                         bridge: true, modules: life + coach)
         case .morningPlan:
             return Spec(kind, .today, "Sabah planını yaz",
@@ -244,7 +246,8 @@ extension CoachCommand {
         case .addMeal:
             return Spec(kind, .life, "Öğün ekle (tahmini değerlerle)",
                         [.init("title", "", required: true), .init("kcal", "0-5000"), .init("protein", "g"),
-                         .init("carbs", "g"), .init("fat", "g")],
+                         .init("carbs", "g"), .init("fat", "g"),
+                         .init("date", "yalnız geçmiş günse")],
                         bridge: true, modules: life)
         case .removeMeal:
             return Spec(kind, .life, "Bugünkü bir öğünü sil", [.init("title", "kayıttaki adıyla", required: true)],
@@ -294,6 +297,12 @@ extension CoachCommand {
             return Spec(kind, .life, "Takvimden etkinlik sil",
                         [.init("title", "kayıttaki adıyla", required: true), .init("date", "YYYY-AA-GG", required: true)],
                         tier: .b, modules: life)
+        case .editEvent:
+            return Spec(kind, .life, "Etkinliği düzelt (yinelenen bütün değişir)",
+                        [.init("title", "", required: true), .init("date", "durduğu gün", required: true),
+                         .init("newTitle", ""), .init("newDate", ""), .init("start", "yok: bütün gün"), .init("end", ""), .init("minutes", ""),
+                         .init("every", ""), .init("unit", "yok: yineleme kalkar"), .init("until", ""), .init("remind", ""), .init("remindAt", "")],
+                        tier: .b, modules: life + coach)
 
         case .addGoal:
             return Spec(kind, .today, "Uzun dönem ya da günü belli hedef ekle (en çok 3)",
@@ -374,6 +383,28 @@ extension CoachCommand {
                          .init("carbs", "g"), .init("fat", "g"), .init("note", "en çok 200 harf")], modules: life)
         case .removeRecipe:
             return Spec(kind, .life, "Tarifi sil", [.init("title", "tarifin adı", required: true)], tier: .b, modules: life)
+        case .logMeasure:
+            return Spec(kind, .life, "Vücut ölçüsü (cm)",
+                        [.init("metric", bodyMetrics.joined(separator: "|"), required: true), .init("amount", "cm", required: true),
+                         .init("date", "boş: bugün")], modules: life)
+        case .setNutritionTargets:
+            return Spec(kind, .life, "Günlük besin hedefi (yok: kaldır)",
+                        [.init("kcal", ""), .init("protein", "g"), .init("carbs", "g"), .init("fat", "g")], modules: life)
+        case .logExercise:
+            return Spec(kind, .life, "Bugünkü antrenmana hareket yaz",
+                        [.init("title", "", required: true), .init("sets", "12x40, 10x42.5, 8; yok: çıkar", required: true)],
+                        modules: life)
+        case .startPeriod:
+            return Spec(kind, .today, "Dönem başlat", [.init("date", "boş: bugün"), .init("until", "boş: 4 hafta")], modules: coach)
+        case .closePeriod:
+            return Spec(kind, .today, "Biten dönemi kapat", [.init("text", "not")], tier: .b, modules: coach)
+        case .setHabit:
+            return Spec(kind, .today, "Alışkanlık ayrıntısı (yok: kaldır)",
+                        [.init("title", "", required: true), .init("identity", "kimlik"), .init("minimum", "en küçük hâli"),
+                         .init("minimumMinutes", ""), .init("after", "neyin ardından"), .init("prep", "")], modules: coach)
+        case .setTheme:
+            return Spec(kind, .settings, "Görünüm",
+                        [.init("mode", themeModes.joined(separator: "|")), .init("light", "tema adı"), .init("dark", "tema adı")], modules: coach)
         case .removeMeasurement:
             return Spec(kind, .life, "Bir günün son kilo/bel ölçümünü sil",
                         [.init("metric", "kilo|bel", required: true), .init("date", "YYYY-AA-GG, boş: bugün")],

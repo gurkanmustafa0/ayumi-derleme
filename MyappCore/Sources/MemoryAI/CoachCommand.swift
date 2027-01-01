@@ -47,7 +47,7 @@ public struct CoachCommand: Codable, Equatable, Sendable {
 
         case undoWorkout, setWorkoutTarget, addMeal, removeMeal, nutritionComplete, setWaterTarget, setProteinTarget,
              logWeight, clearSleep, clearPractice, setPracticeMinutes, addReminder, completeReminder, removeReminder,
-             setDayColor, removeEvent
+             setDayColor, removeEvent, editEvent
 
         case addGoal, removeGoal, rememberNote, forgetNote, newChat, setDefaultModel, setAskBeforeSend,
              setAutoRunSmall, setBridgeAskEach, openScreen
@@ -56,6 +56,8 @@ public struct CoachCommand: Codable, Equatable, Sendable {
 
         case undoDone, habitDone, carryOver, dismissLeftovers, replan, undoPlan, editMeal, addRecipeMeal, saveRecipe,
              removeRecipe, removeMeasurement, editReminder, importSchedule
+
+        case logMeasure, setNutritionTargets, logExercise, startPeriod, closePeriod, setHabit, setTheme
 
         case setWakeWindow, addFixedBlock, removeFixedBlock, setTimeRules, setNotifications, setLifeCard, deleteChat
 
@@ -595,7 +597,10 @@ public struct CoachCommand: Codable, Equatable, Sendable {
                 guard let a = Self.minute(start), let b = Self.minute(end), a < b,
                       let minutes, (0...360).contains(minutes) else { return nil }
             }
-            return CoachCommand(kind: kind, title: t, minutes: minutes, start: start, end: end, date: date)
+
+            guard let extras = eventExtras(editing: false), extras["remind"] != .string("saat") || start != nil,
+                  extras["until"].flatMap(Self.textValue).map({ $0 >= d.description }) ?? true else { return nil }
+            return CoachCommand(kind: kind, title: t, minutes: minutes, start: start, end: end, date: date, args: extras)
         case .morningPlan:
             let o = Self.cleanText(title, limit: Self.textLimit), p = cleanNote
             guard o != nil || p != nil else { return nil }
@@ -694,7 +699,7 @@ public struct CoachCommand: Codable, Equatable, Sendable {
         case .addEvent:
             let when = Self.day(date).map(dayName) ?? (date ?? "")
             let timing = end.map { "–\($0) · \(minutes ?? 0) dk yol" } ?? ""
-            return "Takvime ekle: \(when)\(start.map { " " + $0 } ?? "")\(timing) · \(title ?? "")"
+            return "Takvime ekle: \(when)\(start.map { " " + $0 } ?? "")\(timing) · \(title ?? "")" + eventExtrasLine.map { " · " + $0 }.joined()
         case .morningPlan:
             var parts: [String] = []
             if let title { parts.append("engel: \(title)") }

@@ -122,6 +122,80 @@ extension CoachCommandRunner {
                 return "O gün \(metric == .weight ? "kilo" : "bel") ölçümü yok."
             }
             return lifeDid { life.removeMeasurement(last.id) }
+        case .logMeasure:
+            let metrics: [String: LifePilotState.Metric] = ["bel": .waist, "boyun": .neck, "kalca": .hip, "sagkol": .rightArm, "solkol": .leftArm, "gogus": .chest]
+            guard let metric = c.string("metric").flatMap({ metrics[$0] }), let cm = c.amount else { return "Eksik bilgi." }
+            var taken: Date?
+            if let day = CoachCommand.day(c.date), day != life.day {
+                guard let start = try? day.start(in: life.timeZone) else { return "Tarih anlaşılamadı." }
+                taken = start
+            }
+            life.message = nil
+            switch life.addMeasurement(metric, value: cm, condition: nil, confirmed: false, takenAt: taken) {
+            case .saved: return nil
+            case .needsConfirmation: return "Önceki ölçümden çok farklı; Yaşam'dan elle onaylayarak kaydet."
+            case .failed: return life.message ?? "Kaydedilemedi."
+            }
+        case .setNutritionTargets:
+            var values: [String: Int] = [:], clearing: Set<String> = []
+            for key in ["kcal", "protein", "carbs", "fat"] {
+                if let n = c.number(key) { values[key] = Int(n) } else if c.string(key) == CoachCommand.clearWord { clearing.insert(key) }
+            }
+            guard let state = life.state, let targets = state.nutritionTargets(setting: values, clearing: clearing) else { return "Hedef değerlerini kontrol et." }
+            guard targets != state.nutritionTargets else { return "Hedefler zaten böyle." }
+            return lifeDid { life.setNutritionTargets(targets) }
+        case .logExercise:
+            guard let title = c.cleanTitle else { return "Eksik bilgi." }
+            guard let workout = life.todayWorkout else { return "Bugün antrenman yapıldı sayılmamış; önce onu kaydet." }
+            var sets: [LifePilotState.SetRecord]?
+            if c.string("sets") != CoachCommand.clearWord {
+                guard let read = CoachCommand.exerciseSets(c.string("sets")) else { return "Setler anlaşılamadı." }
+                sets = read.map { LifePilotState.SetRecord(reps: $0.reps, kg: $0.kg) }
+            }
+            do {
+                let list = try LifePilotState.exercises(workout.exercises, setting: title, sets: sets)
+                guard list != workout.exercises else { return "Hareket zaten böyle kayıtlı." }
+                return lifeDid { _ = life.setExercises(list) }
+            } catch LifePilotError.unknownRecord {
+                return "Bugünkü antrenmanda \"\(title)\" yok."
+            } catch {
+                return "Bir antrenmanda en çok \(LifePilotState.maximumExercises) hareket, harekette en çok \(LifePilotState.maximumSets) set olur."
+            }
+        case .startPeriod:
+            guard today.goalBook.period == nil else { return "Açık bir dönem var; önce o bitmeli." }
+
+            func noon(_ text: String?) -> Date? { CoachCommand.day(text).flatMap { try? $0.start(in: .current) }.map { $0.addingTimeInterval(12 * 3600) } }
+            return todayDid { today.startPeriod(goals: [], start: noon(c.date), end: noon(c.string("until"))) }
+        case .closePeriod:
+            guard let period = today.goalBook.period, let day = today.day else { return "Açık dönem yok." }
+            guard period.isOver(on: day) else { return "Dönem henüz bitmedi; son günü geçince kapanır." }
+            guard let results = periodResults?() else { return "Dönem sonuçları şu an hesaplanamadı; Hedefler'den kapat." }
+            return todayDid { today.closePeriod(note: c.text, results: results) }
+        case .setHabit:
+            guard let title = c.cleanTitle else { return "Eksik bilgi." }
+            switch Self.one(today.routine.items, named: title, { $0.task.title }, where: "Kendiliğinden eklenen işlerde") {
+            case .failure(let f): return f.text
+            case .success(let item):
+                var fields: [String: String] = [:]
+                for key in CoachCommand.habitFields { if let v = c.string(key) { fields[key] = v } }
+                let habit: DailyRoutine.Habit?
+                do {
+                    habit = try DailyRoutine.Habit.written(item.habit, fields: fields, minimumMinutes: c.int("minimumMinutes"), clear: CoachCommand.clearWord)
+                } catch {
+                    return "Ayrıntılar kaydedilemiyor: yazılar çok uzun ya da en küçük hâlin süresi yok."
+                }
+                guard habit != item.habit else { return "Ayrıntılar zaten böyle." }
+                today.message = nil
+                return today.saveHabit(habit, for: item.id) ? nil : (today.message ?? "Kaydedilemedi.")
+            }
+        case .setTheme:
+            let book = today.state?.theme ?? ThemeBook()
+            guard let next = book.written(mode: c.string("mode"), light: c.string("light"), dark: c.string("dark"),
+                                          at: Date().timeIntervalSinceReferenceDate) else {
+                return "Bu adla tema yok. Olanlar: " + book.themeNames.joined(separator: ", ")
+            }
+            guard next != book else { return "Görünüm zaten böyle." }
+            return today.saveTheme(next)
         case .importSchedule:
 
 

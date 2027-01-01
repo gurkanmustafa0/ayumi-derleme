@@ -29,6 +29,56 @@ extension CoachCommand {
     public static func cleanGoal(_ text: String?) -> String? { cleanText(text, limit: 60) }
 
 
+
+    public static let noHourWord = "yok"
+    static let eventReminds = ["yok", "saat", "aksam", "sabah", "hafta", "ozel"]
+
+
+
+    func eventExtras(editing: Bool) -> [String: JSONValue]? {
+        var out: [String: JSONValue] = [:]
+        var ends = false
+        if args["every"] != nil || args["unit"] != nil {
+            if editing, args["every"] == nil, choice("unit", ["yok"]) != nil {
+                out["unit"] = .string("yok")
+                ends = true
+            } else {
+                guard let unit = choice("unit", Self.repeatUnits), let every = int("every"), (1...99).contains(every) else { return nil }
+                out["unit"] = .string(unit)
+                out["every"] = .number(Double(every))
+            }
+        }
+        if args["until"] != nil {
+            guard !ends, editing || out["every"] != nil, let until = Self.day(string("until")) else { return nil }
+            out["until"] = .string(until.description)
+        }
+        if args["remind"] != nil || args["remindAt"] != nil {
+            guard let remind = choice("remind", Self.eventReminds) else { return nil }
+            out["remind"] = .string(remind)
+            if remind == "ozel" {
+                guard let at = string("remindAt") else { return nil }
+                let halves = at.split(separator: "T", omittingEmptySubsequences: false)
+                guard halves.count == 2, halves[1].count == 5, Self.day(String(halves[0])) != nil, Self.minute(String(halves[1])) != nil else { return nil }
+                out["remindAt"] = .string(at)
+            } else if args["remindAt"] != nil { return nil }
+        }
+        return out
+    }
+
+    var eventExtrasLine: [String] {
+        var parts: [String] = []
+        let units = ["gun": "gün", "hafta": "hafta", "ay": "ay", "yil": "yıl"]
+        if string("unit") == "yok" { parts.append("yineleme kalkar") }
+        else if let every = int("every"), let unit = string("unit") { parts.append("her \(every) \(units[unit] ?? unit)") }
+        if let until = string("until") { parts.append("son gün \(until)") }
+        if let remind = string("remind") {
+            let says = ["yok": "hatırlatma yok", "saat": "bir saat önce hatırlat", "aksam": "bir gün önce akşam hatırlat", "sabah": "o sabah hatırlat",
+                        "hafta": "bir hafta önce hatırlat", "ozel": "hatırlat: " + (string("remindAt")?.replacingOccurrences(of: "T", with: " ") ?? "")]
+            parts.append(says[remind] ?? remind)
+        }
+        return parts
+    }
+
     func choice(_ key: String, _ allowed: [String]) -> String? {
         guard let raw = string(key) else { return nil }
         let folded = raw.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "tr_TR"))
@@ -131,7 +181,13 @@ extension CoachCommand {
                 args[key] = .number(n)
             }
             guard args["kcal"] != nil || args["protein"] != nil else { return nil }
-            return with(title: t, args: args)
+
+            var on: String?
+            if date != nil {
+                guard let d = Self.day(date), d <= today, let first = try? today.adding(days: -60), d >= first else { return nil }
+                if d != today { on = d.description }
+            }
+            return with(title: t, date: on, args: args)
         case .nutritionComplete:
             guard let done = bool("done") else { return nil }
             return with(args: ["done": .bool(done)])
@@ -198,6 +254,26 @@ extension CoachCommand {
             guard let t = cleanTitle, let d = Self.day(date), let first = try? today.adding(days: -366), d >= first,
                   let last = try? today.adding(days: 366), d <= last else { return nil }
             return with(title: t, date: date)
+        case .editEvent:
+
+
+
+            guard let t = cleanTitle, let d = Self.day(date), let first = try? today.adding(days: -366), d >= first,
+                  let last = try? today.adding(days: 366), d <= last, var a = eventExtras(editing: true) else { return nil }
+            if self.args["newTitle"] != nil {
+                guard let n = Self.cleanText(string("newTitle"), limit: Self.titleLimit) else { return nil }
+                a["newTitle"] = .string(n)
+            }
+            if self.args["newDate"] != nil {
+                guard let n = Self.day(string("newDate")), n >= today, n <= last else { return nil }
+                a["newDate"] = .string(n.description)
+            }
+            let allDay = start == Self.noHourWord
+            if start != nil { guard allDay || Self.minute(start) != nil else { return nil } }
+            if end != nil { guard !allDay, Self.minute(end) != nil else { return nil } }
+            if let m = minutes { guard !allDay, (0...360).contains(m) else { return nil } }
+            guard !a.isEmpty || start != nil || end != nil || minutes != nil else { return nil }
+            return CoachCommand(kind: kind, title: t, minutes: minutes, start: start, end: end, date: date, args: a)
         case .addGoal:
             guard let t = Self.cleanText(title, limit: 60) else { return nil }
 
@@ -320,7 +396,7 @@ extension CoachCommand {
             if let p = number("protein") { parts.append("\(Int(p)) g protein") }
             if let c = number("carbs") { parts.append("\(Int(c)) g karb.") }
             if let f = number("fat") { parts.append("\(Int(f)) g yağ") }
-            return "Öğün ekle (tahmini): \(t) · " + parts.joined(separator: ", ")
+            return "Öğün ekle (tahmini): \(t) · " + parts.joined(separator: ", ") + (Self.day(date).map { " · gün: " + dayName($0) } ?? "")
         case .removeMeal:
             return "Bugünkü öğünü sil: \(t)"
         case .nutritionComplete:
@@ -361,6 +437,14 @@ extension CoachCommand {
             return "Takvimde gün rengi: \(when) → \(c)"
         case .removeEvent:
             return "Takvimden sil: \(when) · \(t)"
+        case .editEvent:
+            var parts: [String] = []
+            if let n = string("newTitle") { parts.append("ad: \(n)") }
+            if let n = Self.day(string("newDate")) { parts.append("gün: \(dayName(n))") }
+            if start == Self.noHourWord { parts.append("bütün gün") } else if let s = start { parts.append("saat: \(s)") }
+            if let e = end { parts.append("bitiş: \(e)") }
+            if let m = minutes { parts.append("yol: \(m) dk") }
+            return "Etkinliği düzelt: \(when) · \(t) · " + (parts + eventExtrasLine).joined(separator: ", ")
         case .addGoal:
             if let d = Self.day(date) {
                 return "Tarihli hedef ekle: \(t) · \(dayName(d))" + (string("book").map { " · \($0)" + (string("measure") == "doldurma" ? " (doldurma)" : string("measure") == Self.reviewMeasure ? " (tekrar)" : " (ilk tur)") }

@@ -57,6 +57,9 @@ struct CoachCommandRunner {
 
     var fromAfar = false
 
+
+    var periodResults: (() -> CoachPilotState.PeriodResults?)? = nil
+
     static let noBackupText = "Önce kayıtların yedeği alınmalı; burada alınamıyor. Elle yap."
 
 
@@ -297,6 +300,14 @@ struct CoachCommandRunner {
             var event = LifePilotState.EventRecord(day: day, title: title)
             guard event.applyHours(start: CoachCommand.minute(c.start), end: CoachCommand.minute(c.end),
                                    overnight: false, travel: c.minutes ?? 0) else { return "Etkinlik saatlerini kontrol et." }
+
+
+            if c.string("unit") != nil || c.string("remind") != nil {
+                var change = LifePilotState.EventRecord.Change()
+                change.unit = c.string("unit"); change.every = c.int("every"); change.until = CoachCommand.day(c.string("until"))
+                change.remind = c.string("remind"); change.remindAt = c.string("remindAt")
+                do { event = try event.changed(change) } catch let r as LifePilotState.EventRecord.Refusal { return r.text } catch { return "Takvime eklenemedi." }
+            }
             guard life.saveCalendarEdit(event, on: day, original: nil) else { return life.message ?? "Takvime eklenemedi." }
             if let warning = life.eventPlanWarning { today.message = warning; life.eventPlanWarning = nil }
             return nil
@@ -449,7 +460,7 @@ struct CoachCommandRunner {
             guard let title = c.cleanTitle else { return "Eksik bilgi." }
             life.message = nil
             return life.saveMeal(id: nil, title: title, protein: c.number("protein"), kcal: c.number("kcal"),
-                                 carbs: c.number("carbs"), fat: c.number("fat"), estimate: true)
+                                 carbs: c.number("carbs"), fat: c.number("fat"), estimate: true, on: CoachCommand.day(c.date))
                 ? nil : (life.message ?? "Kaydedilemedi.")
         case .removeMeal:
             guard let title = c.cleanTitle, let day = life.day else { return "Eksik bilgi." }
@@ -518,6 +529,30 @@ struct CoachCommandRunner {
             switch Self.one(life.events(on: day), named: title, { $0.title }, where: "O gün takvimde") {
             case .success(let e): return lifeDid { life.removeEvent(e.id) }
             case .failure(let f): return f.text
+            }
+        case .editEvent:
+            guard let title = c.cleanTitle, let day = CoachCommand.day(c.date) else { return "Eksik bilgi." }
+            switch Self.one(life.events(on: day), named: title, { $0.title }, where: "O gün takvimde") {
+            case .failure(let f): return f.text
+            case .success(let row):
+
+                guard let stored = life.state?.events.first(where: { $0.id == row.id }), let own = stored.localDay else { return "Etkinlik okunamadı." }
+                var change = LifePilotState.EventRecord.Change()
+                change.title = c.string("newTitle"); change.day = CoachCommand.day(c.string("newDate"))
+                change.allDay = c.start == CoachCommand.noHourWord
+                change.start = change.allDay ? nil : CoachCommand.minute(c.start)
+                change.end = CoachCommand.minute(c.end); change.travel = c.minutes
+                change.unit = c.string("unit"); change.every = c.int("every"); change.until = CoachCommand.day(c.string("until"))
+                change.remind = c.string("remind"); change.remindAt = c.string("remindAt")
+                let event: LifePilotState.EventRecord
+                do { event = try stored.changed(change) } catch let r as LifePilotState.EventRecord.Refusal { return r.text } catch { return "Etkinlik düzeltilemedi." }
+                guard event != stored else { return "Değişen bir şey yok." }
+                return lifeDid {
+                    if life.saveCalendarEdit(event, on: event.localDay ?? own, original: stored), let warning = life.eventPlanWarning {
+                        today.message = warning
+                        life.eventPlanWarning = nil
+                    }
+                }
             }
         case .addGoal:
             guard let title = CoachCommand.cleanGoal(c.title) else { return "Eksik bilgi." }
@@ -595,7 +630,7 @@ struct CoachCommandRunner {
         default:
 
             if CoachCommand.strongKinds.contains(c.kind) { return runStrong(c) }
-            if CoachCommand.laterTodayLifeKinds.contains(c.kind) { return runLater(c) }
+            if CoachCommand.laterTodayLifeKinds.contains(c.kind) || CoachCommand.writtenGapKinds.contains(c.kind) { return runLater(c) }
             if CoachCommand.settingsKinds.contains(c.kind) { return runSettings(c) }
             if CoachCommand.studyKinds.contains(c.kind) { return runStudy(c) }
             return "Bu işlem bu sürümde yapılamıyor."

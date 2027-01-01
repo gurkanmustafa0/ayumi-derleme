@@ -446,9 +446,11 @@ final class LifePilotScreenModel {
 
     @discardableResult
     func saveMeal(id: UUID?, title: String, protein: Double?, kcal: Double?, carbs: Double? = nil, fat: Double? = nil,
-                  estimate: Bool, byHand: Bool = false, ownTime: Int?? = nil) -> Bool {
+                  estimate: Bool, byHand: Bool = false, ownTime: Int?? = nil, on past: LocalDay? = nil) -> Bool {
         perform { s, day in
-            var meal = LifePilotState.MealRecord(id: id ?? UUID(), day: day, title: title, proteinGrams: protein,
+
+            if let past, past > day { throw LifePilotError.invalidInput("mealDay") }
+            var meal = LifePilotState.MealRecord(id: id ?? UUID(), day: past ?? day, title: title, proteinGrams: protein,
                                                  kilocalories: kcal, carbsGrams: carbs, fatGrams: fat, isEstimate: estimate)
 
             if let ownTime { meal.eatenMinute = ownTime; meal.timeByOwner = true }
