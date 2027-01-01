@@ -1,0 +1,19 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Kaydetmeden kapat
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+5	417,261	Oturum kaydedilmeden kapansın mı?
+yazı	417,216	Oturum kaydedilmeden kapansın mı?
+yazı	417,238	Süresi hiçbir yere yazılmaz.
+1	551,232	Düşey sarma çubuğu, 1 sayfa = %0
+1	417,253	Yatay sarma çubuğu, 1 sayfa = %0
+1	551,232	Düşey sarma çubuğu, 1 sayfa = %0
+1	417,253	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	417,300	Kaydetmeden kapat
+1	551,300	Düşey sarma çubuğu, 1 sayfa = %0
+1	417,311	Yatay sarma çubuğu, 1 sayfa = %0
+1	551,300	Düşey sarma çubuğu, 1 sayfa = %0
+1	417,311	Yatay sarma çubuğu, 1 sayfa = %0
