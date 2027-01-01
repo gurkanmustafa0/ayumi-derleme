@@ -3703,13 +3703,13 @@ struct CoachDayBook: CoachLook.Source, Equatable {
         }
         if topic == .olcumler || topic == .beslenme, lifeUnreadable { return .unreadable }
         if topic == .olcumler, let life {
-            return CoachLook.read(life.lookMeasurements(today: today).map { CoachLook.Entry(title: $0.title, lines: $0.lines) }, about: about)
+            return CoachLook.read(life.lookMeasurements(now: Date()).map { CoachLook.Entry(title: $0.title, lines: $0.lines) }, about: about)
         }
         if topic == .beslenme, let life {
 
             guard let on = day.isEmpty ? today : asked(day) else { return .unreadable }
             guard on <= today, let first = try? today.adding(days: -CoachPilotState.lookBack), on >= first else { return .notAllowed }
-            return .lines(life.lookMealLines(on: on))
+            return .lines(life.lookMealLines(on: on, today: today))
         }
         guard topic == .gun else { return .notAllowed }
         let p: [Int] = day.split(separator: "-").compactMap { Int($0) }

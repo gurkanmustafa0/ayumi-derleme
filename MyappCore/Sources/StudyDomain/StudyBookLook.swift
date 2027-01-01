@@ -13,6 +13,9 @@ extension StudyBookFacts {
 
     public func lookBooks(lastRecords: Int = 3) -> [StudyBookLook] {
         let shelf = StudyBookShelf.make(self)
+
+
+        let filling = StudyFillProgress.make(self)
         func name(_ id: RecordID) -> String { catalog.sources.first { $0.id == id.rawValue }?.title ?? "kitap" }
         func length(_ minutes: Int) -> String {
             minutes < 60 ? "\(minutes) dk" : (minutes % 60 == 0 ? "\(minutes / 60) sa" : "\(minutes / 60) sa \(minutes % 60) dk")
@@ -23,7 +26,11 @@ extension StudyBookFacts {
         }
         return shelf.books.map { b in
             var out: [String] = []
+            if filling.fillingActive {
+                out.append("Doldurma aşaması sürüyor: şu an çalışılan iş doldurma olabilir ve doldurma ilerlemesi bu okumada yok. Aşağıdakiler yalnız ilk tur ve tekrar kayıtlarıdır; bunlardan \"şu an şunu çalışıyor\" sonucu çıkmaz.")
+            }
             switch b.role {
+            case .main where filling.fillingActive: out.append("Durum: ilk tur sırasında en öndeki kitap")
             case .main:
                 out.append(shelf.mainIsGuess ? "Durum: şu an okunan kitap (çalışma sırası ayarlanmamış; son kayıtlardan çıkarıldı)" : "Durum: şu an okunan kitap")
             case .queued(let after): out.append("Durum: sırada bekliyor, \(name(after)) bitince")
@@ -51,7 +58,12 @@ extension StudyBookFacts {
 
 
             let mine = records.filter { $0.sourceID == b.id }.sorted { ($0.day, $0.id.rawValue.uuidString) > ($1.day, $1.id.rawValue.uuidString) }
-            for r in mine.prefix(lastRecords) {
+
+
+            var count = min(lastRecords, mine.count)
+            while count < mine.count, count < lastRecords + 5, mine[count].day == mine[count - 1].day { count += 1 }
+            let cutsADay = count < mine.count && count > 0 && mine[count].day == mine[count - 1].day
+            for r in mine.prefix(count) {
 
                 var parts: [String] = [StudyBookShelf.countsForFirstPass(r) ? "ilk tur" : "tekrar ya da soru (ilk turu ilerletmez)"]
                 if let p = r.pages { parts.append(p.first == p.last ? "sayfa \(p.first)" : "sayfa \(p.first)–\(p.last)") }
@@ -60,16 +72,23 @@ extension StudyBookFacts {
                 if let q = r.questions { parts.append("\(q.total) soru (\(q.correct) doğru, \(q.incorrect) yanlış, \(q.blank) boş)") }
                 out.append("Kayıt \(r.day.description): " + (parts.isEmpty ? "ayrıntı yok" : parts.joined(separator: ", ")))
             }
-            if mine.count > lastRecords { out.append("Daha eski \(mine.count - lastRecords) kayıt var.") }
-            if Set(mine.prefix(lastRecords).map(\.day)).count < min(mine.count, lastRecords) { out.append("Aynı günün kayıtlarının kendi aralarındaki sırası bilinmiyor.") }
+            if mine.count > count {
+                out.append("Gösterilmeyen \(mine.count - count) kayıt daha var" + (cutsADay ? "; bir kısmı son gösterilen günle aynı günden." : ", hepsi daha eski günlerden."))
+            }
+            if Set(mine.prefix(count).map(\.day)).count < count { out.append("Aynı günün kayıtlarının kendi aralarındaki sırası bilinmiyor.") }
             var reviews: [String] = []
-            if !b.overdue.isEmpty { reviews.append("\(b.overdue.count) gecikmiş") }
-            if !b.dueToday.isEmpty { reviews.append("\(b.dueToday.count) bugün") }
-            if let next = b.upcoming.first { reviews.append("sıradaki \(next.dueDay.description)") }
-            if !reviews.isEmpty { out.append("Tekrar: " + reviews.joined(separator: ", ")) }
+            if filling.holdsReviews(of: b.id) {
+                let waiting = b.overdue.count + b.dueToday.count
+                if waiting > 0 { out.append("Tekrar: \(waiting) tekrar bekliyor; doldurma bitince başlar, gecikmiş sayılmaz") }
+            } else {
+                if !b.overdue.isEmpty { reviews.append("\(b.overdue.count) gecikmiş") }
+                if !b.dueToday.isEmpty { reviews.append("\(b.dueToday.count) bugün") }
+                if let next = b.upcoming.first { reviews.append("sıradaki \(next.dueDay.description)") }
+                if !reviews.isEmpty { out.append("Tekrar: " + reviews.joined(separator: ", ")) }
+            }
             if b.wrongQuestionsDue > 0 { out.append("Bekleyen yanlış soru: \(b.wrongQuestionsDue)") }
             if b.minutes > 0 { out.append("Toplam kayıtlı süre: \(length(b.minutes))") }
-            if let end = b.estimatedFinish { out.append("Bitiş tahmini (son 14 günün hızıyla): \(end.description)") }
+            if !filling.fillingActive, let end = b.estimatedFinish { out.append("Bitiş tahmini (son 14 günün hızıyla): \(end.description)") }
             return StudyBookLook(title: name(b.id), lines: out)
         }
     }

@@ -76,8 +76,17 @@ public enum CoachLook {
 
 
 
+
+        func canName(_ w: String) -> Bool { w.count >= 3 && !w.allSatisfy(\.isNumber) }
+        guard wanted.contains(where: canName) else { return .lines(["Ad anlaşılmadı; okunmadı. Olanlar: " + all]) }
+
+
+
         func names(_ asked: String, _ word: String) -> Bool {
-            word == asked || (asked.count >= 3 && word.hasPrefix(asked)) || (word.count >= 4 && asked.hasPrefix(word))
+            if word == asked { return true }
+            guard canName(asked) else { return false }
+            if word.hasPrefix(asked) { return true }
+            return word.count >= 4 && asked.hasPrefix(word) && endings.contains(String(asked.dropFirst(word.count)))
         }
         func holds(_ e: Entry, _ pool: [String], exact: Bool) -> Bool { wanted.allSatisfy { x in pool.contains { exact ? $0 == x : names(x, $0) } } }
 
@@ -88,13 +97,17 @@ public enum CoachLook {
             return .lines((exact.count > 1 ? ["Bu adı \(exact.count) kayıt taşıyor; hepsi aşağıda."] : []) + exact.flatMap(shown))
         }
         var kept = entries.filter { holds($0, words($0.title), exact: false) }
-        if kept.isEmpty { kept = entries.filter { e in holds(e, words(e.title) + e.lines.flatMap(words), exact: false) } }
+        if kept.isEmpty { kept = entries.filter { e in holds(e, words(e.title) + e.lines.flatMap(words).filter(canName), exact: false) } }
         if kept.isEmpty { return .lines(["Bu adla kayıt bulunamadı; okunmadı. Olanlar: " + all]) }
         if kept.count > 1 {
             return .lines(["Bu ad birden çok kayda uyuyor; hiçbiri okunmadı. Hangisi: " + kept.map(\.title).joined(separator: ", ")])
         }
         return .lines(kept.flatMap(shown))
     }
+
+    static let endings: Set<String> = ["e", "a", "i", "u", "ye", "ya", "yi", "yu", "de", "da", "te", "ta", "den", "dan", "ten", "tan", "in", "un",
+                                       "nin", "nun", "le", "la", "yle", "yla", "deki", "daki", "teki", "taki", "si", "su", "sini", "sunu",
+                                       "sinde", "sunda", "sinden", "sundan", "sine", "suna", "m", "im", "um", "mi", "mu", "mde", "mda", "mden", "mdan"]
     private static func shown(_ e: Entry) -> [String] { [e.title + ":"] + e.lines.map { "  " + $0 } }
 
     public struct Table: Source {
@@ -212,7 +225,18 @@ public enum CoachLook {
               raw.stop_reason == "tool_use" else { return nil }
         var asks: [Ask] = []
         for block in raw.content {
-            guard case .object(let o) = block, o["type"] == .string("tool_use") else { continue }
+
+
+
+            guard case .object(let o) = block, case .string(let kind)? = o["type"] else { return nil }
+            switch kind {
+            case "text": guard case .string? = o["text"] else { return nil }
+            case "thinking": guard case .string? = o["thinking"] else { return nil }
+            case "redacted_thinking": guard case .string? = o["data"] else { return nil }
+            case "tool_use": break
+            default: return nil
+            }
+            guard kind == "tool_use" else { continue }
 
 
 

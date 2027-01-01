@@ -1124,8 +1124,12 @@ struct MyappPilotApp: App {
 
 
     private var coachDayBook: CoachLook.Source? {
+
+
+
         guard today.localConflict == nil, let state = today.state, let day = today.day,
-              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty) else { return nil }
+              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty),
+              today.matchesDisk() else { return nil }
         var book = CoachDayBook(state: state, today: day)
 
 
