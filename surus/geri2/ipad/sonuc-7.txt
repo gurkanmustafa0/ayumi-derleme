@@ -1,0 +1,40 @@
+durum 4 · ekran (834.0, 1210.0)
+yeniden açıldı ["TZ": "Etc/GMT+12", "AYUMI_SHOT": "akis", "AYUMI_FRESH": "1"]
+beklendi
+HATA bulunamadı: Planı geri al
+beklendi
+dokunuldu: Günümü planla
+beklendi
+dokunuldu: Gün planın
+yazıldı
+dokunuldu: Koç’a gönder
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	35,57	Kenar Çubuğunu Göster
+yazı	417,57	Koç
+düğme	688,57	Yeni sohbet
+düğme	744,57	Sohbetler
+düğme	799,57	Daha Fazla
+düğme	399,119	Akşam özeti. Bugün: ders 1 sa, spor kaydı yok, bateri 30 dk.
+43	70,120	İleri
+yazı	239,119	Bugün: ders 1 sa, spor kaydı yok, bateri 30 dk.
+düğme	759,120	Günün gidişatını gizle
+yazı	723,178	Fizyo 53 dk
+yazı	347,232	Koç'un yazdığı plan uygulanamıyor. Aşağıda anlattıkları gerçekleşmedi, planın değişmedi:
+yazı	116,258	Planı yazdım.
+yazı	163,299	Bu plan uygulanamaz
+yazı	405,328	14:17, Fizyo, 53 dk
+yazı	100,328	14:17
+yazı	150,328	Fizyo
+yazı	711,328	53 dk
+yazı	203,356	Fizyo 14:17 saati geçti (şu an 03:21).
+yazı	156,383	Şu anki planın değişmedi.
+düğme	405,426	Koç düzeltsin
+1	816,599	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,599	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	38,1155	Ekle ve seçenekler
+43	38,1155	Ekle
+1	417,1157	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	796,1155	[kapalı] Gönder
