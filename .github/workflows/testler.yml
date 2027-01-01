@@ -64,7 +64,7 @@ jobs:
           grep -oE "Test Case '-\[MyappUITests\.[A-Za-z0-9]+ [A-Za-z0-9]+\]' failed" "$RUNNER_TEMP/ozet.txt" | sed -E "s/.*MyappUITests\.([A-Za-z0-9]+) ([A-Za-z0-9]+)\].*/\1 \2/" | sort -u | while read -r c t; do
             xcrun xcresulttool get test-results activities --path "$RUNNER_TEMP/r.xcresult" --test-id "$c/$t()" 2>&1 | head -c 400000 > "$E/adimlar-$c-$t.txt" || true
             xcrun xcresulttool get test-results test-details --path "$RUNNER_TEMP/r.xcresult" --test-id "$c/$t()" 2>&1 | head -c 200000 > "$E/ayrinti-$c-$t.txt" || true
-          done
+          done || true
           for f in "$E"/*.png; do [ -f "$f" ] && sips -Z 1400 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           find "$E" -type f ! -name '*.jpg' ! -name '*.txt' ! -name manifest.json -delete
           RUN=$(tr -cd 'a-z0-9-' < surus/testler); OUT="surus/$RUN/testler-${{ matrix.id }}"
