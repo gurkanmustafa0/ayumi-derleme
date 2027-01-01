@@ -1,0 +1,100 @@
+durum 4 · ekran (440.0, 956.0)
+nokta [220.0, 843.0]
+beklendi
+yazıldı
+dokunuldu: Gönder
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+yazı	220,78	Koç
+düğme	294,78	Yeni sohbet
+düğme	350,78	Sohbetler
+düğme	405,78	Daha Fazla
+yazı	82,37	Sporsuz plan.
+yazı	89,77	Günün planı
+yazı	208,107	14:17, Fizyo, 53 dk
+yazı	63,107	14:17
+yazı	116,107	Fizyo
+yazı	354,107	53 dk
+yazı	85,135	Toplam ders
+yazı	208,135	Toplam ders, 53 dk
+yazı	124,161	Antrenman: listeden çıkıyor
+yazı	89,187	Fizyo: ekleniyor
+yazı	133,213	İstemediklerin listesi değişiyor
+yazı	151,238	Günün TUS hedefi: yok → 1 sa 53 dk
+yazı	150,264	Önceki plandan çıkacak: Antrenman
+43	50,291	Seçili
+yazı	89,291	Uygulandı
+yazı	343,358	Fizyo 40 dk olsun
+yazı	201,412	Koç'un önerisi. Sen uygulamadan hiçbir şey değişmez:
+yazı	65,438	Kısalttım.
+yazı	89,478	Günün planı
+yazı	208,508	14:17, Fizyo, 40 dk
+yazı	63,507	14:17
+yazı	116,507	Fizyo
+yazı	354,507	40 dk
+yazı	85,535	Toplam ders
+yazı	208,536	Toplam ders, 40 dk
+yazı	105,562	Fizyo: 53 dk → 40 dk
+yazı	172,588	Günün TUS hedefi: 1 sa 53 dk → 1 sa 40 dk
+yazı	197,623	Spor bugün için istemediğin iş; koymadım. İstersen eklememi yaz.
+düğme	208,675	Planı uygula
+1	422,321	Düşey sarma çubuğu, 2 sayfa = %50
+1	422,321	Düşey sarma çubuğu, 2 sayfa = %50
+düğme	38,580	Ekle ve seçenekler
+43	38,580	Ekle
+1	220,582	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	402,580	[kapalı] Gönder
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
+43	395,892	bubble.left.and.text.bubble.right.fill
+1	220,632	Yazım Tahminleri
+1	73,632	I
+1	220,632	The
+1	366,632	I’m
+20	0,655	Padding-Left
+20	23,690	Q
+20	67,690	W
+20	111,690	E
+20	155,690	R
+20	199,690	T
+20	242,690	Y
+20	286,690	U
+20	330,690	I
+20	374,690	O
+20	418,690	P
+20	0,655	Padding-Right
+20	0,655	Padding-Left
+20	45,746	A
+20	89,746	S
+20	133,746	D
+20	177,746	F
+20	221,746	G
+20	264,746	H
+20	308,746	J
+20	352,746	K
+20	396,746	L
+20	0,655	Padding-Right
+düğme	30,802	shift
+20	0,655	Padding-Left
+20	89,802	Z
+20	133,802	X
+20	177,802	C
+20	221,802	V
+20	264,802	B
+20	308,802	N
+20	352,802	M
+20	0,655	Padding-Right
+20	411,802	delete
+20	29,858	numbers
+düğme	84,858	Emoji
+20	221,858	space
+düğme	385,858	return
+düğme	42,922	Sonraki klavye = Türkçe
+düğme	397,921	Dikte Et
+düğme	397,921	Dikte Et
