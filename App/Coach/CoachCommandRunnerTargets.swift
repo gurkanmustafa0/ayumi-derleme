@@ -95,7 +95,7 @@ extension CoachCommandRunner {
 
     func writtenStamp(_ c: CoachCommand) -> String? {
         switch c.kind {
-        case .editEvent:
+        case .editEvent, .removeEvent:
             guard let title = c.cleanTitle, let day = CoachCommand.day(c.date), let state = life.state else { return nil }
             let rows = life.events(on: day).filter { Self.same($0.title, title) }
 
