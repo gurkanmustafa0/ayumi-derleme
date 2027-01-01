@@ -1,0 +1,48 @@
+durum 4 · ekran (440.0, 956.0)
+nokta [57.0, 344.0]
+beklendi
+nokta [220.0, 580.0]
+beklendi
+HATA klavye yok
+dokunuldu: Gönder
+beklendi
+kaydırıldı [264.0, 500.0, 264.0, 150.0]
+beklendi
+kaydırıldı [264.0, 500.0, 264.0, 150.0]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+yazı	220,78	Koç
+düğme	294,78	Yeni sohbet
+düğme	350,78	Sohbetler
+düğme	405,78	Daha Fazla
+düğme	202,137	Sabah brifingi. Bugün için ders süresi belirlenmedi.
+43	33,138	İleri
+yazı	166,137	Bugün için ders süresi belirlenmedi.
+düğme	402,138	Günün gidişatını gizle
+yazı	232,196	Bugün 20.00-22.00 doğum günü var, yol 30 dk
+yazı	102,252	Takvime ekliyorum.
+yazı	127,290	Kendi sözünle kaydettim
+43	57,324	Tamamlandı
+yazı	217,334	Takvime ekle: 1 Ocak Cuma 20:00–22:00 · 30 dk yol · Doğum günü
+düğme	76,397	Geri al
+yazı	299,483	Doğum gününü takvimden sil
+yazı	67,539	Siliyorum.
+yazı	127,576	Kendi sözünle kaydettim
+43	57,611	Tamamlandı
+yazı	177,620	Takvimden sil: 1 Ocak Cuma · Doğum günü
+düğme	76,684	Geri al
+1	422,452	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,452	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	38,843	Ekle ve seçenekler
+43	38,843	Ekle
+1	220,845	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	402,843	[kapalı] Gönder
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
+43	395,892	bubble.left.and.text.bubble.right.fill
