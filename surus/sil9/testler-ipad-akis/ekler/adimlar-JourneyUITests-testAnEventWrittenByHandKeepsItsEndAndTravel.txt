@@ -1,0 +1,3886 @@
+{
+  "testIdentifier" : "JourneyUITests/testAnEventWrittenByHandKeepsItsEndAndTravel()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testAnEventWrittenByHandKeepsItsEndAndTravel",
+  "testName" : "testAnEventWrittenByHandKeepsItsEndAndTravel()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2027-01-01 at 10.06.40 PM.mp4",
+              "payloadId" : "0~BA6-3CWNAtxOl4Im_KrLfh7z688rxKlinLq0ir3Tc3TU5SXsKZ1O60TuZbBWjQq4EW9lBGOAE8nxRriSVhxOyA==",
+              "timestamp" : 1798841200.011,
+              "uuid" : "69BD52E2-9E6D-4C5D-8DB7-AC6E61CFA680"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841200.011,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841199.891,
+          "title" : "Start Test at 2027-01-01 22:06:39.891"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_427EC235-6772-4D1B-AA5E-75540AE4C890.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798841222.138,
+              "uuid" : "3A3A4772-4426-4F7E-9D80-36DCC9765BE3"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_D00113EE-099D-429A-ACF2-A711A4C6E909.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798841222.869,
+              "uuid" : "57667D4B-72A8-4345-84C2-ECBE9EB45F77"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_A820B24A-4291-439F-A7BE-30C96278338D.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798841223.857,
+              "uuid" : "1351393F-E335-4660-89FD-1749ED809334"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_EDD2A253-EBEC-43E7-8EE2-1A9E4F4D3CEC.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798841224.824,
+              "uuid" : "B5ED3CD3-1E25-4CE2-8914-66D2E7578FC6"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_1A78D378-A549-4C3A-B14A-3F4E344DF056.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798841225.946,
+              "uuid" : "A31BC6DE-8583-4A11-AE17-E7E7E2DA822D"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_465D5628-2081-40A6-B8FA-D7DF600EF4A6.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798841226.827,
+              "uuid" : "DC2E18D0-B6B8-4DDF-9EA4-D313FEF2DAC2"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_65BEDB1A-6CB8-43F4-822D-80105A824571.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798841227.865,
+              "uuid" : "EC0DF291-2F88-49AD-B73A-E8969B1FB856"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_2BCDF9CE-8E7D-46C6-A210-D13B127CC05C.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798841228.823,
+              "uuid" : "4122134D-2771-4D9C-A5CB-57BC3F8D8CAB"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_2E4CDF57-AC31-4B6B-96D3-A1E2262C92FB.myapp",
+              "payloadId" : "0~7BJmEuaNmf44u3LntI0ZH-a82XHVjN_f5XuFiuv6ODXAgU0AWDc_m-p5jEfhEYlq9pKOMCvkGd5XLwPveT1xvg==",
+              "timestamp" : 1798841229.137,
+              "uuid" : "F4B7CBFC-43CD-4563-A995-6F98F15F87C6"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.07.09 PM",
+              "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+              "timestamp" : 1798841229.138,
+              "uuid" : "23FD9853-E076-4007-BBE6-36CCE4A6A2C7"
+            }
+          ],
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841200.035,
+                  "title" : "Wait for com.example.myapp to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841200.042,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841200.012,
+              "title" : "Setting device orientation to Landscape Left"
+            },
+            {
+              "childActivities" : [
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841200.05,
+                      "title" : "Terminate com.example.myapp:35424"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841204.081,
+                      "title" : "Setting up automation session"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841208.536,
+                      "title" : "Wait for com.example.myapp to idle"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841200.05,
+                  "title" : "Launch com.example.myapp"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841200.049,
+              "title" : "Open com.example.myapp"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_427EC235-6772-4D1B-AA5E-75540AE4C890.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798841222.138,
+                  "uuid" : "3A3A4772-4426-4F7E-9D80-36DCC9765BE3"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_D00113EE-099D-429A-ACF2-A711A4C6E909.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798841222.869,
+                  "uuid" : "57667D4B-72A8-4345-84C2-ECBE9EB45F77"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_A820B24A-4291-439F-A7BE-30C96278338D.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798841223.857,
+                  "uuid" : "1351393F-E335-4660-89FD-1749ED809334"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_EDD2A253-EBEC-43E7-8EE2-1A9E4F4D3CEC.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798841224.824,
+                  "uuid" : "B5ED3CD3-1E25-4CE2-8914-66D2E7578FC6"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_1A78D378-A549-4C3A-B14A-3F4E344DF056.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798841225.946,
+                  "uuid" : "A31BC6DE-8583-4A11-AE17-E7E7E2DA822D"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_465D5628-2081-40A6-B8FA-D7DF600EF4A6.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798841226.827,
+                  "uuid" : "DC2E18D0-B6B8-4DDF-9EA4-D313FEF2DAC2"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_65BEDB1A-6CB8-43F4-822D-80105A824571.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798841227.865,
+                  "uuid" : "EC0DF291-2F88-49AD-B73A-E8969B1FB856"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_2BCDF9CE-8E7D-46C6-A210-D13B127CC05C.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798841228.823,
+                  "uuid" : "4122134D-2771-4D9C-A5CB-57BC3F8D8CAB"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_427EC235-6772-4D1B-AA5E-75540AE4C890.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798841222.138,
+                      "uuid" : "3A3A4772-4426-4F7E-9D80-36DCC9765BE3"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841221.718,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841222.124,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841222.138,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841221.717,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_D00113EE-099D-429A-ACF2-A711A4C6E909.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798841222.869,
+                      "uuid" : "57667D4B-72A8-4345-84C2-ECBE9EB45F77"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841222.718,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841222.868,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841222.869,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841222.717,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_A820B24A-4291-439F-A7BE-30C96278338D.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798841223.857,
+                      "uuid" : "1351393F-E335-4660-89FD-1749ED809334"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841223.72,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841223.857,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841223.857,
+                      "title" : "Capturing element debug description"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841223.717,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_EDD2A253-EBEC-43E7-8EE2-1A9E4F4D3CEC.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798841224.824,
+                      "uuid" : "B5ED3CD3-1E25-4CE2-8914-66D2E7578FC6"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841224.717,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841224.823,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841224.824,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841224.717,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_1A78D378-A549-4C3A-B14A-3F4E344DF056.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798841225.946,
+                      "uuid" : "A31BC6DE-8583-4A11-AE17-E7E7E2DA822D"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841225.773,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841225.946,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841225.946,
+                      "title" : "Capturing element debug description"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841225.772,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_465D5628-2081-40A6-B8FA-D7DF600EF4A6.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798841226.827,
+                      "uuid" : "DC2E18D0-B6B8-4DDF-9EA4-D313FEF2DAC2"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841226.716,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841226.826,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841226.827,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841226.715,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_65BEDB1A-6CB8-43F4-822D-80105A824571.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798841227.865,
+                      "uuid" : "EC0DF291-2F88-49AD-B73A-E8969B1FB856"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841227.739,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841227.864,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841227.865,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841227.737,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_2BCDF9CE-8E7D-46C6-A210-D13B127CC05C.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798841228.823,
+                      "uuid" : "4122134D-2771-4D9C-A5CB-57BC3F8D8CAB"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841228.705,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841228.822,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841228.823,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841228.704,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841228.823,
+                  "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841220.701,
+              "title" : "Waiting 8.0s for \"Günümü planla\" NavigationBar to exist"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "App UI hierarchy for com.example_0_2E4CDF57-AC31-4B6B-96D3-A1E2262C92FB.myapp",
+                  "payloadId" : "0~7BJmEuaNmf44u3LntI0ZH-a82XHVjN_f5XuFiuv6ODXAgU0AWDc_m-p5jEfhEYlq9pKOMCvkGd5XLwPveT1xvg==",
+                  "timestamp" : 1798841229.137,
+                  "uuid" : "F4B7CBFC-43CD-4563-A995-6F98F15F87C6"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.07.09 PM",
+                  "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+                  "timestamp" : 1798841229.138,
+                  "uuid" : "23FD9853-E076-4007-BBE6-36CCE4A6A2C7"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841228.908,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 40262"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841229.137,
+                  "title" : "App UI hierarchy for com.example.myapp"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841229.138,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841228.906,
+              "title" : "Collecting debug information to assist test failure triage"
+            },
+            {
+              "childActivities" : [
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798841230.212,
+                      "title" : "Checking existence of `\"Bugünün planı\" StaticText`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841230.211,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bugünün planı\" StaticText`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841229.159,
+              "title" : "Waiting 20.0s for \"Bugünün planı\" StaticText to exist"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841200.012,
+          "title" : "Set Up"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841230.547,
+          "title" : "Checking existence of `\"Günümü planla\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841230.88,
+          "title" : "Find the \"Günümü planla\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841231.204,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841231.341,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841231.547,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841231.823,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841232.234,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841232.519,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841232.885,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841233.075,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841233.296,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841233.447,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841233.652,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841233.871,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841234.062,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841234.219,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841234.423,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841234.585,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841234.934,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841234.95,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841235.249,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841235.53,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841235.777,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841235.956,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841236.105,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841236.33,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841236.339,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841236.669,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841236.945,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841237.184,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841237.317,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841237.509,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841237.716,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841237.726,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841237.997,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841238.348,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841238.612,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841238.816,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841238.929,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841239.136,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841239.146,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841239.357,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841239.577,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841239.782,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841239.925,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841240.062,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841240.303,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841240.311,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841240.547,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841240.772,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841240.982,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841241.173,
+          "title" : "Checking existence of `\"square.and.pencil\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841241.284,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841241.479,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841241.487,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841241.798,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841242.361,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841242.669,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841243.873,
+                  "title" : "Checking existence of `\"square.and.pencil\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841243.867,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"square.and.pencil\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841242.841,
+          "title" : "Waiting 5.0s for \"square.and.pencil\" Button to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841244.137,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841244.64,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841245.162,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841245.208,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841245.552,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841245.853,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841246.198,
+          "title" : "Find the \"square.and.pencil\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.07.26 PM",
+              "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+              "timestamp" : 1798841246.896,
+              "uuid" : "3210DBF8-5AE6-44F9-B0EA-1A972C84BFEC"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.07.27 PM",
+              "payloadId" : "0~VfvKb24xQKlvfZF5A8qu77boPRdg_-STY0IhIk-OmqCVaTem2KejL0q8CzPzG1Snpxwt7En-K613C3fj0AYmGQ==",
+              "timestamp" : 1798841247.268,
+              "uuid" : "1A487B9D-56D9-484A-9957-79549C741A00"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841246.444,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841246.452,
+              "title" : "Find the \"square.and.pencil\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841246.755,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841246.634,
+              "title" : "Check for interrupting elements affecting \"square.and.pencil\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.07.26 PM",
+                  "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+                  "timestamp" : 1798841246.896,
+                  "uuid" : "3210DBF8-5AE6-44F9-B0EA-1A972C84BFEC"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.07.27 PM",
+                  "payloadId" : "0~VfvKb24xQKlvfZF5A8qu77boPRdg_-STY0IhIk-OmqCVaTem2KejL0q8CzPzG1Snpxwt7En-K613C3fj0AYmGQ==",
+                  "timestamp" : 1798841247.268,
+                  "uuid" : "1A487B9D-56D9-484A-9957-79549C741A00"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841246.896,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841247.268,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841246.878,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841247.269,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841246.443,
+          "title" : "Tap \"square.and.pencil\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841249.063,
+                  "title" : "Checking existence of `\"Gün planın\" TextView`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841249.059,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Gün planın\" TextView`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841247.982,
+          "title" : "Waiting 5.0s for \"Gün planın\" TextView to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.07.30 PM",
+              "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+              "timestamp" : 1798841250.28,
+              "uuid" : "84409750-8BCB-4F93-9E7F-E7766B7E894D"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.07.30 PM",
+              "payloadId" : "0~pYXf7vwmc3caCrfPXpRIpjzq5wf2W_6xO7k-LCcCxYysLoPjzRaSe7Qv8l-devo6jF8tp5LmT8ybFpb5tWejag==",
+              "timestamp" : 1798841250.613,
+              "uuid" : "3F81B9FE-784D-4CC2-B5DE-1CB2FED904E2"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841249.649,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841249.663,
+              "title" : "Find the \"Gün planın\" TextView"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841250.236,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841250.05,
+              "title" : "Check for interrupting elements affecting \"Gün planın\" TextView"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.07.30 PM",
+                  "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+                  "timestamp" : 1798841250.28,
+                  "uuid" : "84409750-8BCB-4F93-9E7F-E7766B7E894D"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.07.30 PM",
+                  "payloadId" : "0~pYXf7vwmc3caCrfPXpRIpjzq5wf2W_6xO7k-LCcCxYysLoPjzRaSe7Qv8l-devo6jF8tp5LmT8ybFpb5tWejag==",
+                  "timestamp" : 1798841250.613,
+                  "uuid" : "3F81B9FE-784D-4CC2-B5DE-1CB2FED904E2"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841250.28,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841250.613,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841250.277,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841250.614,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841249.649,
+          "title" : "Tap \"Gün planın\" TextView"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.07.33 PM",
+              "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+              "timestamp" : 1798841253.876,
+              "uuid" : "48AA6D19-B32B-4AC8-B194-477789BCE302"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.07.34 PM",
+              "payloadId" : "0~WkdGHHQNsBQi-rwaldCxDtIILXqbsugH7S4xMhQ8K1OPTuTRDUJpAgPsmSBGcpV4Q3JODENwkYbX6t5pj7yJJA==",
+              "timestamp" : 1798841254.491,
+              "uuid" : "001FEDDB-6640-459C-BDAB-F4A857C249BA"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841251.659,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841251.998,
+              "title" : "Find the \"Gün planın\" TextView"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841253.824,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841253.619,
+              "title" : "Check for interrupting elements affecting \"Gün planın\" TextView"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.07.33 PM",
+                  "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+                  "timestamp" : 1798841253.876,
+                  "uuid" : "48AA6D19-B32B-4AC8-B194-477789BCE302"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.07.34 PM",
+                  "payloadId" : "0~WkdGHHQNsBQi-rwaldCxDtIILXqbsugH7S4xMhQ8K1OPTuTRDUJpAgPsmSBGcpV4Q3JODENwkYbX6t5pj7yJJA==",
+                  "timestamp" : 1798841254.491,
+                  "uuid" : "001FEDDB-6640-459C-BDAB-F4A857C249BA"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841253.876,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841254.491,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841253.874,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841254.494,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841251.659,
+          "title" : "Type '19:00-19:30 Kitap ...' into \"Gün planın\" TextView"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841254.501,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841254.65,
+          "title" : "Checking existence of `\"Tamam\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841254.947,
+          "title" : "Find the \"Tamam\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.07.35 PM",
+              "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+              "timestamp" : 1798841255.732,
+              "uuid" : "EAE2169D-160D-4DA9-B95F-53A8A7EA13F7"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.07.36 PM",
+              "payloadId" : "0~5j6XWztx7_eBXvZgkznFeBI3pzCsLSIDeZLVY5eF6WR-ExWT4fjRoXbpW7zzrpOVBEk0MSwP5oLkW4Ac3u-fIA==",
+              "timestamp" : 1798841256.07,
+              "uuid" : "DB8AAD63-15B9-4417-86FC-AFA41B220B58"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841255.235,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841255.258,
+              "title" : "Find the \"Tamam\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841255.69,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841255.533,
+              "title" : "Check for interrupting elements affecting \"Tamam\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.07.35 PM",
+                  "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+                  "timestamp" : 1798841255.732,
+                  "uuid" : "EAE2169D-160D-4DA9-B95F-53A8A7EA13F7"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.07.36 PM",
+                  "payloadId" : "0~5j6XWztx7_eBXvZgkznFeBI3pzCsLSIDeZLVY5eF6WR-ExWT4fjRoXbpW7zzrpOVBEk0MSwP5oLkW4Ac3u-fIA==",
+                  "timestamp" : 1798841256.07,
+                  "uuid" : "DB8AAD63-15B9-4417-86FC-AFA41B220B58"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841255.732,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841256.07,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841255.73,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841256.08,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841255.235,
+          "title" : "Tap \"Tamam\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841257.15,
+                  "title" : "Checking existence of `Keyboard (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841257.148,
+              "title" : "Checking `Expect predicate `existsNoRetry == 0` for object Keyboard (First Match)`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841256.146,
+          "title" : "Waiting 2.0s for Keyboard (First Match) to not exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841257.802,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841258.466,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841258.779,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841259.372,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841260.095,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841260.565,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841261.088,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841261.526,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841261.966,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841262.5,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841263.048,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841263.785,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841264.193,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841264.722,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841265.103,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841265.374,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841265.765,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841266.205,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841266.515,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841266.544,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841266.991,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841267.202,
+          "title" : "Find the TextView (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841267.419,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841267.429,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841267.922,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841268.163,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841268.523,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841268.781,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841268.791,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841269.162,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841269.416,
+          "title" : "Find the TextView (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841269.737,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841269.762,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841270.065,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841270.467,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841270.781,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841271.06,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841271.07,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841271.414,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841271.685,
+          "title" : "Find the TextView (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841272.008,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841272.053,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841272.635,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841273.07,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841273.561,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841273.858,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841273.88,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841274.571,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841275.008,
+          "title" : "Find the TextView (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841275.668,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841275.701,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841276.361,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841277.033,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841277.829,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841278.353,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841278.37,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841278.945,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841279.48,
+          "title" : "Find the TextView (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841279.865,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841279.91,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841280.77,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841281.316,
+          "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841281.846,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841282.25,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841282.298,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841283.001,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841283.345,
+          "title" : "Find the TextView (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841284.005,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841284.033,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841284.388,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841285.881,
+                  "title" : "Checking existence of `\"Saatli planı önizle\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841285.88,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Saatli planı önizle\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841284.865,
+          "title" : "Waiting 5.0s for \"Saatli planı önizle\" Button to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841286.33,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841286.757,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841287.005,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841287.017,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841287.37,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841287.642,
+          "title" : "Find the TextView (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841287.905,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841287.921,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841288.248,
+          "title" : "Find the \"Saatli planı önizle\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.08.09 PM",
+              "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+              "timestamp" : 1798841289.301,
+              "uuid" : "94163622-B3EA-4E9A-995B-B77D47EFEFB9"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.08.09 PM",
+              "payloadId" : "0~PabgZ98P2AKP4XSsgYnGmkHfh5wJWX-8EfKAy6DdntskBkBPOrYQbP8QdSz9DmA1b1KIjz4RIGzP0GM83n_bEw==",
+              "timestamp" : 1798841289.663,
+              "uuid" : "3FE3772B-0C91-4DD4-953A-C06172D953CE"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841288.582,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841288.585,
+              "title" : "Find the \"Saatli planı önizle\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841289.197,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841288.945,
+              "title" : "Check for interrupting elements affecting \"Saatli planı önizle\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.08.09 PM",
+                  "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+                  "timestamp" : 1798841289.301,
+                  "uuid" : "94163622-B3EA-4E9A-995B-B77D47EFEFB9"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.08.09 PM",
+                  "payloadId" : "0~PabgZ98P2AKP4XSsgYnGmkHfh5wJWX-8EfKAy6DdntskBkBPOrYQbP8QdSz9DmA1b1KIjz4RIGzP0GM83n_bEw==",
+                  "timestamp" : 1798841289.663,
+                  "uuid" : "3FE3772B-0C91-4DD4-953A-C06172D953CE"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841289.301,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841289.663,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841289.298,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841289.666,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841288.582,
+          "title" : "Tap \"Saatli planı önizle\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841291.142,
+                  "title" : "Checking existence of `\"Plan önizlemesi\" NavigationBar`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841291.139,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Plan önizlemesi\" NavigationBar`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841290.12,
+          "title" : "Waiting 5.0s for \"Plan önizlemesi\" NavigationBar to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841291.479,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841292.081,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841292.873,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841293.45,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841294.117,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841294.835,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841295.323,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841295.894,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841296.501,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841297.172,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841298.063,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841298.8,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841299.461,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841300.268,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841300.974,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841302.31,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841303.036,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841303.695,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841304.347,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841304.368,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841305.238,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841305.927,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841306.62,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841307.216,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841307.638,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841308.17,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841308.29,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841308.73,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841309.385,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841309.9,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841310.631,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841311.46,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841312.508,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841312.524,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841313.053,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841313.494,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841313.925,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841314.431,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841314.95,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841315.271,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841315.283,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841315.634,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841316.034,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841316.47,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841316.931,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841317.481,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841317.89,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841317.91,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841318.396,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841318.974,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841319.271,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841319.794,
+          "title" : "Checking existence of `\"Planı uygula\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841320.343,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841320.701,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841320.711,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841321.129,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841321.553,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841321.981,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841323.404,
+                  "title" : "Checking existence of `\"Planı uygula\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841323.4,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Planı uygula\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841322.399,
+          "title" : "Waiting 5.0s for \"Planı uygula\" Button to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841323.877,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841324.459,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841324.936,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841324.949,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841325.395,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841325.754,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841326.09,
+          "title" : "Find the \"Planı uygula\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.08.47 PM",
+              "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+              "timestamp" : 1798841327.142,
+              "uuid" : "E4D66998-086F-42D7-B730-909100D9358D"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.08.47 PM",
+              "payloadId" : "0~9FjgsrlV2ba00q3xLz5LrfsaAp8d0WdIjixhF6kmL1mgAD3dUheaqoLLVsmq8VWHHJag0qQMPSzmCyCmix77Ng==",
+              "timestamp" : 1798841327.456,
+              "uuid" : "5EED65CF-D0B4-4CBC-AD82-8FEC5A6D8199"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841326.524,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841326.528,
+              "title" : "Find the \"Planı uygula\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841327.075,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841326.913,
+              "title" : "Check for interrupting elements affecting \"Planı uygula\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.08.47 PM",
+                  "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+                  "timestamp" : 1798841327.142,
+                  "uuid" : "E4D66998-086F-42D7-B730-909100D9358D"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.08.47 PM",
+                  "payloadId" : "0~9FjgsrlV2ba00q3xLz5LrfsaAp8d0WdIjixhF6kmL1mgAD3dUheaqoLLVsmq8VWHHJag0qQMPSzmCyCmix77Ng==",
+                  "timestamp" : 1798841327.456,
+                  "uuid" : "5EED65CF-D0B4-4CBC-AD82-8FEC5A6D8199"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841327.142,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841327.456,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841327.138,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841327.456,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841326.524,
+          "title" : "Tap \"Planı uygula\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841329.054,
+                  "title" : "Checking existence of `\"Bugünün planı\" StaticText`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841329.05,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bugünün planı\" StaticText`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841328.023,
+          "title" : "Waiting 5.0s for \"Bugünün planı\" StaticText to exist"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841330.325,
+                  "title" : "Checking existence of `\"İlerleme\" StaticText`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841330.324,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"İlerleme\" StaticText`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841329.295,
+          "title" : "Waiting 5.0s for \"İlerleme\" StaticText to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.08.50 PM",
+              "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+              "timestamp" : 1798841330.72,
+              "uuid" : "89B067FC-ED8D-4B6C-9AC2-2DFE767F5AF9"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.08.51 PM",
+              "payloadId" : "0~3LhFprMsxc31lV1VhTBjLdi-W_fFMLU09aAJsup9_WRCzoB_md2YMbTfFXPu3unyOLCcSpFIhDWmGG9z5AMYcQ==",
+              "timestamp" : 1798841331.05,
+              "uuid" : "4753371D-6CEA-4F1A-84DD-B40252D2D800"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841330.427,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841330.432,
+              "title" : "Find the \"İlerleme\" StaticText"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841330.66,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841330.538,
+              "title" : "Check for interrupting elements affecting \"İlerleme\" StaticText"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.08.50 PM",
+                  "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+                  "timestamp" : 1798841330.72,
+                  "uuid" : "89B067FC-ED8D-4B6C-9AC2-2DFE767F5AF9"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.08.51 PM",
+                  "payloadId" : "0~3LhFprMsxc31lV1VhTBjLdi-W_fFMLU09aAJsup9_WRCzoB_md2YMbTfFXPu3unyOLCcSpFIhDWmGG9z5AMYcQ==",
+                  "timestamp" : 1798841331.05,
+                  "uuid" : "4753371D-6CEA-4F1A-84DD-B40252D2D800"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841330.72,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841331.05,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841330.717,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841331.052,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841330.427,
+          "title" : "Tap \"İlerleme\" StaticText"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841333.277,
+                  "title" : "Checking existence of `\"İlerleme\" NavigationBar`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841333.275,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"İlerleme\" NavigationBar`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841332.258,
+          "title" : "Waiting 10.0s for \"İlerleme\" NavigationBar to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841333.48,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841333.607,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841333.783,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841333.946,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841334.113,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841334.249,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841334.436,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841334.612,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841334.891,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841335.011,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841335.23,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841335.431,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841335.614,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841335.754,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841335.923,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841336.153,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841336.362,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841336.482,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841336.777,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841336.789,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841337.102,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841337.375,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841337.666,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841337.792,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841337.931,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841338.156,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841338.166,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841338.407,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841338.706,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841339.03,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841339.17,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841339.315,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841339.648,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841339.658,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841340.158,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841340.609,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841340.9,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841341.087,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841341.223,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841341.474,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841341.495,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841341.766,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841342.037,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841342.3,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841342.511,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841342.642,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841342.915,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841342.929,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841343.217,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841343.495,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841343.784,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841343.965,
+          "title" : "Checking existence of `\"Günü düzenle\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841344.132,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841344.421,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841344.432,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841344.701,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841344.951,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841345.249,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841346.407,
+                  "title" : "Checking existence of `\"Günü düzenle\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841346.4,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günü düzenle\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841345.391,
+          "title" : "Waiting 5.0s for \"Günü düzenle\" Button to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841346.723,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841347.052,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841347.366,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841347.382,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841347.908,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841348.38,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841348.815,
+          "title" : "Find the \"Günü düzenle\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.09.10 PM",
+              "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+              "timestamp" : 1798841350.44,
+              "uuid" : "D0FEB4B0-258F-417C-8D32-98707F2C1A5E"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.09.10 PM",
+              "payloadId" : "0~3QnA1LLFztOmQb5j8RlthYEiuwpV9LPgkTEAelYVCEVybEdviG330pAxyIsbb5nLLu9Fwn9kX76XcjyN3VgxQw==",
+              "timestamp" : 1798841350.772,
+              "uuid" : "4829E4B9-3969-450F-983F-FF33E005E097"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841350.037,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841350.041,
+              "title" : "Find the \"Günü düzenle\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841350.373,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841350.216,
+              "title" : "Check for interrupting elements affecting \"Günü düzenle\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.09.10 PM",
+                  "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+                  "timestamp" : 1798841350.44,
+                  "uuid" : "D0FEB4B0-258F-417C-8D32-98707F2C1A5E"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.09.10 PM",
+                  "payloadId" : "0~3QnA1LLFztOmQb5j8RlthYEiuwpV9LPgkTEAelYVCEVybEdviG330pAxyIsbb5nLLu9Fwn9kX76XcjyN3VgxQw==",
+                  "timestamp" : 1798841350.772,
+                  "uuid" : "4829E4B9-3969-450F-983F-FF33E005E097"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841350.44,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841350.772,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841350.437,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841350.773,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841350.036,
+          "title" : "Tap \"Günü düzenle\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841352.451,
+                  "title" : "Checking existence of `\"Takvim\" NavigationBar`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841352.449,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Takvim\" NavigationBar`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841351.393,
+          "title" : "Waiting 5.0s for \"Takvim\" NavigationBar to exist"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841353.81,
+                  "title" : "Checking existence of `\"Etkinlik ekle\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841353.809,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Etkinlik ekle\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841352.774,
+          "title" : "Waiting 5.0s for \"Etkinlik ekle\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.09.14 PM",
+              "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+              "timestamp" : 1798841354.363,
+              "uuid" : "4163D88C-9E10-4897-913A-B1CFC515245B"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.09.14 PM",
+              "payloadId" : "0~bLBouNo8DgZnZOKFcMuL69qm5Nnzea5kDD969YHR0k40ibbpHTRQp-2_9_1mz__HwEGyLDeVpirn3fKYGa3HNQ==",
+              "timestamp" : 1798841354.688,
+              "uuid" : "BB98F89F-10A3-47CE-BF70-1821D18BE086"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841354.038,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841354.043,
+              "title" : "Find the \"Etkinlik ekle\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841354.315,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841354.176,
+              "title" : "Check for interrupting elements affecting \"plus\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.09.14 PM",
+                  "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+                  "timestamp" : 1798841354.363,
+                  "uuid" : "4163D88C-9E10-4897-913A-B1CFC515245B"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.09.14 PM",
+                  "payloadId" : "0~bLBouNo8DgZnZOKFcMuL69qm5Nnzea5kDD969YHR0k40ibbpHTRQp-2_9_1mz__HwEGyLDeVpirn3fKYGa3HNQ==",
+                  "timestamp" : 1798841354.688,
+                  "uuid" : "BB98F89F-10A3-47CE-BF70-1821D18BE086"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841354.363,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841354.688,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841354.358,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841354.688,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841354.038,
+          "title" : "Tap \"Etkinlik ekle\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841356.891,
+                  "title" : "Checking existence of `\"Yeni etkinlik\" NavigationBar`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841356.89,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Yeni etkinlik\" NavigationBar`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841355.832,
+          "title" : "Waiting 5.0s for \"Yeni etkinlik\" NavigationBar to exist"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841358.45,
+                  "title" : "Checking existence of `\"Etkinlik adı\" TextField`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841358.449,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Etkinlik adı\" TextField`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841357.421,
+          "title" : "Waiting 5.0s for \"Etkinlik adı\" TextField to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.09.21 PM",
+              "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+              "timestamp" : 1798841361.392,
+              "uuid" : "2F08B1D8-8352-4CE8-B8FB-ECC00D35A408"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.09.21 PM",
+              "payloadId" : "0~hEqgvMvrogWWMz9c7-zgzkzo_1yM4EDU7FXvjZeO8jJV-eqcJMZVQRCTTfVk2hDBud_Xr4OydFC5Pe0iQQoDvg==",
+              "timestamp" : 1798841361.736,
+              "uuid" : "588A00A4-3630-4EA9-B256-8FE00F239B8C"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841360.026,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841360.031,
+              "title" : "Find the \"Etkinlik adı\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841361.342,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841361.042,
+              "title" : "Check for interrupting elements affecting \"Etkinlik adı\" TextField"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.09.21 PM",
+                  "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+                  "timestamp" : 1798841361.392,
+                  "uuid" : "2F08B1D8-8352-4CE8-B8FB-ECC00D35A408"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.09.21 PM",
+                  "payloadId" : "0~hEqgvMvrogWWMz9c7-zgzkzo_1yM4EDU7FXvjZeO8jJV-eqcJMZVQRCTTfVk2hDBud_Xr4OydFC5Pe0iQQoDvg==",
+                  "timestamp" : 1798841361.736,
+                  "uuid" : "588A00A4-3630-4EA9-B256-8FE00F239B8C"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841361.392,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841361.736,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841361.39,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841361.738,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841360.026,
+          "title" : "Tap \"Etkinlik adı\" TextField"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.09.25 PM",
+              "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+              "timestamp" : 1798841365.382,
+              "uuid" : "14C51870-A5DC-4147-B356-DE71226BDD68"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.09.25 PM",
+              "payloadId" : "0~ML8nPFC0HV-0pRjAPqKfNDm5pJSU1gxf0igkqy4zZEosocbQg0CnWAx4hyQRXoxuDfO7AwYgNW-NJf5URATRFQ==",
+              "timestamp" : 1798841365.794,
+              "uuid" : "341E0BFF-D3A6-4823-B6BC-C92B9686F2AF"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841362.965,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841363.129,
+              "title" : "Find the \"Etkinlik adı\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841365.319,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841365.039,
+              "title" : "Check for interrupting elements affecting \"Etkinlik adı\" TextField"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.09.25 PM",
+                  "payloadId" : "0~c6W5qxRmrr5ZD-9SIxP_pfsNemNlANUu4_fTmev7RdbKGF1HzpCOZcxaE-S3-cGm-wBXl92xyXoD9_B7fMvy8g==",
+                  "timestamp" : 1798841365.382,
+                  "uuid" : "14C51870-A5DC-4147-B356-DE71226BDD68"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.09.25 PM",
+                  "payloadId" : "0~ML8nPFC0HV-0pRjAPqKfNDm5pJSU1gxf0igkqy4zZEosocbQg0CnWAx4hyQRXoxuDfO7AwYgNW-NJf5URATRFQ==",
+                  "timestamp" : 1798841365.794,
+                  "uuid" : "341E0BFF-D3A6-4823-B6BC-C92B9686F2AF"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841365.382,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841365.794,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841365.378,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841365.796,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841362.965,
+          "title" : "Type 'Doğum günü\n' into \"Etkinlik adı\" TextField"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Başlangıç\" DatePicker`_0_EE265107-359F-4343-94AA-51D9014C980B.txt",
+              "payloadId" : "0~tH0BalECjCCCM1J7RwAoUuZX7EH2nywnQVDBuWzTEkikJP9n3pdq-2iKtha_zNgueK49BQ5vvn1y0GD5INWcsA==",
+              "timestamp" : 1798841368.568,
+              "uuid" : "B5D66E8A-7D3F-4593-B411-BAF643E6CFB8"
+            }
+          ],
+          "childActivities" : [
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Başlangıç\" DatePicker`_0_EE265107-359F-4343-94AA-51D9014C980B.txt",
+                  "payloadId" : "0~tH0BalECjCCCM1J7RwAoUuZX7EH2nywnQVDBuWzTEkikJP9n3pdq-2iKtha_zNgueK49BQ5vvn1y0GD5INWcsA==",
+                  "timestamp" : 1798841368.568,
+                  "uuid" : "B5D66E8A-7D3F-4593-B411-BAF643E6CFB8"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841367.473,
+                  "title" : "Checking existence of `\"Başlangıç\" DatePicker`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841368.563,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841368.568,
+                  "title" : "Debug description for `\"Başlangıç\" DatePicker`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841367.451,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Başlangıç\" DatePicker`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841368.57,
+              "title" : "Checking existence of `\"Başlangıç\" DatePicker`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841366.378,
+          "title" : "Waiting 2.0s for \"Başlangıç\" DatePicker to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_2C44D5F8-D47C-4E86-8791-970CF85BF6F1.myapp",
+              "payloadId" : "0~n3MVRmawlqOi8uvsGCWQvZquTAsJh4JjNxzT_Uo9f1HRX66Y3B29afVNjTeAbWoRNgTU8wE8uDlz3_meMBrbEg==",
+              "timestamp" : 1798841369.896,
+              "uuid" : "3FBA1C95-34A5-4D54-9FBA-3B1D15355398"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.09.29 PM",
+              "payloadId" : "0~2ni7AGqEyV9KCJCuQLw1cqob2Wl4FaCbv-DxtnpuYn3ULG6LWy4o7deunHiBvzbTqXSUBBZ3tRFNQWPxg8a2NA==",
+              "timestamp" : 1798841369.896,
+              "uuid" : "F1A04D7B-98CA-426D-B018-0105A263963F"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841369.454,
+              "title" : "Requesting snapshot of accessibility hierarchy for app with pid 40262"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841369.896,
+              "title" : "App UI hierarchy for com.example.myapp"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841369.896,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841369.452,
+          "title" : "Collecting debug information to assist test failure triage"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841369.93,
+          "title" : "Checking existence of `Button (Element at index 0)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841370.209,
+          "title" : "Find the Button (Element at index 0)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841370.571,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841371.001,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841371.406,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841371.758,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841372.213,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841372.618,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841373.046,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841373.321,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841373.749,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841374.109,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841374.577,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841375.024,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841375.375,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841375.73,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841377.05,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841377.343,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841386.21,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841386.255,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841388.252,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841389.066,
+          "title" : "Find the TextField (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841390.032,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841390.047,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841390.956,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841391.31,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841391.483,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841392.309,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841392.334,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841393.389,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841394.239,
+          "title" : "Find the TextField (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841394.993,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841395.01,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841395.707,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841395.998,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841396.253,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841396.76,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841396.774,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841397.38,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841397.94,
+          "title" : "Find the TextField (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841398.821,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841398.83,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841399.595,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841399.953,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841400.581,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841401.134,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841401.17,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841402.039,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841402.619,
+          "title" : "Find the TextField (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841403.566,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841403.633,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841404.305,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841404.592,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841404.885,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841405.829,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841405.871,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841406.611,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841407.167,
+          "title" : "Find the TextField (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841407.631,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841407.64,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841408.202,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841408.477,
+          "title" : "Checking existence of `\"Saat Seçici\" Button`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841408.717,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841409.279,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841409.289,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841409.896,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841410.437,
+          "title" : "Find the TextField (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841411.176,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841411.191,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841411.803,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841413.21,
+                  "title" : "Checking existence of `\"Saat Seçici\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841413.208,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Saat Seçici\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841412.169,
+          "title" : "Waiting 5.0s for \"Saat Seçici\" Button to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841413.467,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841413.822,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841414.325,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841414.35,
+          "title" : "Checking existence of `TabBar (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841415.011,
+          "title" : "Checking existence of `TextField (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841415.632,
+          "title" : "Find the TextField (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841416.155,
+          "title" : "Find the Window (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841416.166,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841416.783,
+          "title" : "Find the \"Saat Seçici\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.10.17 PM",
+              "payloadId" : "0~2ni7AGqEyV9KCJCuQLw1cqob2Wl4FaCbv-DxtnpuYn3ULG6LWy4o7deunHiBvzbTqXSUBBZ3tRFNQWPxg8a2NA==",
+              "timestamp" : 1798841417.868,
+              "uuid" : "5E94E1D0-053C-4397-9A53-A71E05594332"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-01 at 10.10.18 PM",
+              "payloadId" : "0~jxSl11oUCnditHE9G4gSn522V_CnTCXaDA0XAD7FQ2dN_oH9fYNSgxnTPZHnoLkTkdFxUqYdgse0Cg-mioR8Tg==",
+              "timestamp" : 1798841418.307,
+              "uuid" : "467FF895-6AE9-4120-81A5-67C1C47E2608"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841417.142,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841417.149,
+              "title" : "Find the \"Saat Seçici\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841417.744,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841417.467,
+              "title" : "Check for interrupting elements affecting \"Saat Seçici\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-01 at 10.10.17 PM",
+                  "payloadId" : "0~2ni7AGqEyV9KCJCuQLw1cqob2Wl4FaCbv-DxtnpuYn3ULG6LWy4o7deunHiBvzbTqXSUBBZ3tRFNQWPxg8a2NA==",
+                  "timestamp" : 1798841417.868,
+                  "uuid" : "5E94E1D0-053C-4397-9A53-A71E05594332"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-01 at 10.10.18 PM",
+                  "payloadId" : "0~jxSl11oUCnditHE9G4gSn522V_CnTCXaDA0XAD7FQ2dN_oH9fYNSgxnTPZHnoLkTkdFxUqYdgse0Cg-mioR8Tg==",
+                  "timestamp" : 1798841418.307,
+                  "uuid" : "467FF895-6AE9-4120-81A5-67C1C47E2608"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841417.868,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841418.307,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841417.864,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841418.309,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841417.141,
+          "title" : "Tap \"Saat Seçici\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `PickerWheel (First Match)`_0_ADD06872-BD47-4F7D-BBF4-B6D8B34E0396.txt",
+              "payloadId" : "0~eeV9WcqENOLNKqUoGZwY7C-gzIFjuPIi2hbl9WtB7KhuK_yqBZTrRVudhKil_U713DPsQNKrNAjmSUsxMBbUow==",
+              "timestamp" : 1798841420.694,
+              "uuid" : "8FB535B3-5EA9-4632-9B05-845FD8519A4A"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `PickerWheel (First Match)`_0_937CAF61-A7F3-45CD-9599-C9484996331F.txt",
+              "payloadId" : "0~eeV9WcqENOLNKqUoGZwY7C-gzIFjuPIi2hbl9WtB7KhuK_yqBZTrRVudhKil_U713DPsQNKrNAjmSUsxMBbUow==",
+              "timestamp" : 1798841423.399,
+              "uuid" : "FBEDD5CC-BBF5-4923-B65C-3E77E441877F"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `PickerWheel (First Match)`_0_8891F494-E3E7-42FC-AE7E-CE8A71F58E69.txt",
+              "payloadId" : "0~eeV9WcqENOLNKqUoGZwY7C-gzIFjuPIi2hbl9WtB7KhuK_yqBZTrRVudhKil_U713DPsQNKrNAjmSUsxMBbUow==",
+              "timestamp" : 1798841424.003,
+              "uuid" : "D9A34ED7-428A-4869-87B2-EF30A32093C6"
+            }
+          ],
+          "childActivities" : [
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `PickerWheel (First Match)`_0_ADD06872-BD47-4F7D-BBF4-B6D8B34E0396.txt",
+                  "payloadId" : "0~eeV9WcqENOLNKqUoGZwY7C-gzIFjuPIi2hbl9WtB7KhuK_yqBZTrRVudhKil_U713DPsQNKrNAjmSUsxMBbUow==",
+                  "timestamp" : 1798841420.694,
+                  "uuid" : "8FB535B3-5EA9-4632-9B05-845FD8519A4A"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841419.729,
+                  "title" : "Checking existence of `PickerWheel (First Match)`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841420.693,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841420.694,
+                  "title" : "Debug description for `PickerWheel (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841419.726,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object PickerWheel (First Match)`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `PickerWheel (First Match)`_0_937CAF61-A7F3-45CD-9599-C9484996331F.txt",
+                  "payloadId" : "0~eeV9WcqENOLNKqUoGZwY7C-gzIFjuPIi2hbl9WtB7KhuK_yqBZTrRVudhKil_U713DPsQNKrNAjmSUsxMBbUow==",
+                  "timestamp" : 1798841423.399,
+                  "uuid" : "FBEDD5CC-BBF5-4923-B65C-3E77E441877F"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841421.719,
+                  "title" : "Checking existence of `PickerWheel (First Match)`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841423.398,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841423.399,
+                  "title" : "Debug description for `PickerWheel (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841421.718,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object PickerWheel (First Match)`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `PickerWheel (First Match)`_0_8891F494-E3E7-42FC-AE7E-CE8A71F58E69.txt",
+                  "payloadId" : "0~eeV9WcqENOLNKqUoGZwY7C-gzIFjuPIi2hbl9WtB7KhuK_yqBZTrRVudhKil_U713DPsQNKrNAjmSUsxMBbUow==",
+                  "timestamp" : 1798841424.003,
+                  "uuid" : "D9A34ED7-428A-4869-87B2-EF30A32093C6"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841423.691,
+                  "title" : "Checking existence of `PickerWheel (First Match)`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841424.003,
+                  "title" : "Debug description for `PickerWheel (First Match)`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798841424.003,
+                  "title" : "Capturing element debug description"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841423.689,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object PickerWheel (First Match)`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841424.004,
+              "title" : "Checking existence of `PickerWheel (First Match)`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841418.686,
+          "title" : "Waiting 5.0s for PickerWheel (First Match) to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_45F75CEC-888C-432F-A823-BF070E52A7F7.myapp",
+              "payloadId" : "0~NW9lzE3jfwiB5r9fjrfsOdANF_UfVMPcZs6krAicT_8YTy7M-xFlVeEBn1BJMHDlyqoz0d3lSxYWcJBy0YC76Q==",
+              "timestamp" : 1798841427.286,
+              "uuid" : "2E483FCD-A311-4615-A80A-3E2EA92E9709"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-01 at 10.10.27 PM",
+              "payloadId" : "0~2ni7AGqEyV9KCJCuQLw1cqob2Wl4FaCbv-DxtnpuYn3ULG6LWy4o7deunHiBvzbTqXSUBBZ3tRFNQWPxg8a2NA==",
+              "timestamp" : 1798841427.288,
+              "uuid" : "F0C3DA0E-3441-4B4E-A3E0-503E45D89616"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841426.582,
+              "title" : "Requesting snapshot of accessibility hierarchy for app with pid 40262"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841427.286,
+              "title" : "App UI hierarchy for com.example.myapp"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798841427.288,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841426.581,
+          "title" : "Collecting debug information to assist test failure triage"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "JourneyUITests.setClock(_:hour:)"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "JourneyUITests.testAnEventWrittenByHandKeepsItsEndAndTravel()"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "@objc JourneyUITests.testAnEventWrittenByHandKeepsItsEndAndTravel()"
+            }
+          ],
+          "isAssociatedWithFailure" : true,
+          "startTime" : 1798841427.391,
+          "title" : "XCTAssertTrue failed - Başlangıç tekerleği açılmadı"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798841427.444,
+          "title" : "Tear Down"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "B1250015-74C0-4355-B7F3-E2B6ACDD661A",
+        "deviceName" : "test",
+        "modelName" : "iPad Pro 11-inch (M4)",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}

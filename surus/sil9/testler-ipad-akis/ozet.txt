@@ -1,0 +1,20 @@
+Test Case '-[MyappUITests.JourneyUITests testABrokenAnswerWritesNothing]' passed (136.356 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:176: error: -[MyappUITests.JourneyUITests testADeleteCardTakesOnlyItsOwnEvent] : XCTAssertTrue failed - Yap yok: etkinlik eklenmedi
+Test Case '-[MyappUITests.JourneyUITests testADeleteCardTakesOnlyItsOwnEvent]' failed (52.175 seconds).
+Test Case '-[MyappUITests.JourneyUITests testADoubleTapSendsOnce]' passed (75.731 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAMessageBecomesThePlanAndStays]' passed (106.907 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventOnAcceptedWorkIsSaid]' passed (208.095 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (166.142 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:329: error: -[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel] : XCTAssertTrue failed - Başlangıç tekerleği açılmadı
+Test Case '-[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel]' failed (228.084 seconds).
+Test Case '-[MyappUITests.JourneyUITests testATickedLessonTakesHisTime]' passed (124.842 seconds).
+Test Case '-[MyappUITests.JourneyUITests testNoSportAndACorrection]' passed (93.521 seconds).
+Test Case '-[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen]' passed (59.358 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheAppliedPlanIsTakenBack]' passed (61.638 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheDayIsWrittenByHand]' passed (150.181 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheStopwatchIsSaved]' passed (95.866 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTomorrowsPlanIsNotToday]' passed (70.491 seconds).
+	 Executed 14 tests, with 2 failures (0 unexpected) in 1629.387 (1629.406) seconds
+	 Executed 14 tests, with 2 failures (0 unexpected) in 1629.387 (1629.410) seconds
+	 Executed 14 tests, with 2 failures (0 unexpected) in 1629.387 (1629.417) seconds
+** TEST EXECUTE FAILED **
