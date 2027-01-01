@@ -1,0 +1,65 @@
+durum 4 · ekran (440.0, 956.0)
+bakıldı
+---
+2	220,478	Ayumi
+düğme	163,77	Önceki gün
+düğme	220,77	1 Ocak Cuma
+düğme	277,77	Sonraki gün
+yazı	220,65	00:00:00, Hazır, Bugün 01:00:00
+yazı	154,54	00:00:00
+yazı	54,99	Hazır
+yazı	348,99	Bugün 01:00:00
+düğme	220,147	Başlat
+43	192,148	Oynat
+yazı	220,147	Başlat
+yazı	220,237	Bugün, %59
+yazı	55,237	Bugün
+yazı	389,237	%59
+düğme	90,324	TUS: 1 sa / 1 sa 53 dk
+düğme	90,324	%53, TUS, 1 sa / 1 sa 53 dk
+yazı	90,299	%53
+yazı	90,354	TUS
+yazı	90,379	1 sa / 1 sa 53 dk
+düğme	219,324	Bateri: 30 / 45 dk
+düğme	219,324	%66, Bateri, 30 / 45 dk
+yazı	220,299	%66
+yazı	220,354	Bateri
+yazı	220,379	30 / 45 dk
+düğme	349,324	Antrenman: Bugün yok
+düğme	349,324	–, Antrenman, Bugün yok
+yazı	349,299	–
+yazı	349,354	Antrenman
+yazı	349,379	Bugün yok
+yazı	83,442	Bugünün planı
+düğme	402,442	Günümü planla
+yazı	63,495	Etkinlikler
+düğme	220,531	20:00, Doğum günü, – 22:00
+yazı	48,530	20:00
+43	92,531	Tarih Ve Saat
+yazı	154,530	Doğum günü
+yazı	234,530	– 22:00
+43	408,530	İleri
+düğme	85,577	Doğum günü. 20:00–22:00 · 30 dk yol. Saatleri düzenle
+yazı	36,648	14:17
+yazı	153,648	TUS çalışması, Kilitli, 53 dk
+yazı	145,638	TUS çalışması
+43	212,639	Kilitli
+yazı	110,660	53 dk
+düğme	364,649	Başlat: TUS çalışması
+düğme	404,649	Tamamla: TUS çalışması
+yazı	42,703	Saatsiz
+yazı	56,746	Bateri, 45 dk
+yazı	56,736	Bateri
+yazı	52,758	45 dk
+düğme	350,747	Tamamla: Bateri
+düğme	402,746	İşlemler: Bateri
+43	402,746	Daha Fazla
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %100
+1	422,495	Düşey sarma çubuğu, 2 sayfa = %100
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+43	43,891	parlaklık en yüksek
+düğme	132,898	TUS
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
