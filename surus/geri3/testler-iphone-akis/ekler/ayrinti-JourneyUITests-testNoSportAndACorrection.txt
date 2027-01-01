@@ -1,0 +1,71 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "C389DEDB-8076-4924-B963-08C391E0F952",
+      "deviceName" : "test",
+      "modelName" : "iPhone 16 Pro Max",
+      "osBuildNumber" : "23C54",
+      "osVersion" : "26.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "duration" : "Ran for 1 minute, 8 seconds",
+  "durationInSeconds" : 68.4158980846405,
+  "hasMediaAttachments" : false,
+  "hasPerformanceMetrics" : false,
+  "startTime" : 1798824351.549,
+  "testDescription" : "Test case with 1 run",
+  "testIdentifier" : "JourneyUITests/testNoSportAndACorrection()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testNoSportAndACorrection",
+  "testName" : "testNoSportAndACorrection()",
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ],
+  "testResult" : "Failed",
+  "testRuns" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "name" : "JourneyUITests.applyPlan()",
+                  "nodeType" : "Source Code Reference"
+                },
+                {
+                  "name" : "JourneyUITests.testNoSportAndACorrection()",
+                  "nodeType" : "Source Code Reference"
+                },
+                {
+                  "name" : "@objc JourneyUITests.testNoSportAndACorrection()",
+                  "nodeType" : "Source Code Reference"
+                }
+              ],
+              "name" : "XCTAssertTrue failed - plan uygulanmadı",
+              "nodeType" : "Test Case Run",
+              "result" : "Failed"
+            }
+          ],
+          "duration" : "1m 8s",
+          "durationInSeconds" : 68.4158980846405,
+          "name" : "Test Scheme Action",
+          "nodeIdentifier" : "1",
+          "nodeType" : "Test Plan Configuration",
+          "result" : "Failed"
+        }
+      ],
+      "details" : "iOS Simulator 26.2",
+      "duration" : "1m 8s",
+      "durationInSeconds" : 68.4158980846405,
+      "name" : "iPhone 16 Pro Max",
+      "nodeIdentifier" : "C389DEDB-8076-4924-B963-08C391E0F952",
+      "nodeType" : "Device",
+      "result" : "Failed"
+    }
+  ]
+}
