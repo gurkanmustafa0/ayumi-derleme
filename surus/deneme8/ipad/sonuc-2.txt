@@ -1,0 +1,93 @@
+durum 4 · ekran (1210.0, 834.0)
+dokunuldu: Bugün
+beklendi
+dokunuldu: Bateri: 30 / 45 dk
+beklendi
+bakıldı
+HATA bulunamadı: BackButton
+beklendi
+bakıldı
+---
+2	605,417	Ayumi
+düğme	39,57	Kenar Çubuğunu Gizle
+yazı	73,106	Ayumi
+32	65,417	Kenar Çubuğu
+43	38,156	Parlaklık En Yüksek
+yazı	115,156	Bugün
+43	38,200	books.vertical
+yazı	115,200	TUS
+43	38,244	heart.text.square
+yazı	115,244	Yaşam
+43	38,288	chart.bar.xaxis
+yazı	115,288	İlerleme
+43	38,332	bubble.left.and.text.bubble.right
+yazı	115,332	Koç
+yazı	115,386	Ayarlar
+43	38,430	bell.badge
+yazı	115,430	Bildirimler
+43	38,474	externaldrive
+yazı	115,474	Veri ve yedek
+düğme	115,518	Tüm ayarlar
+43	38,518	Düzenle
+yazı	89,518	Tüm ayarlar
+1	212,445	Düşey sarma çubuğu, 1 sayfa = %0
+1	212,445	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	272,57	Yaşam
+yazı	297,106	Bateri
+yazı	315,171	30 dk
+35	720,206	 = %67
+35	720,206	 = %67
+düğme	720,245	+15 dk
+yazı	720,304	Bu hafta 1 gün, 30 dk.
+yazı	720,340	PARÇALAR
+düğme	720,400	Örnek parça · Nakarat, 95 BPM, Sonraki: 100 BPM'i dene (hedef 120)
+yazı	353,381	Örnek parça · Nakarat
+yazı	294,402	95 BPM
+yazı	380,421	Sonraki: 100 BPM'i dene (hedef 120)
+düğme	720,462	Parça ekle
+43	284,462	Ekle
+yazı	334,462	Parça ekle
+düğme	720,541	Süreyi düzelt
+düğme	720,585	Geçmiş
+düğme	720,629	Günlük hedef, 45 dk
+yazı	321,629	Günlük hedef
+yazı	720,629	Günlük hedef, 45 dk
+yazı	720,688	SON İKİ HAFTA
+yazı	331,725	Pzt
+yazı	461,725	Sal
+yazı	590,725	Çar
+yazı	720,725	Per
+yazı	849,725	Cum
+yazı	978,725	Cmt
+yazı	1108,725	Paz
+yazı	331,753	21. gün, yok
+yazı	331,769	21. gün, yok
+yazı	461,753	22. gün, yok
+yazı	461,769	22. gün, yok
+yazı	590,753	23. gün, yok
+yazı	590,769	23. gün, yok
+yazı	720,753	24. gün, yok
+yazı	720,769	24. gün, yok
+yazı	849,753	25. gün, yok
+yazı	849,769	25. gün, yok
+yazı	978,753	26. gün, yok
+yazı	978,769	26. gün, yok
+yazı	1108,753	27. gün, yok
+yazı	1108,769	27. gün, yok
+yazı	331,803	28. gün, yok
+yazı	331,819	28. gün, yok
+yazı	461,803	29. gün, yok
+yazı	461,819	29. gün, yok
+yazı	590,803	30. gün, yok
+yazı	590,819	30. gün, yok
+yazı	720,803	31. gün, yok
+yazı	720,819	31. gün, yok
+yazı	849,803	1. gün, 30 dakika
+yazı	849,819	1. gün, 30 dakika
+yazı	978,803	2. gün, yok
+yazı	978,819	2. gün, yok
+yazı	1108,803	3. gün, yok
+yazı	1108,819	3. gün, yok
+1	1192,447	Düşey sarma çubuğu, 2 sayfa = %0
+1	1192,447	Düşey sarma çubuğu, 2 sayfa = %0
+1	230,417	 = %100
