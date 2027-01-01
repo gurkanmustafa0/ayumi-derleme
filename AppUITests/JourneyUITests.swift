@@ -171,6 +171,61 @@ final class JourneyUITests: XCTestCase {
     }
 
 
+    private func runNewestCard(_ why: String) {
+        let go = app.buttons.matching(NSPredicate(format: "label == 'Yap'"))
+        XCTAssertTrue(go.firstMatch.waitForExistence(timeout: 10), "Yap yok: \(why)")
+        let waiting = go.count
+        let last = go.element(boundBy: waiting - 1)
+        show(last, "Yap")
+        last.tap()
+        let fewer = NSPredicate { _, _ in go.count < waiting }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: fewer, object: nil)], timeout: 15), .completed, why)
+    }
+
+
+
+
+
+
+    func testADeleteCardTakesOnlyItsOwnEvent() {
+        tab("Koç")
+        say("Bugün 20.00-22.00 doğum günü var, yol 30 dk", answer: "Takvime ekliyorum.")
+        runNewestCard("etkinlik eklenmedi")
+
+        say("Doğum gününü takvimden sil", answer: "Siliyorum.")
+        XCTAssertTrue(app.buttons["Yap"].firstMatch.waitForExistence(timeout: 10), "silme kartı gelmedi")
+
+        say("Doğum gününün saatini değiştir", answer: "Saati değiştiriyorum.")
+        let go = app.buttons.matching(NSPredicate(format: "label == 'Yap'"))
+        let two = NSPredicate { _, _ in go.count == 2 }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: two, object: nil)], timeout: 10), .completed, "iki bekleyen kart olmalı")
+        runNewestCard("saat değişmedi")
+
+        runNewestCard("eski kart bitmedi")
+        XCTAssertTrue(any("kart yazıldığından beri değişti").waitForExistence(timeout: 10), "eski kart neden yapmadığını söylemedi")
+        tab("Bugün")
+        let event = any("21:00", "Doğum günü")
+        for _ in 0..<6 where !event.exists { app.swipeUp() }
+        XCTAssertTrue(event.exists, "saati değişen etkinlik silinmiş ya da değişmemiş")
+
+        tab("Koç")
+        say("Doğum gününü yine takvimden sil", answer: "Siliyorum.")
+        runNewestCard("etkinlik silinmedi")
+        tab("Bugün")
+        XCTAssertTrue(any("Doğum günü").waitForNonExistence(timeout: 10), "etkinlik Bugün'de duruyor")
+        tab("Koç")
+        let undo = app.buttons.matching(NSPredicate(format: "label == 'Geri al'"))
+        XCTAssertTrue(undo.firstMatch.waitForExistence(timeout: 10), "Geri al yok")
+        let last = undo.element(boundBy: undo.count - 1)
+        show(last, "Geri al")
+        last.tap()
+        tab("Bugün")
+        let back = any("21:00", "Doğum günü")
+        for _ in 0..<6 where !back.exists { app.swipeUp() }
+        XCTAssertTrue(back.waitForExistence(timeout: 10), "geri alınan etkinlik dönmedi")
+    }
+
+
     func testAnEventWrittenByHandKeepsItsEndAndTravel() {
 
         writeDay("19:00-19:30 Kitap okuma")

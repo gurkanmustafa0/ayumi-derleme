@@ -526,7 +526,7 @@ public enum ClaudeBridge {
 
     public static func isTargetBound(_ command: CoachCommand) -> Bool {
         switch command.kind {
-        case .removeTask, .doneTask, .removeMeal, .editMeal, .completeReminder, .editReminder, .removeReminder,
+        case .removeTask, .doneTask, .removeEvent, .removeMeal, .editMeal, .completeReminder, .editReminder, .removeReminder,
              .removeGoal, .removePeriodGoal, .habitDone, .addVideo, .setWatched, .setRemaining, .setBookVideo,
              .setFilled, .setQuestionCounts, .completeReview, .editStudyRecord:
             return true

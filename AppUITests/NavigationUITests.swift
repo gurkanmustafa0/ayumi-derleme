@@ -81,7 +81,12 @@ final class NavigationUITests: XCTestCase {
     func testPagesOneAfterAnother() {
         tab("Yaşam")
         for name in ["Beslenme", "Uyku", "Vücut ölçümleri", "Apple Sağlık", "Beslenme"] {
-            app.staticTexts[name].firstMatch.tap()
+
+
+
+            let row = app.staticTexts[name].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "Yaşam'da \(name) satırı yok")
+            row.tap()
             XCTAssertTrue(title(name).waitForExistence(timeout: 5), name)
             back()
             XCTAssertTrue(lifeHome.waitForExistence(timeout: 5))
