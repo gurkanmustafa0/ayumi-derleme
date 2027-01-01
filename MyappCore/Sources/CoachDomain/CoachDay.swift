@@ -904,7 +904,7 @@ extension DayIntent {
         }
 
         let homeFrom = max(patch.outing.map { $0.kind == .library ? $0.latest : $0.latest } ?? nowMinute, nowMinute)
-        if !onlyMoves, !haveMeal, atHome || patch.outing?.kind != .library, homeFrom <= 21 * 60 + 30, homeFrom < 23 * 60 {
+        if !onlyMoves, !haveMeal, atHome || patch.outing?.worksThere != true, homeFrom <= 21 * 60 + 30, homeFrom < 23 * 60 {
             wanted.append(Task(title: "Akşam yemeği", minutes: Self.mealMinutes, area: "yasam", must: true))
         }
         if !onlyMoves, let snack = facts.snack, atHome, !openHas(.snack), !wants(.snack), kind(snack) == .snack, nowMinute < 18 * 60 {

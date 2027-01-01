@@ -567,8 +567,17 @@ extension DayIntent {
         }
         func start(_ old: CoachPilotState.TaskRecord) -> Int? { r.locks.first { $0.taskID == old.id }?.start }
         var left: [CoachPilotState.TaskRecord] = []
-        for old in r.tasks where out.replacing.contains(old.id) && keeps(old.title) {
-            if let new = same(old).first(where: { $0.minutes == old.minutes && at($0) == start(old) }) { bind(old, new) } else { left.append(old) }
+
+
+
+
+        let asked = r.tasks.filter { out.replacing.contains($0.id) && keeps($0.title) }
+        var settled: Set<UUID> = []
+        for old in asked where !settled.contains(old.id) {
+            let group = asked.filter { alike($0, old) && $0.minutes == old.minutes && start($0) == start(old) }
+            let written = same(old).filter { $0.minutes == old.minutes && at($0) == start(old) }
+            group.forEach { settled.insert($0.id) }
+            if group.count == written.count { for (o, n) in zip(group, written) { bind(o, n) } } else { left.append(contentsOf: group) }
         }
         var rest: [CoachPilotState.TaskRecord] = []
         for old in left {
@@ -710,9 +719,13 @@ extension DayIntent {
         if was.woke != now.woke { out.append("Kalkış saati: \(at(was.woke)) → \(at(now.woke))") }
         if was.outing != now.outing {
             if let o = now.outing {
-
-                let from = TodayText.clock(o.start % (24 * 60)), to = TodayText.clock(o.latest % (24 * 60))
-                if !draft.notes.contains(where: { $0.contains(from) && $0.contains(to) }) { out.append("\(from)–\(to) arası dışarıda sayılıyor") }
+                func c(_ m: Int) -> String { TodayText.clock(m % (24 * 60)) }
+                var line = "\(o.kind.title): \(c(o.start))–\(c(o.latest)) arası dışarıda sayılıyor"
+                if o.isUncertain { line += "; en erken dönüş \(c(o.earliest))" }
+                if let way = o.travel, way > 0 { line += "; yol \(TodayText.duration(way))" }
+                if let a = o.breakStart, let b = o.breakEnd { line += "; ara \(c(a))–\(c(b))" }
+                if o.studies == true { line += "; orada ders çalışılıyor, yalnız yol kapalı" }
+                out.append(line)
             } else { out.append("Dışarıda olma kaydı kalkıyor") }
         }
         if (was.refused ?? []) != (now.refused ?? []) { out.append("İstemediklerin listesi değişiyor") }
@@ -1042,10 +1055,12 @@ extension DayIntent {
 
 
         if writtenByCoach, energy == "hasta", !OwnerCondition.namesIllness(hisWords) {
-            func kind(_ title: String, _ area: String) -> DayRefusal? { area == "tus" ? .study : Self.kind(title) }
-            let written = tasks.filter { t in kind(t.title, t.area).map { paused.contains($0) && !patch.refused.contains($0.rawValue) } ?? false }
+
+            func kind(_ title: String, _ area: String) -> DayRefusal? { area == "tus" || Self.isTUSBlock(title) ? .study : Self.kind(title) }
+            let all = tasks.map { ($0.title, $0.area) } + fixed.map { ($0.title, "") }
+            let written = all.filter { t in kind(t.0, t.1).map { paused.contains($0) && !patch.refused.contains($0.rawValue) } ?? false }
             var names: [String] = []
-            for t in written where !names.contains(t.title) { names.append(t.title) }
+            for t in written where !names.contains(t.0) { names.append(t.0) }
             if !names.isEmpty {
                 problems.append("Gün hasta günü diye yazılmış ama planda \(names.joined(separator: ", ")) var; ikisi birlikte olmaz. Hafif bir şikâyetse gün yorgun günüdür; gerçekten hastaysa bu işler yazılmaz.")
             }
@@ -1321,19 +1336,6 @@ extension DayIntent {
 
 
         let from = max(try start.map(Self.minute) ?? 0, r.woke ?? 0)
-
-
-
-
-
-        if var trip = patch.outing, trip.kind == .other, r.outing?.kind != .other,
-           jobs.contains(where: { $0.lesson && trip.start < $0.start + $0.minutes && $0.start < trip.latest }) {
-            trip.kind = .library
-
-
-            if leave == nil { trip.start = max(min(trip.start, nowMinute - max(trip.travel ?? 0, 0)), 0) }
-            patch.outing = trip
-        }
         let off = Set(out.removingBlocks + out.skippingFixed)
         let back = state.settings.fixed(on: day) + r.fixed
         typealias Busy = (start: Int, end: Int, title: String)
@@ -1368,9 +1370,9 @@ extension DayIntent {
                 problems.append("\(name) çok geç bitiyor; en geç \(TodayText.clock(latest)) olmalı.")
             } else if let hit = taken.first(where: { $0.start < stop && job.start < $0.end }) {
                 problems.append("\(name) çakışıyor: \(hit.title) \(TodayText.clock(hit.start))–\(TodayText.clock(hit.end)).")
-            } else if !job.lesson, let trip = patch.outing, trip.kind == .library, trip.start < stop, job.start < trip.latest,
+            } else if !job.lesson, let trip = patch.outing, trip.worksThere, trip.start < stop, job.start < trip.latest,
                       let kind = Self.activityKind(job.title), [.workout, .drums, .shower].contains(kind) {
-                problems.append("\(name) kütüphanedeyken yapılamaz; dönüş \(TodayText.clock(trip.latest)).")
+                problems.append("\(name) \(trip.kind == .library ? "kütüphanedeyken" : "dışarıdayken") yapılamaz; dönüş \(TodayText.clock(trip.latest)).")
             }
             if stop <= MinuteRange.maxEnd { out.pins.append(.init(taskID: job.id, start: job.start, end: stop)) }
             taken.append((job.start, stop, job.title))
@@ -1479,17 +1481,32 @@ extension DayIntent {
                   leave == nil || nowMinute < old.latest else { return nil }
             return old
         }
-        let libraryEdit = prior?.kind == .library && (travel != nil || breakFrom != nil || breakTo != nil)
+        let libraryEdit = prior?.worksThere == true && (travel != nil || breakFrom != nil || breakTo != nil)
         let retainReturn = prior != nil && (leave != nil || libraryEdit) && returnFrom == nil && returnBy == nil
         if !cameBack, place != nil && place != "ev" || returnBy != nil || returnFrom != nil || retainReturn {
             let kind: DayOuting.Kind = prior?.kind ?? (place == "staj" ? .internship : place == "kutuphane" ? .library : .other)
 
 
 
-            let there = kind == .library ? max(nowMinute - max(travel ?? 0, 0), 0) : max(nowMinute, 0)
-            let start = try leave.map(Self.minute) ?? prior?.start ?? there
             let first = try returnFrom.map(Self.minute) ?? (retainReturn ? prior?.earliest : nil)
             let last = try returnBy.map(Self.minute) ?? (retainReturn ? prior?.latest : nil)
+
+
+
+
+
+
+            let from = try leave.map(Self.minute) ?? prior?.start ?? max(nowMinute, 0)
+            let lessons: [(Int, Int)] = tasks.filter { $0.area == "tus" }.compactMap { t in (try? t.start.map(Self.minute)).flatMap { $0 }.map { ($0, $0 + t.minutes) } }
+                + fixed.filter { Self.isTUSBlock($0.title) }.compactMap { f in
+                    guard let a = try? Self.minute(f.start), let b = try? Self.minute(f.end) else { return nil }
+                    return (a, b)
+                }
+            let studies = kind == .other && (prior?.studies == true
+                || (last ?? first).map { back in lessons.contains { from < $0.1 && $0.0 < back } } == true)
+            let works = kind == .library || studies
+            let there = works ? max(nowMinute - max(travel ?? 0, 0), 0) : max(nowMinute, 0)
+            let start = try leave.map(Self.minute) ?? prior?.start ?? there
             if let latest = last ?? first {
                 let earliest = min(first ?? latest, latest)
                 let keepBreak = breakFrom == nil && breakTo == nil &&
@@ -1500,28 +1517,30 @@ extension DayIntent {
                                        breakStart: keepBreak ? prior?.breakStart : newBreakStart,
                                        breakEnd: keepBreak ? prior?.breakEnd : newBreakEnd,
                                        travel: travel ?? prior?.travel)
+                if studies { outing.studies = true }
+                let place = kind == .library ? "Kütüphane" : "Dışarıdaki çalışma"
                 do { try outing.validate() } catch { throw Problem.fixedOrder(kind.title) }
 
 
-                if kind == .library, let from = outing.breakStart, let to = outing.breakEnd {
+                if works, let from = outing.breakStart, let to = outing.breakEnd {
                     let way = outing.travel ?? 0
                     if from < start + way || to > earliest - way {
-                        travelConflict = "Kütüphane molası (\(TodayText.clock(from))–\(TodayText.clock(to))) yol veya dönüş saatiyle çakışıyor. Hangi saati değiştirelim?"
+                        travelConflict = "\(place) molası (\(TodayText.clock(from))–\(TodayText.clock(to))) yol veya dönüş saatiyle çakışıyor. Hangi saati değiştirelim?"
                         outing.breakStart = nil
                         outing.breakEnd = nil
                     }
                 }
-                if kind == .library, travelConflict == nil {
+                if works, travelConflict == nil {
 
 
                     if let way = outing.travel, way > 0, earliest - start <= 2 * way {
-                        travelConflict = "Kütüphaneye gidiş ve dönüş toplam \(TodayText.duration(2 * way)). Çalışmaya zaman kalmıyor. Çıkışı mı, dönüşü mü değiştirelim?"
+                        travelConflict = "\(kind == .library ? "Kütüphaneye" : "Çalışacağın yere") gidiş ve dönüş toplam \(TodayText.duration(2 * way)). Çalışmaya zaman kalmıyor. Çıkışı mı, dönüşü mü değiştirelim?"
                     } else if !keepBreak, breakFrom == nil, breakTo == nil,
                               let from = prior?.breakStart, let to = prior?.breakEnd,
                               from < outing.latest, start < to, to > nowMinute {
 
 
-                        travelConflict = "Önceki mola (\(TodayText.clock(from))–\(TodayText.clock(to))) yeni kütüphane saatlerine sığmıyor. Molayı ne zamana alalım?"
+                        travelConflict = "Önceki mola (\(TodayText.clock(from))–\(TodayText.clock(to))) yeni \(kind == .library ? "kütüphane" : "dışarı") saatlerine sığmıyor. Molayı ne zamana alalım?"
                     }
                 }
                 patch.outing = outing
