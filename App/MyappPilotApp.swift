@@ -1257,7 +1257,11 @@ struct MyappPilotApp: App {
         let runner = CoachCommandRunner(today: today, life: life, coach: coach, profile: profile, link: link,
                                         open: openScreen, sync: deviceSync,
                                         backup: { CoachStrongBackup.make(store) },
-                                        restorePrevious: restorePreviousCopy, study: study, goalBooks: goalBooks, keptOn: { keptRanges(on: $0) })
+                                        restorePrevious: restorePreviousCopy, study: study, goalBooks: goalBooks, keptOn: { keptRanges(on: $0) },
+                                        periodResults: {
+                                            guard let period = today.goalBook.period, let day = today.day else { return nil }
+                                            return GoalsFormat.results(period, today: day, context: goalsContext)
+                                        })
         return CoachLineRunner(run: { command, card, item in await runner.runLine(command, card: card, item: item) },
                                stamp: { runner.stamp($0) }, stale: { runner.staleTarget($0, expected: $1) })
     }

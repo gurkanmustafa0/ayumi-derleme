@@ -9,9 +9,44 @@ import SharedKernel
 extension CoachCommand {
     static let metrics = ["kilo", "bel"]
 
+    public static let bodyMetrics = ["bel", "boyun", "kalca", "sagkol", "solkol", "gogus"]
+    static let bodyMetricNames = ["bel": "bel", "boyun": "boyun", "kalca": "kalça", "sagkol": "sağ kol", "solkol": "sol kol", "gogus": "göğüs"]
+
+    static let targetRanges: [(key: String, name: String, unit: String, range: ClosedRange<Int>)] = [
+        ("kcal", "kalori", "kcal", 800...6000), ("protein", "protein", "g", 20...400), ("carbs", "karbonhidrat", "g", 10...1000), ("fat", "yağ", "g", 10...400)]
+    public static let clearWord = "yok"
+    public static let habitFields = ["identity", "minimum", "after", "prep"]
+    public static let themeModes = ["sistem", "acik", "koyu"]
+
+
+
+
+    public static func exerciseSets(_ text: String?) -> [(reps: Int, kg: Double?)]? {
+        guard let text, text.count <= 200 else { return nil }
+        var out: [(reps: Int, kg: Double?)] = []
+        for raw in text.lowercased().split(whereSeparator: { $0 == "," || $0 == ";" }) {
+            let part = raw.replacingOccurrences(of: "×", with: "x").replacingOccurrences(of: "*", with: "x")
+                .replacingOccurrences(of: "kg", with: "").filter { !$0.isWhitespace }
+            let halves = part.split(separator: "x", omittingEmptySubsequences: false)
+            guard halves.count == 1 || halves.count == 2, halves[0].allSatisfy({ ("0"..."9").contains($0) }),
+                  let reps = Int(halves[0]), (1...200).contains(reps) else { return nil }
+            var kg: Double?
+            if halves.count == 2 {
+                guard halves[1].count <= 6, !halves[1].isEmpty, halves[1].allSatisfy({ ("0"..."9").contains($0) || $0 == "." }),
+                      let load = Double(halves[1]), (0...500).contains(load) else { return nil }
+                kg = load
+            }
+            out.append((reps, kg))
+        }
+        return (1...10).contains(out.count) ? out : nil
+    }
+    static func load(_ kg: Double) -> String { kg == kg.rounded() ? String(Int(kg)) : String(kg) }
+
     static let portionChoices: [Double] = [0.5, 1, 1.5, 2]
 
 
+
+    public static let writtenGapKinds: Set<Kind> = [.logMeasure, .setNutritionTargets, .logExercise, .startPeriod, .closePeriod, .setHabit, .setTheme]
     public static let laterTodayLifeKinds: Set<Kind> = [.undoDone, .habitDone, .carryOver, .dismissLeftovers, .replan,
                                                        .undoPlan, .editMeal, .addRecipeMeal, .saveRecipe, .removeRecipe,
                                                        .removeMeasurement, .editReminder, .importSchedule, .addPeriodGoal,
@@ -184,6 +219,68 @@ extension CoachCommand {
             guard let data = try? JSONSerialization.data(withJSONObject: rows, options: [.sortedKeys]),
                   let fixed = String(data: data, encoding: .utf8) else { return nil }
             return make(args: ["rows": .string(fixed)])
+        case .logMeasure:
+
+            guard let m = choice("metric", Self.bodyMetrics), let cm = amount, (10...300).contains(cm) else { return nil }
+            if date != nil {
+                guard let d = Self.day(date), d <= today, let first = try? today.adding(days: -366), d >= first else { return nil }
+            }
+            return make(amount: (cm * 10).rounded() / 10, date: date, args: ["metric": .string(m)])
+        case .setNutritionTargets:
+
+            var a: [String: JSONValue] = [:]
+            for t in Self.targetRanges where self.args[t.key] != nil {
+                if choice(t.key, [Self.clearWord]) != nil { a[t.key] = .string(Self.clearWord); continue }
+                guard let n = number(t.key), n == n.rounded(), t.range.contains(Int(n)) else { return nil }
+                a[t.key] = .number(n)
+            }
+            guard !a.isEmpty, a.count == self.args.keys.filter({ k in Self.targetRanges.contains { $0.key == k } }).count else { return nil }
+            return make(args: a)
+        case .logExercise:
+            guard let t = cleanTitle else { return nil }
+            if choice("sets", [Self.clearWord]) != nil { return make(title: t, args: ["sets": .string(Self.clearWord)]) }
+            guard let sets = Self.exerciseSets(string("sets")) else { return nil }
+            let written = sets.map { s in "\(s.reps)" + (s.kg.map { "x" + Self.load($0) } ?? "") }.joined(separator: ", ")
+            return make(title: t, args: ["sets": .string(written)])
+        case .startPeriod:
+
+            var a: [String: JSONValue] = [:]
+            guard let first = date == nil ? today : Self.day(date), let lo = try? today.adding(days: -31), let hi = try? today.adding(days: 31),
+                  first >= lo, first <= hi else { return nil }
+            if self.args["until"] != nil {
+                guard let until = Self.day(string("until")), until >= today, (7...366).contains(until.days(since: first) + 1) else { return nil }
+                a["until"] = .string(until.description)
+            }
+            return make(date: date == nil ? nil : first.description, args: a)
+        case .closePeriod:
+            if text != nil { guard cleanNote != nil else { return nil } }
+            return CoachCommand(kind: kind, text: cleanNote)
+        case .setHabit:
+
+            guard let t = cleanTitle else { return nil }
+            var a: [String: JSONValue] = [:]
+            for key in Self.habitFields where self.args[key] != nil {
+                guard let v = Self.cleanText(string(key), limit: 120) else { return nil }
+                a[key] = .string(v)
+            }
+            if self.args["minimumMinutes"] != nil {
+                guard let m = int("minimumMinutes"), (1...240).contains(m) else { return nil }
+                a["minimumMinutes"] = .number(Double(m))
+            }
+            guard !a.isEmpty else { return nil }
+            return make(title: t, args: a)
+        case .setTheme:
+            var a: [String: JSONValue] = [:]
+            if self.args["mode"] != nil {
+                guard let m = choice("mode", Self.themeModes) else { return nil }
+                a["mode"] = .string(m)
+            }
+            for key in ["light", "dark"] where self.args[key] != nil {
+                guard let name = Self.cleanText(string(key), limit: 40) else { return nil }
+                a[key] = .string(name)
+            }
+            guard !a.isEmpty else { return nil }
+            return make(args: a)
         default:
             return nil
         }
@@ -240,6 +337,34 @@ extension CoachCommand {
             if let a = amount { parts.append("\(Int(a)) TL") }
             if let p = Self.day(string("planDate")) { parts.append("konacağı gün: \(dayName(p))" + (string("planStart").map { " " + $0 } ?? "")) }
             return "Hatırlatıcıyı düzelt: \(t) · " + parts.joined(separator: ", ")
+        case .logMeasure:
+            let name = Self.bodyMetricNames[string("metric") ?? ""] ?? ""
+            return "Ölçüm: \(name) \(amount.map { Self.load($0) } ?? "") cm" + (Self.day(date).map { " · " + dayName($0) } ?? "")
+        case .setNutritionTargets:
+            let parts = Self.targetRanges.compactMap { t -> String? in
+                if string(t.key) == Self.clearWord, number(t.key) == nil { return "\(t.name) hedefi kalkar" }
+                return number(t.key).map { "\(t.name) \(Int($0)) \(t.unit)" }
+            }
+            return "Günlük hedef: " + parts.joined(separator: ", ")
+        case .logExercise:
+            if string("sets") == Self.clearWord { return "Bugünkü antrenmandan hareketi çıkar: \(t)" }
+            let sets = (Self.exerciseSets(string("sets")) ?? []).map { s in "\(s.reps)" + (s.kg.map { "×" + Self.load($0) + " kg" } ?? "") }
+            return "Bugünkü antrenmana hareket: \(t) · " + sets.joined(separator: ", ")
+        case .startPeriod:
+            return "Dönemi başlat: " + (Self.day(date).map(dayName) ?? "bugün") + (Self.day(string("until")).map { " – " + dayName($0) } ?? " (4 hafta)")
+        case .closePeriod:
+            return "Biten dönemi kapat, yenisini başlat" + (text.map { " · not: \($0)" } ?? "")
+        case .setHabit:
+            let names = ["identity": "kimlik", "minimum": "en küçük hâli", "after": "şundan sonra", "prep": "hazırlık"]
+            var parts = Self.habitFields.compactMap { key in string(key).map { "\(names[key] ?? key): " + ($0 == Self.clearWord ? "kalkar" : $0) } }
+            if let m = int("minimumMinutes") { parts.append("en küçük hâli \(m) dk") }
+            return "Alışkanlık ayrıntısı: \(t) · " + parts.joined(separator: ", ")
+        case .setTheme:
+            var parts: [String] = []
+            if let m = string("mode") { parts.append(["sistem": "sisteme uy", "acik": "açık", "koyu": "koyu"][m] ?? m) }
+            if let l = string("light") { parts.append("açık tema: \(l)") }
+            if let d = string("dark") { parts.append("koyu tema: \(d)") }
+            return "Görünüm: " + parts.joined(separator: ", ")
         case .importSchedule:
             let count = (string("rows").flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [Any] })?.count ?? 0
             return "Çizelge taslağını aç: \(count) satır (onaylamadan hiçbir şey yazılmaz)"

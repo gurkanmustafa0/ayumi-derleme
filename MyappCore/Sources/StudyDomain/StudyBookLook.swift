@@ -60,8 +60,10 @@ extension StudyBookFacts {
             let mine = records.filter { $0.sourceID == b.id }.sorted { ($0.day, $0.id.rawValue.uuidString) > ($1.day, $1.id.rawValue.uuidString) }
 
 
-            var count = min(lastRecords, mine.count)
-            while count < mine.count, count < lastRecords + 5, mine[count].day == mine[count - 1].day { count += 1 }
+
+            let asked = max(0, lastRecords)
+            var count = min(asked, mine.count)
+            while count > 0, count < mine.count, count < asked + 5, mine[count].day == mine[count - 1].day { count += 1 }
             let cutsADay = count < mine.count && count > 0 && mine[count].day == mine[count - 1].day
             for r in mine.prefix(count) {
 
