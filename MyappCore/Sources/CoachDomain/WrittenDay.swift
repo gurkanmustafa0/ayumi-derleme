@@ -724,7 +724,7 @@ extension DayIntent {
                 if o.isUncertain { line += "; en erken dönüş \(c(o.earliest))" }
                 if let way = o.travel, way > 0 { line += "; yol \(TodayText.duration(way))" }
                 if let a = o.breakStart, let b = o.breakEnd { line += "; ara \(c(a))–\(c(b))" }
-                if o.studies == true { line += "; orada ders çalışılıyor, yalnız yol kapalı" }
+                if o.studies == true { line += "; orada ders çalışılıyor, yalnız \(o.breakStart != nil && o.breakEnd != nil ? "yol ve ara" : "yol") kapalı" }
                 out.append(line)
             } else { out.append("Dışarıda olma kaydı kalkıyor") }
         }
@@ -910,6 +910,17 @@ extension DayIntent {
         return result(draft)
     }
 
+
+
+
+
+    static func isLesson(_ title: String, area: String?) -> Bool {
+        let name = (try? cleanTitle(UntimedWork.split(title).title)) ?? title
+        let activity = ["spor", "antrenman", "idman", "bateri", "davul", "bateri dersi", "davul dersi"]
+            .contains(TaskShaping.words(name).joined(separator: " "))
+        return area == "tus" ? !activity : isTUSBlock(name)
+    }
+
     private static func kind(_ title: String) -> DayRefusal? {
         if isTUSBlock(title) { return .study }
         switch activityKind(title) {
@@ -1056,8 +1067,8 @@ extension DayIntent {
 
         if writtenByCoach, energy == "hasta", !OwnerCondition.namesIllness(hisWords) {
 
-            func kind(_ title: String, _ area: String) -> DayRefusal? { area == "tus" || Self.isTUSBlock(title) ? .study : Self.kind(title) }
-            let all = tasks.map { ($0.title, $0.area) } + fixed.map { ($0.title, "") }
+            func kind(_ title: String, _ area: String?) -> DayRefusal? { Self.isLesson(title, area: area) ? .study : Self.kind(title) }
+            let all: [(String, String?)] = tasks.map { ($0.title, $0.area) } + fixed.map { ($0.title, nil) }
             let written = all.filter { t in kind(t.0, t.1).map { paused.contains($0) && !patch.refused.contains($0.rawValue) } ?? false }
             var names: [String] = []
             for t in written where !names.contains(t.0) { names.append(t.0) }
@@ -1228,10 +1239,7 @@ extension DayIntent {
         if tasks.isEmpty { problems.append("Planda hiç iş yok.") }
         for (t, start) in ordered {
             var title = try Self.cleanTitle(UntimedWork.split(t.title).title)
-
-            let activity = ["spor", "antrenman", "idman", "bateri", "davul", "bateri dersi", "davul dersi"]
-                .contains(TaskShaping.words(title).joined(separator: " "))
-            let lesson = t.area == "tus" ? !activity : Self.isTUSBlock(title)
+            let lesson = Self.isLesson(t.title, area: t.area)
             let module = lesson ? study : life
             let key = TaskShaping.matchKey(title)
             if lesson, key == TaskShaping.matchKey(Self.studyTitle) { title = Self.studyTitle }
@@ -1263,7 +1271,11 @@ extension DayIntent {
                 continue
             }
             guard let start else { problems.append("\(title) için saat yazılmamış."); continue }
-            if let i = listed.firstIndex(where: { $0.module == module && TaskShaping.matchKey($0.title) == key }) {
+
+
+
+            let named = listed.indices.filter { listed[$0].module == module && TaskShaping.matchKey(listed[$0].title) == key }
+            if let i = named.first(where: { listed[$0].minutes == t.minutes }) ?? named.first {
                 let own = listed.remove(at: i)
                 if own.minutes != t.minutes {
                     out.resizing[own.id] = t.minutes
@@ -1377,6 +1389,15 @@ extension DayIntent {
             if stop <= MinuteRange.maxEnd { out.pins.append(.init(taskID: job.id, start: job.start, end: stop)) }
             taken.append((job.start, stop, job.title))
             if job.lesson { placed += job.minutes }
+        }
+
+
+
+        if let trip = patch.outing, trip.worksThere {
+            for b in out.blocks where trip.start < b.end && b.start < trip.latest {
+                guard let kind = Self.activityKind(b.title), [.workout, .drums, .shower].contains(kind) else { continue }
+                problems.append("\(b.title) \(TodayText.clock(b.start)) \(trip.kind == .library ? "kütüphanedeyken" : "dışarıdayken") yapılamaz; dönüş \(TodayText.clock(trip.latest)).")
+            }
         }
 
 
@@ -1497,12 +1518,16 @@ extension DayIntent {
 
 
             let from = try leave.map(Self.minute) ?? prior?.start ?? max(nowMinute, 0)
-            let lessons: [(Int, Int)] = tasks.filter { $0.area == "tus" }.compactMap { t in (try? t.start.map(Self.minute)).flatMap { $0 }.map { ($0, $0 + t.minutes) } }
-                + fixed.filter { Self.isTUSBlock($0.title) }.compactMap { f in
+            let lessons: [(Int, Int)] = tasks.filter { Self.isLesson($0.title, area: $0.area) }.compactMap { t in (try? t.start.map(Self.minute)).flatMap { $0 }.map { ($0, $0 + t.minutes) } }
+                + fixed.filter { Self.isLesson($0.title, area: nil) }.compactMap { f in
                     guard let a = try? Self.minute(f.start), let b = try? Self.minute(f.end) else { return nil }
                     return (a, b)
                 }
-            let studies = kind == .other && (prior?.studies == true
+
+
+
+            let retold = leave != nil || returnFrom != nil || returnBy != nil
+            let studies = kind == .other && ((!retold && prior?.studies == true)
                 || (last ?? first).map { back in lessons.contains { from < $0.1 && $0.0 < back } } == true)
             let works = kind == .library || studies
             let there = works ? max(nowMinute - max(travel ?? 0, 0), 0) : max(nowMinute, 0)

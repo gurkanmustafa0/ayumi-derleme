@@ -424,6 +424,19 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
         return worstCase(inputTokens: tokens)
     }
 
+
+
+
+
+
+
+    public func lookContinuationWorstCaseNanoDollars(rounds: Int) -> Int64? {
+        guard lookTools != nil, web == nil, rounds > 0 else { return nil }
+        let (request, _) = counts
+        let round = Self.pausedBytesPerToken * maxTokens + CoachLook.roundByteBound
+        return worstCase(inputTokens: request + rounds * round)
+    }
+
     private var forCounting: ClaudeRequest {
         var copy = self
         copy.messages = messages.map { $0.withoutImageData.withoutResultData }
