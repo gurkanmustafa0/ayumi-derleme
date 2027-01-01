@@ -1,0 +1,74 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Gün planın
+yazıldı
+dokunuldu: Saatli planı önizle
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	173,118	Kapat
+düğme	173,118	Kapat
+yazı	417,118	Günümü planla
+1	670,118	Diğer seçenekler
+düğme	670,118	Diğer seçenekler
+43	670,118	Daha Fazla
+yazı	214,179	1 Ocak Cuma
+uzun-alan	417,344	Gün planın = 1 saat TUS, 45 dk bateri, 20 dk yürüyüş
+1	655,344	Düşey sarma çubuğu, 1 sayfa = %0
+yazı	405,515	1. satır okunamadı. Her satır saatle başlasın, örneğin: 09:00–10:00 TUS. Bir TUS bloğu 5–150 dk olabilir.
+düğme	417,575	Koç’a gönder
+43	360,575	Yukarı Ok Dairesi
+yazı	417,575	Koç’a gönder
+düğme	417,639	Saatli planı önizle
+43	347,639	Saat
+yazı	417,639	Saatli planı önizle
+1	689,438	Düşey sarma çubuğu, 1 sayfa = %0
+1	689,438	Düşey sarma çubuğu, 1 sayfa = %0
+24	417,845	Araç Çubuğu
+1	778,845	Tamam
+düğme	778,845	Tamam
+düğme	35,897	geri al
+düğme	80,897	[kapalı] Yinele
+düğme	125,897	[kapalı] Yapıştır
+1	417,897	Yazım Tahminleri
+1	262,897	“1”
+düğme	47,964	Tab
+20	121,964	Q
+20	187,964	W
+20	254,964	E
+20	320,964	R
+20	386,964	T
+20	452,964	Y
+20	518,964	U
+20	584,964	I
+20	650,964	O
+20	716,964	P
+20	790,964	delete
+20	57,1028	Büyük Harf Kilidi
+20	141,1028	A
+20	207,1028	S
+20	273,1028	D
+20	339,1028	F
+20	405,1028	G
+20	472,1028	H
+20	538,1028	J
+20	604,1028	K
+20	670,1028	L
+düğme	767,1028	return
+düğme	72,1093	shift
+20	171,1093	Z
+20	237,1093	X
+20	303,1093	C
+20	369,1093	V
+20	435,1093	B
+20	501,1093	N
+20	567,1093	M
+20	633,1093	,
+20	700,1093	.
+20	782,1093	shift
+düğme	40,1157	Sonraki klavye = Türkçe
+20	110,1157	numbers
+düğme	180,1157	Dictate
+20	424,1157	 
+20	683,1157	numbers
+düğme	782,1157	Klavyeyi gizle
