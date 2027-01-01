@@ -425,6 +425,14 @@ public struct DayDraft: Equatable, Sendable {
 
     public var notes: [String]
 
+
+
+
+    public var differences: [String] = []
+
+
+    public var unread: [String] = []
+
     public var patch: DayPatch? = nil
 
     public var dropping: [UUID] = []
@@ -1378,11 +1386,20 @@ extension CoachPilotState {
     private mutating func recordReplacement(_ draft: DayDraft, on day: LocalDay, revisionID: RevisionID, before: CoachPilotState) {
         guard var r = days[day.description], let i = r.accepted.indices.last,
               r.accepted[i].revisionID == revisionID.rawValue else { return }
+        r.accepted[i].factsWere = DayFactsChange(before: before.record(for: day), after: r)
+
+        if i == 0 {
+            let old = before.record(for: day), off = Set(draft.replacing + draft.recalling)
+            r.accepted[i].firstWas = FirstPlanState(locks: old.locks, tasks: old.tasks.filter { off.contains($0.id) })
+        }
         if draft.replacesEarlierPlan {
             r.accepted[i].replaced = draft.replacing + draft.recalling
             r.accepted[i].added = draft.tasks.map(\.id)
-        } else if !draft.recalling.isEmpty {
-            r.accepted[i].replaced = draft.recalling
+        } else {
+            if !draft.recalling.isEmpty { r.accepted[i].replaced = draft.recalling }
+
+
+            if !draft.tasks.isEmpty { r.accepted[i].added = draft.tasks.map(\.id) }
         }
 
 

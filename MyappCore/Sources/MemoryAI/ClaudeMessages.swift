@@ -110,6 +110,16 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
         }
 
 
+
+        init(role: String, blocks: [JSONValue], text: String) {
+            self.role = role
+            content = text
+            images = []
+            cached = false
+            self.blocks = blocks
+        }
+
+
         public var withCacheBreakpoint: Message { Message(role: role, content: content, images: images, cached: true) }
 
         private enum Keys: String, CodingKey { case role, content }
@@ -140,7 +150,7 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
         }
 
         var withoutImageData: Message {
-            if let blocks { return Message(pausedAssistant: blocks, text: content) }
+            if let blocks { return Message(role: role, blocks: blocks, text: content) }
             return Message(role: role, content: content,
                            images: images.map { ImageData(mediaType: $0.mediaType, base64: "") }, cached: cached)
         }
@@ -164,7 +174,7 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
                 else { return block }
                 return .object(["type": .string(type)])
             }
-            return Message(pausedAssistant: kept, text: content)
+            return Message(role: role, blocks: kept, text: content)
         }
     }
 
@@ -263,6 +273,25 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
     public private(set) var container: String?
 
 
+
+    public private(set) var lookTools: [JSONValue]?
+
+
+    public func looking(with tools: [JSONValue]) -> ClaudeRequest {
+        guard web == nil, !tools.isEmpty else { return self }
+        var next = self
+        next.lookTools = tools
+        return next
+    }
+
+
+    public func adding(_ more: [Message]) -> ClaudeRequest {
+        var next = self
+        next.messages += more
+        return next
+    }
+
+
     public var tools: [Tool]? {
         guard let web else { return nil }
         return [Tool(type: "web_search_20260318", name: "web_search", maxUses: web.searchLimit,
@@ -291,7 +320,7 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
         try c.encode(system, forKey: .system)
         try c.encode(messages, forKey: .messages)
         try c.encode(outputConfig, forKey: .outputConfig)
-        try c.encodeIfPresent(tools, forKey: .tools)
+        if let lookTools { try c.encode(lookTools, forKey: .tools) } else { try c.encodeIfPresent(tools, forKey: .tools) }
         try c.encodeIfPresent(container, forKey: .container)
         try c.encode(true, forKey: .stream)
     }

@@ -1283,11 +1283,8 @@ final class CoachScreenModel {
     }
     private static func storedRouting() -> Bool {
 
-        let defaults = UserDefaults.standard
-        if let value = defaults.object(forKey: routingKey) as? Bool { return value }
-        let enabled = defaults.object(forKey: modelKey) == nil
-        defaults.set(enabled, forKey: routingKey)
-        return enabled
+
+        UserDefaults.standard.object(forKey: routingKey) as? Bool ?? false
     }
     var routesDefault: Bool { automaticRouting && coachModel == .opus && !isRehearsal }
     var defaultModelLabel: String { routesDefault ? "Otomatik" : coachModel.shortName }
@@ -2345,7 +2342,7 @@ final class CoachScreenModel {
         if permitsToday, let day = turn.planningDay {
 
             let review = meaning.checked(CoachCommand.review(call.answer.commands, unreadable: call.answer.unreadableCommands,
-                                             today: day, fromWebOrPhoto: call.usedWeb || turn.photo))
+                                             today: day, fromWebOrPhoto: call.usedWeb || turn.photo), today: day)
             let made = CoachActionCard.cards(for: review.kept, dropped: review.dropped, day: day)
             bubble.cards = made.map { (card: CoachActionCard) -> CoachActionCard in stamped(card) }
         }
