@@ -1283,11 +1283,8 @@ final class CoachScreenModel {
     }
     private static func storedRouting() -> Bool {
 
-        let defaults = UserDefaults.standard
-        if let value = defaults.object(forKey: routingKey) as? Bool { return value }
-        let enabled = defaults.object(forKey: modelKey) == nil
-        defaults.set(enabled, forKey: routingKey)
-        return enabled
+
+        UserDefaults.standard.object(forKey: routingKey) as? Bool ?? false
     }
     var routesDefault: Bool { automaticRouting && coachModel == .opus && !isRehearsal }
     var defaultModelLabel: String { routesDefault ? "Otomatik" : coachModel.shortName }
