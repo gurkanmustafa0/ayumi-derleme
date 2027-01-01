@@ -298,8 +298,8 @@ extension CoachCommand {
                         [.init("title", "kayıttaki adıyla", required: true), .init("date", "YYYY-AA-GG", required: true)],
                         tier: .b, modules: life)
         case .editEvent:
-            return Spec(kind, .life, "Etkinliği düzelt (yinelenen bütün değişir)",
-                        [.init("title", "", required: true), .init("date", "durduğu gün", required: true),
+            return Spec(kind, .life, "Etkinliği düzelt",
+                        [.init("title", "", required: true), .init("date", "durduğu gün", required: true), .init("scope", "seri: yinelenenin hepsi, o isterse"),
                          .init("newTitle", ""), .init("newDate", ""), .init("start", "yok: bütün gün"), .init("end", ""), .init("minutes", ""),
                          .init("every", ""), .init("unit", "yok: yineleme kalkar"), .init("until", ""), .init("remind", ""), .init("remindAt", "")],
                         tier: .b, modules: life + coach)

@@ -221,9 +221,15 @@ extension CoachCommand {
             return make(args: ["rows": .string(fixed)])
         case .logMeasure:
 
+
+
+
+
+
             guard let m = choice("metric", Self.bodyMetrics), let cm = amount, (10...300).contains(cm) else { return nil }
             if date != nil {
-                guard let d = Self.day(date), d <= today, let first = try? today.adding(days: -366), d >= first else { return nil }
+                guard let d = Self.day(date), let last = try? today.adding(days: 1), d <= last,
+                      let first = try? today.adding(days: -366), d >= first else { return nil }
             }
             return make(amount: (cm * 10).rounded() / 10, date: date, args: ["metric": .string(m)])
         case .setNutritionTargets:
@@ -339,7 +345,7 @@ extension CoachCommand {
             return "Hatırlatıcıyı düzelt: \(t) · " + parts.joined(separator: ", ")
         case .logMeasure:
             let name = Self.bodyMetricNames[string("metric") ?? ""] ?? ""
-            return "Ölçüm: \(name) \(amount.map { Self.load($0) } ?? "") cm" + (Self.day(date).map { " · " + dayName($0) } ?? "")
+            return "Ölçüm: \(name) \(amount.map { Self.load($0) } ?? "") cm" + (Self.day(date).map { " · " + $0.description } ?? "")
         case .setNutritionTargets:
             let parts = Self.targetRanges.compactMap { t -> String? in
                 if string(t.key) == Self.clearWord, number(t.key) == nil { return "\(t.name) hedefi kalkar" }

@@ -608,6 +608,10 @@ public enum ClaudeReply: Equatable, Sendable {
     static func isDamaged(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data))?.isDamaged == true }
 
 
+
+    static func isWhole(_ data: Data) -> Bool { (try? JSONDecoder().decode(Raw.self, from: data)).map { !$0.isDamaged } ?? false }
+
+
     static func isCacheCounted(_ data: Data) -> Bool {
         guard let usage = (try? JSONDecoder().decode(Raw.self, from: data))?.usage else { return false }
         return usage.cache_creation_input_tokens != nil && usage.cache_read_input_tokens != nil

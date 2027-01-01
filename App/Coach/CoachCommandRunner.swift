@@ -139,6 +139,10 @@ struct CoachCommandRunner {
 
 
         case .habitDone: return c.bool("done") == false
+
+
+
+        case .editEvent, .logExercise, .setHabit, .closePeriod: return true
         default: return false
         }
     }
@@ -150,6 +154,7 @@ struct CoachCommandRunner {
         switch c.kind {
         case .removeFixedBlock: return fixedRemovalStamp(c)
         case .editReminder, .completeReminder, .removeReminder, .removeGoal, .habitDone: return bridgeStamp(c)
+        case .editEvent, .logExercise, .setHabit, .closePeriod: return writtenStamp(c)
         case .forgetNote:
             guard let profile, let text = c.text,
                   case .success(let fact) = Self.one(profile.state?.facts ?? [], named: text, { $0.text }, where: "Tanışma notlarında")
@@ -193,7 +198,7 @@ struct CoachCommandRunner {
             return "Not değişti veya doğrulanamadı. Silmedim. Güncel notları kontrol et."
         }
         if c.kind == .removeFixedBlock { return "Sabit zaman değişti ya da doğrulanamadı. Kaldırmadım. Yeniden kontrol et." }
-        if [.editReminder, .completeReminder, .removeReminder, .removeGoal].contains(c.kind) {
+        if [.editReminder, .completeReminder, .removeReminder, .removeGoal, .editEvent, .logExercise, .setHabit, .closePeriod].contains(c.kind) {
             return "Bu kayıt kart yazıldığından beri değişti, silindi ya da doğrulanamadı. Hiçbir şey yazılmadı; güncel hâline bakıp yeniden iste."
         }
         if c.kind == .syncResolve || c.kind == .syncFirstStart {
@@ -537,6 +542,7 @@ struct CoachCommandRunner {
             case .success(let row):
 
                 guard let stored = life.state?.events.first(where: { $0.id == row.id }), let own = stored.localDay else { return "Etkinlik okunamadı." }
+                if let why = stored.scopeRefusal(wholeSeries: c.string("scope") == CoachCommand.wholeSeriesWord) { return why }
                 var change = LifePilotState.EventRecord.Change()
                 change.title = c.string("newTitle"); change.day = CoachCommand.day(c.string("newDate"))
                 change.allDay = c.start == CoachCommand.noHourWord

@@ -902,11 +902,6 @@ extension DayIntent {
         draft.unread += wrong
 
 
-
-
-        if ((try? state.acceptedPlan(for: day)) ?? nil) == nil {
-            return try refused(wrong, nil, on: day, in: state, nowMinute: nowMinute, studied: made.studied, makeID: makeID)
-        }
         return result(draft)
     }
 

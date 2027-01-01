@@ -132,3 +132,39 @@ public extension LifePilotState {
         return Self.checkTargets(t) ? t : nil
     }
 }
+
+extension LifePilotState {
+
+    public enum MeasureDay: Equatable, Sendable {
+
+        case now
+
+        case earlier(Date)
+
+        case future
+    }
+
+
+
+
+
+    public static func measureDay(written: LocalDay?, now: Date, zone: TimeZone) -> MeasureDay {
+        guard let written else { return .now }
+        guard let today = try? LocalDay(containing: now, in: zone) else { return .future }
+        if written == today { return .now }
+        guard written < today, let start = try? written.start(in: zone) else { return .future }
+        return .earlier(start)
+    }
+}
+
+extension LifePilotState.EventRecord {
+
+
+
+
+
+    public func scopeRefusal(wholeSeries: Bool) -> String? {
+        guard isRepeating, !wholeSeries else { return nil }
+        return "\"\(title)\" yinelenen bir etkinlik. Sohbetten yalnız bütün günleri birlikte değişir; tek gününü Takvim'de o güne basarak değiştir. Hepsi değişsin istiyorsan öyle söyle. Hiçbir şey yazılmadı."
+    }
+}

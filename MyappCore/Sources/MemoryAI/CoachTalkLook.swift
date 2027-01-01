@@ -63,18 +63,25 @@ public struct CoachTalkLook: Equatable, Sendable {
             let pool = CoachLook.words(l.text)
             return wanted.allSatisfy { x in pool.contains { CoachLook.names(x, $0) } }
         }
-        var out: [String] = [], found = 0, left = 0
-        for t in talks {
-            let mine = t.lines.filter(holds)
+
+
+
+
+        var hits: [(talk: Int, line: Line)] = []
+        for (i, t) in talks.enumerated() { hits += t.lines.filter(holds).map { (i, $0) } }
+        var left = 0
+        if !wanted.isEmpty, hits.count > Self.maxFound {
+            let newest = hits.enumerated().sorted { $0.element.line.at != $1.element.line.at ? $0.element.line.at > $1.element.line.at : $0.offset < $1.offset }
+            let keep = Set(newest.prefix(Self.maxFound).map(\.offset))
+            left = hits.count - keep.count
+            hits = hits.enumerated().filter { keep.contains($0.offset) }.map(\.element)
+        }
+        var out: [String] = []
+        for (i, t) in talks.enumerated() {
+            let mine = hits.filter { $0.talk == i }.map(\.line)
             guard !mine.isEmpty else { continue }
-
-
-            let take = wanted.isEmpty ? mine : Array(mine.suffix(max(0, Self.maxFound - found)))
-            left += mine.count - take.count
-            found += take.count
-            guard !take.isEmpty else { continue }
             out.append("Sohbet «\(t.title)»:")
-            out += take.map { shown($0, zone, withDay: day.isEmpty) }
+            out += mine.map { shown($0, zone, withDay: day.isEmpty) }
         }
         if out.isEmpty {
             let what = wanted.isEmpty ? "O gün okunabilen sohbetlerde yazılmış bir şey yok." : "Bu söz okunabilen \(talks.count) sohbette geçmiyor."
@@ -99,7 +106,11 @@ extension CoachChatLog {
             let open = c.messages.dropFirst(c.historyStart).filter { !$0.isNote && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             guard let mark, c.notesDigest == mark, !open.isEmpty else { closed += 1; continue }
 
-            talks.append(.init(title: c.historyStart > 0 ? "adı okunmuyor" : c.title, lines: open.map { .init(at: $0.createdAt, fromCoach: $0.fromCoach, text: $0.text) }))
+
+
+
+            let name = open.first { !$0.fromCoach }.map { Self.title(from: $0.text) } ?? "Koç yazdı"
+            talks.append(.init(title: name, lines: open.map { .init(at: $0.createdAt, fromCoach: $0.fromCoach, text: $0.text) }))
         }
         return CoachTalkLook(talks: talks, closed: closed)
     }
