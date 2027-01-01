@@ -147,7 +147,10 @@ struct AskedChange: Equatable {
     }
 
 
-    func allows(from: (start: Int?, minutes: Int), to: (start: Int?, minutes: Int)) -> Bool {
+
+
+
+    func allows(from: (start: Int?, minutes: Int), to: (start: Int?, minutes: Int), inBlocks: Bool = false) -> Bool {
         guard !isUnclear else { return false }
         switch length {
         case .unsaid: guard to.minutes == from.minutes else { return false }
@@ -156,7 +159,7 @@ struct AskedChange: Equatable {
         case .longer: guard to.minutes > from.minutes else { return false }
         case .shorter: guard to.minutes < from.minutes else { return false }
         }
-        if start == .unsaid { return length != .unsaid && (from.start == nil || to.start == from.start) }
+        if start == .unsaid { return length != .unsaid && (inBlocks || from.start == nil || to.start == from.start) }
         guard let new = to.start else { return false }
         if case .at(let hours) = start { return hours.contains(new % 1440) }
         guard let old = from.start else { return true }

@@ -199,10 +199,10 @@ extension DayIntent {
     }
 
     private static func asksToChange(_ title: String, among titles: [String], from: (start: Int?, minutes: Int),
-                                     to: (start: Int?, minutes: Int)?, in said: [(words: [String], asks: Bool)]) -> Bool {
+                                     to: (start: Int?, minutes: Int)?, in said: [(words: [String], asks: Bool)], inBlocks: Bool = false) -> Bool {
         let asked = askedChange(title, among: titles, from: from.start, in: said)
         guard let to else { return asked.removes }
-        return !asked.removes && (asked.change?.allows(from: from, to: to) ?? false)
+        return !asked.removes && (asked.change?.allows(from: from, to: to, inBlocks: inBlocks) ?? false)
     }
 
 
@@ -458,8 +458,8 @@ extension DayIntent {
             words(of: title, orders: false).contains { !DayIntent.keepWords($0).isEmpty }
         }
 
-        func allows(_ title: String, from: (start: Int?, minutes: Int), to: (start: Int?, minutes: Int)) -> Bool {
-            DayIntent.asksToChange(title, among: titles, from: from, to: to, in: said)
+        func allows(_ title: String, from: (start: Int?, minutes: Int), to: (start: Int?, minutes: Int), inBlocks: Bool = false) -> Bool {
+            DayIntent.asksToChange(title, among: titles, from: from, to: to, in: said, inBlocks: inBlocks)
         }
 
         func isSpecific(_ title: String, from: Int?) -> Bool {
@@ -585,6 +585,15 @@ extension DayIntent {
             guard (try? copy.apply(draft, on: day, operationID: OperationID(UUID()))) != nil,
                   let shown = try? state.previewing(draft, on: day, nowMinute: nowMinute, calendar: calendar) else { return nil }
             var after = rows(copy, shown.plan), out: [String] = []
+
+
+
+
+            let blocks = Dictionary(grouping: after, by: { TaskShaping.matchKey($0.task.title) }).filter { $0.value.count > 1 }
+            func together(_ title: String) -> (start: Int?, minutes: Int)? {
+                blocks[TaskShaping.matchKey(title)].map { g in (g.compactMap(\.start).min(), g.reduce(0) { $0 + $1.task.minutes }) }
+            }
+            var weighed = Set<String>()
             let leaving = Set(draft.moving + draft.skipping)
             for b in before {
                 let title = b.task.title, held = isHeld(title), named = isNamed(title, from: b.start)
@@ -606,14 +615,24 @@ extension DayIntent {
                 if held, task != b.task || !still { out.append("\(title) değişiyor; ona dokunma dedin.") }
                 let changed = a.task.minutes != b.task.minutes || !still
 
-                if !held, (limits.limited && changed) || named,
+                if !held, named, let all = together(title) {
+                    weighed.insert(TaskShaping.matchKey(title))
+                    if !limits.allows(title, from: (b.start, b.task.minutes), to: all, inBlocks: true) {
+                        out.append("\(title) söylediğinden başka bir saate ya da süreye yazılmış.")
+                    }
+                } else if !held, (limits.limited && changed) || named,
                    !limits.allows(title, from: (b.start, b.task.minutes), to: (a.start, a.task.minutes)) {
                     out.append("\(title) söylediğinden başka bir saate ya da süreye yazılmış.")
                 }
             }
             if !mayAdd { out += after.filter { !limits.wants($0.task.title) }.map { "\($0.task.title) ekleniyor; bunu istemedin." } }
-            out += after.filter { limits.wants($0.task.title) && limits.contradicts($0.task.title, start: $0.start, minutes: $0.task.minutes) }
-                .map { "\($0.task.title) söylediğinden başka bir saate ya da süreye yazılmış." }
+            for a in after where limits.wants(a.task.title) {
+                let key = TaskShaping.matchKey(a.task.title), all = together(a.task.title)
+                guard weighed.insert(key).inserted || all == nil else { continue }
+                if limits.contradicts(a.task.title, start: all?.start ?? a.start, minutes: all?.minutes ?? a.task.minutes) {
+                    out.append("\(a.task.title) söylediğinden başka bir saate ya da süreye yazılmış.")
+                }
+            }
 
 
             struct Slot: Hashable { let title: String; let start: Int; let end: Int }
@@ -785,6 +804,12 @@ extension DayIntent {
 
         let exclusions = Self.explicitExclusions(ownerText) + spokenRefusals
         let ahead = tomorrow == true || (forDate != nil && nowMinute == CoachPilotState.aheadNowMinute)
+
+
+
+
+
+
         let sick = energy == "hasta" || OwnerCondition.reportsIllness(ownerText ?? "")
         let away = state.isAway(day)
         let approved = approvedActivityDay == day && Self.acknowledges(ownerText ?? "") ? approvedActivities : []
@@ -798,13 +823,14 @@ extension DayIntent {
 
             let planned = tasks.contains { $0.area == "tus" ? what == .study : Self.kind($0.title) == what }
                 || fixed.contains { Self.kind($0.title) == what }
-            let agreed = no && !planned && !wants(what) && mentioned.contains { !$0.asks && !Self.keeps($0.words) && Self.says({ $0 != "degil" && Self.isNo($0) }, of: what, in: $0.words) }
+            let saidNo = mentioned.contains { !$0.asks && !Self.keeps($0.words) && Self.says({ $0 != "degil" && Self.isNo($0) }, of: what, in: $0.words) }
+            let agreed = no && !planned && !wants(what) && saidNo
             if exclusions.contains(what) || agreed {
                 if !patch.refused.contains(what.rawValue) { patch.refused.append(what.rawValue) }
             } else if yes, wants(what) {
                 patch.refused.removeAll { $0 == what.rawValue }
             }
-            if sick || (away && what != .study), !wants(what) { paused.insert(what) }
+            if (sick && (!planned || saidNo)) || (away && what != .study), !wants(what) { paused.insert(what) }
         }
         let noStudy = patch.refused.contains(DayRefusal.study.rawValue)
 
@@ -999,7 +1025,14 @@ extension DayIntent {
                 }
 
                 if compared.insert("\(module) \(key)").inserted {
-                    func same(_ title: String) -> Bool { TaskShaping.matchKey(UntimedWork.split(title).title) == key }
+
+
+                    func same(_ title: String) -> Bool {
+                        let name = UntimedWork.split(title).title
+                        if TaskShaping.matchKey(name) == key { return true }
+                        guard name.hasSuffix(")"), let open = name.lastIndex(of: "(") else { return false }
+                        return TaskShaping.matchKey(String(name[..<open])) == key
+                    }
                     let before = own.minutes + (listed + old).filter { $0.module == module && TaskShaping.matchKey($0.title) == key }.reduce(0) { $0 + $1.minutes }
                     let now = ordered.filter { ($0.0.area == "tus") == (t.area == "tus") && same($0.0.title) }.reduce(0) { $0 + $1.0.minutes }
                     if before != now { changes.append("\(own.title): \(TodayText.duration(before)) → \(TodayText.duration(now))") }
