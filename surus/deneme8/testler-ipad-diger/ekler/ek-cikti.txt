@@ -32,10 +32,7 @@ Skipped export for NavigationUITests/testChangingTabsAtOnce(): no matching attac
 
 Skipped export for NavigationUITests/testGoingBackAtOnceIsKept(): no matching attachments
 
-Exported 3 attachments for: NavigationUITests/testPagesOneAfterAnother():
-File: 24904A7E-1867-4C9C-A2C6-64BEC8E3CB70.txt, suggested name: "Complete Issue Description.txt"
-File: 7FB87B52-F400-44EB-BB0B-BCBF889AF228.txt, suggested name: "App UI hierarchy for com.example_0_753CF84E-7236-4278-A33F-018E9675184C.myapp"
-File: 90B9BF5D-4D34-4B61-9523-D6B504529843, suggested name: "UI Snapshot 2027-01-01 at 08.45.24 PM"
+Skipped export for NavigationUITests/testPagesOneAfterAnother(): no matching attachments
 
 Skipped export for NavigationUITests/testRetryAsksFirst(): no matching attachments
 
