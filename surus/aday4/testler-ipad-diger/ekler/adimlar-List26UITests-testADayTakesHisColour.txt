@@ -1,0 +1,151 @@
+{
+  "testIdentifier" : "List26UITests/testADayTakesHisColour()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testADayTakesHisColour",
+  "testName" : "testADayTakesHisColour()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2027-01-01 at 05.58.28 PM.mp4",
+              "payloadId" : "0~l-FcxTthfypzY8WK7Q7lVw1n-DKOYmls7vTtui7_8IhZNPshohMCC2U3Tuo8MrtNrLmxttz9B3vE_Gpl8iUdIg==",
+              "timestamp" : 1798826308.236,
+              "uuid" : "C92AE135-2D02-4C03-914A-0587A23BBBE0"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798826308.236,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798826307.201,
+          "title" : "Start Test at 2027-01-01 17:58:27.200"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798826308.239,
+          "title" : "Set Up"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798826324.575,
+                  "title" : "Setting up automation session"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798826326.282,
+                  "title" : "Wait for com.example.myapp to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798826308.263,
+              "title" : "Launch com.example.myapp"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798826308.262,
+          "title" : "Open com.example.myapp"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"İlerleme\" NavigationBar`_0_03FC29B9-D16A-4BAA-938F-CB383BB5D802.txt",
+              "payloadId" : "0~rJh-0Xp4trkXuQPQxMHgw3YQttxvBYBduxkFhPbxRP3RsCsNO0PVyxzmDvrnuvnS3tYVWvm6Plj9Lcb3psmdFA==",
+              "timestamp" : 1798826364.425,
+              "uuid" : "933ABD03-BAA7-4D69-9DDA-BEAE4F91C3F6"
+            }
+          ],
+          "childActivities" : [
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"İlerleme\" NavigationBar`_0_03FC29B9-D16A-4BAA-938F-CB383BB5D802.txt",
+                  "payloadId" : "0~rJh-0Xp4trkXuQPQxMHgw3YQttxvBYBduxkFhPbxRP3RsCsNO0PVyxzmDvrnuvnS3tYVWvm6Plj9Lcb3psmdFA==",
+                  "timestamp" : 1798826364.425,
+                  "uuid" : "933ABD03-BAA7-4D69-9DDA-BEAE4F91C3F6"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "childActivities" : [
+                    {
+                      "childActivities" : [
+                        {
+                          "isAssociatedWithFailure" : false,
+                          "title" : "implicit closure #1 in List26UITests.testADayTakesHisColour()"
+                        },
+                        {
+                          "isAssociatedWithFailure" : false,
+                          "title" : "partial apply for implicit closure #1 in List26UITests.testADayTakesHisColour()"
+                        },
+                        {
+                          "isAssociatedWithFailure" : false,
+                          "title" : "List26UITests.testADayTakesHisColour()"
+                        },
+                        {
+                          "isAssociatedWithFailure" : false,
+                          "title" : "@objc List26UITests.testADayTakesHisColour()"
+                        }
+                      ],
+                      "isAssociatedWithFailure" : true,
+                      "startTime" : 1798826362.696,
+                      "title" : "Failed to get matching snapshots: Timed out while evaluating UI query."
+                    }
+                  ],
+                  "isAssociatedWithFailure" : true,
+                  "startTime" : 1798826332.634,
+                  "title" : "Checking existence of `\"İlerleme\" NavigationBar`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798826364.419,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798826364.425,
+                  "title" : "Debug description for `\"İlerleme\" NavigationBar`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798826332.631,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"İlerleme\" NavigationBar`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798826364.433,
+              "title" : "Tear Down"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798826331.608,
+          "title" : "Waiting 90.0s for \"İlerleme\" NavigationBar to exist"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "5C11CB2F-E5EC-4F3E-A632-9027EF918FA3",
+        "deviceName" : "test",
+        "modelName" : "iPad Pro 11-inch (M4)",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}
