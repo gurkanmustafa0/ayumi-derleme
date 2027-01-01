@@ -1,0 +1,25 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Bitir
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+1	173,313	Sonra
+düğme	173,313	Sonra
+yazı	417,313	Çalışmayı kaydet
+1	655,313	Kaydet
+düğme	655,313	Kaydet
+yazı	417,407	00:00:35
+yazı	186,496	Kitap
+düğme	417,496	Kitap, Atanmamış
+yazı	608,496	Atanmamış
+yazı	417,543	Kitap seçmeden de kaydedebilirsin; süre günün toplamına yazılır, kitabı sonra seçersin.
+1	417,610	Yatay sarma çubuğu, 1 sayfa = %0
+anahtar	417,651	Kayıt gününü ben seçeyim = 0
+yazı	267,651	Kayıt gününü ben seçeyim
+anahtar	643,651	 = 0
+yazı	417,690	05.00'i aşan çalışma, geçtiği günlere bölünür.
+düğme	417,747	Kaydetmeden kapat
+1	689,633	Düşey sarma çubuğu, 1 sayfa = %0
+1	689,633	Düşey sarma çubuğu, 1 sayfa = %0
