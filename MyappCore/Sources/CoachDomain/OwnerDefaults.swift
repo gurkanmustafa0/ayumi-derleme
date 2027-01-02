@@ -145,8 +145,32 @@ extension CoachPilotState {
 
 
 
+
+
+
+    @discardableResult
+    mutating func dropDayCopiesOfDefaultTimes() -> Bool {
+        var changed = false
+        for (key, record) in days where defaultTimeIsTwice(key, record) {
+            guard let day = try? Self.day(fromKey: key) else { continue }
+            let weekly = Set(settings.fixed(on: day).map(\.id))
+            days[key]?.fixed.removeAll { b in weekly.contains(b.id) && Self.wednesdayDrumsBlocks.contains { $0.id == b.id } }
+            changed = true
+        }
+        return changed
+    }
+
+    private func defaultTimeIsTwice(_ key: String, _ record: DayRecord) -> Bool {
+        let own = record.fixed.filter { b in Self.wednesdayDrumsBlocks.contains { $0.id == b.id } }
+        guard !own.isEmpty, let day = try? Self.day(fromKey: key) else { return false }
+        let weekly = settings.fixed(on: day)
+        return own.contains { b in weekly.contains { $0.id == b.id } }
+    }
+
+
+
     var markedDefaultTimesAreMissing: Bool {
-        days.contains { !markedDefaultTimesWithoutATime($0.key, $0.value).isEmpty }
+        days.contains { !markedDefaultTimesWithoutATime($0.key, $0.value).isEmpty || defaultTimeIsTwice($0.key, $0.value) }
     }
 
 
@@ -212,6 +236,7 @@ extension CoachPilotState {
 
 
 
+        if today != nil, dropDayCopiesOfDefaultTimes() { changed = true }
         if today != nil, keepMarkedDefaultTimes() { changed = true }
         if !done.contains(Self.timeRulesDefault) {
             if settings.timeRules == nil { settings.timeRules = .ownerDefault }
