@@ -1,0 +1,18 @@
+Test Case '-[MyappUITests.JourneyUITests testABrokenAnswerWritesNothing]' passed (133.478 seconds).
+Test Case '-[MyappUITests.JourneyUITests testADoubleTapSendsOnce]' passed (97.243 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAMessageBecomesThePlanAndStays]' passed (109.455 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventIsTakenAwayBroughtBackAndChanged]' passed (133.076 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventOnAcceptedWorkIsSaid]' passed (214.710 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (189.461 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel]' passed (431.892 seconds).
+Test Case '-[MyappUITests.JourneyUITests testATickedLessonTakesHisTime]' passed (114.530 seconds).
+Test Case '-[MyappUITests.JourneyUITests testNoSportAndACorrection]' passed (95.303 seconds).
+Test Case '-[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen]' passed (40.779 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheAppliedPlanIsTakenBack]' passed (81.015 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheDayIsWrittenByHand]' passed (173.035 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheStopwatchIsSaved]' passed (90.997 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTomorrowsPlanIsNotToday]' passed (49.828 seconds).
+	 Executed 14 tests, with 0 failures (0 unexpected) in 1954.802 (1954.819) seconds
+	 Executed 14 tests, with 0 failures (0 unexpected) in 1954.802 (1954.820) seconds
+	 Executed 14 tests, with 0 failures (0 unexpected) in 1954.802 (1954.821) seconds
+** TEST EXECUTE SUCCEEDED **
