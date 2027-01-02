@@ -849,6 +849,9 @@ struct TUSBookInfo: View {
     let workspace: PilotStudyWorkspace
     let source: UUID
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
+
+    let removed: @MainActor (_ title: String) -> Void
+    @State private var askRemove = false
     @State private var pageText = ""
     @State private var pageMessage: String?
     @FocusState private var pagesFocused: Bool
@@ -942,6 +945,19 @@ struct TUSBookInfo: View {
             }
         }
         Section { marks(book, shelf: shelf, fill: fill, held: held, questions: questions, day: day) }
+        Section {
+            Button("Kitabı sil", role: .destructive) { askRemove = true }
+                .accessibilityIdentifier("book-remove")
+                .confirmationDialog("“" + book.title + "” silinsin mi?", isPresented: $askRemove, titleVisibility: .visible) {
+                    Button("Kitabı sil", role: .destructive) {
+                        let id = source, title = book.title
+                        if commit({ try $0.removeBook(id) }) { removed(title) }
+                    }
+                    Button("Vazgeç", role: .cancel) {}
+                } message: {
+                    Text("Bölümleri ve video bilgileri de gider.")
+                }
+        }
     }
 
     @ViewBuilder
@@ -988,7 +1004,7 @@ struct TUSBookInfo: View {
         let canMakeMain = !questions && book.role != .main && !book.isFinished
         let otherFirstMark = !showFirstMark && (workspace.bookPlan?.finishedDay(source) != nil || !book.isFinished)
         let otherFillMark = !held && TUSBookFillMark.applies(workspace, source)
-        let hasTarget = !questions && workspace.fillStage?.book(source)?.target != nil
+        let hasTarget = !questions && (workspace.fillStage?.book(source).map { $0.target != nil || $0.dailyMinutes != nil } ?? false)
         let hasNote = !questions && workspace.fillStage?.book(source)?.remaining != nil && fill.book(book.id)?.isDone == false
         if canMakeMain || otherFirstMark || otherFillMark || hasTarget || hasNote {
             DisclosureGroup("Başka işlemler") {
@@ -1006,7 +1022,7 @@ struct TUSBookInfo: View {
                     }
                 }
                 if hasTarget {
-                    Button("Hedef günü kaldır", role: .destructive) {
+                    Button("Hedefi kaldır", role: .destructive) {
                         _ = commit { try $0.setBookTarget(nil, source: self.source) }
                     }
                 }

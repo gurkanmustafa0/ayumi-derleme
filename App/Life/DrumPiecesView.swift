@@ -50,13 +50,13 @@ struct DrumPiecePage: View {
         List {
             if let p = model.state?.piece(id) {
                 Section {
-                    AmountStepper(title: "Temiz çaldığın tempo", unit: "BPM", value: $bpm, steps: [1, 5],
-                                  range: Double(LifePilotState.bpmRange.lowerBound)...Double(LifePilotState.bpmRange.upperBound), start: Double(p.ordered.last?.bpm ?? p.goalBPM ?? 80))
+                    AmountField(title: "Temiz çaldığın tempo", unit: "BPM", value: $bpm,
+                                range: Double(LifePilotState.bpmRange.lowerBound)...Double(LifePilotState.bpmRange.upperBound))
                     if let last = p.ordered.last?.bpm, bpm == nil { Button("Yine \(last) BPM") { bpm = Double(last) } }
                     LifeTextField(title: "Kaldığın yer", prompt: "Örn. 2. nakarat", text: $leftAt)
-                    Button { save(p) } label: { Text("Bugünü kaydet").frame(maxWidth: .infinity) }.buttonStyle(ThemePrimaryButtonStyle())
+                    Button { save(p) } label: { Text(model.words("Bugünü kaydet", past: "Kaydet")).frame(maxWidth: .infinity) }.buttonStyle(ThemePrimaryButtonStyle())
                     if let note { Text(note).font(.footnote).foregroundStyle(Theme.muted) }
-                } header: { Text("Bugün") } footer: { Text("Çalışma süresini bir önceki ekrandaki +15 dk ile girersin; tempo kaydı süre eklemez.") }
+                } header: { Text(model.pastDayName ?? "Bugün") } footer: { Text("Çalışma süresini bir önceki ekrandaki +15 dk ile girersin; tempo kaydı süre eklemez.") }
                     .listRowBackground(Theme.card)
                 Section {
                     if let progress = p.progress { LabeledContent("Gelişim", value: progress) }
@@ -112,7 +112,7 @@ struct DrumPiecePage: View {
         let moved = leftAt.trimmingCharacters(in: .whitespacesAndNewlines) != (p.leftAt ?? "")
         guard bpm != nil || moved else { note = "Önce tempoyu ya da kaldığın yeri yaz."; return }
         var ok = true
-        if let bpm { ok = model.markPiece(id, bpm: Int(bpm.rounded())) }
+        if let bpm { ok = model.markPiece(id, bpm: Int(bpm.rounded()), on: model.screenDay) }
         if ok, moved {
             var next = p
             next.leftAt = leftAt
@@ -140,8 +140,8 @@ struct DrumPieceEditor: View {
                 Section {
                     LifeTextField(title: "Parça", prompt: "Şarkının ya da egzersizin adı", text: $piece.title)
                     LifeTextField(title: "Bölüm (isteğe bağlı)", prompt: "Örn. ara geçiş", text: $part)
-                    AmountStepper(title: "Hedef tempo", unit: "BPM", value: $goal, steps: [1, 5],
-                                  range: Double(LifePilotState.bpmRange.lowerBound)...Double(LifePilotState.bpmRange.upperBound), start: 100)
+                    AmountField(title: "Hedef tempo", unit: "BPM", value: $goal,
+                                range: Double(LifePilotState.bpmRange.lowerBound)...Double(LifePilotState.bpmRange.upperBound))
                 }.listRowBackground(Theme.card)
                 Section {
                     LifeTextField(title: "Zorlandığın yer (isteğe bağlı)", prompt: "Örn. sol el ghost notlar", text: $hard)

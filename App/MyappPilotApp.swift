@@ -78,6 +78,7 @@ struct MyappPilotApp: App {
     @UIApplicationDelegateAdaptor(QuickActionAppDelegate.self) private var appDelegate
     @State private var quickActions = HomeQuickActions.shared
     @Environment(\.scenePhase) private var scenePhase
+    @State private var leftAt: Date?
 
     init() {
 
@@ -133,6 +134,10 @@ struct MyappPilotApp: App {
             guard done, !DayIntent.isAheadTaskID(block.id), CoachPilotState.isTraining(block.title) else { return }
             lifeModel.workoutFromFixedTick(block.title, expectedDay: day)
         }
+
+
+        todayModel.dayBrowsed = { [weak lifeModel] day in lifeModel?.browsedDay = day }
+        lifeModel.showToday = { [weak todayModel] in todayModel?.historyDay = nil }
         lifeModel.workoutMarked = { [weak todayModel] day in
             todayModel?.markTrainingFromWorkout(expectedDay: day)
         }
@@ -1697,6 +1702,12 @@ struct MyappPilotApp: App {
     }
 
 
+    private func openStudyEntry() {
+        if life.isPast { study.requestedRecord = true }
+        selectedTab = .study
+    }
+
+
 
 
     private func showToday() {
@@ -2267,6 +2278,10 @@ struct MyappPilotApp: App {
 
     private func scenePhaseChanged(_ phase: ScenePhase) {
         if phase == .active {
+
+
+            if let leftAt, Date().timeIntervalSince(leftAt) > 30 * 60 { today.historyDay = nil }
+            leftAt = nil
             deviceSync.cameToFront()
             today.refreshClock(); life.refreshClock()
             today.followStudyTimer()
@@ -2279,6 +2294,7 @@ struct MyappPilotApp: App {
             WidgetBridge.publish(widgetSnapshot)
             Task { await syncDevices(); await syncClaude(); await HealthLink.shared.refresh() }
         } else if phase == .background {
+            leftAt = Date()
 
             syncDailyNotifications(askPermission: false)
             Task { await syncDevices() }
@@ -2575,13 +2591,15 @@ struct MyappPilotApp: App {
                       refresh: { await refreshAll() },
                       studyStart: { title in studyStartChoice(title) },
                       startStudy: { action in startStudy(action) })
+
+                .quickAdd(life: life, openStudy: { openStudyEntry() }, hidden: !life.isPast)
         case .study:
             studyTab
         case .life:
             LifePilotView(model: life, drumsRoutineGoal: drumsRoutineGoal,
                           setDrumsGoal: { today.setDrumsGoal($0) }, refresh: { await refreshAll() },
                           prepareCalendarCoachPrompt: { prepareCoachDraft($0) })
-                .quickAdd(life: life, openStudy: { selectedTab = .study }, askCoach: { askCoach($0) })
+                .quickAdd(life: life, openStudy: { openStudyEntry() }, askCoach: { askCoach($0) })
         case .coach:
             CoachView(model: coach, profile: profile, context: { coachContext }, chartRecords: { coachChart($0) }, accept: { s, id, madeAt in
                 today.addSuggestion(title: s.title, minutes: s.minutes, module: Self.owner(of: s.kind),
@@ -2836,6 +2854,7 @@ struct MyappPilotApp: App {
                onUnsavedInput: { study.formOpen = $0 },
                refresh: { await refreshAll() })
             .id(shownGeneration)
+            .environment(\.browsedDay, life.isPast ? life.screenDay : nil)
             .environment(\.plannedStudyMinutes, today.plannedStudyMinutes)
             .environment(\.unplacedStudyMinutes, today.unplacedStudyMinutes)
             .environment(\.studyGoalsByDay, today.studyGoals(days: 14))

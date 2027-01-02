@@ -109,11 +109,10 @@ extension PilotStudyWorkspace {
         guard !already else {
             return (try next.saveSession(session, in: zone, operation: operation), StudyReviewOutcome())
         }
-        try next.assignSession(session, source: draft.source ?? UnassignedStudy.sourceID, topic: draft.source == nil ? nil : draft.topic,
+        try next.assignSession(session, source: draft.source ?? (draft.isExam ? MockExams.sourceID : UnassignedStudy.sourceID), topic: draft.source == nil ? nil : draft.topic,
                                phase: draft.source == nil ? (draft.isExam ? .questions : nil) : draft.phase, operation: assignOperation)
-        let note = draft.source == nil && draft.isExam ? MockExams.markedNote(draft.note) : draft.note
         let records = try next.saveSession(session, day: try draft.day?.value(), pages: draft.source == nil ? nil : pages,
-                                           questions: questions, recall: recall, note: note, in: zone, operation: operation)
+                                           questions: questions, recall: recall, note: draft.note, in: zone, operation: operation)
         var outcome = StudyReviewOutcome()
         let detailed = pages != nil || questions != nil || recall != nil
         if automaticReviews, detailed, let source = draft.source, let first = records.first, SessionReviewPolicy.plansReview(first) {

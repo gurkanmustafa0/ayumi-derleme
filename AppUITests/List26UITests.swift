@@ -293,6 +293,46 @@ final class List26UITests: XCTestCase {
     }
 
 
+
+    func testAVideoIsWatchedWithASwipeAndTheTargetTurns() {
+        let app = start("tus-raf-kitap")
+        let chapter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kardiyovasküler'")).firstMatch
+        XCTAssertTrue(chapter.waitForExistence(timeout: 20))
+        for _ in 0..<4 where !chapter.isHittable { app.swipeUp() }
+        chapter.tap()
+        let video = app.staticTexts["4 sa 50 dk"].firstMatch.exists ? app.staticTexts["4 sa 50 dk"].firstMatch
+            : app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Video' AND label CONTAINS '4 sa 50 dk' AND NOT label CONTAINS 'toplam'")).firstMatch
+        XCTAssertTrue(video.waitForExistence(timeout: 5))
+        video.swipeLeft(velocity: .slow)
+        let seen = app.buttons["İzledim"].firstMatch
+        if seen.waitForExistence(timeout: 3) { seen.tap() }
+        let marked = app.descendants(matching: .any).matching(NSPredicate(format: "value == 'İzlendi'")).firstMatch
+        XCTAssertTrue(marked.waitForExistence(timeout: 5), "izlendi işareti yok")
+        marked.swipeRight(velocity: .slow)
+        XCTAssertTrue(app.buttons["Sil"].firstMatch.waitForExistence(timeout: 3), "sağa kaydırınca Sil çıkmadı")
+        app.buttons["Bitti"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '8 sa 21 dk'")).firstMatch.waitForExistence(timeout: 5), "süre kalandan düşmedi")
+
+        let info = app.buttons["Kitap bilgileri"].firstMatch
+        for _ in 0..<5 where !(info.exists && info.isHittable) { app.swipeUp() }
+        info.tap()
+        let pick = app.buttons["book-target-day"].firstMatch
+        for _ in 0..<4 where !(pick.exists && pick.isHittable) { app.swipeUp() }
+        pick.tap()
+        let turn = app.buttons["book-target-switch"].firstMatch
+        XCTAssertTrue(turn.waitForExistence(timeout: 5)); turn.tap()
+        let hours = app.steppers["book-target-hours"].firstMatch
+        XCTAssertTrue(hours.waitForExistence(timeout: 5), "hedef saat gelmedi")
+        XCTAssertTrue(app.staticTexts["2 sa"].firstMatch.exists)
+        XCTAssertFalse(app.datePickers["book-target-day"].exists)
+        hours.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(app.staticTexts["2 sa 30 dk"].firstMatch.waitForExistence(timeout: 5))
+        turn.tap()
+        XCTAssertTrue(app.datePickers["book-target-day"].firstMatch.waitForExistence(timeout: 5), "hedef gün geri gelmedi")
+        XCTAssertFalse(hours.exists)
+    }
+
+
     func testAWrongWithoutABookIsKeptAndReminded() {
         let app = start("tus-yanlis")
         let add = app.buttons["Yanlış ekle"].firstMatch

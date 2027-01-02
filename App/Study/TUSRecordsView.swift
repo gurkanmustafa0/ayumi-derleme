@@ -104,6 +104,8 @@ struct TUSManualRecordForm: View {
     @State private var source: UUID?
     @State private var topic: UUID?
     @State private var date = StudyPilotView.planningNoon(Date())
+    @State private var dated = false
+    @Environment(\.browsedDay) private var browsedDay
     @State private var minutes = 0
     @State private var phase = PilotStudyPhase.bookFilling
     @State private var first = ""
@@ -152,6 +154,10 @@ struct TUSManualRecordForm: View {
         .themedList()
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Kaydet", action: save).disabled(!typed) } }
         .onChange(of: typed) { _, now in onDraft(now) }
+        .onAppear {
+            if !dated, let start = try? browsedDay?.start(in: .current) { date = start.addingTimeInterval(12 * 3600) }
+            dated = true
+        }
         .onDisappear { onDraft(false) }
         .onChange(of: source) { _, next in
 
@@ -198,12 +204,11 @@ struct TUSManualRecordForm: View {
             }
         }
         let rating = source == nil ? nil : RecallRating(rawValue: recall)
-        let book = source ?? UnassignedStudy.sourceID
+        let book = source ?? (isExam ? MockExams.sourceID : UnassignedStudy.sourceID)
         let work: PilotStudyPhase = source != nil ? phase : isExam ? .questions : UnassignedStudy.phase
-        let text = source == nil && isExam ? MockExams.markedNote(note) : note
         guard let record = try? StudyWorkRecord(id: RecordID(recordID), day: day, sourceID: RecordID(book), topicID: topic.map { RecordID($0) },
                                                 pages: pages, secondsByPhase: minutes > 0 ? [work.domain: TimeInterval(minutes * 60)] : [:],
-                                                questions: questions, recall: rating, note: text) else {
+                                                questions: questions, recall: rating, note: note) else {
             problem = "Kayıt eksik; alanları kontrol et."; return
         }
         let event = PilotStudyEvent(operation: operation, mutation: .save(record: PilotStudyRecord(record), fromTimer: false))

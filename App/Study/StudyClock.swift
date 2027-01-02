@@ -107,7 +107,7 @@ extension StudyPilotScreenModel {
 
 
     var openBinding: (source: UUID, topic: UUID?)? {
-        guard let timer = openTimer, let b = workspace?.journal.timerBinding(timer.sessionID.rawValue), b.source != UnassignedStudy.sourceID else { return nil }
+        guard let timer = openTimer, let b = workspace?.journal.timerBinding(timer.sessionID.rawValue), !UnassignedStudy.isUnassigned(b.source) else { return nil }
         return (b.source, b.topic)
     }
 

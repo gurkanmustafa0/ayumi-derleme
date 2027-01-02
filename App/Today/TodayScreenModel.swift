@@ -34,7 +34,9 @@ final class TodayScreenModel {
 
 
 
-    var historyDay: LocalDay? = nil
+    var historyDay: LocalDay? = nil { didSet { if historyDay != oldValue { dayBrowsed(historyDay) } } }
+
+    @ObservationIgnored var dayBrowsed: (LocalDay?) -> Void = { _ in }
 
     private let store: PilotFileStore
 

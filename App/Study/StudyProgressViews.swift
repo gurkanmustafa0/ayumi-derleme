@@ -48,7 +48,14 @@ struct PlannedStudyKey: EnvironmentKey { static let defaultValue: Int? = nil }
 struct UnplacedStudyKey: EnvironmentKey { static let defaultValue = 0 }
 
 struct StudyGoalsKey: EnvironmentKey { static let defaultValue: [String: Int] = [:] }
+
+
+struct BrowsedDayKey: EnvironmentKey { static let defaultValue: LocalDay? = nil }
 extension EnvironmentValues {
+    var browsedDay: LocalDay? {
+        get { self[BrowsedDayKey.self] }
+        set { self[BrowsedDayKey.self] = newValue }
+    }
     var plannedStudyMinutes: Int? {
         get { self[PlannedStudyKey.self] }
         set { self[PlannedStudyKey.self] = newValue }

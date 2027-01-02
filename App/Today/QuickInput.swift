@@ -73,14 +73,13 @@ struct ChoiceChips: View {
 }
 
 
-struct AmountStepper: View {
+
+
+struct AmountField: View {
     let title: String
     let unit: String
     @Binding var value: Double?
-    var steps: [Double] = [5]
     var range: ClosedRange<Double> = 0...10_000
-
-    var start: Double = 0
     var allowsUnknown = true
     var fractionDigits = 0
 
@@ -89,35 +88,17 @@ struct AmountStepper: View {
     var isValid: Binding<Bool>? = nil
 
 
-
-    var typedOnly = false
-
-
     @State private var text = ""
     @FocusState private var typing: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if typedOnly {
-                HStack(spacing: 12) {
-                    Text(title)
-                    Spacer(minLength: 8)
-                    box.frame(width: 110)
+            HStack(spacing: 12) {
+                Text(title)
+                Spacer(minLength: 8)
+                box.frame(width: 110)
+                if !unit.isEmpty {
                     Text(unit).font(.subheadline).foregroundStyle(Theme.muted).frame(minWidth: 34, alignment: .leading)
-                }
-            } else {
-                HStack {
-                    Text(title).font(.subheadline.weight(.semibold))
-                    Text(unit).font(.subheadline).foregroundStyle(Theme.muted)
-                    Spacer()
-                    if allowsUnknown, value != nil {
-                        Button("Bilinmiyor") { value = nil }.font(.subheadline).buttonStyle(.borderless)
-                    }
-                }
-                HStack(spacing: 8) {
-                    ForEach(steps.reversed(), id: \.self) { step in stepButton(-step) }
-                    box.frame(minWidth: 72, maxWidth: .infinity)
-                    ForEach(steps, id: \.self) { step in stepButton(step) }
                 }
             }
             if let note = invalidNote {
@@ -162,7 +143,7 @@ struct AmountStepper: View {
             .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .stroke(typing ? Theme.accent : Color.clear, lineWidth: 2))
-            .accessibilityLabel(title + ", " + unit)
+            .accessibilityLabel(unit.isEmpty ? title : title + ", " + unit)
     }
 
     private func shown(_ v: Double?) -> String {
@@ -211,29 +192,23 @@ struct AmountStepper: View {
         return "Geçerli bir sayı değil (" + limits + "). Kaydedilecek değer: " + kept
     }
 
-    private func stepButton(_ delta: Double) -> some View {
-        Button {
-
-
-            let base: Double = value ?? (delta > 0 ? start - delta : start)
-            let next: Double = min(max(base + delta, range.lowerBound), range.upperBound)
-            value = next
-            text = shown(next)
-        } label: {
-            Text((delta > 0 ? "+" : "−") + Self.format(abs(delta), fractionDigits))
-                .font(.callout.weight(.semibold)).monospacedDigit()
-                .lineLimit(1).fixedSize()
-                .padding(.horizontal, 5)
-                .frame(minWidth: 44, minHeight: 44)
-
-                .background(Color.secondary.opacity(0.16), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        }
-        .buttonStyle(.borderless).foregroundStyle(Theme.text)
-        .accessibilityLabel("\(title) \(delta > 0 ? "artır" : "azalt") \(Self.format(abs(delta), fractionDigits))")
-    }
-
     static func format(_ v: Double, _ digits: Int) -> String {
         v.formatted(.number.precision(.fractionLength(0...max(digits, 0))).locale(Locale(identifier: "tr_TR")))
+    }
+}
+
+
+
+struct NumberField: View {
+    let title: String
+    let unit: String
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+
+    var body: some View {
+        AmountField(title: title, unit: unit,
+                    value: Binding(get: { Double(value) }, set: { if let v = $0 { value = Int(v) } }),
+                    range: Double(range.lowerBound)...Double(range.upperBound), allowsUnknown: false)
     }
 }
 

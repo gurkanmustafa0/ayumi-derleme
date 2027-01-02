@@ -697,7 +697,7 @@ private struct Parser {
         if let title = w.title, let i = result.firstIndex(where: { $0.title.map(D.key) == D.key(title) }) {
             used.insert(i)
             let old = result[i].minutes
-            result[i] = PilotFillStage.Video(id: result[i].id, title: result[i].title, minutes: w.minutes)
+            result[i] = PilotFillStage.Video(id: result[i].id, title: result[i].title, minutes: w.minutes, watched: result[i].watched)
             return old == w.minutes ? .same : .changed(from: old)
         }
         if w.title == nil,
@@ -806,7 +806,7 @@ private struct Parser {
             if !n.videos.isEmpty || n.watched != nil || n.remaining != nil || n.filled {
                 stage = stage.updatingTopic(id) { t in
 
-                    if !n.videos.isEmpty { t.videos = Self.merged(mode == .update ? t.videos : [], n.videos, makeID: makeID) }
+                    if !n.videos.isEmpty { t.replaceVideos(Self.merged(mode == .update ? t.videos : [], n.videos, makeID: makeID)) }
                     if let w = n.watched { t.watchedBefore = w }
                     if let r = n.remaining, t.remaining?.minutes != r { t.remaining = note(r, app: chapterApp, chapter: id) }
 

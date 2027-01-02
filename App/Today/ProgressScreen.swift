@@ -52,7 +52,7 @@ struct ProgressScreen: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var shownDay: LocalDay? { picked ?? life.day }
+    private var shownDay: LocalDay? { picked ?? life.screenDay }
 
     var body: some View {
         NavigationStack {
@@ -68,6 +68,7 @@ struct ProgressScreen: View {
                     .frame(maxWidth: .infinity)
             }
             .refreshable { await refresh() }
+            .onChange(of: life.browsedDay) { _, _ in picked = nil }
             .background(Theme.background)
             .navigationTitle("İlerleme")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { AppSettingsButton() } }

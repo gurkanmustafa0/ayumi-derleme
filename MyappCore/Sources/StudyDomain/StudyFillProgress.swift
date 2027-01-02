@@ -150,8 +150,12 @@ public struct StudyFillProgress: Equatable, Sendable {
 
 
     public struct BookTarget: Equatable, Sendable {
-        public let day: LocalDay
+
+
+        public let day: LocalDay?
         public let perDay: Int?
+
+        public var byHours = false
     }
 
 
@@ -571,6 +575,16 @@ public struct StudyFillProgress: Equatable, Sendable {
         }
         var bookTargets: [RecordID: BookTarget] = [:]
         for b in books where b.kind == .subject {
+            if let daily = stage.book(b.id.rawValue)?.dailyMinutes {
+                var end: LocalDay?
+                if !b.isDone, let left = b.left, left > 0 {
+
+                    let after = max(0, left - max(0, daily - todayOn(b.id.rawValue)))
+                    end = try? today.adding(days: (after + daily - 1) / daily)
+                }
+                bookTargets[b.id] = BookTarget(day: end, perDay: b.isDone || b.left == 0 ? nil : daily, byHours: true)
+                continue
+            }
             guard let day = try? stage.book(b.id.rawValue)?.target?.value() else { continue }
             var per: Int?
             if !b.isDone, day >= today, let left = b.left, left > 0 {

@@ -510,6 +510,6 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
 
 
     public func sourceTitle(_ source: UUID) -> String? {
-        UnassignedStudy.isUnassigned(source) ? UnassignedStudy.title : catalog.sources.first { $0.id == source }?.title
+        source == MockExams.sourceID ? MockExams.noteMark : UnassignedStudy.isUnassigned(source) ? UnassignedStudy.title : catalog.sources.first { $0.id == source }?.title
     }
 }

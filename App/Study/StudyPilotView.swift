@@ -222,6 +222,9 @@ struct StudyPilotView: View {
         .onChange(of: study.requestedBook, initial: true) { _, id in
             if let id { path = [.book(id)]; study.requestedBook = nil }
         }
+        .onChange(of: study.requestedRecord, initial: true) { _, wanted in
+            if wanted { path = [.history, .record]; study.requestedRecord = false }
+        }
     }
 
 
@@ -338,7 +341,10 @@ struct StudyPilotView: View {
                               startVideo: { source, chapter in startBook(source, phase: .video, topic: chapter) },
                               showTimer: { path = [] },
                               primary: bookAction(id))
-            case .bookInfo(let id): TUSBookInfo(workspace: workspace, source: id, commit: { commit($0) })
+            case .bookInfo(let id):
+                TUSBookInfo(workspace: workspace, source: id, commit: { commit($0) }, removed: { title in
+                    path = [.library]; message = "“" + title + "” silindi."
+                })
             case .bookOrder: TUSBookOrderEditor(workspace: workspace, commit: { commit($0) })
 
 
@@ -763,7 +769,11 @@ struct StudyPilotView: View {
 
             _ = try StudyCatalog(sources: workspace.journal.catalog.sources + [item], topics: workspace.journal.catalog.topics)
             let questions = questionBook
-            if commit({ try $0.addBook(item, questionBook: questions) }) { sourceID = item.id; sourceTitle = ""; course = ""; pageCount = "" }
+            if commit({ try $0.addBook(item, questionBook: questions) }) {
+                sourceID = item.id; sourceTitle = ""; course = ""; pageCount = ""
+
+                message = "“" + item.title + "” eklendi."
+            }
         } catch { message = "Kaynak adı, ders ve sayfa sayısını kontrol et." }
     }
     private func addTopic() {
@@ -1035,6 +1045,11 @@ extension StudyPilotView {
             return "Tekrar listesi bu değişikliği kabul etmedi; tekrar zaten tamamlanmış ya da değişmiş olabilir."
         case is StudyCatalogError:
             return "Kitap ya da konu bilgileri geçerli değil. Ad, ders ve sayfa aralıklarını kontrol et."
+        case let e as StudyBookRemovalError:
+            switch e {
+            case .inUse: return "Bu kitapta kaydın var (süre, tekrar, yanlış ya da hedef), o yüzden silinmez."
+            case .unknownBook: return "Kitap bulunamadı; zaten silinmiş olabilir."
+            }
         case is PilotBookPlan.Problem:
             return "Kitap sırası kaydedilemedi: bir kitap bulunamadı ya da iki kez yazılmış."
         default:

@@ -62,10 +62,10 @@ struct LifePilotView: View {
             .sheet(isPresented: $showFoodHistory) { LifeHistorySheet(model: model, kind: .nutrition) }
             .sheet(isPresented: $showMeasurement) { MeasurementSheet(model: model) }
             .sheet(isPresented: $showWaterEdit) { LifeAmountDetail(model: model, kind: .water) }
-            .confirmationDialog("Bugünkü antrenman geri alınsın mı?", isPresented: $confirmUndo, titleVisibility: .visible) {
-                Button("Geri al", role: .destructive) { model.undoWorkout() }
+            .confirmationDialog(model.words("Bugünkü antrenman geri alınsın mı?", past: "O günün antrenmanı geri alınsın mı?"), isPresented: $confirmUndo, titleVisibility: .visible) {
+                Button("Geri al", role: .destructive) { model.undoWorkout(on: model.screenDay) }
             } message: {
-                Text(model.todayWorkout?.exercises.isEmpty ?? true ? "Yalnız bugünün işareti kalkar." : "Bugün not ettiğin hareketler de silinir.")
+                Text(model.shownWorkout?.exercises.isEmpty ?? true ? "Yalnız o günün işareti kalkar." : "O gün not ettiğin hareketler de silinir.")
             }
             .onChange(of: scenePhase) { _, phase in if phase == .active { model.refreshClock() } }
             .onChange(of: layout) { _, new in new.save() }
@@ -96,7 +96,8 @@ struct LifePilotView: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                ScreenHeader(kicker: DayKicker.text(model.day), title: "Yaşam") { menu }
+                ScreenHeader(kicker: DayKicker.text(model.screenDay), title: "Yaşam") { menu }
+                PastDayBar(model: model)
                 if let message = model.message {
                     LifeCard(tint: Theme.warning) { Text(message) }
                 }
@@ -121,7 +122,10 @@ struct LifePilotView: View {
         }
         .refreshable { await refresh() }
         .background(Theme.background)
-        .navigationDestination(for: LifePage.self) { page in destination(page).navigationTitle(page.title).tint(Theme.accent) }
+        .navigationDestination(for: LifePage.self) { page in
+            destination(page).navigationTitle(page.title).tint(Theme.accent)
+                .safeAreaInset(edge: .top, spacing: 0) { PastDayBar(model: model, inset: true) }
+        }
     }
 
     private var line: some View { Divider().padding(.leading, 52) }
@@ -166,26 +170,26 @@ struct LifePilotView: View {
 
 
     private var workoutButton: some View {
-        let done = model.todayWorkout != nil
+        let done = model.shownWorkout != nil
         return Button {
-            if !done { withAnimation(Theme.spring) { _ = model.quickWorkout() } } else { confirmUndo = true }
+            if !done { withAnimation(Theme.spring) { _ = model.quickWorkout(on: model.screenDay) } } else { confirmUndo = true }
         } label: { pill(done ? "Yapıldı ✓" : "Yaptım", .sport, filled: done) }
         .buttonStyle(.plain)
         .accessibilityLabel(done ? "Antrenman yapıldı, geri almak için dokun" : "Antrenman yaptım")
     }
 
     private var drumsButton: some View {
-        Button { withAnimation(Theme.spring) { _ = model.quickTap(.drums) } } label: { pill("+15 dk", .drums, filled: false) }
+        Button { withAnimation(Theme.spring) { _ = model.quickTap(.drums, on: model.screenDay) } } label: { pill("+15 dk", .drums, filled: false) }
             .buttonStyle(.plain)
             .accessibilityLabel("15 dakika bateri ekle")
     }
 
     private var workoutText: String {
-        (model.todayWorkout == nil ? "" : "Bugün yapıldı · ") + (model.week.map { "bu hafta \($0.completed)/\($0.target)" } ?? "kayıt okunamadı")
+        (model.shownWorkout == nil ? "" : model.words("Bugün yapıldı · ", past: "Yapıldı · ")) + (model.shownWeek.map { model.words("bu hafta", past: "o hafta") + " \($0.completed)/\($0.target)" } ?? "kayıt okunamadı")
     }
 
     private var drumsText: String {
-        let p = model.practice(.drums)
+        let p = model.shownPractice(.drums)
         let now = p.map { $0.minutes > 0 ? "\($0.minutes) dk" : ($0.done ? "Yapıldı" : "Kayıt yok") } ?? "Kayıt yok"
         return now + (drumsRoutineGoal.map { " / \($0) dk" } ?? "")
     }
@@ -193,7 +197,7 @@ struct LifePilotView: View {
     @ViewBuilder private func destination(_ page: LifePage) -> some View {
         switch page {
         case .sleep: LifeSleepPage(model: model).themedList()
-        case .health: LifeHealthPage(model: model).themedList()
+        case .health: LifeHealthPage(model: model, selected: model.isPast ? model.screenDay : nil).themedList()
         case .body: LifeBodyPage(model: model)
         case .metric(let metric): LifeMetricPage(model: model, metric: metric)
         case .drums: LifeDrumsPage(model: model, goal: drumsRoutineGoal, setGoal: setDrumsGoal)
@@ -259,7 +263,7 @@ struct LifePilotView: View {
     }
 
     private var nutritionText: String {
-        guard let n = model.todayNutrition, !model.todayMeals.isEmpty else { return "Bugün öğün yok" }
+        guard let n = model.shownNutrition, !model.shownMeals.isEmpty else { return model.words("Bugün öğün yok", past: "Öğün yok") }
         let targets = model.state?.nutritionTargets
         let kcal: String = Self.shortAmount(n.kilocalories.recorded, missing: n.kilocalories.mealsMissingValue,
                                             target: targets?.kcal, unit: "kcal")
@@ -276,13 +280,13 @@ struct LifePilotView: View {
     }
 
     private var sleepText: String {
-        guard let night = model.sleepToday else { return "Kayıt yok" }
+        guard let night = model.shownSleep else { return "Kayıt yok" }
         let span: String = LifePilotScreenModel.clock(night.bed) + "–" + LifePilotScreenModel.clock(night.wake)
-        return "Dün gece " + span + " · " + QuickSleepSection.length(night.minutes)
+        return model.words("Dün gece ", past: "") + span + " · " + QuickSleepSection.length(night.minutes)
     }
 
     private var healthText: String {
-        HealthLink.shared.readStatus(on: model.day, now: model.now).summary
+        model.isPast ? "O günü görmek için aç" : HealthLink.shared.readStatus(on: model.day, now: model.now).summary
     }
 
     private func cards(_ list: [LifeCardSetting]) -> some View {
@@ -346,16 +350,16 @@ struct LifePilotView: View {
                 }
                 VStack(alignment: .leading, spacing: 8) { trainingTitle; trainingTarget }
             }
-            if let week = model.week {
+            if let week = model.shownWeek {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("\(week.completed)").font(.system(size: 44, weight: .bold, design: .rounded))
-                    Text("/ \(week.target) bu hafta").font(.title3).foregroundStyle(Theme.muted)
+                    Text("/ \(week.target) " + model.words("bu hafta", past: "o hafta")).font(.title3).foregroundStyle(Theme.muted)
                 }
                 WeekDots(done: week.completed, target: week.target)
             }
             TrainingCalendar(cells: model.trainingCalendar)
-            if let workout = model.todayWorkout {
-                Label("Bugün antrenman yapıldı", systemImage: "checkmark.circle.fill")
+            if let workout = model.shownWorkout {
+                Label(model.words("Bugün antrenman yapıldı", past: "Antrenman yapıldı"), systemImage: "checkmark.circle.fill")
                     .font(.headline).foregroundStyle(Theme.completed)
                 if !workout.exercises.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
@@ -367,8 +371,8 @@ struct LifePilotView: View {
                 exerciseButton(hasAny: !workout.exercises.isEmpty)
                 undoButton
             } else {
-                Button { model.markWorkoutDone() } label: {
-                    Label("Bugün antrenman yaptım", systemImage: "checkmark.circle")
+                Button { model.markWorkoutDone(on: model.screenDay) } label: {
+                    Label(model.words("Bugün antrenman yaptım", past: "O gün antrenman yaptım"), systemImage: "checkmark.circle")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(ThemePrimaryButtonStyle()).controlSize(.large)
@@ -385,7 +389,7 @@ struct LifePilotView: View {
 
     private var undoButton: some View {
         Button(role: .destructive) {
-            if model.todayWorkout?.exercises.isEmpty ?? true { model.undoWorkout() } else { confirmUndo = true }
+            if model.shownWorkout?.exercises.isEmpty ?? true { model.undoWorkout(on: model.screenDay) } else { confirmUndo = true }
         } label: {
             Label("Geri al", systemImage: "arrow.uturn.backward")
         }
@@ -418,15 +422,15 @@ struct LifePilotView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(ThemePrimaryButtonStyle())
-            if let progress = model.nutritionProgress {
-                NutritionProgressView(progress: progress, nutrition: model.todayNutrition)
+            if let progress = model.shownProgress {
+                NutritionProgressView(progress: progress, nutrition: model.shownNutrition)
             } else {
                 Button { showTargets = true } label: {
                     Label("Günlük hedef koy (kalori, protein, karbonhidrat, yağ)", systemImage: "target")
                 }
                 .buttonStyle(.borderless).font(.subheadline)
             }
-            if let n = model.todayNutrition {
+            if let n = model.shownNutrition {
                 HStack(spacing: 12) {
                     LifeStat(title: "Protein", value: n.protein.recorded.map { "\(LifeNumber.format($0, digits: 0)) g" } ?? "—",
                              note: n.protein.mealsMissingValue > 0 ? "\(n.protein.mealsMissingValue) öğünde bilinmiyor" : nil)
@@ -434,14 +438,14 @@ struct LifePilotView: View {
                              note: n.kilocalories.mealsMissingValue > 0 ? "\(n.kilocalories.mealsMissingValue) öğünde bilinmiyor" : nil)
                 }
             }
-            if model.todayMeals.isEmpty {
-                Text("Bugün öğün eklenmedi.")
+            if model.shownMeals.isEmpty {
+                Text(model.words("Bugün öğün eklenmedi.", past: "O gün öğün eklenmedi."))
                     .font(.subheadline).foregroundStyle(Theme.muted)
             } else {
                 VStack(spacing: 0) {
-                    ForEach(model.todayMeals, id: \.id) { meal in
+                    ForEach(model.shownMeals, id: \.id) { meal in
                         mealRow(meal)
-                        if meal.id != model.todayMeals.last?.id { Divider() }
+                        if meal.id != model.shownMeals.last?.id { Divider() }
                     }
                 }
                 nutritionMark
@@ -483,20 +487,20 @@ struct LifePilotView: View {
     }
 
     @ViewBuilder private var nutritionMark: some View {
-        if let n = model.todayNutrition {
+        if let n = model.shownNutrition {
             if n.markedComplete {
                 HStack {
-                    Label("Bugünkü kayıt tamam", systemImage: "checkmark.seal.fill").foregroundStyle(Theme.completed)
+                    Label(model.words("Bugünkü kayıt tamam", past: "O günün kaydı tamam"), systemImage: "checkmark.seal.fill").foregroundStyle(Theme.completed)
                     Spacer()
-                    Button("Kaldır") { model.clearNutritionMark() }.buttonStyle(.borderless)
+                    Button("Kaldır") { model.clearNutritionMark(on: model.screenDay) }.buttonStyle(.borderless)
                 }
             } else {
                 if n.markOutdated {
                     Text("Tamam işaretinden sonra öğünler değişti; gün yeniden kısmi sayılıyor.")
                         .font(.caption).foregroundStyle(Theme.warning)
                 }
-                Button { model.markNutritionComplete() } label: {
-                    Label("Bugünkü kayıt tamam", systemImage: "checkmark.seal")
+                Button { model.markNutritionComplete(on: model.screenDay) } label: {
+                    Label(model.words("Bugünkü kayıt tamam", past: "O günün kaydı tamam"), systemImage: "checkmark.seal")
                 }
                 .buttonStyle(.bordered)
             }
@@ -583,6 +587,8 @@ struct MealSheet: View {
 
     @State private var openedNow = 0
 
+    @State private var day: LocalDay?
+
 
     @State private var mealNamesOpen = false
     @Environment(\.dismiss) private var dismiss
@@ -638,14 +644,14 @@ struct MealSheet: View {
                     }
                 }
                 Section {
-                    AmountStepper(title: "Protein", unit: "g", value: $draft.protein,
-                                  range: 0...MealLog.maximumProteinGrams, typedOnly: true)
-                    AmountStepper(title: "Kalori", unit: "kcal", value: $draft.kcal,
-                                  range: 0...MealLog.maximumKilocalories, typedOnly: true)
-                    AmountStepper(title: "Karbonhidrat", unit: "g", value: $draft.carbs,
-                                  range: 0...MealLog.maximumCarbsGrams, typedOnly: true)
-                    AmountStepper(title: "Yağ", unit: "g", value: $draft.fat,
-                                  range: 0...MealLog.maximumFatGrams, typedOnly: true)
+                    AmountField(title: "Protein", unit: "g", value: $draft.protein,
+                                range: 0...MealLog.maximumProteinGrams)
+                    AmountField(title: "Kalori", unit: "kcal", value: $draft.kcal,
+                                range: 0...MealLog.maximumKilocalories)
+                    AmountField(title: "Karbonhidrat", unit: "g", value: $draft.carbs,
+                                range: 0...MealLog.maximumCarbsGrams)
+                    AmountField(title: "Yağ", unit: "g", value: $draft.fat,
+                                range: 0...MealLog.maximumFatGrams)
                     Toggle("Tahmini değer", isOn: $draft.estimate)
                 }
                 Section {
@@ -658,6 +664,9 @@ struct MealSheet: View {
             }.listRowBackground(Theme.card) }
             .themedList()
             .onAppear {
+
+                if draft.mealID == nil, model.isPast { draft.timed = false; draft.openedTimed = false }
+                day = model.isPast ? model.screenDay : nil
                 draft.time = draft.openedMinute.map(model.date(atMinute:)) ?? Date()
                 openedNow = model.minute(of: draft.time)
             }
@@ -700,7 +709,7 @@ struct MealSheet: View {
 
 
     private func fill(_ recipe: LifePilotState.RecipeRecord) {
-        if let d = model.day, let meal = try? LifePilotState.recipeMeal(recipe, portions: portions, day: d) {
+        if let d = day ?? model.screenDay, let meal = try? LifePilotState.recipeMeal(recipe, portions: portions, day: d) {
             draft.fill(meal)
         }
     }
@@ -716,7 +725,8 @@ struct MealSheet: View {
         let opened = draft.openedTimed ? (draft.openedMinute ?? openedNow) : nil
         let ownTime: Int?? = shown == opened ? nil : .some(shown)
         if model.saveMeal(id: draft.mealID, title: draft.title, protein: draft.protein, kcal: draft.kcal,
-                          carbs: draft.carbs, fat: draft.fat, estimate: draft.estimate, byHand: true, ownTime: ownTime) {
+                          carbs: draft.carbs, fat: draft.fat, estimate: draft.estimate, byHand: true, ownTime: ownTime,
+                          on: day) {
             dismiss()
         } else {
             problem = model.message
@@ -734,6 +744,7 @@ struct MeasurementSheet: View {
     @State private var fat: Double?
     @State private var fatUnit: LifePilotState.FatUnit = .percent
     @State private var takenDate = Date()
+    @State private var dated = false
     @State private var problem: String?
     @State private var askConfirm = false
     @Environment(\.dismiss) private var dismiss
@@ -754,9 +765,9 @@ struct MeasurementSheet: View {
             Form { Group {
                 Section {
                     ForEach(LifePilotState.Metric.allCases, id: \.self) { metric in
-                        AmountStepper(title: metric.title, unit: metric.unitText,
-                                      value: Binding(get: { values[metric] }, set: { values[metric] = $0 }),
-                                      range: 1...300, fractionDigits: 1, isValid: reads(metric.rawValue), typedOnly: true)
+                        AmountField(title: metric.title, unit: metric.unitText,
+                                    value: Binding(get: { values[metric] }, set: { values[metric] = $0 }),
+                                    range: 1...300, fractionDigits: 1, isValid: reads(metric.rawValue))
                         if metric == .weight { fatRows }
                     }
                 }
@@ -766,6 +777,10 @@ struct MeasurementSheet: View {
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
             }.listRowBackground(Theme.card) }
             .themedList()
+            .onAppear {
+                if !dated, model.isPast, let d = model.screenDay, let start = try? d.start(in: model.timeZone) { takenDate = start }
+                dated = true
+            }
             .navigationTitle("Ölçüm ekle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -788,8 +803,8 @@ struct MeasurementSheet: View {
 
 
     @ViewBuilder private var fatRows: some View {
-        AmountStepper(title: "Yağ", unit: fatUnit == .percent ? "%" : "kg", value: $fat,
-                      range: 0.1...300, fractionDigits: 1, isValid: reads("fat"), typedOnly: true)
+        AmountField(title: "Yağ", unit: fatUnit == .percent ? "%" : "kg", value: $fat,
+                    range: 0.1...300, fractionDigits: 1, isValid: reads("fat"))
         if let fat {
             HStack(spacing: 12) {
                 Group {
@@ -868,9 +883,9 @@ struct ExerciseSheet: View {
                                         .accessibilityLabel("Set \(number) kaldır")
                                     }
                                 }
-                                Stepper("\(set.reps) tekrar", value: $set.reps, in: LifePilotState.repsRange)
-                                AmountStepper(title: "Ağırlık", unit: "kg", value: $set.kg, steps: [2.5, 10],
-                                              range: LifePilotState.loadRangeKg, start: 20, fractionDigits: 1)
+                                NumberField(title: "Tekrar", unit: "", value: $set.reps, range: LifePilotState.repsRange)
+                                AmountField(title: "Ağırlık", unit: "kg", value: $set.kg,
+                                            range: LifePilotState.loadRangeKg, fractionDigits: 1)
                             }
                             .padding(.vertical, 4)
                         }
@@ -890,20 +905,20 @@ struct ExerciseSheet: View {
                     Section {
                         Button { rows.append(ExerciseDraft()) } label: { Label("Hareket ekle", systemImage: "plus.circle.fill") }
                     } footer: {
-                        Text("İsteğe bağlı; en fazla \(LifePilotState.maximumExercises) hareket. Ağırlık \"Bilinmiyor\" kalabilir (vücut ağırlığı).")
+                        Text("İsteğe bağlı; en fazla \(LifePilotState.maximumExercises) hareket. Ağırlık boş kalabilir (vücut ağırlığı).")
                     }
                 }
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
             }.listRowBackground(Theme.card) }
             .themedList()
-            .navigationTitle("Bugünkü hareketler")
+            .navigationTitle(model.words("Bugünkü hareketler", past: "O günün hareketleri"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Kaydet", action: save).fontWeight(.semibold) }
             }
             .onAppear {
-                rows = (model.todayWorkout?.exercises ?? []).map { e in
+                rows = (model.shownWorkout?.exercises ?? []).map { e in
                     ExerciseDraft(name: e.name, sets: e.sets.map { SetDraft(reps: $0.reps, kg: $0.kg) })
                 }
                 if rows.isEmpty { rows = [ExerciseDraft()] }
@@ -917,7 +932,7 @@ struct ExerciseSheet: View {
             if name.isEmpty { return nil }
             return LifePilotState.ExerciseRecord(name: name, sets: row.sets.map { LifePilotState.SetRecord(reps: $0.reps, kg: $0.kg) })
         }
-        if model.setExercises(result) { dismiss() } else { problem = model.message }
+        if model.setExercises(result, on: model.screenDay) { dismiss() } else { problem = model.message }
     }
 }
 
@@ -1081,7 +1096,7 @@ struct WaterCard: View {
     private static let targets = Array(stride(from: 1000, through: 5000, by: 250))
 
     var body: some View {
-        let ml = model.waterToday
+        let ml = model.shownWater
         let target = model.state?.waterTarget ?? LifePilotState.defaultWaterTarget
         let reached = ml >= target
         LifeCard {
@@ -1108,12 +1123,12 @@ struct WaterCard: View {
                     .tint(reached ? Theme.completed : Theme.accent)
             }
             HStack(spacing: 10) {
-                Button { model.changeWater(by: 250) } label: {
+                Button { model.changeWater(by: 250, on: model.screenDay) } label: {
                     Text("+250 ml").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(ThemePrimaryButtonStyle()).tint(Theme.accent).controlSize(.large)
 
-                Button { model.changeWater(by: -min(250, ml)) } label: {
+                Button { model.changeWater(by: -min(250, ml), on: model.screenDay) } label: {
                     Image(systemName: "minus").frame(width: 44)
                 }
                 .buttonStyle(.bordered).controlSize(.large)
@@ -1238,12 +1253,14 @@ struct LifeAmountDetail: View {
     @State private var correction = false
     @State private var problem: String?
     @State private var shownDay: LocalDay?
+
+    @State private var shownPast: LocalDay?
     @State private var shownValue = 0
     @State private var shownPractice: LifePilotState.PracticeRecord?
     @State private var seeded = false
     @Environment(\.dismiss) private var dismiss
 
-    private var current: Int { kind == .water ? model.waterToday : (model.practice(.drums)?.minutes ?? 0) }
+    private var current: Int { kind == .water ? model.shownWater : (model.shownPractice(.drums)?.minutes ?? 0) }
     private var unit: String { kind == .water ? "ml" : "dk" }
     private var parsed: Int? {
         guard let n = Int(amount.trimmingCharacters(in: .whitespacesAndNewlines)),
@@ -1254,9 +1271,9 @@ struct LifeAmountDetail: View {
     var body: some View {
         NavigationStack {
             Form { Group {
-                Section("Bugünkü kayıt") {
+                Section(model.words("Bugünkü kayıt", past: model.pastDayName ?? "")) {
                     Text(shownValue > 0 ? "\(shownValue) \(unit)" : "Kayıtlı miktar / süre yok")
-                    Toggle("Bugünkü toplamı düzelt", isOn: $correction)
+                    Toggle(model.words("Bugünkü toplamı düzelt", past: "O günün toplamını düzelt"), isOn: $correction)
                     TextField(correction ? "Doğru toplam (\(unit))" : "Eklenecek (\(unit))", text: $amount)
                         .keyboardType(.numberPad)
                     if let problem { Text(problem).foregroundStyle(Theme.warning) }
@@ -1265,7 +1282,7 @@ struct LifeAmountDetail: View {
                     Button(correction ? "Toplamı güncelle" : "Ekle") { save() }
                         .disabled(parsed == nil || !seeded)
                 } footer: {
-                    Text("Yalnızca bugünkü kaydı değiştirir. Geçmiş kayıtlar saklanır.")
+                    Text(model.words("Yalnızca bugünkü kaydı değiştirir. Geçmiş kayıtlar saklanır.", past: "Yalnızca o günün kaydını değiştirir."))
                 }
             }.listRowBackground(Theme.card) }
             .themedList()
@@ -1276,14 +1293,14 @@ struct LifeAmountDetail: View {
             .onAppear {
                 guard !seeded else { return }
                 model.refreshClock()
-                shownDay = model.day; shownValue = current; shownPractice = model.practice(.drums); seeded = true
+                shownDay = model.screenDay; shownPast = model.isPast ? shownDay : nil; shownValue = current; shownPractice = model.shownPractice(.drums); seeded = true
             }
         }
     }
 
     private func save() {
         guard let n = parsed, let shownDay else { return }
-        let saved = model.saveCustomAmount(n, correction: correction, water: kind == .water,
+        let saved = model.saveCustomAmount(n, correction: correction, water: kind == .water, on: shownPast,
             expectedDay: shownDay, expectedWater: shownValue, expectedPractice: shownPractice)
         if saved { dismiss() } else { problem = model.message ?? "Kaydedilemedi." }
     }

@@ -53,7 +53,7 @@ struct LifeHealthPage: View {
     @State private var link = HealthLink.shared
     @Environment(\.appSettings) private var appSettings
 
-    @State private var selected: LocalDay?
+    @State var selected: LocalDay?
     @State private var result: HealthLink.Preview?
     @State private var failed = false
     @State private var loading = false

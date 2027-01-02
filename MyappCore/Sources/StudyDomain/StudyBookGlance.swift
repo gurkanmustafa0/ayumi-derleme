@@ -95,9 +95,14 @@ public struct StudyBookGlance: Equatable, Sendable {
 
     private static func note(left: Int, target: StudyFillProgress.BookTarget?, today: LocalDay) -> String? {
         if let target {
-            if target.day < today { return "Hedef günü geçti" }
-            if let per = target.perDay {
-                return "Hedef " + StudyTurkish.shortDate(target.day, today: today) + ": günde " + StudyBookDelivery.short(per)
+            if target.byHours, let per = target.perDay {
+                return "Günde " + StudyBookDelivery.short(per) + (target.day.map { " ile " + StudyTurkish.onDate($0, today: today) + " biter" } ?? "")
+            }
+            if let day = target.day {
+                if day < today { return "Hedef günü geçti" }
+                if let per = target.perDay {
+                    return "Hedef " + StudyTurkish.shortDate(day, today: today) + ": günde " + StudyBookDelivery.short(per)
+                }
             }
         }
         guard case let .finish(day, _) = StudyFillForecast.estimate(remaining: left, rate: hoursADay * 60, unit: .minutes, today: today) else { return nil }

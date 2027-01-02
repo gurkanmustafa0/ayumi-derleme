@@ -563,12 +563,14 @@ private struct PeriodGoalsEditor: View {
         }
     }
 
-    static func step(_ m: CoachPilotState.GoalMeasure?) -> Double {
+
+    static func box(_ m: CoachPilotState.GoalMeasure) -> (unit: String, digits: Int) {
         switch m {
-        case .tusHours?: return 5
-        case .weightKg?, .fatPercent?, .fatKg?: return 0.5
-        case .tusBookPercent?, .tusBookFillPercent?: return 5
-        default: return 1
+        case .tusHours, .drumsHours: return ("saat", 1)
+        case .weightKg, .fatKg: return ("kg", 1)
+        case .fatPercent: return ("%", 1)
+        case .tusBookPercent, .tusBookFillPercent: return ("%", 0)
+        case .workouts: return ("kez", 0)
         }
     }
 
@@ -674,7 +676,9 @@ private struct LongTermDraftSection: View {
                 Picker("Ay", selection: $draft.month) {
                     ForEach(1...12, id: \.self) { Text(GoalsFormat.monthNames[$0 - 1]).tag($0) }
                 }
-                Stepper("Yıl: \(String(draft.year))", value: $draft.year, in: 2026...2040)
+                Picker("Yıl", selection: $draft.year) {
+                    ForEach(2026...2040, id: \.self) { Text(String($0)).tag($0) }
+                }
                 Picker("Gün", selection: $draft.dayOfMonth) {
                     Text("Belli değil").tag(0)
                     ForEach(1...31, id: \.self) { Text(String($0)).tag($0) }
@@ -774,9 +778,11 @@ private struct PeriodDraftSection: View {
                 Text(bookNote).font(.caption).foregroundStyle(Theme.muted)
             }
             if let m = draft.measure {
-                Stepper(value: $draft.target, in: m.range, step: PeriodGoalsEditor.step(m)) {
-                    Text(stepperLabel(m)).monospacedDigit()
-                }
+                let box = PeriodGoalsEditor.box(m)
+                AmountField(title: "Hedef değer", unit: box.unit,
+                            value: Binding(get: { draft.target }, set: { if let v = $0 { draft.target = v } }),
+                            range: m.range, allowsUnknown: false, fractionDigits: box.digits)
+                    .id(m)
             } else {
                 HabitLineField(title: "Hedef", prompt: "Örn. Her gece 00:30'da yat", text: $draft.title)
             }
@@ -792,15 +798,6 @@ private struct PeriodDraftSection: View {
         let choices: [GoalsBookChoice] = fill ? books.filter { (b: GoalsBookChoice) -> Bool in b.fills } : books
         if let id = draft.bookID, choices.contains(where: { (b: GoalsBookChoice) -> Bool in b.id == id }) { return id }
         return choices.first?.id
-    }
-
-
-
-    private func stepperLabel(_ m: CoachPilotState.GoalMeasure) -> String {
-        if m.namesBook, let id = draft.bookID, let book = books.first(where: { $0.id == id }) {
-            return GoalText.bookGoal(book.title, target: draft.target, fill: m == .tusBookFillPercent)
-        }
-        return GoalText.measured(m, target: draft.target)
     }
 }
 

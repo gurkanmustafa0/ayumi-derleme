@@ -284,7 +284,7 @@ private struct EventHoursFields: View {
                 if hours.minute(hours.end) < hours.minute(hours.start) {
                     Toggle("Ertesi gün bitiyor", isOn: $hours.overnight)
                 }
-                Stepper("Gidiş süresi · \(hours.travel) dk", value: $hours.travel, in: 0...360, step: 5)
+                DurationField(title: "Gidiş süresi", minutes: $hours.travel, range: 0...360)
             }
         }
     }
@@ -509,7 +509,7 @@ struct EventEditorSheet: View {
                     }
                     .pickerStyle(.menu)
                     if repeats == .custom {
-                        Stepper("Her \(everyCount) \(Self.name(everyUnit))", value: $everyCount, in: LifePilotState.repeatEveryRange)
+                        NumberField(title: "Her", unit: Self.name(everyUnit), value: $everyCount, range: LifePilotState.repeatEveryRange)
                         Picker("Birim", selection: $everyUnit) {
                             ForEach(LifePilotState.EventRepeat.allCases, id: \.self) { unit in Text(Self.name(unit)).tag(unit) }
                         }

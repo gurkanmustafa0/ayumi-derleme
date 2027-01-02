@@ -231,11 +231,33 @@ struct TUSChapterFillEditor: View {
         let videos = entry?.videos ?? []
         Section {
             ForEach(videos) { v in
-                LabeledContent(v.title ?? "Video", value: StudyBookDelivery.short(v.minutes))
-            }
-            .onDelete { offsets in
-                let ids = offsets.map { videos[$0].id }
-                _ = commit { try $0.editFill { $0.updatingTopic(self.chapter) { t in t.videos.removeAll { ids.contains($0.id) } } } }
+                let seen = v.watched != nil
+                LabeledContent {
+                    Text(StudyBookDelivery.short(v.minutes))
+                } label: {
+                    Label {
+                        Text(v.title ?? "Video").foregroundStyle(seen ? Theme.muted : Theme.text)
+                    } icon: {
+                        if seen { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
+                    }
+                    .labelStyle(.titleAndIcon)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(seen ? "İzlendi" : "")
+
+                .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                    Button("Sil", systemImage: "trash", role: .destructive) {
+                        _ = commit { try $0.replaceVideos(($0.fillStage?.topic(self.chapter)?.videos ?? []).filter { $0.id != v.id }, chapter: self.chapter) }
+                    }
+                }
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    if entry?.filled == nil, !bookMarked {
+                        Button(seen ? "İzlemedim" : "İzledim", systemImage: seen ? "arrow.uturn.backward" : "checkmark") {
+                            _ = commit { try $0.setVideoWatched(!seen, video: v.id, chapter: self.chapter, on: day) }
+                        }
+                        .tint(Theme.accent)
+                    }
+                }
             }
             if videos.isEmpty { Text("Henüz video süresi yok.").foregroundStyle(Theme.muted) }
             TextField("Video adı (isteğe bağlı)", text: $videoTitle)
@@ -245,14 +267,14 @@ struct TUSChapterFillEditor: View {
                 let typed = String(videoTitle.trimmingCharacters(in: .whitespacesAndNewlines).prefix(PilotFillStage.titleLimit))
                 let t: String? = typed.isEmpty ? nil : typed
                 guard m > 0 else { return }
-                if commit({ try $0.editFill { $0.updatingTopic(self.chapter) { $0.videos.append(.init(title: t, minutes: m)) } } }) {
+                if commit({ try $0.replaceVideos(($0.fillStage?.topic(self.chapter)?.videos ?? []) + [.init(title: t, minutes: m)], chapter: self.chapter) }) {
                     videoTitle = ""; videoMinutes = 0
                 }
             }
             .disabled(videoMinutes <= 0)
         } header: {
             Text("Videolar" + (entry?.videoMinutes.map { " · toplam " + StudyBookDelivery.short($0) } ?? ""))
-        } footer: { Text("Silmek için videoyu sola kaydır. Video süresini değiştirmek kayıtlı çalışmalarına dokunmaz.") }
+        } footer: { Text("İzlediğin videoyu sola kaydır, silmek için sağa. Video süresini değiştirmek kayıtlı çalışmalarına dokunmaz.") }
 
         Section {
             if let c = TUSFill.progress(workspace, on: day)?.book(RecordID(source))?.chapters.first(where: { $0.id.rawValue == chapter }) {
@@ -746,8 +768,6 @@ struct TUSBookTargetRows: View {
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
     @State private var picking = false
 
-    @State private var halfHours = 4
-
     private static func date(_ day: LocalDay) -> Date {
         ((try? day.start(in: .current)) ?? Date()).addingTimeInterval(12 * 3600)
     }
@@ -756,14 +776,39 @@ struct TUSBookTargetRows: View {
         if let day = TUSFill.day(), let progress = TUSFill.progress(workspace, on: day),
            let book = progress.book(RecordID(source)), book.kind == .subject, !book.isDone {
             let target: StudyFillProgress.BookTarget? = progress.bookTargets[RecordID(source)]
-            if target != nil || picking {
-                DatePicker("Hedef gün", selection: Binding(get: {
-                    target.map { Self.date($0.day) } ?? Self.date(day)
-                }, set: { picked in
-                    guard let d = try? LocalDay(containing: picked, in: .current) else { return }
-                    _ = commit { try $0.setBookTarget(d, source: self.source) }
-                }), displayedComponents: .date)
-                .accessibilityIdentifier("book-target-day")
+            let daily: Int? = workspace.fillStage?.book(source)?.dailyMinutes
+            if let daily {
+                HStack {
+                    switchButton("Hedef saat", on: day)
+                    Spacer(minLength: 8)
+                    Stepper(value: Binding(get: { daily }, set: { m in _ = commit { try $0.setBookDaily(m, source: self.source) } }),
+                            in: 30...960, step: 30) {
+                        Text(StudyBookDelivery.short(daily)).monospacedDigit().lineLimit(1)
+                    }
+                    .fixedSize()
+                    .accessibilityIdentifier("book-target-hours")
+                }
+                if let end = target?.day { LabeledContent("Bitiş", value: TUSBooks.day(end, today: day)) }
+            } else if target != nil || picking {
+                HStack {
+                    switchButton("Hedef gün", on: day)
+                    Spacer(minLength: 8)
+                    DatePicker("Hedef gün", selection: Binding(get: {
+                        target?.day.map(Self.date) ?? Self.date(day)
+                    }, set: { picked in
+                        guard let d = try? LocalDay(containing: picked, in: .current) else { return }
+                        _ = commit { try $0.setBookTarget(d, source: self.source) }
+                    }), displayedComponents: .date)
+                    .labelsHidden()
+                    .accessibilityIdentifier("book-target-day")
+                }
+                if let target, let end = target.day {
+                    if end < day {
+                        Text("Hedef günü geçti").font(.subheadline).foregroundStyle(Theme.warning)
+                    } else if let per = target.perDay {
+                        LabeledContent("Yetişmek için günde", value: StudyBookDelivery.short(per))
+                    }
+                }
             } else {
                 Button { picking = true } label: {
                     HStack {
@@ -775,34 +820,22 @@ struct TUSBookTargetRows: View {
                 }
                 .accessibilityIdentifier("book-target-day")
             }
-            if let target {
-                if target.day < day {
-                    Text("Hedef günü geçti").font(.subheadline).foregroundStyle(Theme.warning)
-                } else if let per = target.perDay {
-                    LabeledContent("Yetişmek için günde", value: StudyBookDelivery.short(per))
-                }
-            }
-            if let left = progress.forecastRemaining(unit: .minutes, book: RecordID(source)), left > 0 {
-                DisclosureGroup {
-                    Stepper(Self.hours(halfHours) + " / gün", value: $halfHours, in: 1...32)
-                } label: {
-                    HStack {
-                        Text("Günde " + Self.hours(halfHours) + " ile")
-                        Spacer(minLength: 8)
-                        Text(paceResult(left, today: day)).foregroundStyle(Theme.muted)
-                    }
-                }
-            }
         }
     }
 
-    private static func hours(_ halves: Int) -> String { StudyBookDelivery.short(halves * 30) }
 
-    private func paceResult(_ left: Int, today: LocalDay) -> String {
-        switch StudyFillForecast.estimate(remaining: left, rate: halfHours * 30, unit: .minutes, today: today) {
-        case let .finish(date, _): return TUSBooks.day(date, today: today)
-        default: return ""
+
+    private func switchButton(_ title: String, on day: LocalDay) -> some View {
+        Button { _ = commit { try $0.switchBookTarget(source: self.source, on: day) } } label: {
+            HStack(spacing: 5) {
+                Text(title).foregroundStyle(Theme.text)
+                Image(systemName: "arrow.up.arrow.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.borderless)
+        .accessibilityHint("Gün ile saat arasında değiştirir")
+        .accessibilityIdentifier("book-target-switch")
     }
 }
 

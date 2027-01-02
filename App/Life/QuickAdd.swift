@@ -21,7 +21,6 @@ struct QuickAddOverlay: ViewModifier {
     var openStudy: (() -> Void)?
 
 
-
     var hidden = false
 
     var addTask: (() -> Void)?
@@ -57,13 +56,15 @@ struct QuickAddOverlay: ViewModifier {
                     .background(typeSize.isAccessibilitySize ? Theme.background : Color.clear)
                 }
             }
+            .onChange(of: life.browsedDay) { _, _ in showSheet = false }
             .onChange(of: hidden) { (_: Bool, isHidden: Bool) in
                 if isHidden { showSheet = false }
             }
             .sheet(isPresented: $showSheet) {
                 QuickAddSheet(model: life, openStudy: openStudy.map { open in { showSheet = false; open() } },
-                              addTask: addTask.map { open in { showSheet = false; open() } },
-                              askCoach: askCoach.map { ask in { text in showSheet = false; ask(text) } })
+                              addTask: life.isPast ? nil : addTask.map { open in { showSheet = false; open() } },
+
+                              askCoach: life.isPast ? nil : askCoach.map { ask in { text in showSheet = false; ask(text) } })
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
             }
@@ -112,14 +113,9 @@ struct QuickAddSheet: View {
     var addTask: (() -> Void)?
     var askCoach: ((String) -> Void)?
     @State private var coachText = ""
-    @State private var showWeightExtras = false
 
 
     enum Page: Hashable { case meal, weight, drums, sleep }
-    @State private var weight = 70.0
-
-
-    @State private var weightTouched = false
 
     @State private var weightText = ""
     @FocusState private var weightFieldFocused: Bool
@@ -170,7 +166,7 @@ struct QuickAddSheet: View {
                 .padding(16)
             }
             .background(Theme.background)
-            .navigationTitle("Ne ekleyelim?")
+            .navigationTitle(model.pastDayName.map { $0 + " gününe ekle" } ?? "Ne ekleyelim?")
             .navigationDestination(for: Page.self) { page in
                 Group {
                     switch page {
@@ -200,7 +196,6 @@ struct QuickAddSheet: View {
             .animation(.default, value: model.lastQuick?.id)
             .onAppear {
                 model.refreshClock()
-                if let w = model.lastWeight?.value { weight = w }
                 if order.isEmpty {
                     favourite = model.recentMeals(limit: 1).first
                     order = model.quickOrder(availableKinds)
@@ -215,7 +210,7 @@ struct QuickAddSheet: View {
     private var pageChrome: PageChrome {
         PageChrome(model: model, mealEditor: $mealEditor, askWeight: $askWeight,
                    closeKeyboard: { weightFieldFocused = false }, confirmWeight: {
-                       if model.quickWeight(weight, confirmed: true, fat: fatToSave.value, fatUnit: fatUnit) == .saved {
+                       if let weight = weightToSave, model.quickWeight(weight, confirmed: true, fat: fatToSave.value, fatUnit: fatUnit, on: model.screenDay) == .saved {
                            weightText = ""
                            fatText = ""
                        }
@@ -299,8 +294,8 @@ struct QuickAddSheet: View {
 
 
     private var waterTile: some View {
-        let today: String = model.waterToday > 0 ? " · " + LifePilotScreenModel.litres(model.waterToday) : ""
-        return Button { model.quickTap(.water) } label: {
+        let today: String = model.shownWater > 0 ? " · " + LifePilotScreenModel.litres(model.shownWater) : ""
+        return Button { model.quickTap(.water, on: model.screenDay) } label: {
             QuickTile(symbol: "drop.fill", tint: Theme.accent, title: "Su", detail: "+250 ml" + today)
         }
         .accessibilityHint("Her dokunuş 250 ml ekler")
@@ -308,9 +303,9 @@ struct QuickAddSheet: View {
 
 
     private var drumsTile: some View {
-        let record = model.practice(.drums)
-        let today: String = record.map { $0.minutes > 0 ? " · bugün \($0.minutes) dk" : " · yapıldı" } ?? ""
-        return Button { model.quickTap(.drums) } label: {
+        let record = model.shownPractice(.drums)
+        let today: String = record.map { $0.minutes > 0 ? model.words(" · bugün ", past: " · o gün ") + "\($0.minutes) dk" : " · yapıldı" } ?? ""
+        return Button { model.quickTap(.drums, on: model.screenDay) } label: {
             QuickTile(symbol: "music.note", tint: Theme.accent, title: "Bateri", detail: "+15 dk" + today)
         }
         .contextMenu {
@@ -323,10 +318,10 @@ struct QuickAddSheet: View {
 
     @ViewBuilder private var favouriteTile: some View {
         if let favourite {
-            Button { model.quickMeal(favourite) } label: {
+            Button { model.quickMeal(favourite, on: model.screenDay) } label: {
                 QuickTile(symbol: "arrow.clockwise", tint: Theme.accent, title: "Sık öğün", detail: favourite.label)
             }
-            .accessibilityHint("Dokununca bu öğün bugüne eklenir")
+            .accessibilityHint(model.words("Dokununca bu öğün bugüne eklenir", past: "Dokununca bu öğün o güne eklenir"))
         }
     }
 
@@ -340,10 +335,10 @@ struct QuickAddSheet: View {
 
 
     private var workoutTile: some View {
-        let done: Bool = model.todayWorkout != nil
-        return Button { model.quickWorkout() } label: {
+        let done: Bool = model.shownWorkout != nil
+        return Button { model.quickWorkout(on: model.screenDay) } label: {
             QuickTile(symbol: done ? "checkmark.circle.fill" : "figure.strengthtraining.traditional",
-                      tint: Theme.accent, title: "Spor", detail: done ? "bugün yapıldı" : "dokun: yaptım", done: done)
+                      tint: Theme.accent, title: "Spor", detail: done ? model.words("bugün yapıldı", past: "yapıldı") : "dokun: yaptım", done: done)
         }
         .disabled(done)
     }
@@ -359,15 +354,15 @@ struct QuickAddSheet: View {
         NavigationLink(value: Page.weight) {
             QuickTile(symbol: "scalemass.fill", tint: Theme.accent, title: "Kilo",
                       detail: model.lastWeight.map { "son: " + LifeNumber.format($0.value) } ?? "ilk tartı",
-                      done: model.weighedToday)
+                      done: model.shownWeighed)
         }
     }
 
     private var sleepTile: some View {
         NavigationLink(value: Page.sleep) {
             QuickTile(symbol: "bed.double.fill", tint: Theme.accent, title: "Uyku",
-                      detail: model.sleepToday.map { QuickSleepSection.length($0.minutes) } ?? "dün gece",
-                      done: model.sleepToday != nil)
+                      detail: model.shownSleep.map { QuickSleepSection.length($0.minutes) } ?? model.words("dün gece", past: "o gece"),
+                      done: model.shownSleep != nil)
         }
     }
 
@@ -383,13 +378,13 @@ struct QuickAddSheet: View {
         Section {
             HStack(spacing: 8) {
                 ForEach(Self.drumMinutes, id: \.self) { m in
-                    Button("+\(m) dk") { model.quickPractice(m, .drums) }
+                    Button("+\(m) dk") { model.quickPractice(m, .drums, on: model.screenDay) }
                         .buttonStyle(.bordered)
                         .frame(maxWidth: .infinity)
                 }
             }
         } footer: {
-            Text((model.practice(.drums).map { $0.minutes > 0 ? "Bugün: \($0.minutes) dk" : "Yapıldı, süre bilinmiyor" } ?? "Bugün kayıt yok")
+            Text((model.shownPractice(.drums).map { $0.minutes > 0 ? model.words("Bugün: ", past: "O gün: ") + "\($0.minutes) dk" : "Yapıldı, süre bilinmiyor" } ?? model.words("Bugün kayıt yok", past: "Kayıt yok"))
                  + ". Dokunduğun an eklenir.")
         }
     }
@@ -399,7 +394,7 @@ struct QuickAddSheet: View {
             Section("Tariflerim · dokun, 1 porsiyon eklensin") {
                 FlowLayout(spacing: 8) {
                     ForEach((model.day.flatMap { model.state?.frequentRecipes(on: $0) } ?? model.recipes).prefix(12)) { recipe in
-                        Button { model.addRecipeMeal(recipe, portions: 1) } label: { Text(recipe.name).lineLimit(1) }.buttonStyle(.bordered)
+                        Button { model.addRecipeMeal(recipe, portions: 1, on: model.screenDay) } label: { Text(recipe.name).lineLimit(1) }.buttonStyle(.bordered)
                     }
                 }
                 .padding(.vertical, 4)
@@ -410,7 +405,7 @@ struct QuickAddSheet: View {
             if !recent.isEmpty {
                 FlowLayout(spacing: 8) {
                     ForEach(recent) { t in
-                        Button { model.quickMeal(t) } label: { Text(t.label).lineLimit(1) }
+                        Button { model.quickMeal(t, on: model.screenDay) } label: { Text(t.label).lineLimit(1) }
                             .buttonStyle(.bordered)
                     }
                 }
@@ -435,50 +430,34 @@ struct QuickAddSheet: View {
 
 
     private var weightToSave: Double? {
-        switch typedWeight {
-        case .none: return model.lastWeight == nil && !weightTouched ? nil : weight
-        case .some(let typed): return typed
-        }
+        typedWeight.flatMap { $0 }
     }
 
     private var fatToSave: FatInput {
-        FatInput.read(fatText, unit: fatUnit, weightKg: weightToSave ?? weight)
+        FatInput.read(fatText, unit: fatUnit, weightKg: weightToSave ?? 70)
     }
 
     private var weightSection: some View {
         Section {
-            HStack(spacing: 8) {
-                stepButton(-0.5); stepButton(-0.1)
-                Text(LifeNumber.format(weight) + " kg")
-                    .font(.title2.weight(.semibold)).monospacedDigit()
-                    .frame(maxWidth: .infinity)
-                stepButton(0.1); stepButton(0.5)
-            }
-            DisclosureGroup("Elle yaz · yağ oranı", isExpanded: $showWeightExtras) {
             HStack {
-                Text("Ya da yaz")
+                Text("Kilo")
                 TextField("Örn. 72,5", text: $weightText)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .focused($weightFieldFocused)
-                    .onChange(of: weightText) { _, _ in
-                        if case .some(.some(let v)) = typedWeight {
-                            weight = v
-                            weightTouched = true
-                        }
-                    }
                 Text("kg").foregroundStyle(Theme.muted)
             }
             if case .some(.none) = typedWeight {
                 Text("30 ile 250 kg arasında bir sayı yaz (72,5 ya da 72.5).")
                     .font(.footnote).foregroundStyle(Theme.warning)
             }
-            FatEntry(text: $fatText, unit: $fatUnit, weightKg: weightToSave ?? weight)
+            if let weight = weightToSave {
+                FatEntry(text: $fatText, unit: $fatUnit, weightKg: weight)
             }
             Button {
                 guard let value = weightToSave, fatToSave != .invalid else { return }
                 weightFieldFocused = false
-                switch model.quickWeight(value, confirmed: false, fat: fatToSave.value, fatUnit: fatUnit) {
+                switch model.quickWeight(value, confirmed: false, fat: fatToSave.value, fatUnit: fatUnit, on: model.screenDay) {
                 case .needsConfirmation: askWeight = true
                 case .saved:
                     weightText = ""
@@ -491,25 +470,17 @@ struct QuickAddSheet: View {
             .buttonStyle(ThemePrimaryButtonStyle())
             .disabled(weightToSave == nil || fatToSave == .invalid)
         } footer: {
-            if model.weighedToday, let w = model.lastWeight {
+            if let past = model.pastDayName {
+                Text(past + " gününe yazılır.")
+            } else if model.weighedToday, let w = model.lastWeight {
                 Text("Bugün girildi: \(LifeNumber.format(w.value)) kg" + (LifePilotScreenModel.fatText(w).map { ", \($0)" } ?? "")
                      + ". Yeniden kaydedersen ikinci ölçüm olur.")
             } else if let w = model.lastWeight {
                 Text("Son ölçüm \(LifeNumber.format(w.value)) kg. " + LifePilotScreenModel.quickWeightWhen())
             } else {
-                Text("İlk ölçümün: kilonu yaz ya da düğmelerle getir, sonra kaydet. " + LifePilotScreenModel.quickWeightWhen())
+                Text("İlk ölçümün: kilonu yaz, sonra kaydet. " + LifePilotScreenModel.quickWeightWhen())
             }
         }
-    }
-
-    private func stepButton(_ delta: Double) -> some View {
-        Button(delta > 0 ? "+" + LifeNumber.format(delta) : "−" + LifeNumber.format(-delta)) {
-            weight = min(Self.weightRange.upperBound, max(Self.weightRange.lowerBound, ((weight + delta) * 10).rounded() / 10))
-            weightTouched = true
-            weightText = ""
-        }
-        .buttonStyle(.bordered)
-        .accessibilityLabel(delta > 0 ? "\(LifeNumber.format(delta)) kilo artır" : "\(LifeNumber.format(-delta)) kilo azalt")
     }
 }
 
@@ -528,8 +499,8 @@ struct QuickSleepSection: View {
 
     var body: some View {
         Section {
-            if let saved = model.sleepToday, !editing {
-                LabeledContent("Dün gece") {
+            if let saved = model.shownSleep, !editing {
+                LabeledContent(model.words("Dün gece", past: "O gece")) {
                     Text("\(LifePilotScreenModel.clock(saved.bed))–\(LifePilotScreenModel.clock(saved.wake)) · \(Self.length(saved.minutes))")
                         .monospacedDigit()
                 }
@@ -538,9 +509,9 @@ struct QuickSleepSection: View {
                 DatePicker("Yattım", selection: $bed, displayedComponents: .hourAndMinute)
                 DatePicker("Kalktım", selection: $wake, displayedComponents: .hourAndMinute)
                 Button {
-                    if model.setSleep(bed: Self.minute(of: bed), wake: Self.minute(of: wake)) { editing = false }
+                    if model.setSleep(bed: Self.minute(of: bed), wake: Self.minute(of: wake), on: model.screenDay) { editing = false }
                 } label: {
-                    Label(model.sleepToday == nil ? "Uykuyu kaydet" : "Değişikliği kaydet", systemImage: "bed.double.fill")
+                    Label(model.shownSleep == nil ? "Uykuyu kaydet" : "Değişikliği kaydet", systemImage: "bed.double.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(ThemePrimaryButtonStyle())
@@ -552,9 +523,11 @@ struct QuickSleepSection: View {
         } header: {
             Text("Uyku")
         } footer: {
-            if let note = model.sleepNote {
+            if let past = model.pastDayName {
+                Text(past + " sabahı biten gece.")
+            } else if let note = model.sleepNote {
                 Text(note)
-            } else if model.sleepToday == nil {
+            } else if model.shownSleep == nil {
                 Text("Bu sabah biten gece. Saatleri değiştirip kaydet; " + Self.length(Self.span(bed: Self.minute(of: bed), wake: Self.minute(of: wake))) + ".")
             }
         }
@@ -614,5 +587,29 @@ struct QuickTile: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.5))
         .contentShape(RoundedRectangle(cornerRadius: 18))
         .accessibilityElement(children: .combine)
+    }
+}
+
+
+
+struct PastDayBar: View {
+    let model: LifePilotScreenModel
+
+    var inset = false
+
+    var body: some View {
+        if let name = model.pastDayName {
+            HStack(spacing: 10) {
+                Label(name, systemImage: "calendar").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                Spacer(minLength: 8)
+                Button("Bugüne dön") { model.showToday() }
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).buttonStyle(.plain)
+                    .frame(minHeight: 44)
+            }
+            .padding(.horizontal, 14)
+            .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: inset ? 0 : 14, style: .continuous))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("past-day-bar")
+        }
     }
 }

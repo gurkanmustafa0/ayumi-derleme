@@ -108,7 +108,7 @@ private struct LearnedEditor: View {
                 Section("Böyle bil") { TextField("Metin", text: $text, axis: .vertical).lineLimit(2...6) }.listRowBackground(Theme.card)
                 if hasMinutes {
                     Section(line.id.hasPrefix("study.") ? "Planda kullanılacak süre" : "Koç'a söylenecek süre") {
-                        Stepper(TodayText.duration(minutes), value: $minutes, in: line.id.hasPrefix("study.") ? 30...840 : 5...720, step: line.id.hasPrefix("study.") ? 15 : 5)
+                        DurationField(title: "Süre", minutes: $minutes, range: line.id.hasPrefix("study.") ? 30...840 : 5...720)
                     }.listRowBackground(Theme.card)
                 }
                 if line.id == "plan" || line.id == "recovery" {

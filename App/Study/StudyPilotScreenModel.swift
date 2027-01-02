@@ -28,6 +28,8 @@ final class StudyPilotScreenModel {
 
     var requestedBook: UUID?
 
+    var requestedRecord = false
+
 
     var focusOpen = false
     var finishOpen = false
