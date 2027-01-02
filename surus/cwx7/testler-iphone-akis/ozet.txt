@@ -1,0 +1,22 @@
+Test Case '-[MyappUITests.JourneyUITests testABrokenAnswerWritesNothing]' passed (89.989 seconds).
+Test Case '-[MyappUITests.JourneyUITests testADoubleTapSendsOnce]' passed (49.873 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAFixedHourIsTakenAwayAndComesBack]' passed (125.291 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAMessageBecomesThePlanAndStays]' passed (77.172 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventIsTakenAwayBroughtBackAndChanged]' passed (101.102 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventOnAcceptedWorkIsSaid]' passed (137.175 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (118.678 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel]' passed (278.080 seconds).
+Test Case '-[MyappUITests.JourneyUITests testASentPhotoIsSeenAndStays]' passed (73.040 seconds).
+Test Case '-[MyappUITests.JourneyUITests testATickedLessonTakesHisTime]' passed (76.007 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAWaitingDeleteCardTakesOnlyItsOwnEvent]' passed (226.671 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAWeeklyFixedHourComesBackWithItsMark]' passed (126.676 seconds).
+Test Case '-[MyappUITests.JourneyUITests testNoSportAndACorrection]' passed (80.396 seconds).
+Test Case '-[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen]' passed (35.227 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheAppliedPlanIsTakenBack]' passed (47.291 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheDayIsWrittenByHand]' passed (73.511 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheStopwatchIsSaved]' passed (70.130 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTomorrowsPlanIsNotToday]' passed (54.918 seconds).
+	 Executed 18 tests, with 0 failures (0 unexpected) in 1841.227 (1841.242) seconds
+	 Executed 18 tests, with 0 failures (0 unexpected) in 1841.227 (1841.245) seconds
+	 Executed 18 tests, with 0 failures (0 unexpected) in 1841.227 (1841.246) seconds
+** TEST EXECUTE SUCCEEDED **
