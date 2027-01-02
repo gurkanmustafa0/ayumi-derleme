@@ -146,11 +146,6 @@ public struct CoachTurn: Sendable {
             || (food && has("yapayim mi", "yapsam mi", "yapsak mi", "yapsam nasil olur", "yapalim mi", "olur mu", "ne yapayim"))
     }
 
-    public var futureMeal: Bool {
-        has("yiyecegim", "yiyecegiz", "icecegim", "yemege cikacagim", "yemege gidecegim")
-            && !has("yedim", "ictim", "tukettim")
-    }
-
     public var needsReview: Bool {
         asksForPlanAlongsideQuestion || uncertain || has("sayac acmamisim", "sayaci acmamisim", "sayaci unuttum", "sayac acmayi unuttum",
                          "acik kalmis", "hatirlayamadim", "kaydetmis miydim", "yanlis defterime ekle")
@@ -265,6 +260,70 @@ public struct CoachTurn: Sendable {
 
 
 
+    private var pieces: [(line: String, asks: Bool, did: Bool)] {
+        raw.replacingOccurrences(of: "?", with: "?\n").replacingOccurrences(of: #"(?i)\s+(?:ve|ama|sonra|fakat)\s+"#, with: ",", options: .regularExpression)
+            .split(whereSeparator: { ",.!;\n".contains($0) }).map { part -> (line: String, asks: Bool, did: Bool) in
+                let words = CoachStance.folded(String(part)).split(separator: " ").map(String.init)
+                let asks = part.contains("?") || words.contains { $0.hasPrefix("kac") && $0.count < 7 || ["ne", "nasil", "neden", "hangi", "mi", "mu", "miyim", "muyum"].contains($0) }
+                let did = words.contains { w in
+                    w.count > 4 && !w.hasSuffix("medim") && !w.hasSuffix("madim")
+                        && w.range(of: #"(?:[dt][iu][mk])$"#, options: .regularExpression) != nil
+                        || ["bitti", "tamam", "kaydet", "isle"].contains(w)
+                }
+                return (" " + words.joined(separator: " ") + " ", asks, did && !asks)
+            }
+    }
+
+
+    private static func topic(_ c: CoachCommand) -> [String] {
+        switch c.kind {
+        case .logStudy, .logSchoolStudy, .completeReview: return ["calis", "ders", "tus", "coz", "oku", "doldur", "tekrar"]
+        case .practice: return c.string("area") == "ingilizce" ? ["ingilizce"] : ["bateri", "davul", "cald"]
+        case .workoutDone, .logExercise: return ["spor", "antrenman", "idman", "kost", "yuru", "set "]
+        case .addWater: return ["su ", "ict", "icm"]
+        case .sleep: return ["uyu", "yat", "kalk", "uyan", "uyku"]
+        case .addMeal, .addRecipeMeal: return ["yed", "ict", "ogun", "yemek", "kalori"]
+        default: return []
+        }
+    }
+
+
+
+
+    private func asksAbout(_ c: CoachCommand) -> Bool {
+        let all = pieces, topic = Self.topic(c)
+        let study = [.logStudy, .logSchoolStudy, .completeReview].contains(c.kind)
+        func about(_ line: String) -> Bool {
+
+            topic.contains { line.contains(" " + $0) } && !(study && (line.contains(" ingilizce") || line.contains(" bateri")))
+        }
+        let asked = all.filter { $0.asks && ($0.line.range(of: #"(?:[dt][iu][mk]|mis[iu]m) "#, options: .regularExpression) != nil) }
+        guard !asked.isEmpty || readsAsTalk else { return false }
+
+        guard readsAsTalk || asked.contains(where: { about($0.line) || $0.line.contains(" yaptim ") || $0.line.contains(" yaptik ") }) else { return false }
+        return !all.contains { $0.did && (topic.isEmpty || about($0.line)) }
+    }
+
+
+
+    public func saysEaten(_ title: String, among count: Int) -> Bool {
+        guard CoachPrompt.reportsIntake(raw) else { return false }
+        if count == 1, !plansMeal { return true }
+        let names = CoachStance.folded(title).split(separator: " ").filter { $0.count > 2 }.map { String($0.prefix(4)) }
+        return pieces.contains { p in
+            p.did && !CoachTurn(p.line).plansMeal
+                && ["yedim", "ictim", "tukettim", "yedik", "ictik"].contains { p.line.contains(" " + $0 + " ") }
+                && names.contains { p.line.contains(" " + $0) }
+        }
+    }
+
+    private var plansMeal: Bool {
+        line.range(of: #" (?:yiyeceg|icecegi|iceceg|yerim |icerim |yesem|yiyeyim|yemeyi )"#, options: .regularExpression) != nil
+            || has("yemege cikacagim", "yemege gidecegim")
+    }
+
+
+
 
 
 
@@ -332,7 +391,7 @@ public struct CoachTurn: Sendable {
                 return "Daha önce bıraktığını yazdın; bu, sayacı şu anki saatle kapatır."
             }
         case .addMeal, .addRecipeMeal:
-            if futureMeal { return "Bu öğünü henüz yememiş olabilirsin." }
+            if plansMeal, !saysEaten(command.cleanTitle ?? "", among: 2) { return "Bu öğünü henüz yememiş olabilirsin." }
         case .addEvent:
             if uncertain, let title = command.cleanTitle {
                 let terms = CoachStance.folded(title).split(separator: " ").filter { $0.count >= 4 }
@@ -377,7 +436,7 @@ public struct CoachTurn: Sendable {
             if let why = doubt(item, today: today) { doubts[kept.count] = why }
 
 
-            else if item.isRecord, readsAsTalk, !asksForPlanAlongsideQuestion {
+            else if item.isRecord, item.kind != .rememberNote, asksAbout(item) {
                 doubts[kept.count] = "Bunu yaptığını yazmadın, bir şey sordun; gerçekten yaptıysan işaretle."
             }
             kept.append(item)

@@ -78,7 +78,11 @@ final class CoachScreenModel {
 
 
 
-        var mealsNeedHisWord: Bool { !meals.isEmpty && !ownerText.isEmpty && !CoachPrompt.reportsIntake(ownerText) }
+
+
+        func mealNeedsHisWord(_ index: Int) -> Bool {
+            meals.indices.contains(index) && !ownerText.isEmpty && !CoachTurn(ownerText).saysEaten(meals[index].title, among: meals.count)
+        }
 
 
 
@@ -1669,7 +1673,7 @@ final class CoachScreenModel {
     }
 
     func send(_ task: CoachTask, text: String? = nil, context: CoachContext, image: ClaudeRequest.ImageData? = nil,
-              web: Bool = false, readOnly: Bool = false, importOnly: Bool = false, contextStarted: Date? = nil,
+              web: Bool = false, searchFor: String? = nil, readOnly: Bool = false, importOnly: Bool = false, contextStarted: Date? = nil,
               onStart: (@MainActor () -> Void)? = nil) {
         guard !awaitingProfile, !isSending, pending == nil else { return }
         let preparingAt = contextStarted ?? Date()
@@ -1756,6 +1760,13 @@ final class CoachScreenModel {
                 history.append(.init(role: "user", content: CoachPrompt.withAppNote(note, b.text)))
                 note = nil
             }
+        }
+
+
+
+        if let searchFor {
+            note = nil
+            history = searchFor.isEmpty ? [] : [.init(role: "user", content: searchFor), .init(role: "assistant", content: "Arıyorum.")]
         }
         if let date = queuedPlanDay {
 
@@ -2569,7 +2580,7 @@ final class CoachScreenModel {
                 notice("Bağlantı doğrulanamadığı için web araması başlamadı. İstersen tekrar aramamı iste.")
                 return
             }
-            send(.chat, text: "İnternette bak: " + query, context: context, web: true)
+            send(.chat, text: "İnternette bak: " + query, context: context, web: true, searchFor: turn.ownerWords)
         }
     }
 
@@ -2743,7 +2754,7 @@ final class CoachScreenModel {
     func sendWebOffer(_ bubbleID: UUID, context: CoachContext, contextStarted: Date? = nil) {
         guard !isSending, pending == nil, let b = bubbles.firstIndex(where: { $0.id == bubbleID }),
               let query = bubbles[b].webOffer else { return }
-        send(.chat, text: "İnternette bak: " + query, context: context, web: true, readOnly: true, contextStarted: contextStarted) { [weak self] in
+        send(.chat, text: "İnternette bak: " + query, context: context, web: true, searchFor: bubbles[b].ownerText, readOnly: true, contextStarted: contextStarted) { [weak self] in
             guard let self, let i = self.bubbles.firstIndex(where: { $0.id == bubbleID }),
                   self.bubbles[i].webOffer == query else { return }
             self.bubbles[i].webOffer = nil
@@ -3067,7 +3078,7 @@ final class CoachScreenModel {
         guard let b = bubbles.firstIndex(where: { $0.id == bubbleID }),
               bubbles[b].meals.indices.contains(index), bubbles[b].mealIDs.indices.contains(index),
               !bubbles[b].mealsAdded.contains(index), permitsCurrentEntry(bubbles[b], meal: true) else { return false }
-        guard eaten || !bubbles[b].mealsNeedHisWord else {
+        guard eaten || !bubbles[b].mealNeedsHisWord(index) else {
             suggestionMessage = "Yediğini yazmadın; yediysen “Yedim, bugüne ekle”ye dokun."
             return false
         }

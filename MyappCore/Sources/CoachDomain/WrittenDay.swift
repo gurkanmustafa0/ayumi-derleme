@@ -1233,9 +1233,21 @@ extension DayIntent {
         var again: Set<String> = []
         do {
             var last: Set<String> = []
-            for c in Self.clauses(ownerText ?? "") {
-                let cut = Self.parts(c.words, titles: spoken)
-                for part in cut.isEmpty ? [(titles: last, words: c.words)] : cut {
+
+
+            let didIt = ["yaptim", "yaptik", "bitti", "bitirdim", "bitirdik", "tamamladim", "caldim", "calistim", "tamam"]
+            let pieces = Self.clauses(ownerText ?? "").flatMap { c -> [[String]] in
+                var out: [[String]] = [[]]
+                for w in c.words {
+                    if w == "ve" { out.append([]); continue }
+                    out[out.count - 1].append(w)
+                    if didIt.contains(w) { out.append([]) }
+                }
+                return out.filter { !$0.isEmpty }
+            }
+            for words in pieces {
+                let cut = Self.parts(words, titles: spoken)
+                for part in cut.isEmpty ? [(titles: last, words: words)] : cut {
                     last = part.titles
                     let w = part.words
                     if w.indices.contains(where: { i in
@@ -1321,7 +1333,7 @@ extension DayIntent {
                 }
             } else if doneStudy.contains(key), !isListed {
 
-                if saysDone(title), !(writtenByCoach && wantsMore(title)) { notes.append("\(title) tamamlandı; bir daha eklemedim."); continue }
+                if saysDone(title), !(writtenByCoach && wantsMore(title) && (start ?? 0) >= nowMinute) { notes.append("\(title) tamamlandı; bir daha eklemedim."); continue }
                 notes.append("\(title) bugün bir kez tamamlandı; bu ikinci tur.")
             }
             let own = module == study ? DayRefusal.study : Self.activityKind(title) == .workout ? .workout : Self.activityKind(title) == .drums ? .drums : nil

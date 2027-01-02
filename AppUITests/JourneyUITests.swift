@@ -283,8 +283,23 @@ final class JourneyUITests: XCTestCase {
         XCTAssertTrue(eventOnToday("21:00").exists, "yeniden açınca geri alınan etkinlik yok")
     }
 
+
+
+
+    private func planTheHour() {
+        tab("Bugün")
+        let note = any("plana henüz yerleşmedi")
+        for _ in 0..<6 where !note.exists { app.swipeDown() }
+        XCTAssertTrue(note.waitForExistence(timeout: 10), "eklenen saat Bugün'de söylenmiyor")
+        tab("Koç")
+        say("Bugün spor yok, 14.17 Fizyo 53 dk", answer: "Sporsuz plan.")
+        applyPlan()
+        tab("Bugün")
+    }
+
     private func fixedRow(_ label: String) -> XCUIElement {
         let row = app.buttons[label].firstMatch
+        _ = row.waitForExistence(timeout: 2)
         for _ in 0..<6 where !row.exists { app.swipeUp() }
         return row
     }
@@ -330,7 +345,7 @@ final class JourneyUITests: XCTestCase {
         tab("Koç")
         say("Şimdi bir saat kurs var, sabit yaz", answer: "Sabit saati yazıyorum.")
         cardHasRun("sabit saat eklenmedi")
-        tab("Bugün")
+        planTheHour()
         XCTAssertTrue(fixedRow("Tamamla: Kurs").waitForExistence(timeout: 10), "sabit saat Bugün'de yok")
         tab("Koç")
         say("Kursu bugünden kaldır", answer: "Sabit saati kaldırıyorum.")
@@ -355,7 +370,7 @@ final class JourneyUITests: XCTestCase {
         tab("Koç")
         say("Bundan sonra her gün nöbet var, sabit yaz", answer: "Sabit saati yazıyorum.")
         cardHasRun("haftalık sabit saat eklenmedi")
-        tab("Bugün")
+        planTheHour()
         let open = fixedRow("Tamamla: Nöbet")
         XCTAssertTrue(open.waitForExistence(timeout: 10), "haftalık sabit saat Bugün'de yok")
         show(open, "Tamamla: Nöbet")

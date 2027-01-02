@@ -654,7 +654,7 @@ struct CoachView: View {
 
 
 
-                        let asks = bubble.mealsNeedHisWord
+                        let asks = bubble.mealNeedsHisWord(index)
                         Button(asks ? "Yedim, bugüne ekle" : "Tamam, ekle") {
                             guard bubble.mealIDs.indices.contains(index) else { return }
                             model.acceptMeal(bubble.id, index: index, edited: meal,

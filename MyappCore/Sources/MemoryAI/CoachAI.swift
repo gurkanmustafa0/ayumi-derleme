@@ -699,19 +699,41 @@ public enum CoachPrompt {
 
 
 
+
+
     public static func searchCarriesPrivate(_ query: String, notes: [String], records: String, said: String) -> Bool {
         func words(_ s: String) -> [String] { CoachStance.folded(s).split(separator: " ").map(String.init) }
         func codes(_ s: String) -> Set<String> {
             Set(s.lowercased().split(whereSeparator: { $0.isWhitespace || ",;()\"“”".contains($0) }).map(String.init)
                 .filter { $0.count >= 5 && $0.contains(where: \.isNumber) })
         }
-        let own = codes(said), asked = codes(query).subtracting(own)
-        if !asked.isEmpty, !asked.isDisjoint(with: codes((notes + [records]).joined(separator: "\n"))) { return true }
-        let q = words(query), mine = " " + words(said).joined(separator: " ") + " "
-        guard q.count >= 4 else { return false }
-        let lines = notes.map { " " + words($0).joined(separator: " ") + " " }
-        return (0...(q.count - 4)).contains { i in
-            let run = " " + q[i..<(i + 4)].joined(separator: " ") + " "
+        let rows = records.split(separator: "\n").map(String.init)
+        let asked = codes(query).subtracting(codes(said))
+        if !asked.isEmpty, !asked.isDisjoint(with: codes((notes + rows).joined(separator: "\n"))) { return true }
+        let q = words(query), his = words(said), mine = " " + his.joined(separator: " ") + " "
+
+        func isName(_ w: Substring) -> Bool {
+            let letters = w.filter(\.isLetter)
+            return letters.count >= 3 && letters.first?.isUppercase == true && letters.dropFirst().contains(where: \.isLowercase)
+        }
+        func stem(_ w: Substring) -> String { words(String(w.prefix { $0 != "'" && $0 != "’" })).first ?? "" }
+        var names: Set<String> = []
+        for (line, single) in notes.map({ ($0, true) }) + rows.map({ ($0, false) }) {
+            let w = line.split(whereSeparator: { $0.isWhitespace || ",;:()\"“”.".contains($0) })
+            for i in w.indices where isName(w[i]) {
+                let beside = i + 1 < w.count && isName(w[i + 1]) || i > 0 && isName(w[i - 1])
+                if beside || single && i > 0 { names.insert(stem(w[i])) }
+            }
+        }
+        names = names.filter { n in n.count >= 3 && !his.contains { $0.hasPrefix(n) } }
+        let named = Set(q.compactMap { w in names.first { w == $0 || w.hasPrefix($0) && $0.count >= 4 } })
+
+        let noteNames = Set(notes.flatMap(words))
+        if named.contains(where: noteNames.contains) || named.count >= 2 { return true }
+        guard q.count >= 3 else { return false }
+        let lines = (notes + rows).map { " " + words($0).joined(separator: " ") + " " }
+        return (0...(q.count - 3)).contains { i in
+            let run = " " + q[i..<(i + 3)].joined(separator: " ") + " "
             return !mine.contains(run) && lines.contains { $0.contains(run) }
         }
     }
