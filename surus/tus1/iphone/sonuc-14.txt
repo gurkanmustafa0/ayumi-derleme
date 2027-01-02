@@ -1,0 +1,26 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Vazgeç
+beklendi
+dokunuldu: Akut pankreatitin en sik nedeni?, Atanmamış, Diğer · tekrar 
+beklendi
+dokunuldu: Kitap, Atanmamış
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	52,100	Vazgeç
+düğme	52,100	Vazgeç
+yazı	220,99	Yanlışı düzenle
+1	388,100	Kaydet
+düğme	388,100	Kaydet
+yazı	59,185	Kitap
+düğme	220,185	Kitap, Atanmamış
+yazı	341,184	Atanmamış
+alan	220,274	 = Akut pankreatitin en sik nedeni?
+1	220,281	Yatay sarma çubuğu, 1 sayfa = %0
+yazı	93,363	Neden yanlış?
+düğme	220,363	Neden yanlış?, Diğer
+yazı	362,363	Diğer
+düğme	220,442	Yanlışı sil
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
