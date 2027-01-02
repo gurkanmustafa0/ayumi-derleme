@@ -1307,7 +1307,7 @@ struct CoachSettingsSheet: View {
                     Text("Açıkken koç yazdığı işi \"Yap\"a basmanı beklemeden yapar; beğenmezsen kartın altındaki \"Geri al\" ile geri alırsın. Geri alınamayan ya da önemli adımlar (sohbet silme, sunucu, eşitleme gibi) yine senin \"Yap\"ını bekler.")
                 }
 
-                Section { LabeledContent("Bu ay kullanılan", value: model.used.description) }
+                Section { LabeledContent("Bu ay kullanılan", value: model.usedLine) }
 
                 CoachTimingSection(timings: model.timings)
                 if !model.isRehearsal && !model.faults.recorded.isEmpty {

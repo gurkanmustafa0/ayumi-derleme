@@ -224,6 +224,12 @@ public struct AIBudgetLedger: Codable, Equatable, Sendable {
         for i in entries.indices where entries[i].state == .pending { entries[i].state = .unknown }
     }
 
+    mutating func takeEarlier(_ earlier: [Entry], latest: String?, trusted: String?) {
+        entries = earlier + entries
+        latestMonth = [latestMonth, latest].compactMap { $0 }.max()
+        trustedMonth = [trustedMonth, trusted].compactMap { $0 }.max()
+    }
+
 
     public mutating func observeServerMonth(_ month: String) {
         guard Self.isValidMonth(month) else { return }

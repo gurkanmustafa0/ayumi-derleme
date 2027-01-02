@@ -274,6 +274,9 @@ final class CoachScreenModel {
 
         let webLine: String?
 
+
+        var spent = Money.zero
+
         var readOnly = false
         var learnedAtPreparation: String?
         var withdrawnAtPreparation: String?
@@ -1426,6 +1429,7 @@ final class CoachScreenModel {
 
 
 
+
     private static func openLedger(_ box: CoachVault.Box) -> AIBudgetLedger {
         guard let saved = savedLedger(box) else { return AIBudgetLedger() }
 
@@ -1451,6 +1455,9 @@ final class CoachScreenModel {
     private var month: String { AIBudgetLedger.month(of: Date(), timeZone: .current) }
 
     var used: Money { ledger.known(month: month) }
+    var usedLine: String {
+        !isRehearsal && CoachVault.ledgerIsPartial() ? "en az \(used); eski kayıt okunamadı" : used.description
+    }
 
     var unknownEntries: [AIBudgetLedger.Entry] { ledger.entries.filter { $0.state == .unknown } }
 
@@ -1547,7 +1554,7 @@ final class CoachScreenModel {
     }
 
     func send(_ task: CoachTask, text: String? = nil, context: CoachContext, image: ClaudeRequest.ImageData? = nil,
-              web: Bool = false, searchOnly: Bool = false, readOnly: Bool = false, importOnly: Bool = false, contextStarted: Date? = nil,
+              web: Bool = false, searchOnly: Bool = false, readOnly: Bool = false, importOnly: Bool = false, contextStarted: Date? = nil, spent: Money = .zero,
               onStart: (@MainActor () -> Void)? = nil) {
         guard !awaitingProfile, !isSending, pending == nil else { return }
         let preparingAt = contextStarted ?? Date()
@@ -1703,6 +1710,7 @@ final class CoachScreenModel {
         if let id = leavingID, let queued = outbox.items.first(where: { $0.id == id })?.enqueuedAt,
            preparingAt >= queued { item.queueSeconds = preparingAt.timeIntervalSince(queued) }
         item.requiresApproval = needsPreview
+        item.spent = spent
         item.safetyHold = hold
         item.hasPhoto = image != nil
         item.importOnly = importOnly && image != nil
@@ -1899,7 +1907,7 @@ final class CoachScreenModel {
             let before = self.ledger
             var ledger = before
             let receipt = CoachReplyStore.Receipt()
-            let result = await CoachCall.run(request: item.request, gate: gate, apiKey: key, spending: .recorded, ledger: &ledger,
+            let result = await CoachCall.run(request: item.request, gate: gate, apiKey: key, spending: .recorded, spent: item.spent, ledger: &ledger,
                                              exchange: exchange, now: Date(), timeZone: .current,
                                              transport: transport,
                                              look: reading,
@@ -2297,7 +2305,10 @@ final class CoachScreenModel {
         let webQuery: String? = canResearch && (decision == .search || decision == .mixed) ? answered.answer.webSearch : nil
 
 
-        let ownSearch = webQuery.flatMap { CoachPrompt.searchInHisWords($0, said: turn.ownerWords) }
+
+        let ownSearch = webQuery.flatMap { q in
+            CoachCall.leavesRoomToSearch(spent: call.cost, exchange: exchange) ? CoachPrompt.searchInHisWords(q, said: turn.ownerWords) : nil
+        }
         if !policy.autoSendsWeb || ownSearch == nil, let webQuery { bubble.webOffer = webQuery }
         let mayRunMeal = !call.answer.commands.contains { $0.kind == .addMeal || $0.kind == .addRecipeMeal }
             || CoachPrompt.reportsIntake(turn.ownerWords)
@@ -2419,7 +2430,7 @@ final class CoachScreenModel {
                 notice("Bağlantı doğrulanamadığı için web araması başlamadı. İstersen tekrar aramamı iste.")
                 return
             }
-            send(.chat, text: "İnternette bak: " + query, context: context, web: true, searchOnly: true)
+            send(.chat, text: "İnternette bak: " + query, context: context, web: true, searchOnly: true, spent: call.cost)
         }
     }
 

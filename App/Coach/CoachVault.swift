@@ -43,23 +43,34 @@ enum CoachVault {
     }
 
     static func ledger(_ box: Box = .live) -> LedgerLoad {
-        switch readStatus(ledgerAccount(box)) {
-        case .missing: return .fresh
-        case .failed: return .unavailable
-        case .found(let data):
-            guard let ledger = try? JSONDecoder().decode(AIBudgetLedger.self, from: data) else { return .unavailable }
-            return .loaded(ledger)
+        switch shelf(box).load() {
+        case .fresh: return .fresh
+        case .unavailable: return .unavailable
+        case .loaded(let ledger): return .loaded(ledger)
         }
     }
 
 
+    static func ledgerIsPartial() -> Bool { shelf(.live).isPartial }
+
+    private static func shelf(_ box: Box) -> AILedgerShelf {
+        AILedgerShelf(main: ledgerAccount(box), read: { account in
+            switch readStatus(account) {
+            case .missing: return .missing
+            case .failed: return .failed
+            case .found(let data): return .found(data)
+            }
+        }, write: { write($0, account: $1) }, remove: { delete($0) })
+    }
+
+
     static func saveLedger(_ ledger: AIBudgetLedger, _ box: Box = .live) -> Bool {
-        guard CoachDisk.allows("bütçe"), let data = try? JSONEncoder().encode(ledger) else { return false }
-        return write(data, account: ledgerAccount(box))
+        CoachDisk.allows("bütçe") && shelf(box).save(ledger)
     }
 
 
     static func resetRehearsalLedger() -> Bool {
+        delete(ledgerAccount(.rehearsal) + "-2")
         let status = SecItemDelete(base(ledgerAccount(.rehearsal)) as CFDictionary)
         return status == errSecSuccess || status == errSecItemNotFound
     }

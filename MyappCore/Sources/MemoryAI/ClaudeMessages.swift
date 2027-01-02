@@ -257,12 +257,12 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
     }
 
     public let model: String
-    public let maxTokens: Int
+    public private(set) var maxTokens: Int
     public let system: [SystemBlock]
     public private(set) var messages: [Message]
     public let outputConfig: OutputConfig
 
-    public let web: WebTools?
+    public private(set) var web: WebTools?
 
     public private(set) var container: String?
 
@@ -300,6 +300,28 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
         next.messages = messages.map { $0.role == "user" ? marked($0, false) : $0 } + more
         if let end = next.messages.indices.last { next.messages[end] = marked(next.messages[end], true) }
         return next
+    }
+
+
+
+
+    func limited(output: Int) -> ClaudeRequest { var r = self; r.maxTokens = min(maxTokens, output); return r }
+    func limited(searches: Int, pages: Int) -> ClaudeRequest {
+        guard let web else { return self }
+        var r = self
+        r.web = WebTools(searchLimit: min(web.searchLimit, searches), fetchLimit: min(web.fetchLimit, pages), fetchContentTokens: web.fetchContentTokens)
+        return r
+    }
+    func withoutLooking() -> ClaudeRequest { var r = self; r.lookTools = nil; return r }
+
+
+    static let bytesPerToken = 2
+
+
+
+    var likelyTokens: Int {
+        let images = messages.reduce(0) { $0 + $1.images.count } * Self.imageTokenBound, (request, earlier) = counts
+        return (request - images) / Self.bytesPerToken + images + earlier
     }
 
 
