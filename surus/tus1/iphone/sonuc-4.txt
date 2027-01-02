@@ -1,0 +1,60 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Kaydet
+beklendi
+HATA bulunamadı: Diğer
+beklendi
+kaydırıldı [220.0, 800.0, 220.0, 250.0]
+beklendi
+---
+2	220,478	Ayumi
+düğme	55,78	Kitaplarım
+yazı	220,78	Örnek Fizyoloji
+yazı	70,69	Fİ
+yazı	146,58	Fizyoloji
+yazı	209,82	%0 doldu · kalan 13 sa 11 dk
+35	220,143	Doldurma ilerlemesi = %0
+35	220,143	 = %0
+düğme	220,201	Video / Doldurma başlat
+43	117,201	Slayt Sunusu
+yazı	220,201	Video / Doldurma başlat
+düğme	220,294	Toplam video, 13 sa 11 dk
+yazı	90,294	Toplam video
+yazı	341,294	13 sa 11 dk
+43	396,294	İleri
+düğme	220,338	Önceden izlenen, Seç
+yazı	103,338	Önceden izlenen
+yazı	367,338	Seç
+43	396,338	İleri
+düğme	220,382	Kalan, 13 sa 11 dk
+yazı	61,382	Kalan
+yazı	341,382	13 sa 11 dk
+43	396,382	İleri
+yazı	84,426	Sayfa sayısı
+alan	345,426	 = 420
+düğme	220,505	Hedef gün, Seç
+yazı	80,505	Hedef gün
+yazı	367,505	Seç
+43	396,505	İleri
+düğme	220,549	Günde 2 sa ile, 8 Ocak
+yazı	94,549	Günde 2 sa ile
+yazı	354,549	8 Ocak
+yazı	220,608	BÖLÜMLER
+düğme	220,657	Dolaşım, Başlanmadı
+43	49,648	circle
+yazı	98,648	Dolaşım
+yazı	72,668	Başlanmadı
+düğme	220,743	Konular
+yazı	68,743	Konular
+düğme	220,787	Geçmiş
+yazı	68,787	Geçmiş
+düğme	220,831	Diğer
+yazı	60,831	Diğer
+1	422,489	Düşey sarma çubuğu, 2 sayfa = %100
+1	422,489	Düşey sarma çubuğu, 2 sayfa = %100
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
