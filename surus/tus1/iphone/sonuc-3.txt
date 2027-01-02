@@ -1,0 +1,20 @@
+durum 4 · ekran (440.0, 956.0)
+kaydırıldı [118.0, 790.0, 118.0, 640.0]
+beklendi
+kaydırıldı [322.0, 790.0, 322.0, 640.0]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	220,478	açılır pencereyi kapat
+1	220,478	açılır pencereyi kapat
+düğme	220,589	Sayfa Yakalayıcı = Yarım ekran
+1	52,610	Vazgeç
+düğme	52,610	Vazgeç
+yazı	220,609	Toplam video
+1	388,610	Kaydet
+düğme	388,610	Kaydet
+38	118,762	Saat
+39	118,762	 = 13 sa
+38	322,762	Dakika
+39	322,762	 = 11 dk
