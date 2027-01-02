@@ -252,6 +252,8 @@ struct TUSLibraryPage: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
+                    Button("Kitap ekle", systemImage: "book") { go(.addBook) }
+                    Button("İçindekileri toplu ekle", systemImage: "list.bullet.indent") { go(.bulk) }
                     Button("Kaynaklar ve konular", systemImage: "folder") { go(.catalog) }
                     Button("Kitap sırası", systemImage: "arrow.up.arrow.down") { go(.bookOrder) }
                     Button("TUS yol haritası", systemImage: "map") { go(.roadmap) }

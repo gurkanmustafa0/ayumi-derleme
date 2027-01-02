@@ -622,7 +622,11 @@ struct StudyPilotView: View {
             .buttonStyle(.bordered)
         }
         TextEditor(text: $bulkText).frame(minHeight: 140)
-            .onChange(of: bulkText) { _, _ in bulkPreview = nil; bulkPackage = nil }
+            .onChange(of: bulkText) { old, new in
+                bulkPreview = nil; bulkPackage = nil
+
+                if new.count > old.count + 20 { previewBulk() }
+            }
         Button("Önizle") { previewBulk() }.disabled(bulkText.isEmpty || sourceID == nil && !StudyBookDelivery.namesBook(bulkText))
         if let draft = bulkPreview {
             Text("Hedef: " + bulkTargetName(draft)).font(.caption.weight(.semibold))
@@ -695,7 +699,7 @@ struct StudyPilotView: View {
     }
 
     private func applyBulkPackage(_ package: StudyBookDelivery) {
-        let text = bulkText
+        let text = bulkText, name = package.targetTitle(in: workspace.journal.catalog)
         guard let day = try? LocalDay(planningDayContaining: Date(), in: .current) else { return }
         if commit({ try package.apply(to: &$0, today: day, groupOf: TUSCourses.group(of:)) }) {
             bulkText = ""; bulkPackage = nil
@@ -703,6 +707,8 @@ struct StudyPilotView: View {
                !onIncomingHandled(link.id) {
                 cleanupRetry = link.id
                 message = "Eklendi. Gelen kutusu temizlenemedi; aşağıdan tekrar dene."
+            } else {
+                message = (package.mode == .update ? "Güncellendi: " : "Eklendi: ") + name
             }
             bulkLink = nil
         } else {

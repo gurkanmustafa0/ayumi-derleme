@@ -556,9 +556,15 @@ private struct TUSVideoCountEditor: View {
         if let d { guard let w, (0...w).contains(d) else { return false } }
         return true
     }
+    private var chapterVideos: Int? {
+        let count = workspace.journal.catalog.topics.filter { $0.sourceID == source }
+            .reduce(0) { $0 + (workspace.fillStage?.topic($1.id)?.videos.count ?? 0) }
+        return count > 0 ? count : nil
+    }
     private func load() {
         let current = stored?.last
-        total = current?.total.map { String($0) } ?? ""
+
+        total = (current?.total ?? chapterVideos).map { String($0) } ?? ""
         watched = current?.watched.map { String($0) } ?? ""
         watchedToday = current.flatMap { (try? $0.day.value()) == day ? $0.watchedToday : nil }.map { String($0) } ?? ""
     }

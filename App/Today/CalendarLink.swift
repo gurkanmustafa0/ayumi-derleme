@@ -210,12 +210,13 @@ final class CalendarLink {
 
 
 
-    func busyEvents(on day: LocalDay) -> [CalendarEvent] {
+
+    func busyEvents(on day: LocalDay, withFree: Bool = false) -> [CalendarEvent] {
         let zone = TimeZone.current
         guard isAvailable, reading, hasFullAccess, let start = try? day.start(in: zone), let after = try? day.adding(days: 1),
               let afterStart = try? after.start(in: zone) else { return [] }
         return busyEvents(store.calendars(for: .event), from: start,
-                          to: afterStart.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60)))
+                          to: afterStart.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60)), withFree: withFree)
     }
 
 
@@ -232,7 +233,8 @@ final class CalendarLink {
                           to: afterStart.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60)), limit: Int.max)
     }
 
-    private func busyEvents(_ all: [EKCalendar], from start: Date, to end: Date, limit: Int = 200) -> [CalendarEvent] {
+    private func busyEvents(_ all: [EKCalendar], from start: Date, to end: Date, limit: Int = 200,
+                            withFree: Bool = false) -> [CalendarEvent] {
         let own = verifiedCalendarID(), previous = UserDefaults.standard.string(forKey: Self.previousLocalKey)
         let chosen = all.filter { !excluded.contains($0.calendarIdentifier) }
 
@@ -246,7 +248,8 @@ final class CalendarLink {
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: chosen)
         return store.events(matching: predicate).filter {
 
-                $0.availability != .free
+
+                (withFree || $0.isAllDay || $0.availability != .free)
                     && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: own, marker: $0.url)
                     && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: previous, marker: $0.url)
                     && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: adoptable, marker: $0.url)

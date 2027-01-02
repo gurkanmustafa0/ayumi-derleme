@@ -34,16 +34,27 @@ public enum MockExams {
 
 
 
+
+
+
     public static func isBookless(_ r: StudyWorkRecord) -> Bool {
         UnassignedStudy.isUnassigned(r.sourceID.rawValue)
-            && (r.note.hasPrefix(noteMark) || (r.questions != nil && mentionsExam(r.note)))
+            && (isMarked(r.note) || (r.questions != nil && mentionsExam(r.note)))
+    }
+
+
+
+    static func isMarked(_ note: String) -> Bool {
+        let chat = ChatStudyTime.noteMark + " · "
+        let t = note.hasPrefix(chat) ? String(note.dropFirst(chat.count)) : note
+        return t == noteMark || t.hasPrefix(noteMark + " · ")
     }
 
 
 
     public static func markedNote(_ note: String) -> String {
         let t = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        if mentionsExam(t) { return t }
+        if isMarked(t) { return t }
         return t.isEmpty ? noteMark : noteMark + " · " + t
     }
 

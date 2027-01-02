@@ -587,7 +587,6 @@ struct StudyFinishSheet: View {
             }
         }
         var final = draft
-        if final.source == nil, final.isExam { final.note = MockExams.markedNote(final.note) }
         final.day = nil
         let recall = draft.source == nil ? nil : RecallRating(rawValue: draft.recall)
         let link: StudyPlanLink? = fromPlan.map { StudyPlanLink(review: $0.reviewID) }

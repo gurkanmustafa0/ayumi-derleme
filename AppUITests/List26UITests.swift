@@ -272,7 +272,7 @@ final class List26UITests: XCTestCase {
 
 
         app.buttons["Kitaplarım menüsü"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        for item in ["Kaynaklar ve konular", "TUS yol haritası", "İçerik hedefi", "Sınav ve süre hedefi"] {
+        for item in ["Kitap ekle", "İçindekileri toplu ekle", "Kaynaklar ve konular", "TUS yol haritası", "İçerik hedefi", "Sınav ve süre hedefi"] {
             XCTAssertTrue(app.buttons[item].firstMatch.waitForExistence(timeout: 5), item)
         }
         app.buttons["Kitap sırası"].firstMatch.tap()

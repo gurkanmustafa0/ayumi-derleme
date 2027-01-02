@@ -272,13 +272,16 @@ extension PilotStudyWorkspace {
                 days = [(only, whole)]
             }
         }
+
+
+        let exam = UnassignedStudy.isUnassigned(binding.source) && MockExams.isMarked(note)
         let records = try days.enumerated().map { index, part in
             let seconds = binding.phase.map { [$0.domain: StudyDayShare.total(part.seconds)] } ?? part.seconds
             return try StudyWorkRecord(
                 id: RecordID(UnassignedStudy.partID(session.rawValue, index)), day: part.day,
                 sourceID: RecordID(binding.source), topicID: binding.topic.map { RecordID($0) },
                 pages: index == 0 ? pages : nil, secondsByPhase: seconds,
-                questions: index == 0 ? questions : nil, recall: index == 0 ? recall : nil, note: index == 0 ? note : "")
+                questions: index == 0 ? questions : nil, recall: index == 0 ? recall : nil, note: index == 0 ? note : exam ? MockExams.noteMark : "")
         }
         let stored = records.map { PilotStudyRecord($0) }
         let mutation: PilotStudyMutation = stored.count == 1 ? .save(record: stored[0], fromTimer: true)
