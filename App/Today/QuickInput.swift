@@ -89,30 +89,36 @@ struct AmountStepper: View {
     var isValid: Binding<Bool>? = nil
 
 
+
+    var typedOnly = false
+
+
     @State private var text = ""
     @FocusState private var typing: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(unit).font(.subheadline).foregroundStyle(Theme.muted)
-                Spacer()
-                if allowsUnknown, value != nil {
-                    Button("Bilinmiyor") { value = nil }.font(.subheadline).buttonStyle(.borderless)
+            if typedOnly {
+                HStack(spacing: 12) {
+                    Text(title)
+                    Spacer(minLength: 8)
+                    box.frame(width: 110)
+                    Text(unit).font(.subheadline).foregroundStyle(Theme.muted).frame(minWidth: 34, alignment: .leading)
                 }
-            }
-            HStack(spacing: 8) {
-                ForEach(steps.reversed(), id: \.self) { step in stepButton(-step) }
-                TextField("Yaz", text: $text)
-                    .keyboardType(fractionDigits > 0 ? .decimalPad : .numberPad)
-                    .multilineTextAlignment(.center)
-                    .focused($typing)
-                    .font(.title3.weight(.semibold)).monospacedDigit()
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel(title + ", " + unit)
-                    .frame(minWidth: 72, maxWidth: .infinity)
-                ForEach(steps, id: \.self) { step in stepButton(step) }
+            } else {
+                HStack {
+                    Text(title).font(.subheadline.weight(.semibold))
+                    Text(unit).font(.subheadline).foregroundStyle(Theme.muted)
+                    Spacer()
+                    if allowsUnknown, value != nil {
+                        Button("Bilinmiyor") { value = nil }.font(.subheadline).buttonStyle(.borderless)
+                    }
+                }
+                HStack(spacing: 8) {
+                    ForEach(steps.reversed(), id: \.self) { step in stepButton(-step) }
+                    box.frame(minWidth: 72, maxWidth: .infinity)
+                    ForEach(steps, id: \.self) { step in stepButton(step) }
+                }
             }
             if let note = invalidNote {
                 Label(note, systemImage: "exclamationmark.triangle")
@@ -139,6 +145,24 @@ struct AmountStepper: View {
 
             if !now, textIsValid(text) { text = shown(value) }
         }
+    }
+
+
+
+    private var box: some View {
+        TextField("Yaz", text: $text)
+            .keyboardType(fractionDigits > 0 ? .decimalPad : .numberPad)
+            .multilineTextAlignment(.center)
+            .focused($typing)
+            .font(.title3.weight(.semibold)).monospacedDigit()
+            .textFieldStyle(.plain)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 44)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(typing ? Theme.accent : Color.clear, lineWidth: 2))
+            .accessibilityLabel(title + ", " + unit)
     }
 
     private func shown(_ v: Double?) -> String {

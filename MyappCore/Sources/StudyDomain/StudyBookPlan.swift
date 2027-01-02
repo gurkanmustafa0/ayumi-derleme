@@ -25,6 +25,8 @@ public struct PilotBookPlan: Codable, Equatable, Sendable {
 
     public enum Problem: Error, Equatable, Sendable {
         case unknownBook(UUID), repeatedBook(UUID), invalidDay
+
+        case questionBook
     }
 
     public func validate(against catalog: StudyCatalog) throws {

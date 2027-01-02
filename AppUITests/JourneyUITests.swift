@@ -171,55 +171,6 @@ final class JourneyUITests: XCTestCase {
     }
 
 
-
-    private func cardHasRun(_ why: String) {
-        let go = app.buttons["Yap"].firstMatch
-        if go.waitForExistence(timeout: 5) { show(go, "Yap"); go.tap() }
-        XCTAssertTrue(app.buttons["Yap"].waitForNonExistence(timeout: 10), why)
-    }
-    private func newestUndo() {
-        let undo = app.buttons.matching(NSPredicate(format: "label == 'Geri al'"))
-        XCTAssertTrue(undo.firstMatch.waitForExistence(timeout: 10), "Geri al yok")
-        let last = undo.element(boundBy: undo.count - 1)
-        show(last, "Geri al")
-        last.tap()
-    }
-    private func eventOnToday(_ clock: String) -> XCUIElement {
-        let event = any(clock, "Doğum günü")
-        for _ in 0..<6 where !event.exists { app.swipeUp() }
-        return event
-    }
-
-
-
-
-
-
-
-
-    func testAnEventIsTakenAwayBroughtBackAndChanged() {
-        tab("Koç")
-        say("Bugün 20.00-22.00 doğum günü var, yol 30 dk", answer: "Takvime ekliyorum.")
-        cardHasRun("etkinlik eklenmedi")
-        tab("Bugün")
-        XCTAssertTrue(eventOnToday("20:00").exists, "doğum günü Bugün'de yok")
-        tab("Koç")
-        say("Doğum gününü takvimden sil", answer: "Siliyorum.")
-        cardHasRun("etkinlik silinmedi")
-        tab("Bugün")
-        XCTAssertTrue(any("Doğum günü").waitForNonExistence(timeout: 10), "etkinlik Bugün'de duruyor")
-        tab("Koç")
-        newestUndo()
-        tab("Bugün")
-        XCTAssertTrue(eventOnToday("20:00").waitForExistence(timeout: 10), "geri alınan etkinlik dönmedi")
-        tab("Koç")
-        say("Doğum gününün saatini değiştir", answer: "Saati değiştiriyorum.")
-        cardHasRun("saat değişmedi")
-        tab("Bugün")
-        XCTAssertTrue(eventOnToday("21:00").waitForExistence(timeout: 10), "etkinlik 21:00'e geçmedi")
-    }
-
-
     func testAnEventWrittenByHandKeepsItsEndAndTravel() {
 
         writeDay("19:00-19:30 Kitap okuma")

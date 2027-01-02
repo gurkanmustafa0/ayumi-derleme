@@ -582,6 +582,9 @@ struct MealSheet: View {
     @State private var selectedRecipeID: UUID?
 
     @State private var openedNow = 0
+
+
+    @State private var mealNamesOpen = false
     @Environment(\.dismiss) private var dismiss
 
     static let meals: [String] = ["Kahvaltı", "Öğle", "Akşam", "Ara öğün", "Protein içeceği"]
@@ -611,19 +614,38 @@ struct MealSheet: View {
                 if draft.mealID == nil, !model.recipes.isEmpty {
                     recipeSection
                 }
-                Section("Hangi öğün?") {
-                    ChoiceChips(options: Self.meals.map { QuickOption(title: $0) }, selected: draft.title) { draft.title = $0 }
-                    OptionalTextEntry(title: "Kendi adını yaz", prompt: "Örn. Tavuklu salata", text: $draft.title)
+                Section {
+                    Button { withAnimation { mealNamesOpen.toggle() } } label: {
+                        HStack(spacing: 8) {
+                            Text("Hangi öğün?").foregroundStyle(Theme.text)
+                            Spacer(minLength: 8)
+                            let name = draft.title.trimmingCharacters(in: .whitespaces)
+                            Text(name.isEmpty ? "Seç" : name).foregroundStyle(Theme.muted).lineLimit(1)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                                .rotationEffect(.degrees(mealNamesOpen ? 90 : 0))
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("meal-name-row")
+                    .accessibilityValue(mealNamesOpen ? "açık" : "kapalı")
+                    if mealNamesOpen {
+                        ChoiceChips(options: Self.meals.map { QuickOption(title: $0) }, selected: draft.title) {
+                            draft.title = $0
+                            withAnimation { mealNamesOpen = false }
+                        }
+                        OptionalTextEntry(title: "Kendi adını yaz", prompt: "Örn. Tavuklu salata", text: $draft.title)
+                    }
                 }
                 Section {
-                    AmountStepper(title: "Protein", unit: "g", value: $draft.protein, steps: [5, 20],
-                                  range: 0...MealLog.maximumProteinGrams, start: 20)
-                    AmountStepper(title: "Kalori", unit: "kcal", value: $draft.kcal, steps: [50, 200],
-                                  range: 0...MealLog.maximumKilocalories, start: 400)
-                    AmountStepper(title: "Karbonhidrat", unit: "g", value: $draft.carbs, steps: [5, 20],
-                                  range: 0...MealLog.maximumCarbsGrams, start: 40)
-                    AmountStepper(title: "Yağ", unit: "g", value: $draft.fat, steps: [5, 10],
-                                  range: 0...MealLog.maximumFatGrams, start: 15)
+                    AmountStepper(title: "Protein", unit: "g", value: $draft.protein,
+                                  range: 0...MealLog.maximumProteinGrams, typedOnly: true)
+                    AmountStepper(title: "Kalori", unit: "kcal", value: $draft.kcal,
+                                  range: 0...MealLog.maximumKilocalories, typedOnly: true)
+                    AmountStepper(title: "Karbonhidrat", unit: "g", value: $draft.carbs,
+                                  range: 0...MealLog.maximumCarbsGrams, typedOnly: true)
+                    AmountStepper(title: "Yağ", unit: "g", value: $draft.fat,
+                                  range: 0...MealLog.maximumFatGrams, typedOnly: true)
                     Toggle("Tahmini değer", isOn: $draft.estimate)
                 }
                 Section {
@@ -631,8 +653,6 @@ struct MealSheet: View {
                     if draft.timed {
                         DatePicker("Saat", selection: $draft.time, displayedComponents: .hourAndMinute)
                     }
-                } footer: {
-                    Text("Dokunmazsan kaydettiğin an yazılır. Birkaç öğünü arka arkaya girersen saat boş kalır; Koç saati olmayan öğünden sonuç çıkarmaz.")
                 }
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
             }.listRowBackground(Theme.card) }

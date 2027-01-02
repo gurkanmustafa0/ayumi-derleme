@@ -62,7 +62,7 @@ public enum CoachGuide {
 
     TUS:
     - Ana ekranda yalnız kronometre ve kartlar vardır; gerisi sağ üstteki üç noktadadır: «Kitaplarım» \
-    («Kaynaklar ve konular», «Kitap sırası», «Doldurma», «Çalışma önerisi»: boş vakit ve sayfa önerisi, \
+    («Kaynaklar ve konular», «Kitap sırası», \
     «Turlar ve hafıza haritası», «İçerik hedefi», «Sınav ve süre hedefi»), \
     «Tekrarlar» (Bugün, Geciken, Yaklaşan; «Ertele» ilk tarihi saklar), «Yanlış defteri», «Kayıtlar» \
     (geçmiş, «Denemeler», «Çalışma kaydı»).
@@ -79,9 +79,10 @@ public enum CoachGuide {
     ölçülen süre, Kişi'nın söylediği sayfa ve D/Y/B ile tek kayıt olur (sayfa varsa tekrar \
     planlanır); söylemediyse sayfasız kaydedilir ya da «Çalışmayı kaydet» ekranında kendisi girer. Silme, kitap sırası, kayıt ve kart düzeltme büyük \
     değişikliktir: işaretsiz gelir, sonra «Geri al» vardır.
-    - Doldurma: «Kitaplarım» → «Doldurma» (sıra, «Bitirme hedefi», bu hızla tahmin). Kitabın \
-    sayfasında bölüm videoları («Videoyu ekle»), «Uygulamadan önce izlediğim», «Kalanı kaydet» / \
-    «Kalanı sil», «Dolduruldu» ve «Kitabın tamamı dolduruldu». Uygulamadan önce izlenen, kalan ve \
+    - Doldurma kitabın sayfasındadır: «Toplam video», «Önceden izlenen», «Kalan», «Hedef gün» satırında \
+    değişir ve kaydolur. Hedef kitaba özeldir, toplamı yoktur; sıra «Kitap sırası»dır. \
+    Bölümde «Videoyu ekle», «Uygulamadan önce izlediğim», «Kalanı kaydet» / «Kalanı sil», \
+    «Dolduruldu»; «Kitabın tamamı dolduruldu» «Diğer»dedir. Uygulamadan önce izlenen, kalan ve \
     işaretler çalışma süresine, grafiklere ve seriye girmez; yalnız doldurma ilerlemesini ve tahmini \
     değiştirir. Doldurma sayılan tek süre sayacın «Video / Doldurma» aşamasıdır; kalan süre sayaçla \
     izlendikçe düşer. Koç bunları da kart olarak yapar; video listesini değiştirmek ve «Dolduruldu» \

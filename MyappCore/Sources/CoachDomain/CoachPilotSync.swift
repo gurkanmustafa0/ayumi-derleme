@@ -22,7 +22,7 @@ extension CoachPilotState {
 
             let plain = Settings.pilotDefault.everyDay
             if plainSettings.everyDay == plain + Self.wednesdayDrumsBlocks { plainSettings.everyDay = plain }
-            else if plainSettings.everyDay == plain { return true }
+            else if plainSettings.everyDay == plain, !(ownerDefaults ?? []).contains(Self.wednesdayDrumsRemovedDefault) { return true }
         }
         if plainSettings != Settings.pilotDefault { return true }
         if let rules = settings.timeRules, rules != .ownerDefault { return true }
@@ -35,7 +35,9 @@ extension CoachPilotState {
         let items = routine?.items ?? []
         if !items.allSatisfy({ $0 == drums }) { return true }
 
-        if (ownerDefaults ?? []).contains(Self.drumsDefault), !items.contains(drums) { return true }
+
+        if (ownerDefaults ?? []).contains(Self.drumsDefault), !(ownerDefaults ?? []).contains(Self.drumsRemovedDefault),
+           !items.contains(drums) { return true }
         let made = DailyRoutine(items: [drums])
         for (key, record) in days {
             var bare = DayRecord()

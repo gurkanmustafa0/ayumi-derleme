@@ -76,105 +76,156 @@ struct TUSRoadmapView: View {
         }
     }
 
-    private func content(_ roadmap: StudyRoadmap) -> some View {
-        List { Group {
-            Section {
-                Text("Kayıtlı \(roadmap.books.count) kitap · tüm eklenen kaynaklar")
-                    .font(.subheadline).foregroundStyle(Theme.text)
-                Text("Yüzdeler sadece kayıtlı kapsamı gösterir; eksik kitaplar ve soru sayıları tahmini tamamlanmış gösterilmez.")
-                    .font(.caption).foregroundStyle(Theme.muted)
-                if roadmap.fillingActive {
-                    Label("Önce bütün kitapları doldur, ardından 1. tur.", systemImage: "play.rectangle")
-                        .foregroundStyle(Theme.currentAccent)
-                    Text("Konu kitaplarının tekrarları doldurma bitene kadar bekler; tarihleri değişmez.")
-                        .font(.caption).foregroundStyle(Theme.muted)
-                }
-                meter("Doldurulan kitaplar", roadmap.fill, unit: "kitap")
-                meter("1. tur · okunan", roadmap.first, unit: "sayfa")
-                meter("2. tur · tekrar edilen", roadmap.second, unit: "sayfa")
-                meter("Soru denemesi hedefi", roadmap.questions, unit: "deneme")
-                Text("Bilinen kısım hedeflerinde kayıtlı denemeler sayılır (en çok hedef kadar); benzersiz soru kimliği yok, tekrar denemesi de sayılabilir. Girilmemiş kısım/adedin kapsamı belirsizdir; açıkça 0 girildiyse iş yoktur.")
-                    .font(.caption).foregroundStyle(Theme.muted)
-                if let start = roadmap.secondStartsAfter {
-                    Text("2. tur: " + StudyTurkish.date(start) + " sonrasındaki kayıtlı tekrar sayfaları.")
-                        .font(.caption).foregroundStyle(Theme.muted)
-                } else {
-                    Text("2. tur, doldurmada izlenen kitaplar dolup tüm konu kitaplarının 1. turu bittikten sonra sayılır. Ara tekrarlar ayrı tutulur.")
-                        .font(.caption).foregroundStyle(Theme.muted)
-                }
-            } header: { Text("TUS yol haritası") }
 
+
+
+    static let showsExamForecast = false
+
+
+
+
+
+    private enum Stage { case filling, first, second }
+    private func stage(_ roadmap: StudyRoadmap) -> Stage {
+        if roadmap.fillingActive { return .filling }
+        return roadmap.secondStartsAfter == nil ? .first : .second
+    }
+
+
+
+    static func heading(course: String, title: String) -> String {
+        let c = course.trimmingCharacters(in: .whitespaces)
+        if c.isEmpty || title.lowercased(with: Locale(identifier: "tr_TR")).hasPrefix(c.lowercased(with: Locale(identifier: "tr_TR"))) {
+            return title
+        }
+        return c + " · " + title
+    }
+
+    private func content(_ roadmap: StudyRoadmap) -> some View {
+        let now: Stage = stage(roadmap)
+        return List { Group {
             Section {
-                LabeledContent("Hedef sınav", value: TUSExam.label)
-                workload("Doldurma", roadmap.fillWork)
-                workload("1. tur", roadmap.firstWork)
-                workload("2. tur", roadmap.secondWork)
-                workload("Soru denemesi hedefi", roadmap.questionWork)
-                if let rate = roadmap.recentMinutesPerDay, rate < Double(Int.max) {
-                    LabeledContent("Son 14 gün / gün", value: TUSBooks.minutes(max(0, Int(rate.rounded(.down)))))
-                } else {
-                    Text("Günlük ölçülen hız için veri yetersiz.").font(.caption).foregroundStyle(Theme.muted)
+                switch now {
+                case .filling:
+                    meter("Doldurulan kitaplar", roadmap.fill, unit: "kitap")
+                case .first:
+                    if roadmap.fill.total > 0 { doneLine("Doldurma bitti") }
+                    meter("1. tur · okunan", roadmap.first, unit: "sayfa")
+                case .second:
+                    doneLine("1. tur bitti")
+                    meter("2. tur · tekrar edilen", roadmap.second, unit: "sayfa")
                 }
-                if let end = roadmap.finish {
-                    LabeledContent("Tahmini bitiş", value: StudyTurkish.date(end))
-                } else {
-                    Text("Tüm aşamalar için yeterli ölçüm ve kapsam olmadan toplam bitiş tahmini yapılmaz.")
-                        .font(.caption).foregroundStyle(Theme.muted)
+
+                if roadmap.questions.total > 0 {
+                    meter("Soru denemesi hedefi", roadmap.questions, unit: "deneme")
                 }
-                if let required = roadmap.minutesPerDayForExam {
-                    LabeledContent("Hedefe kadar / gün", value: TUSBooks.minutes(required))
-                }
-                if let extra = roadmap.extraMinutesPerDay {
-                    LabeledContent("Son hıza ek / gün", value: TUSBooks.minutes(extra))
-                }
-                Text("Aynı aşamaya ait en az iki günün ölçümü gerekir. 1. tur hızı yalnız yeni benzersiz sayfaların artışından; 2. tur ve soru denemesi tahmini brüt kayıt hızından hesaplanır, tekrar eden sayfa/denemeler bu tahmini iyimser yapabilir. Günlük ortalama son 14 takvim gününe bölünür; eksik günler kaydedilen çalışma yoktur, gerçek müsaitlik değildir. Gelecekteki tempo ve sınav başarısı garanti değildir.")
-                    .font(.caption).foregroundStyle(Theme.muted)
-            } header: { Text("Sınava yetişiyor muyum?") }
+            }
+
+            if Self.showsExamForecast { examForecast(roadmap) }
 
             memoryOverview(roadmap)
 
-            ForEach(roadmap.books) { book in
-                Section {
-                    if book.questionBook {
-                        if let q = book.questions { meter("Kayıtlı deneme / hedef", q, unit: "deneme") }
+
+
+
+            Section {
+                let current: RecordID? = roadmap.books.first { !$0.questionBook && !done($0, in: now) }?.id
+                ForEach(roadmap.books) { book in
+                    if embedded {
+                        NavigationLink(value: StudyPilotPage.book(book.id.rawValue)) { bookRow(book, stage: now, current: current) }
                     } else {
-                        let icon: String = book.filled ? "checkmark.circle.fill" : "circle"
-                        Label(fillLabel(book), systemImage: icon)
-                            .foregroundStyle(book.filled ? Theme.completed : Theme.muted)
-                        if book.firstPassFinished {
-                            Label("1. tur tamamlandı", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.completed)
-                        }
-                        if let f = book.first { meter("1. tur", f, unit: "sayfa") }
-                        if let s = book.second { meter("2. tur", s, unit: "sayfa") }
+                        bookRow(book, stage: now, current: current)
                     }
-                    DisclosureGroup(memoryTitle(book)) {
-                        memoryRow(book.bookMemory)
-                        Text("Kitap düzeyi öz değerlendirmesi konulara aktarılmaz. Konuya güvenle bağlanamayan tekrarlar kitap satırında kalır.")
-                            .font(.caption).foregroundStyle(Theme.muted)
-                        if book.memory.isEmpty {
-                            Text("Henüz konu listesi eklenmemiş.").font(.caption).foregroundStyle(Theme.muted)
-                        } else {
-                            memoryCounts(book.memoryCounts)
-                            let shown: [StudyRoadmap.Memory] = visible(book.memory)
-                            if shown.isEmpty {
-                                Text("Bu filtrede konu yok.").font(.caption).foregroundStyle(Theme.muted)
-                            }
-                            ForEach(shown) { m in
+                }
+            }
+
+            let withTopics: [StudyRoadmap.Book] = roadmap.books.filter { !$0.memory.isEmpty }
+            if !withTopics.isEmpty {
+                Section {
+                    ForEach(withTopics) { book in
+                        DisclosureGroup(Self.heading(course: book.course, title: book.title)) {
+                            ForEach(weakFirst(visible(book.memory))) { m in
                                 memoryRow(m)
                                     .padding(.leading, indent(m))
                             }
                         }
                     }
-                } header: {
-                    Text(book.course + " · " + book.title)
-                }
+                } header: { Text("Konular") }
             }
         }.listRowBackground(Theme.card) }
         .themedList()
     }
 
-    private func memoryTitle(_ book: StudyRoadmap.Book) -> String {
-        "Hafıza haritası · " + String(book.memory.count) + " konu/bölüm"
+
+    private func done(_ book: StudyRoadmap.Book, in stage: Stage) -> Bool {
+        switch stage {
+        case .filling: return book.filled || !book.trackedForFill
+        case .first: return book.firstPassFinished
+        case .second: return book.second.map { $0.total > 0 && $0.done >= $0.total } ?? false
+        }
+    }
+
+    @ViewBuilder
+    private func bookRow(_ book: StudyRoadmap.Book, stage: Stage, current: RecordID?) -> some View {
+        let title: String = Self.heading(course: book.course, title: book.title)
+        if book.questionBook {
+            if let q = book.questions, q.total > 0 { meter(title, q, unit: "deneme") } else { Text(title) }
+        } else if book.id == current {
+            switch stage {
+            case .filling: Label(title, systemImage: "play.rectangle").foregroundStyle(Theme.currentAccent)
+            case .first: if let f = book.first { meter(title, f, unit: "sayfa") } else { Text(title) }
+            case .second: if let c = book.second { meter(title, c, unit: "sayfa") } else { Text(title) }
+            }
+        } else if done(book, in: stage) && (stage != .filling || book.filled) {
+            Label(title, systemImage: "checkmark.circle.fill").foregroundStyle(Theme.completed)
+        } else {
+            HStack {
+                Text(title).foregroundStyle(Theme.text)
+                Spacer(minLength: 8)
+                if let pages = book.first?.total, pages > 0 {
+                    Text(String(pages) + " sayfa").font(.caption).foregroundStyle(Theme.muted)
+                }
+            }
+        }
+    }
+
+
+    private func weakFirst(_ rows: [StudyRoadmap.Memory]) -> [StudyRoadmap.Memory] {
+        func rank(_ m: StudyRoadmap.Memory) -> Int {
+            switch m.status {
+            case .weak: return 0
+            case .medium: return 1
+            default: return 2
+            }
+        }
+        return rows.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
+    }
+
+    private func doneLine(_ text: String) -> some View {
+        Label(text, systemImage: "checkmark.circle.fill").font(.subheadline).foregroundStyle(Theme.completed)
+    }
+
+
+    private func examForecast(_ roadmap: StudyRoadmap) -> some View {
+        Section {
+            LabeledContent("Hedef sınav", value: TUSExam.label)
+            workload("Doldurma", roadmap.fillWork)
+            workload("1. tur", roadmap.firstWork)
+            workload("2. tur", roadmap.secondWork)
+            workload("Soru denemesi hedefi", roadmap.questionWork)
+            if let rate = roadmap.recentMinutesPerDay, rate < Double(Int.max) {
+                LabeledContent("Son 14 gün / gün", value: TUSBooks.minutes(max(0, Int(rate.rounded(.down)))))
+            }
+            if let end = roadmap.finish {
+                LabeledContent("Tahmini bitiş", value: StudyTurkish.date(end))
+            }
+            if let required = roadmap.minutesPerDayForExam {
+                LabeledContent("Hedefe kadar / gün", value: TUSBooks.minutes(required))
+            }
+            if let extra = roadmap.extraMinutesPerDay {
+                LabeledContent("Son hıza ek / gün", value: TUSBooks.minutes(extra))
+            }
+        } header: { Text("Sınava yetişiyor muyum?") }
     }
 
     private func visible(_ rows: [StudyRoadmap.Memory]) -> [StudyRoadmap.Memory] {
@@ -215,100 +266,52 @@ struct TUSRoadmapView: View {
         }
     }
 
-    private func filterTitle() -> String {
-        guard let filter = memoryFilter else { return "Tüm konular" }
-        return memoryText(filter)
-    }
 
-    private func weakLine(_ m: StudyRoadmap.Memory) -> String {
-        if m.due > 0 { return "Vadesi gelen tekrar var; TUS → Tekrar listesi." }
-        if m.held > 0 { return "Tekrarı doldurma bitince gelir; tarihi değişmez." }
-        return "Son öz değerlendirme zayıf; sonraki çalışmanda yeniden ölç."
-    }
 
-    private func nextLine(_ m: StudyRoadmap.Memory, _ next: LocalDay) -> String {
-        var line: String = "Kayıtlı en yakın tekrar: " + StudyTurkish.date(next)
-        if m.due == 0 && m.held > 0 {
-            line += " · doldurma bitince"
-        }
-        return line
-    }
-
-    private func memoryCounts(_ counts: [StudyRoadmap.MemoryStatus: Int]) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(StudyRoadmap.MemoryStatus.allCases, id: \.rawValue) { (status: StudyRoadmap.MemoryStatus) in
-                LabeledContent {
-                    Text(String(counts[status] ?? 0)).monospacedDigit()
-                } label: {
-                    Label(memoryText(status), systemImage: memoryIcon(status))
-                        .foregroundStyle(memoryColor(status))
-                }
-                .font(.caption)
-            }
-        }
-    }
-
+    @ViewBuilder
     private func memoryOverview(_ roadmap: StudyRoadmap) -> some View {
-        let total: Int = roadmap.memoryCounts.values.reduce(0, +)
+        let measured: Int = [StudyRoadmap.MemoryStatus.strong, .medium, .weak].reduce(0) { $0 + (roadmap.memoryCounts[$1] ?? 0) }
         let weak: [StudyRoadmap.WeakTopic] = roadmap.weakTopics
-        return Section {
-            if total == 0 {
-                Text("Konu listeleri eklenince harita oluşur.").font(.caption).foregroundStyle(Theme.muted)
-            } else {
-                memoryCounts(roadmap.memoryCounts)
-                Menu {
-                    Button("Tüm konular") { memoryFilter = nil }
-                    ForEach(StudyRoadmap.MemoryStatus.allCases, id: \.rawValue) { (status: StudyRoadmap.MemoryStatus) in
-                        Button(memoryText(status)) { memoryFilter = status }
-                    }
-                } label: {
-                    Label(filterTitle(), systemImage: "line.3.horizontal.decrease.circle")
-                        .frame(minHeight: 44)
-                }
-                Text("Filtre, aşağıdaki kitapların konu listelerini değiştirir; sayımlar tüm kayıtlı konu/bölüm satırlarınındır.")
-                    .font(.caption).foregroundStyle(Theme.muted)
-                if !weak.isEmpty {
-                    Text("Önce gözden geçir").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.warning)
-                    ForEach(Array(weak.prefix(5).enumerated()), id: \.offset) { (entry: (offset: Int, element: StudyRoadmap.WeakTopic)) in
-                        weakRow(entry.element)
-                    }
-                    if weak.count > 5 {
-                        Button("Tüm zayıf konuları filtrele (\(weak.count))") { memoryFilter = .weak }
-                            .frame(minHeight: 44, alignment: .leading)
+        if measured > 0 {
+            Section {
+                ForEach([StudyRoadmap.MemoryStatus.weak, .medium, .strong], id: \.rawValue) { (status: StudyRoadmap.MemoryStatus) in
+                    Button { memoryFilter = memoryFilter == status ? nil : status } label: {
+                        HStack {
+                            Label(memoryText(status), systemImage: memoryIcon(status)).foregroundStyle(memoryColor(status))
+                            Spacer(minLength: 8)
+                            Text(String(roadmap.memoryCounts[status] ?? 0)).monospacedDigit().foregroundStyle(Theme.muted)
+                            if memoryFilter == status { Image(systemName: "line.3.horizontal.decrease").foregroundStyle(Theme.accent) }
+                        }
                     }
                 }
+                ForEach(Array(weak.prefix(5).enumerated()), id: \.offset) { (entry: (offset: Int, element: StudyRoadmap.WeakTopic)) in
+                    weakRow(entry.element)
+                }
+            } header: {
+                Text("Hafıza haritası")
             }
-            Text("Son kayıtlı öz değerlendirme: 1–2/5 zayıf, 3/5 orta, 4–5/5 güçlü. Aynı gün farklı puanlar varsa düşük olan gösterilir. Tarih ve ölçüm günleri örneklemin sınırını belirtir; gerçek unutmayı tahmin etmez. Çalışma/doldurma kaydı olup puan yoksa «Hatırlama ölçülmedi». «Çalışılmamış» yalnız bu konu için kayıtlı çalışma kanıtı yok demek; geçmişte hiç çalışmadığın anlamına gelmez. Çalışma süresi, sayfa ve yanlış sayısı tek başına hâkimiyet değildir. Doldurma sürerken konu kitaplarının tekrarları bekler. Plan ve tekrar günleri değişmez.")
-                .font(.caption).foregroundStyle(Theme.muted)
-        } header: {
-            Text("Hafıza haritası")
         }
     }
 
     private func weakRow(_ item: StudyRoadmap.WeakTopic) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        HStack {
             Text(item.bookTitle + " · " + item.memory.title).font(.subheadline)
-            Text(weakLine(item.memory))
-                .font(.caption).foregroundStyle(Theme.muted)
+            Spacer(minLength: 8)
+            if item.memory.due > 0 { Text("tekrarı geldi").font(.caption).foregroundStyle(Theme.warning) }
         }
         .accessibilityElement(children: .combine)
     }
 
+
     private func memoryRow(_ m: StudyRoadmap.Memory) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(m.title).font(.subheadline.weight(.medium)).foregroundStyle(Theme.text)
-            Label(memoryText(m.status), systemImage: memoryIcon(m.status))
-                .font(.caption.weight(.semibold)).foregroundStyle(memoryColor(m.status))
-            if let recall = m.recall, let day = m.day {
-                Text("Son puan: \(recall.rawValue)/5 · " + StudyTurkish.date(day) + " · \(m.measuredDays) ölçüm günü")
-                    .font(.caption).foregroundStyle(Theme.muted)
-            }
-            Text(reviewLine(m))
-                .font(.caption).foregroundStyle(Theme.muted)
-            if let next = m.nextReview {
-                let color: Color = m.due > 0 ? Theme.warning : Theme.muted
-                Text(nextLine(m, next))
-                    .font(.caption).foregroundStyle(color)
+        HStack {
+            Text(m.title).font(.subheadline).foregroundStyle(Theme.text)
+            Spacer(minLength: 8)
+            switch m.status {
+            case .strong, .medium, .weak:
+                Text(memoryText(m.status)).font(.caption.weight(.semibold)).foregroundStyle(memoryColor(m.status))
+            case .unmeasured, .unstudied:
+                EmptyView()
             }
         }
         .accessibilityElement(children: .combine)
@@ -320,18 +323,9 @@ struct TUSRoadmapView: View {
         return "Doldurmada izlenmiyor"
     }
 
-    private func reviewLine(_ m: StudyRoadmap.Memory) -> String {
-        var line: String = "Yanlış notu: \(m.wrongNotes) · vadesi gelen tekrar: \(m.due)"
-        if m.held > 0 {
-            line += " · doldurma bitince gelecek tekrar: \(m.held)"
-        }
-        return line
-    }
-
     private func percentText(_ c: StudyRoadmap.Coverage) -> String {
         if let percent = c.percent { return "%\(percent)" }
-        if c.remaining == 0 { return "İş yok" }
-        return "Belirsiz"
+        return ""
     }
 
     private func meter(_ title: String, _ c: StudyRoadmap.Coverage, unit: String) -> some View {
@@ -346,17 +340,8 @@ struct TUSRoadmapView: View {
                 ProgressView(value: Double(percent), total: 100)
                     .tint(percent == 100 ? Theme.completed : Theme.currentAccent)
             }
-            if c.overflow {
-                Text("Kapsam hesap aralığını aşıyor.").font(.caption).foregroundStyle(Theme.warning)
-            } else if c.total > 0 {
-                Text("\(c.done) / \(c.total) \(unit)" + (c.unknown > 0 ? " · yalnız bilinen kapsam" : ""))
-                    .font(.caption).foregroundStyle(Theme.muted)
-            }
-            if c.unknown > 0 {
-                Text("\(c.unknown) kapsam eksik; toplam yüzde gösterilmez.")
-                    .font(.caption).foregroundStyle(Theme.warning)
-            } else if c.total == 0 {
-                Text(c.known > 0 ? "Kapsam açıkça 0; iş yok." : "Kayıtlı kapsam yok.").font(.caption).foregroundStyle(Theme.muted)
+            if !c.overflow, c.total > 0 {
+                Text("\(c.done) / \(c.total) \(unit)").font(.caption).foregroundStyle(Theme.muted)
             }
         }
         .accessibilityElement(children: .combine)

@@ -110,16 +110,9 @@ extension PilotStudyWorkspace {
         guard !catalog.sources.contains(where: { StudyCoachEdit.key($0.title) == StudyCoachEdit.key(title) }) else {
             throw StudyCoachRefusal("\"\(title)\" adlı bir kitap zaten var.")
         }
-        let next = try StudyCatalog(sources: catalog.sources + [StudySourceDraft(id: id, title: title, course: course,
-                                                                                 group: group, pageCount: pages)],
-                                    topics: catalog.topics)
-        if questionBook {
-            var stage = fillStage ?? PilotFillStage()
-            stage = stage.updatingBook(id) { $0.kind = .questions }
-            try updateCatalog(next, fillStage: stage)
-        } else {
-            try updateCatalog(next)
-        }
+
+        try addBook(StudySourceDraft(id: id, title: title, course: course, group: group, pageCount: pages),
+                    questionBook: questionBook)
         return id
     }
 
@@ -164,6 +157,7 @@ extension PilotStudyWorkspace {
         let plan = bookPlan ?? PilotBookPlan(order: [])
         switch status {
         case .main:
+            guard !isQuestionBook(b.id) else { throw StudyCoachRefusal("\"\(b.title)\" soru kitabı; çalışma sırasına girmez.") }
             let shelf = StudyBookShelf.make(try StudyBookFacts.read(self, on: day))
             let done = Set(shelf.books.filter(\.isFinished).map(\.id.rawValue))
             guard !done.contains(b.id) else { throw StudyCoachRefusal("\"\(b.title)\" bitmiş görünüyor; önce bitti işaretini kaldır.") }
@@ -183,15 +177,21 @@ extension PilotStudyWorkspace {
         for n in names {
             let b = try coachBook(n)
             guard !ids.contains(b.id) else { throw StudyCoachRefusal("\"\(b.title)\" sırada iki kez var.") }
-            if fill, fillStage?.kind(b.id) == .questions {
-                throw StudyCoachRefusal("\"\(b.title)\" soru kitabı; doldurma sırasına girmez.")
+            if isQuestionBook(b.id) {
+                throw StudyCoachRefusal("\"\(b.title)\" soru kitabı; " + (fill ? "doldurma" : "çalışma") + " sırasına girmez.")
             }
             ids.append(b.id)
         }
         if fill {
-            try editFill { $0.settingOrder(ids) }
+
+
+
+            var next = self
+            try next.editFill { $0.settingOrder(ids) }
+            try next.setStudyOrder(ids + next.studyOrder.filter { !ids.contains($0) })
+            self = next
         } else {
-            try setBookPlan((bookPlan ?? PilotBookPlan(order: [])).replacingOrder(ids))
+            try setStudyOrder(ids)
         }
     }
 
@@ -594,7 +594,7 @@ extension PilotStudyWorkspace {
 
     public mutating func coachSetBookKind(book: String, questions: Bool) throws {
         let b = try coachBook(book)
-        try editFill { $0.updatingBook(b.id) { $0.kind = questions ? .questions : nil } }
+        try setBookKind(b.id, questions: questions)
     }
 
 
@@ -661,8 +661,12 @@ extension PilotStudyWorkspace {
         }
     }
 
-    public mutating func coachSetFillTarget(_ day: LocalDay?) throws {
-        try editFill { $0.settingTarget(day) }
+
+    public mutating func coachSetFillTarget(_ day: LocalDay?, on today: LocalDay) throws {
+        guard let now = try fillProgress(on: today).current else {
+            throw StudyCoachRefusal("Doldurulan bir kitap yok; hedef günü kitabın sayfasından verilir.")
+        }
+        try setBookTarget(day, source: now.rawValue)
     }
 
 
@@ -755,8 +759,12 @@ public enum StudyCoachLines {
         var books: [(rank: Int, line: String)] = []
         if fill.isTracked {
             var parts: [String] = []
-            if let left = fill.totalLeft { parts.append("toplam kalan " + short(left)) }
-            if let count = fill.totalVideoCountRemaining { parts.append("toplam kalan \(count) video") }
+
+
+            let now = fill.current.flatMap(fill.book)
+            if let now, let title = catalog.sources.first(where: { $0.id == now.id.rawValue })?.title {
+                parts.append("şimdiki kitap \(title)" + (now.left.map { ", kalan " + short($0) } ?? ", kalan süresi bilinmiyor"))
+            }
             if let count = fill.videoCountPlan {
                 parts.append("bugünkü kaydedilen adet \(count.recordedToday)/\(count.goal); dakika bütçesinden ayrı")
             }
@@ -765,7 +773,7 @@ public enum StudyCoachLines {
                 parts.append(fill.targetPassed ? "hedef \(t.description) geçti" : "hedef \(t.description)")
                 if let per = fill.perDayForTarget { parts.append("günde \(short(per)) gerekiyor") }
             }
-            if let f = fill.finish { parts.append("bu hızla \(f.description)") }
+            if let f = now?.finish { parts.append("bu hızla \(f.description)") }
             if fill.todayMinutes > 0 { parts.append("bugün \(short(fill.todayMinutes)) video") }
             parts += evidence.fillParts
             fillLine = "Doldurma: " + (parts.isEmpty ? "başladı" : parts.joined(separator: ", "))

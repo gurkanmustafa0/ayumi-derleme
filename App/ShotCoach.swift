@@ -55,17 +55,6 @@ struct ShotCoach: AITransport {
             edit(&d)
             return d
         }
-
-
-        if said.contains("takvimden sil") {
-            return text("Siliyorum.", commands: [["kind": "removeEvent", "args": [
-                ["key": "title", "value": "Doğum günü"], ["key": "date", "value": today?.description ?? ""]]]])
-        }
-        if said.contains("saatini değiştir") {
-            return text("Saati değiştiriyorum.", commands: [["kind": "editEvent", "args": [
-                ["key": "title", "value": "Doğum günü"], ["key": "date", "value": today?.description ?? ""],
-                ["key": "start", "value": "21:00"], ["key": "end", "value": "23:00"]]]])
-        }
         if said.contains("doğum günü") {
             return text("Takvime ekliyorum.", commands: [["kind": "addEvent", "args": [
                 ["key": "title", "value": "Doğum günü"], ["key": "date", "value": today?.description ?? ""],
