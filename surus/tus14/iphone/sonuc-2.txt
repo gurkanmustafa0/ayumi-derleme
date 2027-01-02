@@ -1,0 +1,20 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: TUS menüsü
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	267,154	Kitaplarım
+43	364,154	books.vertical
+düğme	267,198	Tekrarlar
+43	365,200	tarih ve saat
+düğme	267,242	Yanlış defteri
+43	364,243	Uyarı
+düğme	267,286	Kayıtlar
+43	363,286	clock.arrow.trianglehead.counterclockwise.rotate.90
+düğme	267,330	TUS soru promptu
+43	364,331	questionmark.bubble
+1	374,242	Düşey sarma çubuğu, 1 sayfa = %0
+1	267,323	Yatay sarma çubuğu, 1 sayfa = %0
+1	374,242	Düşey sarma çubuğu, 1 sayfa = %0
+1	267,323	Yatay sarma çubuğu, 1 sayfa = %0
