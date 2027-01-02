@@ -1,0 +1,47 @@
+durum 4 · ekran (834.0, 1210.0)
+yeniden açıldı ["AYUMI_SHOT": "koc", "AYUMI_FRESH": "1"]
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	35,57	Kenar Çubuğunu Göster
+yazı	417,57	Koç
+düğme	688,57	Yeni sohbet
+düğme	744,57	Sohbetler
+düğme	799,57	Daha Fazla
+düğme	124,120	Yapay zekâ kapalı · aç
+43	58,120	Kilitle
+yazı	124,120	Yapay zekâ kapalı · aç
+düğme	399,179	Günün gidişatı. Ders 1 sa / 3 sa · %33.
+43	70,180	İleri
+yazı	158,179	Ders 1 sa / 3 sa · %33.
+düğme	759,180	Günün gidişatını gizle
+yazı	622,238	Bugün evdeyim, 5 saat ders istiyorum.
+yazı	333,286	Koç'un yazdığı plan uygulanamıyor. Aşağıda anlattıkları gerçekleşmedi, planın değişmedi:
+yazı	78,320	Bugün
+yazı	140,353	Önce spor, sonra ders.
+yazı	88,396	Bölüm
+yazı	142,396	Süre
+yazı	86,431	Sabah
+yazı	139,431	2 sa
+yazı	88,457	Akşam
+yazı	140,457	3 sa
+yazı	139,500	•, Telefon başka odada
+yazı	57,500	•
+yazı	147,500	Telefon başka odada
+yazı	106,532	•, Aralar 10 dk
+yazı	57,532	•
+yazı	114,532	Aralar 10 dk
+yazı	149,577	Bu plan uygulanamaz
+yazı	396,616	Plan günün tamamı olarak yazılmadı; iş, süre ya da erteleme içeren plan whole true ve bütün işler saatleriyle yazılır.
+yazı	142,653	Şu anki planın değişmedi.
+düğme	417,696	Koç düzeltsin
+yazı	621,774	Örnek: bir de akşam yemeğini unutma.
+yazı	96,806	Sırada
+düğme	767,840	İptal
+1	816,599	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,599	Düşey sarma çubuğu, 1 sayfa = %0
+düğme	38,1155	Ekle ve seçenekler
+43	38,1155	Ekle
+1	417,1157	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	796,1155	[kapalı] Gönder
