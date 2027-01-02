@@ -1,0 +1,29 @@
+durum 4 · ekran (440.0, 956.0)
+kaydırıldı [350.0, 287.0, 140.0, 287.0]
+beklendi
+dokunuldu: Çözdüm
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+5	220,707	Nasıldı?
+yazı	220,515	Nasıldı?
+yazı	220,537	Soruyu kendi kaynağından yeniden çöz, sonra seç.
+1	414,531	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,552	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,531	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,552	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	220,599	Hiç
+düğme	220,656	Zayıf
+düğme	220,713	Orta
+düğme	220,771	İyi
+düğme	220,828	Çok iyi
+1	414,713	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,838	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,713	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,838	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	220,893	Vazgeç
+1	414,893	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,904	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,893	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,904	Yatay sarma çubuğu, 1 sayfa = %0
