@@ -1629,7 +1629,6 @@ struct MyappPilotApp: App {
         if NotificationSwitch.isOn {
             resyncAllNotifications(askPermission: flipped)
         } else if flipped {
-            PlanCountdownBridge.refresh([])
             Task { await NotificationCoordinator.shared.rebuild() }
         }
     }

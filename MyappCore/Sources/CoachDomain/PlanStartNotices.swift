@@ -1,4 +1,5 @@
 import Foundation
+import SharedKernel
 
 
 
@@ -19,6 +20,7 @@ public enum PlanStartNotices {
     public static func leadText(_ minutes: Int) -> String {
         minutes == 0 ? "Başlayınca" : "\(minutes) dk önce"
     }
+
 
 
     public struct Job: Equatable, Sendable {
@@ -46,7 +48,10 @@ public enum PlanStartNotices {
         public let start: Date
         public let end: Date
 
-        public let isQuiet: Bool
+
+        public func named(_ other: String) -> Notice {
+            Notice(key: key, title: other, body: body, fire: fire, start: start, end: end)
+        }
     }
 
 
@@ -71,8 +76,7 @@ public enum PlanStartNotices {
             let clock = TodayText.clock((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
             return Notice(key: "\(job.key)-\(Int(job.start.timeIntervalSince1970 / 60))", title: job.title,
                           body: atStart ? "\(clock) · Şimdi" : "\(clock) · \(lead) dk sonra",
-                          fire: atStart ? job.start : early, start: job.start, end: job.end,
-                          isQuiet: isQuiet(atStart ? job.start : early))
+                          fire: atStart ? job.start : early, start: job.start, end: job.end)
         }
     }
 
@@ -102,19 +106,71 @@ public enum PlanStartNotices {
 
 
 
-    public static func countdowns(_ notices: [Notice], held: [Countdown], now: Date) -> (end: Set<String>, add: [Notice]) {
-        let wanted = notices.filter { !$0.isQuiet && $0.fire < $0.start && $0.fire > now }.prefix(countdownLimit)
-        let kept = Set(held.filter { h in
-            h.started ? notices.contains { $0.key == h.key }
-                : wanted.contains { $0.key == h.key && $0.title == h.title && $0.fire == h.fire && $0.end == h.end }
-        }.map(\.key))
-        return (Set(held.map(\.key)).subtracting(kept), wanted.filter { !kept.contains($0.key) })
+
+
+
+    public static func countdowns(_ notices: [Notice], ringing: Set<String>, held: [Countdown],
+                                  now: Date) -> (end: Set<String>, update: [Notice], add: [Notice]) {
+        let wanted = notices.filter { ringing.contains($0.key) && $0.fire < $0.start && $0.fire > now }.prefix(countdownLimit)
+        func says(_ n: Notice, _ h: Countdown) -> Bool { n.key == h.key && n.title == h.title && n.end == h.end }
+        var kept = Set<String>()
+        var update: [Notice] = []
+        for h in held {
+            if h.started {
+                guard let notice = notices.first(where: { $0.key == h.key }) else { continue }
+                kept.insert(h.key)
+                if !says(notice, h) { update.append(notice) }
+            } else if wanted.contains(where: { says($0, h) && $0.fire == h.fire }) {
+                kept.insert(h.key)
+            }
+        }
+        return (Set(held.map(\.key)).subtracting(kept), update, wanted.filter { !kept.contains($0.key) })
     }
 
 
+
     private static func name(_ title: String) -> String {
-        var name = title
-        if name.hasSuffix(")"), let open = name.lastIndex(of: "(") { name = String(name[..<open]) }
-        return TaskShaping.matchKey(name)
+        let key = TaskShaping.matchKey(title)
+        return key.replacingOccurrences(of: #"\s*\(\d+\.?\s*blok\)$"#, with: "", options: .regularExpression)
+    }
+}
+
+extension CoachPilotState {
+
+
+
+    public func noticeJobs(on day: LocalDay, board: TodayBoard?, nowMinute: Int, fixedOff: Set<UUID>,
+                           timeZone: TimeZone) -> [PlanStartNotices.Job] {
+        var jobs: [PlanStartNotices.Job] = []
+        func add(_ key: String, _ title: String, _ start: Int, _ end: Int, _ day: LocalDay) {
+            guard let zero = try? day.start(in: timeZone) else { return }
+            jobs.append(.init(key: key, title: title, start: zero.addingTimeInterval(TimeInterval(start * 60)),
+                              end: zero.addingTimeInterval(TimeInterval(end * 60))))
+        }
+
+
+
+        for item in board?.items ?? [] where ringsAtStart(item, on: day, nowMinute: nowMinute) || isGoingOn(item, on: day, nowMinute: nowMinute) {
+            add("\(day.description)-\(item.taskID.rawValue.uuidString)", title(of: item.taskID, on: day) ?? "İş",
+                item.range.start, item.range.end, day)
+        }
+
+
+
+        if !isAway(day) {
+            for block in FixedStartNudges.due(fixedBlocks(on: day), nowMinute: Int.min, off: fixedOff, mark: { fixedMark($0, on: day) })
+            where block.end > nowMinute {
+                add("\(day.description)-fixed-\(block.id.uuidString)", block.title, block.start, block.end, day)
+            }
+        }
+        if let next = Self.nextDay(after: day), !isAway(next) {
+            for t in aheadNotifications(on: next, fixedOff: fixedOff) { add(t.key, t.title, t.minute, t.end, next) }
+        }
+        return jobs
+    }
+
+    private func isGoingOn(_ item: TodayItem, on day: LocalDay, nowMinute: Int) -> Bool {
+        planForm(on: day).showsTimes && item.state != .done && item.range.start <= nowMinute && item.range.end > nowMinute
+            && !mealIDs(on: day).contains(item.taskID.rawValue) && planItemIsCurrent(item.taskID, range: item.range, on: day)
     }
 }

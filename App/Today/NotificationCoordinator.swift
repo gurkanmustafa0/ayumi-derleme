@@ -166,6 +166,8 @@ final class NotificationCoordinator {
             await rebuildOnce()
         } while dirty
         running = false
+
+        PlanCountdownBridge.refresh()
     }
 
     private func rebuildOnce() async {

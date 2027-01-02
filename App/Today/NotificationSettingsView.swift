@@ -135,7 +135,7 @@ struct NotificationSettingsView: View {
 
 
 
-                                if on { resync() } else { PlanCountdownBridge.refresh([]); await NotificationCoordinator.shared.rebuild() }
+                                if on { resync() } else { await NotificationCoordinator.shared.rebuild() }
                                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                                 status = await Self.statusLine()
                             }

@@ -4,6 +4,7 @@ import WidgetKit
 
 
 
+
 struct PlanCountdownWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PlanCountdownAttributes.self) { context in
@@ -70,7 +71,7 @@ private struct PlanTimeLeft: View {
     var body: some View {
         Group {
             if context.isStale || context.state.fire >= context.state.start {
-                Text("Şimdi")
+                Text(context.state.start, style: .time)
             } else {
                 Text(timerInterval: context.state.fire...context.state.start, countsDown: true, showsHours: false)
             }

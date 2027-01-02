@@ -2183,47 +2183,14 @@ final class TodayScreenModel {
 
     func syncPlanNotifications(askPermission: Bool) {
         refreshClock()
-        let notices = PlanStartNotices.notices(noticeJobs(), lead: NotificationCoordinator.planLead, now: now,
+        var notices: [PlanStartNotices.Notice] = []
+        if let day, let state {
+            let jobs = state.noticeJobs(on: day, board: board(), nowMinute: nowMinute, fixedOff: fixedNudgesOff, timeZone: timeZone)
+            notices = PlanStartNotices.notices(jobs, lead: NotificationCoordinator.planLead, now: now,
                                                quiet: NotificationCoordinator.quietHours, timeZone: timeZone)
-        PlanCountdownBridge.refresh(notices)
+        }
+        PlanCountdownBridge.notices = notices
         Task { await PlanNotifier.replaceAll(notices, askPermission: askPermission) }
-    }
-
-
-    private func noticeJobs() -> [PlanStartNotices.Job] {
-        guard let day, let state else { return [] }
-        var jobs: [PlanStartNotices.Job] = []
-
-        if state.planForm(on: day).showsTimes, let board = board() {
-
-
-
-            for item in board.items where state.ringsAtStart(item, on: day, nowMinute: nowMinute) {
-                jobs.append(.init(key: "\(day.description)-\(item.taskID.rawValue.uuidString)", title: title(item.taskID),
-                                  start: date(atMinute: item.range.start), end: date(atMinute: item.range.end)))
-            }
-        }
-
-
-
-        if !state.isAway(day) {
-            let due = FixedStartNudges.due(state.fixedBlocks(on: day), nowMinute: nowMinute, off: fixedNudgesOff) {
-                state.fixedMark($0, on: day)
-            }
-            for block in due {
-                jobs.append(.init(key: "\(day.description)-fixed-\(block.id.uuidString)", title: block.title,
-                                  start: date(atMinute: block.start), end: date(atMinute: block.end)))
-            }
-        }
-
-
-        if let next = CoachPilotState.nextDay(after: day), !state.isAway(next), let start = try? next.start(in: timeZone) {
-            for t in state.aheadNotifications(on: next, fixedOff: fixedNudgesOff) {
-                jobs.append(.init(key: t.key, title: t.title, start: start.addingTimeInterval(TimeInterval(t.minute * 60)),
-                                  end: start.addingTimeInterval(TimeInterval(t.end * 60))))
-            }
-        }
-        return jobs
     }
 
 
