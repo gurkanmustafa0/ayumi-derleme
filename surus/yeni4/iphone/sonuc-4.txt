@@ -1,0 +1,42 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Antibiyotikler
+bakıldı
+---
+2	220,478	Ayumi
+1	399,100	Bitti
+düğme	399,100	Bitti
+yazı	126,152	Antibiyotikler
+yazı	220,199	Videolar · toplam 4 sa 11 dk
+yazı	220,240	Video, 4 sa 11 dk
+yazı	78,240	Video
+yazı	362,240	4 sa 11 dk
+yazı	57,328	Süre
+düğme	299,328	Saat, 0 sa
+yazı	297,328	0 sa
+düğme	369,328	Dakika, 0 dk
+yazı	366,328	0 dk
+düğme	220,372	[kapalı] Videoyu ekle
+yazı	220,419	İzlediğin videoyu sola kaydır, silmek için sağa. Video süresini değiştirmek kayıtlı çalışmalarına dokunmaz.
+yazı	220,463	DURUM
+yazı	220,505	Başlanmadı · video 4 sa 11 dk · kalan 4 sa 11 dk
+anahtar	220,549	Dolduruldu = 0
+yazı	82,549	Dolduruldu
+anahtar	376,549	 = 0
+yazı	94,603	Uygulamadan önce izlediğim
+düğme	299,603	Saat, 0 sa
+yazı	297,603	0 sa
+düğme	369,603	Dakika, 0 dk
+yazı	366,603	0 dk
+düğme	220,657	İzlediğimi kaydet
+yazı	79,701	Kalan süre
+düğme	299,701	Saat, 0 sa
+yazı	297,701	0 sa
+düğme	369,701	Dakika, 0 dk
+yazı	366,701	0 dk
+düğme	220,745	Kalanı kaydet
+yazı	220,800	Bu süreler çalışma süresine sayılmaz. Kalan süreyi yazarsan, bundan sonra sayaçla izlediğin süre ondan düşülür.
+düğme	220,872	Bu bölüm için Video / Doldurma başlat
+43	54,872	Slayt Sunusu
+yazı	206,872	Bu bölüm için Video / Doldurma başlat
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
