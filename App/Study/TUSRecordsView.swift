@@ -250,7 +250,10 @@ struct TUSLibraryPage: View {
                     Button("TUS yol haritası", systemImage: "map") { go(.roadmap) }
                     Button("İçerik hedefi", systemImage: "flag") { go(.contentGoal) }
                     Button("Sınav ve süre hedefi", systemImage: "flag.checkered") { go(.progress) }
-                } label: { Image(systemName: "ellipsis") }
+                } label: {
+                    Image(systemName: "ellipsis").font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
                 .accessibilityLabel("Kitaplarım menüsü")
             }
         }
