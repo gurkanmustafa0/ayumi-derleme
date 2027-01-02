@@ -150,6 +150,7 @@ enum ShotRoute {
             if name != "tus-raf-bos" { seedShelf(study, on: day) }
 
             today.addTask(title: "TUS çalışması", minutes: 180, tier: .minimum, module: .study)
+            if let preview = today.makePreview() { _ = today.accept(preview) }
             return
         }
         let topic = UUID()
