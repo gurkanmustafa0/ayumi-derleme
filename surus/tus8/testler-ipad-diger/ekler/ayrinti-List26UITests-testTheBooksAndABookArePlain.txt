@@ -1,0 +1,84 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "F7571FEA-1F2A-4B65-B72B-0F74EBC39BB6",
+      "deviceName" : "test",
+      "modelName" : "iPad Pro 11-inch (M4)",
+      "osBuildNumber" : "23C54",
+      "osVersion" : "26.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "duration" : "Ran for 16 seconds",
+  "durationInSeconds" : 16.538190960884094,
+  "hasMediaAttachments" : false,
+  "hasPerformanceMetrics" : false,
+  "startTime" : 1798895271.653,
+  "testDescription" : "Test case with 1 run",
+  "testIdentifier" : "List26UITests/testTheBooksAndABookArePlain()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testTheBooksAndABookArePlain",
+  "testName" : "testTheBooksAndABookArePlain()",
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ],
+  "testResult" : "Failed",
+  "testRuns" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "name" : "Complete Issue Description.txt",
+                  "nodeIdentifier" : "57E389B2-43F6-436E-9661-EC9739325678",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "details" : "0~frCkI4yfCU0yt94oyatVV0twby9l5NK0SsgkO8OeBBZbr_zNSIJqGucPCjcIXIphkfgkw-KdaNae3gNEvaW5eg==",
+                  "name" : "App UI hierarchy for com.example_0_568E662D-5249-477A-A65F-E3BF9455E03B.myapp",
+                  "nodeIdentifier" : "A9AE3F39-8408-4AC4-BE34-69C67DCCC009",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "details" : "0~EknPKI3K5K86-XHSGR23V7a1_QPYEte9dC9BCeczHUJ6LuEMliwQ1XGOhNOrZifOH13K_khZH4Qfrsa3WgcxtA==",
+                  "name" : "UI Snapshot 2027-01-02 at 01.08.06 PM",
+                  "nodeIdentifier" : "98655BBC-D7B6-401E-BD30-BF618D409ABC",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "name" : "List26UITests.testTheBooksAndABookArePlain()",
+                  "nodeType" : "Source Code Reference"
+                },
+                {
+                  "name" : "@objc List26UITests.testTheBooksAndABookArePlain()",
+                  "nodeType" : "Source Code Reference"
+                }
+              ],
+              "name" : "Failed to failed to scroll to visible (by AX action) Button, {{782.5, 49.0}, {31.5, 16.0}}, label: 'Kitaplarım menüsü', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 25361, elementOrHash.elementID: 4377380096.23. (Underlying Error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 25361, elementOrHash.elementID: 4377380096.23)",
+              "nodeType" : "Test Case Run",
+              "result" : "Failed"
+            }
+          ],
+          "duration" : "16s",
+          "durationInSeconds" : 16.538190960884094,
+          "name" : "Test Scheme Action",
+          "nodeIdentifier" : "1",
+          "nodeType" : "Test Plan Configuration",
+          "result" : "Failed"
+        }
+      ],
+      "details" : "iOS Simulator 26.2",
+      "duration" : "16s",
+      "durationInSeconds" : 16.538190960884094,
+      "name" : "iPad Pro 11-inch (M4)",
+      "nodeIdentifier" : "F7571FEA-1F2A-4B65-B72B-0F74EBC39BB6",
+      "nodeType" : "Device",
+      "result" : "Failed"
+    }
+  ]
+}
