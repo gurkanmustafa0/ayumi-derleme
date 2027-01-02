@@ -1,0 +1,60 @@
+durum 4 · ekran (440.0, 956.0)
+kaydırıldı [220.0, 700.0, 220.0, 300.0]
+beklendi
+dokunuldu: Diğer
+beklendi
+kaydırıldı [220.0, 700.0, 220.0, 300.0]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	55,78	Kitaplarım
+yazı	220,78	Örnek Fizyoloji
+düğme	220,6	Hedef gün, Seç
+yazı	80,6	Hedef gün
+yazı	367,6	Seç
+43	396,6	İleri
+yazı	220,65	BÖLÜMLER
+düğme	220,114	Dolaşım, Başlanmadı
+43	49,105	circle
+yazı	98,105	Dolaşım
+yazı	72,125	Başlanmadı
+düğme	220,199	Konular
+yazı	68,199	Konular
+düğme	220,244	Geçmiş
+yazı	68,244	Geçmiş
+düğme	220,288	Diğer
+yazı	60,288	Diğer
+yazı	97,332	Kitap türü
+düğme	230,332	Kitap türü, Konu kitabı
+yazı	341,332	Konu kitabı
+düğme	220,376	Kitabın tamamı dolduruldu
+43	73,376	Doğrulandı
+yazı	182,376	Kitabın tamamı dolduruldu
+düğme	220,552	Video adetlerini kaydet
+düğme	220,596	İlk tur bitti olarak işaretle
+43	73,596	Doğrulandı
+yazı	175,596	İlk tur bitti olarak işaretle
+yazı	85,640	Durum
+yazı	220,640	Durum, Ana kitap (tahminî)
+yazı	107,684	Dolan bölüm
+yazı	220,684	Dolan bölüm, 0 / 1
+yazı	89,728	Okunan
+yazı	220,728	Okunan, 40 / 420 sayfa
+yazı	90,772	Çalışma
+yazı	220,772	Çalışma, 23 Aralık 2026 – 31 Aralık 2026
+yazı	106,816	Toplam süre
+yazı	220,816	Toplam süre, 18 sa 15 dk
+yazı	125,860	10 sayfa (tahmin)
+yazı	220,860	10 sayfa (tahmin), 4 sa 47 dk
+yazı	93,904	Tekrarlar
+yazı	220,904	Tekrarlar, 1 gecikmiş · 1 bugün · 1 ileride
+1	422,489	Düşey sarma çubuğu, 2 sayfa = %89
+1	422,489	Düşey sarma çubuğu, 2 sayfa = %89
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
