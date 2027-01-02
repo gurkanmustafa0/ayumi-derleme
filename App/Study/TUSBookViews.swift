@@ -1208,6 +1208,16 @@ struct TUSBookOrderEditor: View {
             }
         }
 
+
+        if let q = workspace.questionBookLeadingThePlan {
+            Section {
+                Text("Plan şu an soru kitabında: " + name(q)).foregroundStyle(Theme.muted)
+                if !order.isEmpty {
+                    Button("Plana konu kitabını ver") { save(order) }
+                }
+            }
+        }
+
         let rest = catalog.sources.filter { !order.contains($0.id) && !workspace.isQuestionBook($0.id) }
         if !rest.isEmpty {
             Section("Sırada olmayanlar") {
