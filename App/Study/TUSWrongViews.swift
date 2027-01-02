@@ -238,11 +238,9 @@ struct TUSWrongForm: View {
 
     @State private var ownQuestion = ""
 
-
-
     private var needsOwnQuestion: Bool {
-        guard let note else { return false }
-        return source == nil && !UnassignedStudy.isUnassigned(note.sourceID) && WrongQuestionDraft.mayLackQuestion(note.note)
+        guard let note, source == nil else { return false }
+        return WrongQuestionDraft.needsQuestion(question, editing: note.note, bookless: UnassignedStudy.isUnassigned(note.sourceID))
     }
     private var canSave: Bool {
         if needsOwnQuestion { return WrongQuestionDraft.noteText(question, withQuestion: ownQuestion) != nil }
