@@ -2230,7 +2230,9 @@ struct MyappPilotApp: App {
         rootWithRecords
         .onOpenURL { url in
             if StudyFocusRunner.shared.handle(url) {
-                study.clockProblem = StudyFocusRunner.shared.problem
+
+
+                if !showAppSettings { study.clockProblem = StudyFocusRunner.shared.problem }
                 return
             }
             if url == WidgetSnapshot.route { showToday() }

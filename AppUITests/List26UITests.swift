@@ -343,14 +343,18 @@ final class List26UITests: XCTestCase {
         XCTAssertEqual(on.value as? String, "0")
         on.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         XCTAssertTrue(app.switches.matching(NSPredicate(format: "label == 'Kronometreyle Odak' AND value == '1'")).firstMatch.waitForExistence(timeout: 5))
+
+        app.buttons["“Odak aç”ı dene"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'kestirmesi çalışmadı'")).firstMatch.waitForExistence(timeout: 30), "neden çalışmadığı yazmıyor")
         for text in ["“Odak aç”ı dene", "“Odak kapat”ı dene", "Yeni kestirme aç"] { XCTAssertTrue(app.buttons[text].exists, text) }
-        app.buttons["Bitti"].firstMatch.tap()
-        let tus = app.buttons["TUS"].firstMatch
-        XCTAssertTrue(tus.waitForExistence(timeout: 5)); tus.tap()
+        app.navigationBars.buttons["Ayarlar"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Bitti"].firstMatch.waitForExistence(timeout: 5)); app.buttons["Bitti"].firstMatch.tap()
         let go = app.buttons["Başlat"].firstMatch
         XCTAssertTrue(go.waitForExistence(timeout: 5)); go.tap()
-        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.shortcuts").wait(for: .runningForeground, timeout: 15), "Kestirmeler açılmadı")
-        app.activate()
+
+        let why = app.alerts["Kronometre"].firstMatch
+        XCTAssertTrue(why.waitForExistence(timeout: 30), "Kestirmeler'e gidip dönmedi")
+        why.buttons["Tamam"].tap()
         XCTAssertTrue(app.buttons["Duraklat"].firstMatch.waitForExistence(timeout: 10), "kronometre sürmüyor")
     }
 
@@ -387,9 +391,13 @@ final class List26UITests: XCTestCase {
         XCTAssertTrue(exam.waitForExistence(timeout: 5)); exam.tap()
         for (name, text) in [("Doğru", "70"), ("Yanlış", "20"), ("Boş", "10")] {
             let field = app.textFields[name].firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5)); field.tap()
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
 
-            if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
+            for _ in 0..<3 {
+                field.tap()
+                let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
+                if XCTWaiter.wait(for: [focused], timeout: 3) == .completed { break }
+            }
             field.typeText(text)
         }
         XCTAssertEqual(app.switches.count, 0)
