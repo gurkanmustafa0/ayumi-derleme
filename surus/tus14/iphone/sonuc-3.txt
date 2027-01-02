@@ -1,0 +1,69 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Kitaplarım
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	33,78	TUS
+yazı	100,124	Kitaplarım
+düğme	219,200	Kaynaklar ve konular, Kitap, konu, içindekiler
+yazı	215,200	Kaynaklar ve konular, Kitap, konu, içindekiler
+43	49,200	Taşı
+yazı	162,190	Kaynaklar ve konular
+yazı	159,211	Kitap, konu, içindekiler
+43	406,200	İleri
+düğme	219,264	Kitap sırası
+yazı	215,264	Kitap sırası
+43	49,264	Sırala
+yazı	215,264	Kitap sırası
+43	406,264	İleri
+düğme	219,329	Turlar ve hafıza haritası
+yazı	215,329	Turlar ve hafıza haritası
+43	49,329	Haritayı Göster
+yazı	215,329	Turlar ve hafıza haritası
+43	406,328	İleri
+düğme	219,393	İçerik hedefi
+yazı	215,393	İçerik hedefi
+43	49,393	Bayrak Ekle
+yazı	215,393	İçerik hedefi
+43	406,393	İleri
+düğme	219,457	Sınav ve süre hedefi, Son 14 gün
+yazı	215,457	Sınav ve süre hedefi, Son 14 gün
+43	49,457	flag.checkered
+yazı	160,447	Sınav ve süre hedefi
+yazı	120,468	Son 14 gün
+43	406,457	İleri
+yazı	90,534	Kitaplarım
+düğme	380,534	Sıra
+43	363,534	Sırala
+yazı	380,534	Sıra
+düğme	220,633	Örnek Fizyoloji, Ana kitap (tahminî), %9, Son kayıt günü: İlk öğrenme / okuma, %9 · sayfa 1'den devam, Tekrar 3 gün gecikti · 42–49. sayfalar · 1 tekrar daha, Tahmini bitiş: 14 Mayıs 2027 = %9
+yazı	64,596	Fİ
+yazı	148,580	Örnek Fizyoloji
+yazı	273,580	Ana kitap (tahminî)
+43	392,580	İleri
+35	232,603	 = %9
+35	232,603	 = %9
+yazı	386,602	%9
+yazı	200,621	Son kayıt günü: İlk öğrenme / okuma
+yazı	162,639	%9 · sayfa 1'den devam
+yazı	213,665	Tekrar 3 gün gecikti · 42–49. sayfalar · 1 tekrar daha
+yazı	170,691	Tahmini bitiş: 14 Mayıs 2027
+düğme	220,761	Örnek Dahiliye, %0, Başlanmadı = %0
+yazı	64,761	DA
+yazı	148,743	Örnek Dahiliye
+43	392,743	İleri
+35	232,763	 = %0
+35	232,763	 = %0
+yazı	386,763	%0
+yazı	128,781	Başlanmadı
+yazı	208,826	Sıra belirlemediğin için ana kitap tahminî: son çalıştığın kitap. Sırayı belirlemek için 'Sıra'ya dokun.
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
