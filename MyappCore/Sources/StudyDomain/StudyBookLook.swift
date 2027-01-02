@@ -27,7 +27,19 @@ extension StudyBookFacts {
         return shelf.books.map { b in
             var out: [String] = []
             if filling.fillingActive {
-                out.append("Doldurma aşaması sürüyor: şu an çalışılan iş doldurma olabilir ve doldurma ilerlemesi bu okumada yok. Aşağıdakiler yalnız ilk tur ve tekrar kayıtlarıdır; bunlardan \"şu an şunu çalışıyor\" sonucu çıkmaz.")
+                out.append("Doldurma aşaması sürüyor: şu an çalışılan iş doldurma olabilir; ilk tur ve tekrar satırlarından \"şu an şunu çalışıyor\" sonucu çıkmaz.")
+                if let current = filling.current, current == b.id { out.append("Doldurma sırasında şimdiki kitap") }
+            }
+
+            if let f = filling.book(b.id), f.isDone || f.watched > 0 || f.filledChapters > 0 || filling.fillingActive && filling.order.contains(b.id) {
+                var parts: [String] = [f.isDone ? "dolduruldu" + (f.completedOn.map { " (\($0.description))" } ?? "") : f.watched > 0 || f.filledChapters > 0 ? "sürüyor" : "başlanmadı"]
+                if !f.chapters.isEmpty { parts.append("\(f.filledChapters)/\(f.chapters.count) bölüm dolduruldu") }
+                if f.watched > 0 { parts.append("izlenen video \(length(f.watched))") }
+                if !f.isDone, let left = f.left { parts.append("kalan " + (f.leftIsApproximate ? "yaklaşık " : "") + length(left)) }
+                if let n = f.videoCount { parts.append("\(f.watchedVideoCount.map { "\($0)/" } ?? "")\(n) video") }
+                out.append("Doldurma: " + parts.joined(separator: ", "))
+                let next = f.chapters.filter { $0.filled == nil }
+                if !f.isDone, let first = next.first { out.append("Doldurulmamış ilk bölüm: \(first.title)" + (next.count > 1 ? " (toplam \(next.count) bölüm kaldı)" : "")) }
             }
             switch b.role {
             case .main where filling.fillingActive: out.append("Durum: ilk tur sırasında en öndeki kitap")

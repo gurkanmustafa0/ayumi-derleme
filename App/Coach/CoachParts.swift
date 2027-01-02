@@ -18,9 +18,11 @@ struct CoachText: View {
     var charts: [String: [String]] = [:]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(CoachMarkdown.blocks(text, live: live, charts: charts).enumerated()), id: \.offset) { _, block in view(block) }
         }
+        .lineSpacing(3)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(Theme.text)
     }
 
@@ -162,33 +164,34 @@ struct CoachDayCard: View {
                 Text(p.ahead ? TodayText.dayName(p.day) + " planı" : p.form == .goal ? "Günün hedefi" : "Günün planı").font(.headline).foregroundStyle(Theme.text)
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Self.lines(p)) { line in
-                        Group {
-                            if typeSize.isAccessibilitySize {
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                        if p.form.showsTimes { clock(line) }
-                                        Spacer(minLength: 4)
-                                        length(line)
-                                    }
-                                    Text(line.title).font(.subheadline)
-                                }
-                            } else {
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    if p.form.showsTimes { clock(line) }
-                                    Text(line.title).font(.subheadline)
-                                    Spacer(minLength: 4)
-                                    length(line)
-                                }
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                if p.form.showsTimes { clock(line) }
+                                Spacer(minLength: 4)
+                                length(line)
                             }
+                            Text(line.title).font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityElement(children: .combine)
                     }
                 }
                 if p.studyMinutes > 0 {
-                    LabeledContent("Toplam ders", value: TodayText.duration(p.studyMinutes)).font(.subheadline.weight(.semibold))
+                    LabeledContent("Plandaki ders", value: TodayText.duration(p.studyMinutes)).font(.subheadline.weight(.semibold))
                 }
-                ForEach(notes(p), id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.muted) }
+                let allNotes = notes(p)
+                let additions = allNotes.filter { $0.hasSuffix(": ekleniyor") }
+                ForEach(allNotes.filter { !$0.hasSuffix(": ekleniyor") }, id: \.self) {
+                    Text($0).font(.footnote).foregroundStyle(Theme.muted)
+                }
+                if !additions.isEmpty {
+                    DisclosureGroup("Eklenen işlerin ayrıntıları") {
+                        VStack(alignment: .leading, spacing: 5) {
+                            ForEach(additions, id: \.self) { Text($0).font(.footnote) }
+                        }
+                    }
+                    .font(.footnote).foregroundStyle(Theme.muted)
+                }
                 if let question = p.draft.blockingConflict ?? p.question { Text(question).font(.subheadline.weight(.medium)).foregroundStyle(Theme.text) }
                 if let problem { Text(problem).font(.subheadline).foregroundStyle(Theme.warning) }
                 if isApplied {
@@ -459,9 +462,8 @@ struct CoachLiveReply: View {
                 CoachText(text: visible, live: true)
                 Text(CoachReplyStatus.coming).font(.footnote).foregroundStyle(Theme.muted)
             }
-                .padding(.vertical, 10).padding(.horizontal, 14)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .padding(.trailing, 24)
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.updatesFrequently)
         }

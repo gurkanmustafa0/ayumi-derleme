@@ -505,18 +505,18 @@ struct CoachView: View {
     @ViewBuilder
     private func datedBubble(_ bubble: CoachScreenModel.Bubble) -> some View {
         if bubble.meals.isEmpty && bubble.suggestions.isEmpty {
-            bubbleView(bubble, offerEntries: false)
+            bubbleView(bubble, offerEntries: false, offerMeals: false)
         } else {
             TimelineView(.everyMinute) { tick in
-                bubbleView(bubble, offerEntries: bubble.permitsCurrentEntries(at: tick.date))
+                bubbleView(bubble, offerEntries: bubble.permitsCurrentEntries(at: tick.date), offerMeals: bubble.cameToday(at: tick.date))
             }
         }
     }
 
     @ViewBuilder
-    private func bubbleView(_ bubble: CoachScreenModel.Bubble, offerEntries: Bool) -> some View {
+    private func bubbleView(_ bubble: CoachScreenModel.Bubble, offerEntries: Bool, offerMeals: Bool) -> some View {
         let fromCoach = bubble.fromCoach
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             if let words = bubble.interruptedWords {
                 Label("Yanıt yarım kaldı", systemImage: "exclamationmark.triangle")
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.warning)
@@ -534,6 +534,16 @@ struct CoachView: View {
                 }
             } else if bubble.selfStart {
                 Label(CoachSelfStart.caption, systemImage: "sparkles").font(.footnote).foregroundStyle(Theme.onAccent)
+            } else if !fromCoach && bubble.text.hasPrefix("📷 ") {
+                #if canImport(UIKit)
+                CoachSentPhoto(messageID: bubble.id, load: { model.sentPhoto(bubble.id) })
+                #else
+                Label("Fotoğraf", systemImage: "photo").foregroundStyle(Theme.onAccent)
+                #endif
+                let caption = String(bubble.text.dropFirst(2))
+                if !caption.isEmpty {
+                    Text(caption).foregroundStyle(Theme.onAccent).textSelection(.enabled)
+                }
             } else {
                 Text(bubble.text).foregroundStyle(bubble.note != nil ? Theme.muted : Theme.onAccent).textSelection(.enabled)
             }
@@ -587,7 +597,7 @@ struct CoachView: View {
             }
             if let query = bubble.webOffer {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Deneme olduğu için kendiliğinden aramadım; bu arama da bir şey kaydetmez.")
+                    Text("Kendiliğinden aramadım. Dokunursan bu sözlerle arar; bir şey kaydetmez.")
                         .font(.caption).foregroundStyle(Theme.muted)
                     Button {
                         let started = Date()
@@ -629,50 +639,50 @@ struct CoachView: View {
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 10))
             }
             ForEach(Array(bubble.meals.enumerated()), id: \.offset) { index, meal in
-                HStack {
-                    VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(meal.title).font(.subheadline.weight(.semibold))
                         Text(recipeMealLine(meal) ?? Self.mealLine(meal)).font(.caption).foregroundStyle(Theme.muted)
                     }
-                    Spacer()
+                    HStack {
+                        Spacer(minLength: 0)
                     if bubble.mealsAdded.contains(index) {
                         Label("Eklendi", systemImage: "checkmark").font(.caption).foregroundStyle(Theme.completed)
-                    } else if !offerEntries {
+                    } else if !offerMeals {
                         Text("Bugüne ait değil").font(.caption).foregroundStyle(Theme.muted)
                     } else {
 
 
 
-                        Button("Tamam, ekle") {
+                        let asks = bubble.mealNeedsHisWord(index)
+                        Button(asks ? "Yedim, bugüne ekle" : "Tamam, ekle") {
                             guard bubble.mealIDs.indices.contains(index) else { return }
                             model.acceptMeal(bubble.id, index: index, edited: meal,
-                                             expectedID: bubble.mealIDs[index], expected: meal, add: addMeal)
+                                             expectedID: bubble.mealIDs[index], expected: meal, eaten: asks, add: addMeal)
                         }
                             .buttonStyle(ThemePrimaryButtonStyle()).controlSize(.small)
                             .disabled(!model.runningCards.isEmpty)
                     }
+                    }
                 }
-                .padding(10)
+                .padding(12)
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 10))
             }
         }
-        .padding(.vertical, 10)
-        .padding(.horizontal, 14)
+        .padding(.vertical, fromCoach ? 4 : 10)
+        .padding(.horizontal, fromCoach ? 0 : 14)
 
 
         .background {
-            let shape = UnevenRoundedRectangle(cornerRadii: .init(topLeading: 18, bottomLeading: fromCoach ? 4 : 18,
-                                                                  bottomTrailing: fromCoach ? 18 : 4, topTrailing: 18),
-                                               style: .continuous)
-            if fromCoach {
-                shape.fill(Theme.surface).overlay(shape.strokeBorder(Theme.separator, lineWidth: 0.5))
-            } else {
-                shape.fill(bubble.note == nil ? Theme.accent : Theme.card)
+            if !fromCoach {
+                UnevenRoundedRectangle(cornerRadii: .init(topLeading: 18, bottomLeading: 18,
+                                                            bottomTrailing: 4, topTrailing: 18),
+                                        style: .continuous)
+                    .fill(bubble.note == nil ? Theme.accent : Theme.card)
             }
         }
         .frame(maxWidth: .infinity, alignment: fromCoach ? Alignment.leading : Alignment.trailing)
-        .padding(fromCoach ? EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 24)
-                           : EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 0))
+        .padding(.leading, fromCoach ? 0 : 32)
     }
 
 
@@ -746,6 +756,9 @@ struct CoachView: View {
                             Text(item.tier == .b ? "Büyük değişiklik: yapınca \"Geri al\" ile dönebilirsin."
                                                  : "Önemli adım: yalnız sen onaylarsan.")
                                 .font(.caption).foregroundStyle(Theme.warning)
+                        }
+                        if pending, let doubt = item.doubt {
+                            Text(doubt).font(.caption).foregroundStyle(Theme.warning)
                         }
                         if let why = item.reason, item.done == false {
                             Text(why).font(.caption).foregroundStyle(item.selected ? Theme.warning : Theme.muted)
@@ -1541,3 +1554,54 @@ private struct CoachFaultSection: View {
         }
     }
 }
+
+#if canImport(UIKit)
+
+private struct CoachSentPhoto: View {
+    let messageID: UUID
+    let load: () -> Data?
+    @State private var image: UIImage?
+    @State private var loaded = false
+    @State private var expanded = false
+
+    var body: some View {
+        Group {
+            if let image {
+                Button { expanded = true } label: {
+                    Image(uiImage: image).resizable().scaledToFit()
+                        .frame(maxWidth: 240, maxHeight: 180)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Gönderilen fotoğrafı aç")
+            } else if loaded {
+                Label("Fotoğraf bu cihazda bulunmuyor", systemImage: "photo")
+                    .font(.footnote).foregroundStyle(Theme.onAccent)
+            } else {
+                ProgressView().tint(Theme.onAccent)
+            }
+        }
+        .task(id: messageID) {
+            image = load().flatMap { UIImage(data: $0) }
+            loaded = true
+        }
+        .sheet(isPresented: $expanded) {
+            NavigationStack {
+                ScrollView {
+                    if let image {
+                        Image(uiImage: image).resizable().scaledToFit().padding()
+                            .accessibilityLabel("Gönderilen fotoğraf")
+                    }
+                }
+                .navigationTitle("Fotoğraf")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Kapat") { expanded = false }
+                    }
+                }
+            }
+        }
+    }
+}
+#endif

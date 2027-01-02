@@ -2182,47 +2182,17 @@ final class TodayScreenModel {
 
 
 
+
     func syncPlanNotifications(askPermission: Bool) {
         refreshClock()
-        var requests: [PlanNotifier.Request] = []
-
-        if let day, state?.planForm(on: day).showsTimes ?? true, let board = board() {
-
-
-
-            for item in board.items where state?.ringsAtStart(item, on: day, nowMinute: nowMinute) == true {
-                let nudge = TodayText.startNudge(title: title(item.taskID))
-                requests.append(.init(id: "\(day.description)-\(item.taskID.rawValue.uuidString)",
-                                      title: nudge.title, body: nudge.body,
-                                      fire: date(atMinute: item.range.start)))
-            }
+        var notices: [PlanStartNotices.Notice] = []
+        if let day, let state {
+            let jobs = state.noticeJobs(on: day, board: board(), nowMinute: nowMinute, fixedOff: fixedNudgesOff, timeZone: timeZone)
+            notices = PlanStartNotices.notices(jobs, lead: NotificationCoordinator.planLead, now: now,
+                                               quiet: NotificationCoordinator.quietHours, timeZone: timeZone)
         }
-
-
-
-        if let day, let state, !state.isAway(day) {
-
-            let due = FixedStartNudges.due(state.fixedBlocks(on: day), nowMinute: nowMinute, off: fixedNudgesOff) {
-                state.fixedMark($0, on: day)
-            }
-            for block in due {
-                let nudge = TodayText.startNudge(title: block.title)
-                requests.append(.init(id: "\(day.description)-fixed-\(block.id.uuidString)",
-                                      title: nudge.title, body: nudge.body, fire: date(atMinute: block.start)))
-            }
-        }
-
-
-
-        if let day, let state, let next = CoachPilotState.nextDay(after: day), !state.isAway(next),
-           let start = try? next.start(in: timeZone) {
-            for t in state.aheadNotifications(on: next, fixedOff: fixedNudgesOff) {
-                let nudge = TodayText.startNudge(title: t.title)
-                requests.append(.init(id: t.key, title: nudge.title, body: nudge.body,
-                                      fire: start.addingTimeInterval(TimeInterval(t.minute * 60))))
-            }
-        }
-        Task { await PlanNotifier.replaceAll(requests, askPermission: askPermission) }
+        PlanCountdownBridge.notices = notices
+        Task { await PlanNotifier.replaceAll(notices, askPermission: askPermission) }
     }
 
 

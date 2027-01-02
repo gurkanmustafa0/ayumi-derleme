@@ -12,6 +12,7 @@ import SharedKernel
 
 
 
+
 public struct CoachChatLog: Codable, Equatable, Sendable {
     public static let schemaVersion = 1
     public static let maxConversations = 30

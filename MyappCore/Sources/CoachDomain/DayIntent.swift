@@ -1139,6 +1139,9 @@ extension CoachPilotState {
     public func stretched(_ draft: DayDraft, on day: LocalDay, nowMinute: Int, calendar: CalendarBusy = .none,
                           nextCalendar: CalendarBusy = .none) throws -> DayDraft {
         guard let until = draft.until ?? record(for: day).until, until > MinuteRange.maxEnd else { return draft }
+
+
+        guard !draft.whole else { return draft }
         let next = try day.adding(days: 1)
         let left = try previewing(draft, on: day, nowMinute: nowMinute, calendar: calendar).plan.overflow.map(\.taskID.rawValue)
         var out = draft

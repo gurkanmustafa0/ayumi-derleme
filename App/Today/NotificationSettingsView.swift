@@ -1,6 +1,9 @@
 import SwiftUI
 import UIKit
 import UserNotifications
+#if canImport(CoachDomain)
+import CoachDomain
+#endif
 
 
 enum NotificationSwitch {
@@ -97,6 +100,8 @@ struct NotificationSettingsView: View {
     @AppStorage(NotificationCoordinator.quietEndKey) private var quietEnd = NotificationCoordinator.defaultQuietEnd
     @AppStorage(DailyNotifier.detailsKey) private var eveningDetails = DailyNotifier.detailsDefault
     @AppStorage(DailyNotifier.followUpKey) private var followUp = false
+    @AppStorage(NotificationCoordinator.planLeadKey) private var planLead = PlanStartNotices.defaultLead
+    @AppStorage(PlanCountdownBridge.key) private var planCountdown = true
     @AppStorage("coach.checkIn.on") private var coachWritesFirst = true
     @AppStorage(DailyNotifier.motivationKey) private var motivation = true
     @AppStorage(DailyNotifier.nightQuizKey) private var nightQuiz = true
@@ -146,7 +151,17 @@ struct NotificationSettingsView: View {
                         Toggle("Koç bildirimleri bu cihaza da gelsin", isOn: $coachHere)
                             .onChange(of: coachHere) { _, _ in resync() }
                     } footer: {
-                        Text("Kapalıyken sabah, akşam, tekrar ve Koç hatırlatmaları yalnız telefona gelir. Planındaki işlerin başlangıç bildirimi ve uzun süren sayaç sorusu bundan etkilenmez.")
+                        Text("Kapalıyken sabah, akşam, tekrar ve Koç hatırlatmaları yalnız telefona gelir. Planındaki işlerin bildirimi ve uzun süren sayaç sorusu bundan etkilenmez.")
+                    }
+                }
+                Section {
+                    Picker("Planlı işten önce haber ver", selection: $planLead) {
+                        ForEach(PlanStartNotices.leads, id: \.self) { Text(PlanStartNotices.leadText($0)).tag($0) }
+                    }
+                    .onChange(of: planLead) { _, _ in resync() }
+                    if PlanCountdownBridge.isAvailable && planLead > 0 {
+                        Toggle("Kilit ekranında geri sayım", isOn: $planCountdown)
+                            .onChange(of: planCountdown) { _, _ in resync() }
                     }
                 }
                 Section {
@@ -198,7 +213,7 @@ struct NotificationSettingsView: View {
                             Label("14:00, 15:30, 18:00 · Gecikme takibi", systemImage: "clock")
                         }
                         Label("Hatırlatıcı gününde · seçtiğin saatte (saat yoksa 09:00)", systemImage: "checklist")
-                        Label("Planlı işin saati gelince · “Hadi derse!”", systemImage: "bell")
+                        Label(planLead == 0 ? "Planlı iş başlayınca · adı ve saati" : "Planlı işten \(planLead) dk önce · adı ve saati", systemImage: "bell")
                         Label("Eve gelince · günün kalan işi, günde bir kez (ev kayıtlıysa)", systemImage: "house")
                     }
                     Group {

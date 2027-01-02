@@ -76,6 +76,21 @@ final class CoachScreenModel {
                 && !dayApplied && !shown.dayApplied
         }
 
+
+
+
+
+        func mealNeedsHisWord(_ index: Int) -> Bool {
+            meals.indices.contains(index) && !ownerText.isEmpty && !CoachTurn(ownerText).saysEaten(meals[index].title, of: meals.map(\.title))
+        }
+
+
+
+        func cameToday(at now: Date) -> Bool {
+            guard let today = try? LocalDay(planningDayContaining: now, in: .current) else { return false }
+            return (try? LocalDay(planningDayContaining: receivedAt, in: .current)) == today
+        }
+
         func permitsCurrentEntries(at now: Date) -> Bool {
             guard let today = try? LocalDay(planningDayContaining: now, in: .current) else { return false }
             return permitsCurrentEntries(on: today)
@@ -1658,7 +1673,7 @@ final class CoachScreenModel {
     }
 
     func send(_ task: CoachTask, text: String? = nil, context: CoachContext, image: ClaudeRequest.ImageData? = nil,
-              web: Bool = false, readOnly: Bool = false, importOnly: Bool = false, contextStarted: Date? = nil,
+              web: Bool = false, searchOnly: Bool = false, readOnly: Bool = false, importOnly: Bool = false, contextStarted: Date? = nil,
               onStart: (@MainActor () -> Void)? = nil) {
         guard !awaitingProfile, !isSending, pending == nil else { return }
         let preparingAt = contextStarted ?? Date()
@@ -1746,6 +1761,12 @@ final class CoachScreenModel {
                 note = nil
             }
         }
+
+
+        if searchOnly {
+            note = nil
+            history = []
+        }
         if let date = queuedPlanDay {
 
             let planNote = "Günümü planla · \(date). Bu plan gününe ait bir taslak hazırla. Yalnız day ve reply kullan. Başka tarih veya belirsizlik varsa day boş kalsın ve sor. Kayıt, komut, öğrenme ve web araması yok."
@@ -1796,7 +1817,7 @@ final class CoachScreenModel {
 
 
         if task == .chat, queuedPlanDay == nil, !isRehearsal, !readOnly, !importOnly, !initialSession, !readOnlySession, !privacy.next, !privacy.forbidsKeeping,
-           !queuedSelfStart, image == nil, request.web == nil, let source = lookNow() {
+           !queuedSelfStart, request.web == nil, let source = lookNow() {
             request = CoachCall.offeringLook(request, from: source, exchange: exchange, ledger: book, now: Date())
         }
 
@@ -2068,6 +2089,10 @@ final class CoachScreenModel {
                 if sent {
                     if profileValid && turn.chat == self.chats.currentID {
                         self.bubbles.append(outgoing)
+                        if item.hasPhoto, let picture = owner?.images.first {
+                            self.keepSentPhoto(picture, message: outgoing.id, chat: turn.chat,
+                                               keepOnDisk: !turn.readOnly && !CoachAnswer.forbidsKeeping(turn.ownerWords))
+                        }
 
 
                         if changesMode && nextMode { self.updateReadOnlySession(item.ownerWords) }
@@ -2170,7 +2195,10 @@ final class CoachScreenModel {
     private func deliver(_ whole: CoachCallResult, id: UUID, turn: CoachKeptReply.Turn, isFresh: Bool, notesHeld: Bool, sourceDraftID: UUID? = nil) {
 
 
-        let answered = turn.importOnly == true ? whole.importOnly() : whole
+        let offered = turn.importOnly == true ? whole.importOnly() : whole
+        let meaning = CoachTurn(turn.ownerWords)
+
+        let answered = turn.planOnly != true && meaning.refusesPlan ? offered.withoutPlan() : offered
 
         guard chatSnapshotIsCurrent() else {
             if turn.queueID == leavingID { leavingID = nil }
@@ -2178,15 +2206,16 @@ final class CoachScreenModel {
         }
 
 
-        let mealAdvice = turn.planOnly != true && CoachPrompt.mealAdviceOnly(turn.ownerWords)
-        let meaning = CoachTurn(turn.ownerWords)
         let decision = answered.answer.decision
         let stance = CoachStance.read(turn.ownerWords)
 
 
-        let chatOnly = turn.planOnly != true && !turn.web && !turn.photo
-            && (meaning.refusesChanges || (meaning.conversationOnly && decision != .plan))
-        let wordsOnly = decision?.textOnly != false || mealAdvice || chatOnly || (!isRehearsal && turn.chat == nil) || answered.truncated || answered.answer.hasIncompleteWarning
+
+
+
+        let chatOnly = turn.planOnly != true && !turn.web && !turn.photo && meaning.refusesChanges
+        let asksFirst = meaning.needsReview || meaning.conversationOnly || CoachPrompt.mealAdviceOnly(turn.ownerWords)
+        let wordsOnly = decision?.textOnly != false || chatOnly || (!isRehearsal && turn.chat == nil) || answered.truncated || answered.answer.hasIncompleteWarning
             || !stance.allowsPlan || turn.isHeld
 
             || turn.selfStart == true
@@ -2266,7 +2295,7 @@ final class CoachScreenModel {
         let suppressActions = wordsOnly || conflictingDay || malformedPlan
         let call: CoachCallResult
         if suppressActions { call = answered.withoutActions() }
-        else { call = answered.scopedReply(draftOnly: planOnly || meaning.asksForPlanAlongsideQuestion) }
+        else { call = answered.scopedReply(draftOnly: planOnly) }
         func close() {
             if turn.queueID == leavingID { leavingID = nil }
             if let q = turn.queueID { outbox.finish(q) }
@@ -2310,7 +2339,7 @@ final class CoachScreenModel {
         }
 
 
-        let sent = answered.answer
+        let sent = offered.answer
         if ownWords, suppressActions, sent.day != nil || !sent.commands.isEmpty || !sent.unreadableCommands.isEmpty || !sent.meals.isEmpty
             || !sent.suggestions.isEmpty || !sent.remember.isEmpty {
             display += CoachReplyStatus.dropped
@@ -2383,10 +2412,14 @@ final class CoachScreenModel {
         if sameDay, let today = receivedDay {
             permitsToday = !planOnly && !acknowledgedFuture && bubble.permitsCurrentEntries(on: today)
         } else { permitsToday = false }
-        let withheldEntries = !permitsToday && (!call.answer.commands.isEmpty || !bubble.meals.isEmpty || !bubble.suggestions.isEmpty)
-        if meaning.futureMeal { bubble.meals = [] }
+
+
+
+        let besideOther = !permitsToday && sameDay && !planOnly && !acknowledgedFuture
+        let entries = permitsToday ? call.answer.commands : besideOther ? call.answer.commands.filter(\.standsBesideAnotherDaysPlan) : []
+        let withheldEntries = !permitsToday && (entries.count < call.answer.commands.count || !besideOther && !bubble.meals.isEmpty || !bubble.suggestions.isEmpty)
         if !permitsToday {
-            bubble.meals = []
+            if !besideOther { bubble.meals = [] }
             bubble.suggestions = []
         }
         let unreadableDay = malformedPlan || (call.answer.day != nil && bubble.day == nil)
@@ -2398,21 +2431,36 @@ final class CoachScreenModel {
                                                              autoRunSmall: autoRunSmall,
                                                              rememberCount: call.answer.remember.count,
                                                              readOnly: turn.readOnly)
-        if permitsToday, let day = turn.planningDay {
+        if permitsToday || !entries.isEmpty, let day = turn.planningDay {
 
-            let review = meaning.checked(CoachCommand.review(call.answer.commands, unreadable: call.answer.unreadableCommands,
+            let review = meaning.checked(CoachCommand.review(entries, unreadable: call.answer.unreadableCommands,
                                              today: day, fromWebOrPhoto: call.usedWeb || turn.photo), today: day)
-            let made = CoachActionCard.cards(for: review.kept, dropped: review.dropped, day: day)
+            let made = CoachActionCard.cards(for: review.kept, dropped: review.dropped, doubts: review.doubts, day: day)
             bubble.cards = made.map { (card: CoachActionCard) -> CoachActionCard in stamped(card) }
         }
         if !planOnly, !call.answer.appIssues.isEmpty, policy.storesAppIssues { bubble.appIssues = call.answer.appIssues }
 
 
-        let webQuery: String? = turn.web || !sameDay || planOnly || CoachPrompt.localErrand(turn.ownerWords) ? nil : call.answer.webSearch
-        if !policy.autoSendsWeb, let webQuery { bubble.webOffer = webQuery }
+
+
+
+
+
+        let canResearch = !turn.web && !answered.usedWeb && !planOnly && turn.importOnly != true
+            && turn.selfStart != true && !turn.isHeld && stance.allowsPlan
+            && !answered.truncated && !answered.answer.hasIncompleteWarning
+            && !conflictingDay && !malformedPlan
+            && (isRehearsal || turn.chat != nil)
+            && !CoachPrompt.refusesWeb(turn.ownerWords)
+        let webQuery: String? = canResearch && (decision == .search || decision == .mixed) ? answered.answer.webSearch : nil
+
+
+        let ownSearch = webQuery.flatMap { CoachPrompt.searchInHisWords($0, said: turn.ownerWords) }
+        if !policy.autoSendsWeb || ownSearch == nil, let webQuery { bubble.webOffer = webQuery }
         let mayRunMeal = !call.answer.commands.contains { $0.kind == .addMeal || $0.kind == .addRecipeMeal }
             || CoachPrompt.reportsIntake(turn.ownerWords)
-        let automatic = mayRunMeal && !meaning.needsReview
+
+        let automatic = mayRunMeal && !asksFirst && !besideOther && webQuery == nil
         if isFresh, automatic, policy.mayAutoRun, bubble.cards.count == 1, bubble.cards[0].runsWithoutTap {
 
             for i in bubble.cards[0].items.indices { bubble.cards[0].items[i].selected = true }
@@ -2489,9 +2537,6 @@ final class CoachScreenModel {
                    : call.answer.remember.isEmpty ? "Koç neyi hatırlayacağını yazmadı. \"Şunu unutma: …\" diye bir daha yazar mısın?"
                    : "Kalıcı not eklemedim. Geçici bir bilgi olabilir veya not daha önce silinmiş olabilir. Koç beni nasıl tanıyor? bölümünden kontrol edebilirsin.")
         }
-        if mealAdvice && (!answered.answer.commands.isEmpty || !answered.answer.meals.isEmpty) {
-            notice("Yemek önerisini kayda eklemedim.")
-        }
         if conflictingDay { notice("Planın günü mesajınla uyuşmadı. Hiçbir işlem yapmadım. Hangi gün için planlayalım?") }
         else if unreadableDay && !sameDay { notice("Yanıt gelene kadar gün değişti. Eski plan bugüne taşınmadı.") }
         else if unreadableDay, openEnd != nil {}
@@ -2499,7 +2544,7 @@ final class CoachScreenModel {
         if planOnly && (withheldEntries || call.answer.webSearch != nil) {
             notice("Yalnızca plan istedin. Ek kayıt veya arama yapmadım.")
         } else if withheldEntries {
-            notice("Bu yanıt başka bir güne ait. Bugüne ayrıca kayıt eklemedim.")
+            notice("Bu yanıt başka bir güne ait. Bugünün listesine iş eklemedim.")
         }
         if call.truncated && !call.answer.hasIncompleteWarning { notice("Cevap yarıda kesildi.") }
         guard isFresh else {
@@ -2525,14 +2570,14 @@ final class CoachScreenModel {
 
 
 
-        if policy.autoSendsWeb, let query = webQuery, let context = lastContext {
+        if policy.autoSendsWeb, let query = ownSearch, let context = lastContext {
 
 
             guard isRehearsal || queuePath == .available else {
                 notice("Bağlantı doğrulanamadığı için web araması başlamadı. İstersen tekrar aramamı iste.")
                 return
             }
-            send(.chat, text: "İnternette bak: " + query, context: context, web: true)
+            send(.chat, text: "İnternette bak: " + query, context: context, web: true, searchOnly: true)
         }
     }
 
@@ -2706,7 +2751,7 @@ final class CoachScreenModel {
     func sendWebOffer(_ bubbleID: UUID, context: CoachContext, contextStarted: Date? = nil) {
         guard !isSending, pending == nil, let b = bubbles.firstIndex(where: { $0.id == bubbleID }),
               let query = bubbles[b].webOffer else { return }
-        send(.chat, text: "İnternette bak: " + query, context: context, web: true, readOnly: true, contextStarted: contextStarted) { [weak self] in
+        send(.chat, text: "İnternette bak: " + query, context: context, web: true, searchOnly: true, readOnly: true, contextStarted: contextStarted) { [weak self] in
             guard let self, let i = self.bubbles.firstIndex(where: { $0.id == bubbleID }),
                   self.bubbles[i].webOffer == query else { return }
             self.bubbles[i].webOffer = nil
@@ -2985,8 +3030,8 @@ final class CoachScreenModel {
         releaseQueuedCorrection(bubbleID, available: true)
     }
 
-    private func permitsCurrentEntry(_ bubble: Bubble) -> Bool {
-        guard bubble.permitsCurrentEntries(at: Date()) else {
+    private func permitsCurrentEntry(_ bubble: Bubble, meal: Bool = false) -> Bool {
+        guard meal ? bubble.cameToday(at: Date()) : bubble.permitsCurrentEntries(at: Date()) else {
             suggestionMessage = "Bu öneri başka bir güne ait. Bugüne eklenmedi."
             return false
         }
@@ -3021,12 +3066,19 @@ final class CoachScreenModel {
 
 
     @discardableResult
+
+
+
     func acceptMeal(_ bubbleID: UUID, index: Int, edited meal: CoachMeal, expectedID: UUID? = nil,
-                    expected: CoachMeal? = nil, add: (CoachMeal, UUID) -> Bool) -> Bool {
+                    expected: CoachMeal? = nil, eaten: Bool = false, add: (CoachMeal, UUID) -> Bool) -> Bool {
         guard runningCards.isEmpty, chatSnapshotIsCurrent() else { return false }
         guard let b = bubbles.firstIndex(where: { $0.id == bubbleID }),
               bubbles[b].meals.indices.contains(index), bubbles[b].mealIDs.indices.contains(index),
-              !bubbles[b].mealsAdded.contains(index), permitsCurrentEntry(bubbles[b]) else { return false }
+              !bubbles[b].mealsAdded.contains(index), permitsCurrentEntry(bubbles[b], meal: true) else { return false }
+        guard eaten || !bubbles[b].mealNeedsHisWord(index) else {
+            suggestionMessage = "Yediğini yazmadın; yediysen “Yedim, bugüne ekle”ye dokun."
+            return false
+        }
 
 
         guard CoachMeal.kcalRange.contains(meal.kcal), CoachMeal.proteinRange.contains(meal.protein) else {
@@ -3157,6 +3209,42 @@ final class CoachScreenModel {
             .appendingPathComponent("coach-chats.json")
     }
 
+
+    private static var photoStore: CoachPhotoStore? {
+        guard let url = chatsURL else { return nil }
+        return CoachPhotoStore(directory: url.deletingLastPathComponent().appendingPathComponent("coach-sent-photos", isDirectory: true))
+    }
+
+
+
+    private var transientPhotoID: UUID?
+    private var transientPhoto: Data?
+
+    private func keepSentPhoto(_ image: ClaudeRequest.ImageData, message: UUID, chat: UUID?, keepOnDisk: Bool) {
+        guard image.mediaType == "image/jpeg", let jpeg = Data(base64Encoded: image.base64),
+              !jpeg.isEmpty, jpeg.count <= CoachImage.maxBytes else { return }
+        if keepOnDisk, !isRehearsal, chatIsSaved, let chat, let store = Self.photoStore {
+            do {
+                guard CoachDisk.allows("sohbet") else { throw CocoaError(.fileWriteUnknown) }
+                try store.save(jpeg, chat: chat, message: message)
+                return
+            } catch {
+                chatNotice = "Fotoğraf bu cihaza kaydedilemedi; yalnız açık sohbette görünecek."
+            }
+        } else if keepOnDisk, !isRehearsal {
+            chatNotice = "Fotoğraf sohbetle birlikte kaydedilemedi; yalnız açık sohbette görünecek."
+        }
+        transientPhotoID = message
+        transientPhoto = jpeg
+    }
+
+    func sentPhoto(_ message: UUID) -> Data? {
+        guard bubbles.contains(where: { $0.id == message && !$0.fromCoach && $0.text.hasPrefix("📷 ") }) else { return nil }
+        if transientPhotoID == message { return transientPhoto }
+        guard !isRehearsal, let chat = chats.currentID, let store = Self.photoStore else { return nil }
+        return try? store.data(chat: chat, message: message)
+    }
+
     private func loadChats() {
         guard !isRehearsal, let url = Self.chatsURL else { return }
         if FileManager.default.fileExists(atPath: url.path) {
@@ -3212,6 +3300,8 @@ final class CoachScreenModel {
         }
 
         if modesChat != chats.currentID {
+            transientPhotoID = nil
+            transientPhoto = nil
             suggestionMessage = nil
             modesChat = chats.currentID
             lessonMode = false
@@ -3243,6 +3333,12 @@ final class CoachScreenModel {
     }
 
     private func cleanDeletedChats() {
+        if !isRehearsal, let store = Self.photoStore {
+            let dropped = Dictionary(uniqueKeysWithValues: chats.conversations.filter { !$0.droppedMessages.isEmpty }
+                .map { ($0.id, Set($0.droppedMessages)) })
+            do { try store.purge(deletedChats: Set(chats.deletedConversations), dropped: dropped) }
+            catch { chatNotice = "Silinen sohbete ait fotoğraf kopyası cihazdan kaldırılamadı. Uygulamayı yeniden açıp kontrol et." }
+        }
         if !readOnlyChats.isEmpty {
             for id in chats.deletedConversations { readOnlyChats.remove(id) }
         }
@@ -3671,7 +3767,6 @@ final class LiveReply: @unchecked Sendable {
 
 
 
-
 struct CoachDayBook: CoachLook.Source, Equatable {
     let state: CoachPilotState
     let today: LocalDay
@@ -3684,6 +3779,14 @@ struct CoachDayBook: CoachLook.Source, Equatable {
     }
     var books: Books? = nil
 
+    var reviews: [CoachLook.Entry] = []
+    var wrongs: [CoachLook.Entry] = []
+    var studyDays: [String: [String]] = [:]
+
+
+
+    var daysUnreadable = false
+
 
     var life: LifePilotState? = nil
 
@@ -3695,7 +3798,8 @@ struct CoachDayBook: CoachLook.Source, Equatable {
     var talks: CoachTalkLook? = nil
 
     var topics: [CoachLook.Topic] {
-        [.gun] + (books == nil ? [] : [.kitaplar]) + [.hedefler] + (life == nil && !lifeUnreadable ? [] : [.olcumler, .beslenme])
+        [.gun, .hedefler, .aliskanliklar] + (books == nil ? [] : [.kitaplar, .tekrarlar, .yanlislar])
+            + (life == nil && !lifeUnreadable ? [] : [.olcumler, .beslenme, .antrenmanlar, .etkinlikler, .hatirlaticilar])
             + (talks == nil ? [] : [.sohbetler])
     }
     private func asked(_ day: String) -> LocalDay? {
@@ -3707,10 +3811,15 @@ struct CoachDayBook: CoachLook.Source, Equatable {
         return nil
     }
     func read(_ topic: CoachLook.Topic, day: String, about: String) -> CoachLook.Read {
-        if topic == .kitaplar, let books {
-            guard case .read(let entries) = books else { return .unreadable }
-            return CoachLook.read(entries, about: about)
+        func named(_ rows: [(title: String, lines: [String])]) -> CoachLook.Read {
+            CoachLook.read(rows.map { CoachLook.Entry(title: $0.title, lines: $0.lines) }, about: about)
         }
+        if [.kitaplar, .tekrarlar, .yanlislar].contains(topic), let books {
+            guard case .read(let entries) = books else { return .unreadable }
+            return CoachLook.read(topic == .kitaplar ? entries : topic == .tekrarlar ? reviews : wrongs, about: about)
+        }
+        if daysUnreadable, [.gun, .hedefler, .aliskanliklar].contains(topic) { return .unreadable }
+        if topic == .aliskanliklar { return named(state.lookHabits(today: today)) }
         if topic == .hedefler {
             let past = state.lookPastPeriods().map { CoachLook.Entry(title: $0.title, lines: $0.lines) }
 
@@ -3718,10 +3827,11 @@ struct CoachDayBook: CoachLook.Source, Equatable {
             return CoachLook.read(past, about: about)
         }
         if topic == .sohbetler, let talks { return talks.read(day: day, about: about, zone: .current) }
-        if topic == .olcumler || topic == .beslenme, lifeUnreadable { return .unreadable }
-        if topic == .olcumler, let life {
-            return CoachLook.read(life.lookMeasurements(now: Date()).map { CoachLook.Entry(title: $0.title, lines: $0.lines) }, about: about)
-        }
+        if [.olcumler, .beslenme, .antrenmanlar, .etkinlikler, .hatirlaticilar].contains(topic), lifeUnreadable { return .unreadable }
+        if topic == .olcumler, let life { return named(life.lookMeasurements(now: Date())) }
+        if topic == .antrenmanlar, let life { return named(life.lookWorkouts()) }
+        if topic == .etkinlikler, let life { return named(life.lookEvents(today: today)) }
+        if topic == .hatirlaticilar, let life { return named(life.lookReminders(today: today)) }
         if topic == .beslenme, let life {
 
             guard let on = day.isEmpty ? today : asked(day) else { return .unreadable }
@@ -3733,7 +3843,12 @@ struct CoachDayBook: CoachLook.Source, Equatable {
         guard p.count == 3, let asked = try? LocalDay(year: p[0], month: p[1], day: p[2]) else { return .unreadable }
 
         do {
-            guard let lines = try state.lookLines(on: asked, today: today) else { return .notAllowed }
+            guard var lines = try state.lookLines(on: asked, today: today) else { return .notAllowed }
+            lines += life?.lookDayLines(on: asked) ?? []
+            lines += studyDays[asked.description] ?? []
+
+            if lifeUnreadable { lines.append("Yaşam kayıtları (etkinlik, spor, uyku) şu an okunamadı; yok demek değildir.") }
+            if books == .unreadable { lines.append("TUS kayıtları şu an okunamadı; yok demek değildir.") }
             return lines.isEmpty ? .none : .lines(lines)
         } catch {
             return .unreadable

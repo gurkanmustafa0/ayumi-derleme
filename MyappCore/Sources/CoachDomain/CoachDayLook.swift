@@ -6,7 +6,9 @@ import SharedKernel
 
 extension CoachPilotState {
 
-    public static let lookBack = 60
+
+
+    public static let lookBack = 3_660
     public static let lookAhead = 366
 
 
@@ -85,6 +87,29 @@ extension CoachPilotState {
             if let note = closed.note, !note.isEmpty { lines.append("Notu: \(note)") }
             lines.append("Kapatıldığı gün: \(closed.closedOn)")
             return ("Dönem \(p.start) – \(end)", lines)
+        }
+    }
+}
+
+
+extension CoachPilotState {
+    public func lookHabits(today: LocalDay, weeks: Int = 8) -> [(title: String, lines: [String])] {
+        let names = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
+        return (routine?.items ?? []).map { item in
+            var out: [String] = []
+            let length = TodayText.duration(item.task.minutes)
+            if let times = item.weekly { out.append("Haftada \(times) kez \(length), sabit günü yok") }
+            else if let day = item.monthDay { out.append("Her ayın \(day). günü, \(length)") }
+            else { out.append((item.weekdays.count == 7 ? "Her gün" : item.weekdays.map { names[$0 - 1] }.joined(separator: ", ")) + ", \(length)") }
+            if let h = item.habit?.minimum { out.append("Alt sınırı: \(h)") }
+            out.append("İşaretli günün süresi planlanan süredir, ölçüm değil; eski haftalar da bugünkü düzenle karşılaştırıldı.")
+            for back in 0..<max(1, weeks) {
+                guard let monday = try? today.startOfISOWeek.adding(days: -7 * back), let end = back == 0 ? today : try? monday.adding(days: 6) else { break }
+                let w = habitWeek(item, weekOf: end)
+                out.append((back == 0 ? "Bu hafta" : "\(monday.description) haftası") + ": \(w.doneDays)/\(w.dueDays) gün, \(w.minutes) dk"
+                           + (w.logged > 0 ? " (\(w.logged) dk kendi girdiği)" : ""))
+            }
+            return (item.task.title, out)
         }
     }
 }

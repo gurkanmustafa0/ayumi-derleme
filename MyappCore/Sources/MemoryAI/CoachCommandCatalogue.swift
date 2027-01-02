@@ -443,8 +443,9 @@ extension CoachCommand {
         case .setNotifications:
             return Spec(kind, .settings, "Bildirim ayarları",
                         [.init("on", "true|false"), .init("motivation", "true|false"), .init("nightQuiz", "true|false"),
-                         .init("eveningDetails", "true|false: akşam bildiriminde rakamlar"),
-                         .init("limit", "0-12|sinirsiz"), .init("quietStart", "SS:DD, yarım saat"),
+                         .init("eveningDetails", "true|false: akşam rakamları"),
+                         .init("limit", "0-12|sinirsiz"), .init("planLead", "işten önce, dk: 0|5|10|15|30"),
+                         .init("quietStart", "SS:DD, yarım saat"),
                          .init("quietEnd", "SS:DD, yarım saat")], tier: .b, defaults: notificationKeys)
         case .setLifeCard:
             return Spec(kind, .settings, "Yaşam ekranında bir kart",
@@ -620,7 +621,36 @@ extension CoachCommand {
     public struct Review: Equatable, Sendable {
         public let kept: [CoachCommand]
         public let dropped: [String]
+
+
+        public let doubts: [Int: String]
+
+        public init(kept: [CoachCommand], dropped: [String], doubts: [Int: String] = [:]) {
+            self.kept = kept
+            self.dropped = dropped
+            self.doubts = doubts
+        }
     }
+
+
+
+    private static let recordKinds: Set<Kind> = [
+        .addWater, .sleep, .practice, .workoutDone, .doneTask, .habitDone, .logSchoolStudy, .logStudy, .addMeal, .addRecipeMeal,
+        .logWeight, .logMeasure, .logExercise, .completeReview, .completeReminder, .addWrongQuestion, .rememberNote,
+    ]
+
+
+
+    public var standsBesideAnotherDaysPlan: Bool { Self.recordKinds.contains(kind) || date != nil }
+
+
+    private static let planKinds: Set<Kind> = [
+        .addTask, .removeTask, .morningPlan, .dayPlan, .aheadTask, .lockTask, .setDayType, .setStudyDay, .postponePassed,
+        .addRoutine, .removeRoutine, .badDay, .reorderTasks, .carryOver, .dismissLeftovers, .replan, .undoPlan,
+        .addFixedBlock, .removeFixedBlock
+    ]
+    var changesPlan: Bool { Self.planKinds.contains(kind) || (kind == .editReminder && args["planDate"] != nil) }
+    var isRecord: Bool { Self.recordKinds.contains(kind) }
 
 
 

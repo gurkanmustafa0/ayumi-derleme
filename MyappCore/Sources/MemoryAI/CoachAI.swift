@@ -434,8 +434,6 @@ public enum CoachPrompt {
     metin
     metin
     metin
-    metin
-    metin
     """
 
     static func object(_ props: [String: JSONValue]) -> JSONValue {
@@ -699,12 +697,40 @@ public enum CoachPrompt {
 
 
 
-    public static func localErrand(_ text: String) -> Bool {
-        let words = CoachStance.folded(text).split(separator: " ").map(String.init)
-        guard !looksLikeWeb(text), !words.contains(where: { ["arastir", "arastirsana", "google", "webde", "internetten", "internette"].contains($0) }) else { return false }
-        return words.contains { word in
-            ["yemek", "yemeg", "restoran", "lokanta", "alisveris", "market", "siparis", "kahvalti", "rezervasyon"].contains { word.hasPrefix($0) }
+
+
+
+
+
+    public static func searchInHisWords(_ query: String, said: String) -> String? {
+        func fold(_ s: Substring) -> String { CoachStance.folded(String(s)).split(separator: " ").joined(separator: " ") }
+        func tokens(_ s: String) -> [Substring] { s.split { !($0.isLetter || $0.isNumber || "'’-".contains($0)) } }
+
+        let asking = ["arastir", "internet", "google", "nedir", "neler", "nasil", "guncel", "hakkinda", "misin", "musun", "bana", "sunu", "bunu",
+                      "baksana", "bakar", "bulur", "soyle", "icin", "gore", "olan", "lutfen", "tekrar", "simdi", "kadar"]
+        func subject(_ w: String) -> Bool {
+            !w.isEmpty && !asking.contains { w.hasPrefix($0) }
+                && !["bir", "ara", "bak", "bul", "ile", "ve", "ne", "mi", "mu", "de", "da", "hangi", "the", "and", "for", "of", "in", "son", "yeni"].contains(w)
         }
+        func same(_ a: String, _ b: String) -> Bool {
+            if a == b { return true }
+            if (a + b).contains(where: \.isNumber) { return false }
+            let short = min(a.count, b.count), shared = zip(a, b).prefix { $0 == $1 }.count
+            return shared >= 3 && (shared == short || shared >= 4 && shared * 5 >= short * 3)
+        }
+        let asked = tokens(query).map(fold).filter { !$0.isEmpty }, his = tokens(said)
+        let about = asked.filter(subject)
+        let found = about.filter { q in his.contains { same(q, fold($0)) } }
+        guard !found.isEmpty, found.count * 2 >= about.count else { return nil }
+        return his.filter { w in asked.contains { same($0, fold(w)) } }.joined(separator: " ")
+    }
+
+
+    public static func refusesWeb(_ text: String) -> Bool {
+        let line = " " + CoachStance.folded(text) + " "
+        return ["internetten bakma", "internette bakma", "internette arama", "internetten arama",
+                "webde arama", "web aramasi yapma", "arama yapma", "googlelama",
+                "internete bakma", "internete girme"].contains { line.contains(" " + $0 + " ") }
     }
 
     public static func looksLikeWeb(_ text: String) -> Bool {
@@ -1448,6 +1474,16 @@ public struct CoachCallResult: Equatable, Sendable {
 extension CoachCallResult {
 
 
+    public func withoutPlan() -> CoachCallResult {
+        let a = answer
+        let rest = CoachAnswer(reply: a.reply, suggestions: [], meals: a.meals, day: nil, remember: a.remember, commands: a.commands,
+                               appIssues: a.appIssues, unreadableCommands: a.unreadableCommands, webSearch: a.webSearch, decision: a.decision)
+        return CoachCallResult(answer: rest, cost: cost, truncated: truncated, usedWeb: usedWeb,
+                               inputTokens: inputTokens, outputTokens: outputTokens, raw: raw, isPlain: isPlain)
+    }
+
+
+
     public func scopedReply(draftOnly: Bool = false) -> CoachCallResult {
         guard let decision = answer.decision, !decision.textOnly, !truncated,
               !answer.hasIncompleteWarning else { return withoutActions() }
@@ -1464,7 +1500,7 @@ extension CoachCallResult {
             commands: record ? answer.commands : [],
             appIssues: !draftOnly && (decision == .feedback || mixed) ? answer.appIssues : [],
             unreadableCommands: record ? answer.unreadableCommands : [],
-            webSearch: !draftOnly && decision == .search ? answer.webSearch : nil,
+            webSearch: !draftOnly && (decision == .search || mixed) ? answer.webSearch : nil,
             decision: decision)
         return CoachCallResult(answer: scoped, cost: cost, truncated: truncated, usedWeb: usedWeb,
                                inputTokens: inputTokens, outputTokens: outputTokens)

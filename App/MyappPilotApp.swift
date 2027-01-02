@@ -1133,10 +1133,10 @@ struct MyappPilotApp: App {
 
 
 
-        guard today.localConflict == nil, let state = today.state, let day = today.day,
-              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty),
-              today.matchesDisk() else { return nil }
+        guard let state = today.state, let day = today.day,
+              !deviceSync.enabled || (deviceSync.waiting.isEmpty && deviceSync.quarantined.isEmpty) else { return nil }
         var book = CoachDayBook(state: state, today: day)
+        book.daysUnreadable = today.localConflict != nil || !today.matchesDisk()
 
 
 
@@ -1145,8 +1145,12 @@ struct MyappPilotApp: App {
         if study.loadProblem != nil {
             book.books = .unreadable
         } else if let workspace = study.workspace {
-            if study.matchesDisk(), let facts = try? StudyBookFacts.read(workspace, on: day) {
-                book.books = .read(facts.lookBooks().map { CoachLook.Entry(title: $0.title, lines: $0.lines) })
+            if study.matchesDisk(), let facts = try? StudyBookFacts.read(workspace, on: day), let notes = try? workspace.notebook().wrongNotes {
+                func entries(_ rows: [StudyBookLook]) -> [CoachLook.Entry] { rows.map { CoachLook.Entry(title: $0.title, lines: $0.lines) } }
+                book.books = .read(entries(facts.lookBooks()))
+                book.reviews = entries(facts.lookReviews())
+                book.wrongs = entries(facts.lookWrongs(notes))
+                book.studyDays = facts.lookDays()
             } else {
                 book.books = .unreadable
             }
@@ -2224,7 +2228,12 @@ struct MyappPilotApp: App {
 
     private var rootWithMessages: some View {
         rootWithRecords
-        .onOpenURL { url in if url == WidgetSnapshot.route { showToday() } }
+        .onOpenURL { url in
+            if url == WidgetSnapshot.route { showToday() }
+            #if MYAPP_WIDGET && canImport(ActivityKit)
+            if url == TUSLiveActivityAttributes.route { selectedTab = .study }
+            #endif
+        }
         .onReceive(NotificationCenter.default.publisher(for: .coachSettingsChanged)) { note in
             coachChangedNotificationSettings(note.userInfo?["keys"] as? [String] ?? [])
         }
@@ -2246,6 +2255,7 @@ struct MyappPilotApp: App {
                 .task { await syncDevices(); await HealthLink.shared.refresh() }
                 .task { await runClock() }
                 .onChange(of: scenePhase) { _, phase in scenePhaseChanged(phase) }
+                .task { if scenePhase == .active { TUSLiveActivityBridge.refresh(study.openTimer) } }
         }
     }
 
@@ -2282,6 +2292,7 @@ struct MyappPilotApp: App {
 
             if let leftAt, Date().timeIntervalSince(leftAt) > 30 * 60 { today.historyDay = nil }
             leftAt = nil
+            TUSLiveActivityBridge.refresh(study.openTimer)
             deviceSync.cameToFront()
             today.refreshClock(); life.refreshClock()
             today.followStudyTimer()

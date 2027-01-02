@@ -93,7 +93,7 @@ struct FixTimeSheet: View {
                         }
                     }
                     Section {
-                        Toggle("Başlangıçta bildirim", isOn: $nudgeOn)
+                        Toggle("Başlamadan bildirim", isOn: $nudgeOn)
                             .onChange(of: nudgeOn) { _, on in model.setFixedNudge(b.id, on: on) }
                     } footer: {
                         Text(everyDay ? "Bu cihazda; tekrarlandığı her gün için geçerli."

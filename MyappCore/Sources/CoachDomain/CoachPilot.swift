@@ -1917,6 +1917,7 @@ extension CoachPilotState {
         public let key: String
         public let title: String
         public let minute: Int
+        public let end: Int
     }
 
 
@@ -1929,12 +1930,12 @@ extension CoachPilotState {
         let meals = mealIDs(on: day)
         for item in plan.items where planForm(on: day).showsTimes && !meals.contains(item.taskID.rawValue) && planItemIsCurrent(item.taskID, range: item.range, on: day) {
             out.append(.init(key: "\(day.description)-\(item.taskID.rawValue.uuidString)",
-                             title: title(of: item.taskID, on: day) ?? "İş", minute: item.range.start))
+                             title: title(of: item.taskID, on: day) ?? "İş", minute: item.range.start, end: item.range.end))
         }
 
         for block in FixedStartNudges.due(fixedBlocks(on: day), nowMinute: Int.min, off: fixedOff,
                                           mark: { fixedMark($0, on: day) }) {
-            out.append(.init(key: "\(day.description)-fixed-\(block.id.uuidString)", title: block.title, minute: block.start))
+            out.append(.init(key: "\(day.description)-fixed-\(block.id.uuidString)", title: block.title, minute: block.start, end: block.end))
         }
         return out
     }

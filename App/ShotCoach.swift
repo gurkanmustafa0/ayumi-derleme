@@ -57,6 +57,29 @@ struct ShotCoach: AITransport {
         }
 
 
+
+
+        func fixed(_ title: String, scope: String) -> String {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .current
+            let p = calendar.dateComponents([.hour, .minute], from: Date())
+            let now = (p.hour ?? 12) * 60 + (p.minute ?? 0)
+            let start = max(0, min(now - 10, 22 * 60)), end = min(start + 60, 24 * 60 - 1)
+            func clock(_ m: Int) -> String { String(format: "%02d:%02d", m / 60, m % 60) }
+            return text("Sabit saati yazıyorum.", commands: [["kind": "addFixedBlock", "args": [
+                ["key": "title", "value": title], ["key": "start", "value": clock(start)], ["key": "end", "value": clock(end)],
+                ["key": "scope", "value": scope]]]])
+        }
+        func unfixed(_ title: String, scope: String) -> String {
+            text("Sabit saati kaldırıyorum.", commands: [["kind": "removeFixedBlock", "args": [
+                ["key": "title", "value": title], ["key": "scope", "value": scope]]]])
+        }
+        if said.contains("Kursu bugünden kaldır") { return unfixed("Kurs", scope: "bugun") }
+        if said.contains("kurs var, sabit") { return fixed("Kurs", scope: "bugun") }
+        if said.contains("Nöbeti kalıcı kaldır") { return unfixed("Nöbet", scope: "hergun") }
+        if said.contains("her gün nöbet") { return fixed("Nöbet", scope: "hergun") }
+
+
         if said.contains("takvimden sil") {
             return text("Siliyorum.", commands: [["kind": "removeEvent", "args": [
                 ["key": "title", "value": "Doğum günü"], ["key": "date", "value": today?.description ?? ""]]]])

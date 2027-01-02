@@ -284,6 +284,117 @@ final class JourneyUITests: XCTestCase {
     }
 
 
+
+
+    private func planTheHour() {
+        tab("Bugün")
+        let note = any("plana henüz yerleşmedi")
+        for _ in 0..<6 where !note.exists { app.swipeDown() }
+        XCTAssertTrue(note.waitForExistence(timeout: 10), "eklenen saat Bugün'de söylenmiyor")
+        tab("Koç")
+        say("Bugün spor yok, 14.17 Fizyo 53 dk", answer: "Sporsuz plan.")
+        applyPlan()
+        tab("Bugün")
+    }
+
+    private func fixedRow(_ label: String) -> XCUIElement {
+        let row = app.buttons[label].firstMatch
+        _ = row.waitForExistence(timeout: 2)
+        for _ in 0..<6 where !row.exists { app.swipeUp() }
+        return row
+    }
+
+
+
+
+    func testASentPhotoIsSeenAndStays() {
+        tab("Koç")
+        let more = app.buttons["Ekle ve seçenekler"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "Ekle düğmesi yok")
+
+        more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let add = app.buttons["Fotoğraf ekle"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Fotoğraf ekle yok")
+        add.tap()
+        let samples = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo,' OR label BEGINSWITH 'Fotoğraf,'"))
+        XCTAssertTrue(samples.firstMatch.waitForExistence(timeout: 30), "fotoğraf seçici boş: "
+            + app.images.allElementsBoundByIndex.prefix(8).map { $0.identifier + "|" + $0.label }.joined(separator: " ; "))
+
+        samples.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let remove = any("Fotoğrafı kaldır")
+        XCTAssertTrue(remove.waitForExistence(timeout: 20), "seçilen fotoğraf yazı alanına gelmedi")
+        say("Bu fotoğrafa bak", answer: "Merhaba, buradayım.")
+        let sent = app.buttons["Gönderilen fotoğrafı aç"].firstMatch
+        func isSeen(_ when: String) {
+            XCTAssertTrue(sent.waitForExistence(timeout: 10), "fotoğraf sohbette yok (\(when))")
+            XCTAssertGreaterThan(sent.frame.height, 60, "fotoğraf görünmeyecek kadar küçük (\(when))")
+            XCTAssertFalse(any("Fotoğraf bu cihazda bulunmuyor").exists, when)
+        }
+        isSeen("gönderince")
+        show(sent, "gönderilen fotoğraf")
+        sent.tap()
+        XCTAssertTrue(app.images["Gönderilen fotoğraf"].firstMatch.waitForExistence(timeout: 10), "büyük hâli açılmadı")
+        let picture = XCTAttachment(screenshot: app.screenshot()); picture.lifetime = .keepAlways; self.add(picture)
+        app.navigationBars["Fotoğraf"].buttons["Kapat"].tap()
+        XCTAssertTrue(app.navigationBars["Fotoğraf"].waitForNonExistence(timeout: 5), "kapanmadı")
+        reopen()
+        tab("Koç")
+        isSeen("yeniden açınca")
+    }
+
+
+
+
+    func testAFixedHourIsTakenAwayAndComesBack() {
+        tab("Koç")
+        say("Şimdi bir saat kurs var, sabit yaz", answer: "Sabit saati yazıyorum.")
+        cardHasRun("sabit saat eklenmedi")
+        planTheHour()
+        XCTAssertTrue(fixedRow("Tamamla: Kurs").waitForExistence(timeout: 10), "sabit saat Bugün'de yok")
+        tab("Koç")
+        say("Kursu bugünden kaldır", answer: "Sabit saati kaldırıyorum.")
+        cardHasRun("sabit saat kaldırılmadı")
+        tab("Bugün")
+        XCTAssertTrue(app.buttons["Tamamla: Kurs"].waitForNonExistence(timeout: 10), "sabit saat Bugün'de duruyor")
+        tab("Koç")
+        newestUndo()
+        tab("Bugün")
+        XCTAssertTrue(fixedRow("Tamamla: Kurs").waitForExistence(timeout: 10), "geri alınan sabit saat dönmedi")
+        reopen()
+        XCTAssertTrue(fixedRow("Tamamla: Kurs").exists, "yeniden açınca sabit saat yok")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Tamamla: Kurs'")).count, 1, "sabit saat bir kez olmalı")
+    }
+
+
+
+
+
+
+    func testAWeeklyFixedHourComesBackWithItsMark() {
+        tab("Koç")
+        say("Bundan sonra her gün nöbet var, sabit yaz", answer: "Sabit saati yazıyorum.")
+        cardHasRun("haftalık sabit saat eklenmedi")
+        planTheHour()
+        let open = fixedRow("Tamamla: Nöbet")
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "haftalık sabit saat Bugün'de yok")
+        show(open, "Tamamla: Nöbet")
+        open.tap()
+        XCTAssertTrue(app.buttons["Geri al: Nöbet"].waitForExistence(timeout: 10), "sabit saat işaretlenmedi")
+        tab("Koç")
+        say("Nöbeti kalıcı kaldır", answer: "Sabit saati kaldırıyorum.")
+        cardHasRun("haftalık sabit saat kaldırılmadı")
+        XCTAssertTrue(any("Sabit zamanı kalıcı kaldır").waitForExistence(timeout: 10), "kaldırma kartı yok")
+        newestUndo()
+        XCTAssertTrue(any("Geri alındı").waitForExistence(timeout: 10), "kart geri alınmadı")
+        tab("Bugün")
+        XCTAssertTrue(fixedRow("Geri al: Nöbet").waitForExistence(timeout: 10), "geri alınca işaret gitmiş")
+        reopen()
+        XCTAssertTrue(fixedRow("Geri al: Nöbet").exists, "yeniden açınca işaret yok")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Geri al: Nöbet'")).count, 1, "sabit saat bir kez olmalı")
+        XCTAssertFalse(app.buttons["Tamamla: Nöbet"].exists, "işaretsiz ikinci bir sabit saat var")
+    }
+
+
     func testAnEventWrittenByHandKeepsItsEndAndTravel() {
 
         writeDay("19:00-19:30 Kitap okuma")

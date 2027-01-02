@@ -101,15 +101,25 @@ public struct CoachTurn: Sendable {
         return changeRequest
     }
 
+
     public var refusesChanges: Bool {
-        has("sadece soruyorum", "bir sey yapma", "degisiklik yapma", "plan yapma", "plani degistirme", "plana ekleme")
+        has("sadece soruyorum", "bir sey yapma", "degisiklik yapma")
+    }
+
+
+
+    public var refusesPlan: Bool {
+        has("plan yapma", "plani degistirme", "plana ekleme")
     }
 
 
 
     public var conversationOnly: Bool {
         if asksForPlanAlongsideQuestion { return false }
-        if refusesChanges { return true }
+        return refusesChanges || refusesPlan || readsAsTalk
+    }
+
+    private var readsAsTalk: Bool {
         if has("kaydet", "ekle", "unutma", "hatirla", "kaldir", "iptal et", "guncelle", "isaretle", "tamamla", "plan yap", "duzenle", "planla", "degistir", "cikar", "sil", "baslat", "durdur", "yaz", "isle") { return false }
         if has("ne kadar calistim", "kac saat calistim", "kac dakika calistim", "ne kadar su ictim",
                "ne kadar yedim", "bugun ne yaptim", "bugun gitmesem", "bugun atlasam") { return true }
@@ -134,11 +144,6 @@ public struct CoachTurn: Sendable {
         }
         return has("yesem mi", "yiyeyim mi", "yesek mi", "pisireyim mi", "pisirsem mi", "ne yesem")
             || (food && has("yapayim mi", "yapsam mi", "yapsak mi", "yapsam nasil olur", "yapalim mi", "olur mu", "ne yapayim"))
-    }
-
-    public var futureMeal: Bool {
-        has("yemek yiyecegim", "yemege cikacagim", "yemege gidecegim", "yemek yiyecegiz", "aksam yiyecegim", "disarida yiyecegim")
-            && !has("yedim", "ictim", "tukettim")
     }
 
     public var needsReview: Bool {
@@ -253,45 +258,155 @@ public struct CoachTurn: Sendable {
         return match.minutes
     }
 
-    private func rejection(_ command: CoachCommand, today: LocalDay? = nil) -> String? {
+
+
+    private var pieces: [(line: String, asks: Bool, did: Bool)] {
+        raw.replacingOccurrences(of: "?", with: "?\n").replacingOccurrences(of: #"(?i)\s+(?:ve|ama|sonra|fakat)\s+"#, with: ",", options: .regularExpression)
+            .split(whereSeparator: { ",.!;\n".contains($0) }).map { part -> (line: String, asks: Bool, did: Bool) in
+                let words = CoachStance.folded(String(part)).split(separator: " ").map(String.init)
+                let asks = part.contains("?") || words.contains { $0.hasPrefix("kac") && $0.count < 7 || ["ne", "nasil", "neden", "hangi", "mi", "mu", "miyim", "muyum"].contains($0) }
+                let did = words.contains { w in
+                    w.count > 4 && !w.hasSuffix("medim") && !w.hasSuffix("madim")
+                        && w.range(of: #"(?:[dt][iu][mk])$"#, options: .regularExpression) != nil
+                        || ["bitti", "tamam", "kaydet", "isle"].contains(w)
+                }
+                return (" " + words.joined(separator: " ") + " ", asks, did && !asks)
+            }
+    }
+
+
+    private static func topic(_ c: CoachCommand) -> [String] {
+        switch c.kind {
+        case .logStudy, .logSchoolStudy, .completeReview: return ["calis", "ders", "tus", "coz", "oku", "doldur", "tekrar"]
+        case .practice: return c.string("area") == "ingilizce" ? ["ingilizce"] : ["bateri", "davul", "cald"]
+        case .workoutDone, .logExercise: return ["spor", "antrenman", "idman", "kost", "yuru", "set "]
+        case .addWater: return ["su ", "ict", "icm"]
+        case .sleep: return ["uyu", "yat", "kalk", "uyan", "uyku"]
+        case .addMeal, .addRecipeMeal: return ["yed", "ict", "ogun", "yemek", "kalori"]
+        case .logWeight: return ["tart", "kilo", "yag"]
+        case .logMeasure: return ["olc", "olct", "bel", "kilo"]
+        case .addWrongQuestion: return ["yanlis"]
+        default: return []
+        }
+    }
+
+
+
+
+
+    private func lacksHisWord(_ c: CoachCommand) -> Bool {
+
+        let all = pieces, topic = Self.topic(c) + CoachStance.folded(c.cleanTitle ?? "").split(separator: " ")
+            .filter { $0.count > 2 }.map { String($0.prefix(4)) }
+        let study = [.logStudy, .logSchoolStudy, .completeReview].contains(c.kind)
+        func about(_ line: String) -> Bool {
+
+            topic.contains { line.contains(" " + $0) } && !(study && (line.contains(" ingilizce") || line.contains(" bateri")))
+        }
+        let asks = all.contains { $0.asks && $0.line.range(of: #"(?:[dt][iu][mk]|mis[iu]m) "#, options: .regularExpression) != nil }
+        guard asks || readsAsTalk else { return false }
+        return !all.contains { $0.did && about($0.line) }
+    }
+
+
+
+
+    private var meals: [(line: String, eaten: Bool, ahead: Bool)] {
+        var out: [(line: String, eaten: Bool, ahead: Bool)] = [], open = 0
+        for p in pieces {
+            let words = p.line.split(separator: " ").map(String.init)
+            let ahead = p.asks || words.contains { w in
+                w != "aksam" && w.range(of: #"[ae]ca[gk]|ece[gk]|(?:[ae]y[iu]m|s[ae]m)$"#, options: .regularExpression) != nil
+                    || ["planla", "koy", "ekle", "yaz", "oner", "hazirla", "hatirlat", "ayarla", "yerim", "icerim", "istiyorum", "lazim"].contains(w)
+            }
+            let eaten = !ahead && words.contains { ["yedim", "ictim", "tukettim", "yedik", "ictik"].contains($0) }
+            out.append((p.line, eaten, ahead))
+            guard eaten || ahead || p.did else { continue }
+            if eaten { for i in open..<out.count { out[i].eaten = true } }
+            open = out.count
+        }
+        return out
+    }
+
+    private static func mealNames(_ title: String) -> Set<String> {
+        let time = ["saba", "ogle", "aksa", "gece", "kahv", "yeme", "ogun", "porsi", "pors", "bugu", "taba", "adet", "gram", "dili", "tane", "kase", "bard"]
+        return Set(CoachStance.folded(title).split(separator: " ").filter { $0.count > 2 }.map { String($0.prefix(4)) }).subtracting(time)
+    }
+
+
+
+
+
+    public func saysEaten(_ title: String, of titles: [String]) -> Bool {
+        guard CoachPrompt.reportsIntake(raw) else { return false }
+        let names = Self.mealNames(title)
+        let named = meals.filter { p in names.contains { p.line.contains(" " + $0) } }
+        let alike = titles.filter { !Self.mealNames($0).isDisjoint(with: names) }.count
+        return !named.isEmpty && named.allSatisfy(\.eaten) && named.count >= alike && wrote(names)
+    }
+
+    private func wrote(_ names: Set<String>) -> Bool { names.allSatisfy { line.contains(" " + $0) } }
+
+
+
+
+
+    private func meansMeal(_ c: CoachCommand, among all: [CoachCommand]) -> Bool {
+        let title = c.cleanTitle ?? "", names = Self.mealNames(title)
+        let titles = all.filter { $0.kind == .addMeal || $0.kind == .addRecipeMeal }.map { $0.cleanTitle ?? "" }
+        if saysEaten(title, of: titles) { return true }
+        let named = names.filter { line.contains(" " + $0) }
+        let known = c.kind == .addRecipeMeal ? names.isEmpty || !named.isEmpty : named.count == names.count
+        guard known else { return false }
+        if !meals.contains(where: \.ahead) { return true }
+        let of = meals.filter { p in named.contains { p.line.contains(" " + $0) } }
+        return c.kind == .addRecipeMeal && !of.isEmpty && of.allSatisfy(\.eaten)
+    }
+
+
+
+
+
+
+    private func doubt(_ command: CoachCommand, beside all: [CoachCommand], today: LocalDay? = nil) -> String? {
         switch command.kind {
         case .logStudy:
             if reassignment || (has("hedeften duselim", "hedeften dus", "hedeften cikar") && !has("kaydet", "ekle")) {
-                return "Mevcut çalışma süresi ikinci kez eklenmedi"
+                return "Bu süre zaten kayıtlı olabilir; yaparsan toplama bir daha eklenir."
             }
             if clinical {
                 guard let confirmed = namedTUS, command.minutes == confirmed else {
-                    return "TUS süresi stajdan ayrı doğrulanamadı"
+                    return "Bu sürenin ne kadarı TUS, ne kadarı staj, sözünden kesin değil."
                 }
             }
             if has("calismadim", "calisamadim", "calisacagim", "calisirim", "video kaldi", "videom kaldi", "calismayi planliyorum"),
                !has("calistim", "tamamladim", "doldurdum", "cozdum") {
-                return "Planlanan çalışma yapılmış sayılmadı"
+                return "Bu çalışmayı henüz yapmamış olabilirsin."
             }
         case .completeReview:
             if has("yarim kaldi", "tekrara ayirdigim sure bitti", "tekrar yetismedi", "bitiremedim") {
-                return "Yarım kalan tekrar tamamlanmadı"
+                return "Tekrar yarım kalmış olabilir; yaparsan tamamlandı sayılır."
             }
         case .setWorkoutTarget, .setStudyGoal, .setTimeRules, .setWakeWindow, .removeRoutine, .addRoutine:
             if temporary && !(command.kind == .addRoutine && has("her gun", "her hafta") && !has("bu haftalik", "sadece bugun")) {
-                return "Geçici istek kalıcı ayarı değiştirmedi"
+                return "Sözün geçici gibi; bu ise kalıcı ayarı değiştirir."
             }
         case .practice:
             if has("her gun", "konusalim", "yapalim") && !has("yaptim", "calistim", "konustum", "kaydet", "ekle") {
-                return "Gelecek pratik henüz yapılmış sayılmadı"
+                return "Bu pratiği henüz yapmamış olabilirsin."
             }
         case .editStudyRecord:
-            if reassignment { return "Süre dağılımı mevcut kaydın toplamını değiştirmedi" }
+            if reassignment { return "Yalnız dağılımı anlatmış olabilirsin; bu, kaydın toplam süresini değiştirir." }
         case .addFixedBlock:
             if temporary && (command.string("scope") == "hergun" || command.args["days"] != nil) {
-                return "Tek günlük iş haftalık programa eklenmedi"
+                return "Sözün tek günlük gibi; bu ise her haftaya eklenir."
             }
         case .removeFixedBlock:
 
 
 
             if temporary {
-                let no = "Tek günlük değişiklik haftalık programdan silinmedi"
+                let no = "Sözün tek günlük gibi; bu, söylediğinden fazlasını kaldırabilir."
                 let todays = has("bugun", "bugunluk", "bu aksam")
                 switch command.string("scope") {
                 case "bugun":
@@ -314,16 +429,16 @@ public struct CoachTurn: Sendable {
 
             if command.string("action") == "bitir", command.string("stoppedAt") != nil { return nil }
             if reportsPastStop || has("biraktim", "birakmistim") {
-                return "Geçmiş bitiş saatini sayaçtan düzelt, şu anı bitiş olarak almadım"
+                return "Daha önce bıraktığını yazdın; bu, sayacı şu anki saatle kapatır."
             }
         case .addMeal, .addRecipeMeal:
-            if futureMeal { return "Henüz yenmemiş öğün kayda eklenmedi" }
+            if !meansMeal(command, among: all) { return "Bu öğünü yediğini sözünden çıkaramadım." }
         case .addEvent:
             if uncertain, let title = command.cleanTitle {
                 let terms = CoachStance.folded(title).split(separator: " ").filter { $0.count >= 4 }
                 let clauses = raw.split(whereSeparator: { ",.!?\n;".contains($0) }).map { CoachTurn(String($0)) }
                 let matches = clauses.filter { clause in terms.contains { clause.line.contains(" " + $0.prefix(4)) } }
-                if matches.count != 1 || matches[0].uncertain { return "Kesinleşmeyen etkinlik eklenmedi" }
+                if matches.count != 1 || matches[0].uncertain { return "Bu etkinlik kesin olmayabilir." }
             }
         default: break
         }
@@ -332,22 +447,41 @@ public struct CoachTurn: Sendable {
 
 
 
+
+
     public func checked(_ review: CoachCommand.Review, today: LocalDay? = nil) -> CoachCommand.Review {
         var dropped = review.dropped
-        var loggedClinicalStudy = false
-        let scoped = review.kept.map { item -> CoachCommand in
-            guard item.kind == .removeFixedBlock, let title = item.cleanTitle, temporary,
-                  has("bugun", "bugunluk", "bu aksam"), !has("yarin") else { return item }
-            return CoachCommand(kind: .removeFixedBlock, title: title, args: ["scope": .string("bugun")])
-        }
-        let kept = scoped.filter { item in
-            if let why = rejection(item, today: today) { dropped.append(why); return false }
-            if clinical && item.kind == .logStudy {
-                if loggedClinicalStudy { dropped.append("Aynı TUS süresi ikinci kez eklenmedi"); return false }
-                loggedClinicalStudy = true
+        var kept: [CoachCommand] = []
+        var doubts: [Int: String] = [:]
+        for original in review.kept {
+            var item = original
+            if item.kind == .removeFixedBlock, let title = item.cleanTitle, temporary,
+               has("bugun", "bugunluk", "bu aksam"), !has("yarin") {
+                item = CoachCommand(kind: .removeFixedBlock, title: title, args: ["scope": .string("bugun")])
             }
-            return true
+            if item.kind == .removeFixedBlock, let today, let target = CoachCommand.day(item.date), target < today {
+                dropped.append("Günü geçmiş sabit zaman kaldırılmadı")
+                continue
+            }
+            if clinical, item.kind == .logStudy, kept.contains(item) {
+                dropped.append("Aynı TUS süresi ikinci kez eklenmedi")
+                continue
+            }
+
+
+
+            if refusesPlan, item.changesPlan {
+                dropped.append("Planı değiştirmememi istedin; yapılmadı: \(item.line())")
+                continue
+            }
+            if let why = doubt(item, beside: review.kept, today: today) { doubts[kept.count] = why }
+
+
+            else if item.isRecord, item.kind != .rememberNote, lacksHisWord(item) {
+                doubts[kept.count] = "Bunu yaptığını yazmadın, bir şey sordun; gerçekten yaptıysan işaretle."
+            }
+            kept.append(item)
         }
-        return .init(kept: kept, dropped: dropped)
+        return .init(kept: kept, dropped: dropped, doubts: doubts)
     }
 }

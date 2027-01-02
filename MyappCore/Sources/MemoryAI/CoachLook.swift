@@ -161,13 +161,17 @@ public enum CoachLook {
     public static let tool: JSONValue = tool(topics: Topic.allCases)
 
     private static let says: [Topic: String] = [
-        .gun: "gun: bir günün planı, etkinlikleri ve kayıtları, bütün olarak (gun YYYY-AA-GG zorunlu; ne kullanılmaz)",
-        .kitaplar: "kitaplar: kitapların ilk tur ve tekrar durumu, kaldığı yer, şimdiki hâliyle (ne: kitap adı; gun kullanılmaz; doldurma aşaması okunmaz)", .tekrarlar: "tekrarlar", .yanlislar: "yanlislar: yanlış sorular",
-        .hedefler: "hedefler: kapanmış dönemlerin sonuçları (açık hedefler zaten önünde; gun kullanılmaz)",
-        .olcumler: "olcumler: tartı ve ölçü kayıtları (ne: kilo, bel gibi; gun kullanılmaz)",
-        .beslenme: "beslenme: bir günün öğünleri ve günlük hedef (gun; boşsa bugün; ne kullanılmaz)",
-        .antrenmanlar: "antrenmanlar", .etkinlikler: "etkinlikler", .hatirlaticilar: "hatirlaticilar",
-        .aliskanliklar: "aliskanliklar", .sohbetler: "sohbetler: bu sohbetten önceki sohbetlerde yazılanlar, olduğu gibi (ikisi de boş: sohbet listesi; gun: o gün yazılanlar; ne: geçen sözcük). Sildiği sohbet ve notu silinen konuşma okunmaz",
+        .gun: "gun: geçmiş ya da gelecek bir günün planı, etkinlikleri, TUS, spor, uyku ve öteki kayıtları (gun YYYY-AA-GG zorunlu)",
+        .kitaplar: "kitaplar: kitapların doldurma, ilk tur ve tekrar durumu, kaldığı yer, şimdiki hâliyle (ne: kitap adı)",
+        .tekrarlar: "tekrarlar: bekleyen ve sıradaki TUS tekrarları (ne: kitap adı)",
+        .yanlislar: "yanlislar: yazdığı yanlış sorular (ne: kitap ya da konu)",
+        .hedefler: "hedefler: kapanmış dönemlerin sonuçları (açık hedefler zaten önünde)",
+        .olcumler: "olcumler: tartı ve ölçü kayıtları (ne: kilo, bel gibi)",
+        .beslenme: "beslenme: bir günün öğünleri ve günlük hedef (gun; boşsa bugün)",
+        .antrenmanlar: "antrenmanlar: antrenman günleri, hareketler ve setler (ne: hareket adı)",
+        .etkinlikler: "etkinlikler: Ayumi'deki etkinlikler, yinelemesi ve hatırlatmasıyla; Apple Takvim dahil değil (ne: adı)",
+        .hatirlaticilar: "hatirlaticilar: hatırlatıcılar ve bekleyen işler (ne: adı)",
+        .aliskanliklar: "aliskanliklar: düzeni ve son sekiz haftası (ne: adı)", .sohbetler: "sohbetler: bu sohbetten önceki sohbetlerde yazılanlar, olduğu gibi (ikisi de boş: sohbet listesi; gun: o gün yazılanlar; ne: geçen sözcük). Sildiği sohbet ve notu silinen konuşma okunmaz",
     ]
 
 

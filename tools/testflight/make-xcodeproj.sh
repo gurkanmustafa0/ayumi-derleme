@@ -61,6 +61,11 @@ cp -R "$PKG/App" "$OUT/Sources/App"
 if [ "$TRIAL" != 1 ]; then
   cp -R "$ROOT/Widget" "$OUT/Widget"
   cp "$ROOT/App/Today/WidgetSnapshot.swift" "$OUT/Widget/WidgetSnapshot.swift"
+  cp "$ROOT/App/Today/TUSLiveActivityAttributes.swift" "$OUT/Widget/TUSLiveActivityAttributes.swift"
+  cp "$ROOT/App/Today/PlanCountdownAttributes.swift" "$OUT/Widget/PlanCountdownAttributes.swift"
+
+
+  python3 -c 'import sys, wave; w = wave.open(sys.argv[1], "wb"); w.setparams((1, 2, 8000, 800, "NONE", "")); w.writeframes(bytes(1600)); w.close()' "$OUT/Sources/App/sessiz.wav"
 fi
 
 GROUP_ID="group.$BUNDLE_ID.shared"
@@ -108,7 +113,8 @@ fi
 DISPLAY_NAME="Ayumi"
 WIDGET_DEP="    dependencies:
       - target: MyappWidget"
-GROUP_PLIST="        MyappAppGroup: \"$GROUP_ID\"
+GROUP_PLIST="        NSSupportsLiveActivities: true
+        MyappAppGroup: \"$GROUP_ID\"
         CFBundleURLTypes:
           - CFBundleURLName: \"$BUNDLE_ID.widget-route\"
             CFBundleURLSchemes:
