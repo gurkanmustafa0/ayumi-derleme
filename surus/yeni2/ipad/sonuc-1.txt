@@ -1,0 +1,46 @@
+durum 4 · ekran (834.0, 1210.0)
+yeniden açıldı ["AYUMI_SHOT": "tus-raf", "AYUMI_FRESH": "1"]
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	101,57	TUS
+düğme	35,57	Kenar Çubuğunu Göster
+1	798,57	Kitaplarım menüsü
+düğme	798,57	Kitaplarım menüsü
+43	798,57	Daha Fazla
+yazı	101,106	Kitaplarım
+yazı	97,159	Şimdi
+düğme	417,234	Farmakoloji, İlerleme, 13 sa 11 dk video kaldı = %41
+yazı	145,210	Farmakoloji
+43	736,212	İleri
+1	417,237	İlerleme = %41
+yazı	168,261	13 sa 11 dk video kaldı
+düğme	417,311	Devam et
+43	376,311	Oynat
+yazı	417,311	Devam et
+yazı	115,387	Sıradakiler
+düğme	417,433	Mikrobiyoloji, 18 sa 40 dk
+yazı	140,433	Mikrobiyoloji
+yazı	679,433	18 sa 40 dk
+43	736,433	İleri
+düğme	417,487	Biyokimya, 9 sa 20 dk
+yazı	131,487	Biyokimya
+yazı	684,487	9 sa 20 dk
+43	736,487	İleri
+düğme	417,542	Anatomi, Başlanmadı
+yazı	124,542	Anatomi
+yazı	681,542	Başlanmadı
+43	736,542	İleri
+yazı	106,600	Dolanlar
+düğme	417,646	Patoloji, Bitti
+yazı	120,646	Patoloji
+43	711,646	Bitti
+43	736,646	İleri
+yazı	124,704	Soru kitapları
+düğme	417,750	Farmakoloji Soru, 40 / 200
+yazı	156,750	Farmakoloji Soru
+yazı	691,750	40 / 200
+43	736,750	İleri
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
