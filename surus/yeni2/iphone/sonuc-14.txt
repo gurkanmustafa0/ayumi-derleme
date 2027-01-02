@@ -1,0 +1,24 @@
+durum 4 · ekran (440.0, 956.0)
+yeniden açıldı ["AYUMI_SHOT": "tus-raf-bos", "AYUMI_FRESH": "1"]
+beklendi
+dokunuldu: Kapat
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	33,84	TUS
+1	404,84	Kitaplarım menüsü
+düğme	404,84	Kitaplarım menüsü
+43	404,84	Daha Fazla
+yazı	100,130	Kitaplarım
+yazı	220,302	Henüz kitap yok
+düğme	220,378	İlk kitabını ekle
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
