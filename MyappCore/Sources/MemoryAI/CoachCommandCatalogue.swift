@@ -599,7 +599,7 @@ extension CoachCommand {
         case .setFillOrder:
             return Spec(kind, .study, "Doldurma sırası (soru kitabı girmez)", [books], tier: .b, modules: study)
         case .setFillTarget:
-            return Spec(kind, .study, "Şimdiki kitabın hedef günü", [.init("date", ""), .init("clear", "true: kaldır")],
+            return Spec(kind, .study, "Kitabın hedef günü", [.init("book", "boş: şimdiki"), .init("date", ""), .init("clear", "true: kaldır")],
                         modules: study)
         case .setQuestionCounts:
             return Spec(kind, .study, "Soru kitabı bölümünün soru sayıları",
