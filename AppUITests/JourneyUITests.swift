@@ -309,12 +309,16 @@ final class JourneyUITests: XCTestCase {
 
     func testASentPhotoIsSeenAndStays() {
         tab("Koç")
-        app.buttons["Ekle ve seçenekler"].firstMatch.tap()
+        let more = app.buttons["Ekle ve seçenekler"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "Ekle düğmesi yok")
+
+        more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let add = app.buttons["Fotoğraf ekle"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5), "Fotoğraf ekle yok")
         add.tap()
         let samples = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo,' OR label BEGINSWITH 'Fotoğraf,'"))
-        XCTAssertTrue(samples.firstMatch.waitForExistence(timeout: 30), "fotoğraf seçici boş")
+        XCTAssertTrue(samples.firstMatch.waitForExistence(timeout: 30), "fotoğraf seçici boş: "
+            + app.images.allElementsBoundByIndex.prefix(8).map { $0.identifier + "|" + $0.label }.joined(separator: " ; "))
 
         samples.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let remove = any("Fotoğrafı kaldır")
