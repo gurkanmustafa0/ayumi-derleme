@@ -1,0 +1,79 @@
+durum 4 · ekran (834.0, 1210.0)
+yeniden açıldı ["AYUMI_FRESH": "1", "AYUMI_SHOT": "tus-kayitlar"]
+dokunuldu: Çalışma kaydı ekle
+beklendi
+nokta [735.0, 161.0]
+beklendi
+dokunuldu: Deneme
+beklendi
+dokunuldu: Doğru
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	113,57	Kayıtlar
+düğme	35,57	Kenar Çubuğunu Göster
+1	782,57	Kaydet
+düğme	782,57	[kapalı] Kaydet
+yazı	129,108	Çalışma kaydı
+yazı	59,161	Kitap
+düğme	417,161	Kitap, Deneme
+yazı	746,161	Deneme
+yazı	55,205	Gün
+düğme	737,205	Tarih Seçici = 2 Oca 2027
+düğme	417,249	Süre, 0 dk = 0 dk
+yazı	57,249	Süre
+yazı	767,249	0 dk
+yazı	58,337	Soru
+alan	608,337	Doğru
+alan	684,337	Yanlış
+alan	760,337	Boş
+1	417,428	Yatay sarma çubuğu, 1 sayfa = %0
+1	816,451	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,451	Düşey sarma çubuğu, 1 sayfa = %0
+24	417,845	Araç Çubuğu
+1	789,845	Bitti
+düğme	789,845	Bitti
+düğme	35,897	[kapalı] geri al
+düğme	80,897	[kapalı] Yinele
+düğme	125,897	[kapalı] Yapıştır
+düğme	47,964	Tab
+20	121,964	1
+20	187,964	2
+20	254,964	3
+20	320,964	4
+20	386,964	5
+20	452,964	6
+20	518,964	7
+20	584,964	8
+20	650,964	9
+20	716,964	0
+20	790,964	delete
+düğme	57,1028	[kapalı] Geri Al
+düğme	0,925	[kapalı] Yinele
+20	141,1028	@
+20	207,1028	#
+20	273,1028	$
+20	339,1028	ampersand
+20	405,1028	*
+20	472,1028	(
+20	538,1028	)
+20	604,1028	'
+20	670,1028	"
+düğme	767,1028	return
+düğme	72,1093	symbols
+20	171,1093	%
+20	237,1093	-
+20	303,1093	+
+20	369,1093	=
+20	435,1093	/
+20	501,1093	;
+20	567,1093	:
+20	633,1093	,
+20	700,1093	.
+20	782,1093	symbols
+düğme	40,1157	Sonraki klavye = Türkçe
+20	110,1157	letters
+20	389,1157	 
+20	683,1157	letters
+düğme	782,1157	Klavyeyi gizle
