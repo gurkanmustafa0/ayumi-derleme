@@ -234,6 +234,15 @@ struct TUSWrongForm: View {
     @State private var ids = WrongQuestionIDs()
     @State private var editOperation = UUID()
     @State private var confirmRemove = false
+    @State private var confirmNoQuestion = false
+
+
+
+    private var losesItsQuestion: Bool {
+        guard let note else { return false }
+        return source == nil && !UnassignedStudy.isUnassigned(note.sourceID)
+            && question.trimmingCharacters(in: .whitespacesAndNewlines) == note.note && WrongQuestionDraft.mayLackQuestion(note.note)
+    }
 
     private var hasQuestion: Bool { !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
@@ -267,7 +276,12 @@ struct TUSWrongForm: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Kaydet", action: save).disabled((source == nil || note != nil) && !hasQuestion)
+                    Button("Kaydet") { if losesItsQuestion { confirmNoQuestion = true } else { save() } }
+                        .disabled((source == nil || note != nil) && !hasQuestion)
+                        .confirmationDialog("Bu notta soru yazmıyor olabilir. Kitapsız kaydedilsin mi?", isPresented: $confirmNoQuestion, titleVisibility: .visible) {
+                            Button("Kitapsız kaydet", action: save)
+                            Button("Soruyu yazacağım", role: .cancel) {}
+                        }
                 }
             }
             .onAppear(perform: load)

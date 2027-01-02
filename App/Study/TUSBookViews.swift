@@ -564,12 +564,6 @@ struct TUSShelfCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var roadmap: StudyRoadmap?
 
-    private struct RoundKey: Equatable {
-        let day: LocalDay
-        let records: Int
-        let needed: Bool
-    }
-
     var body: some View {
         TimelineView(.everyMinute) { context in
             if let day = try? LocalDay(planningDayContaining: context.date, in: .current),
@@ -586,7 +580,7 @@ struct TUSShelfCard: View {
                           read: read, fill: fill, second: second)
                     group("Soru kitapları", library.questionBooks, read: read, fill: fill)
                 }
-                .task(id: RoundKey(day: day, records: read.facts.records.count, needed: rounds)) {
+                .onChange(of: StudyRoundInputs(read.facts, needed: rounds), initial: true) { _, _ in
                     roadmap = rounds ? StudyRoadmap.make(read.facts, exam: TUSExam.day) : nil
                 }
             } else {
@@ -754,13 +748,6 @@ struct TUSBookDetail: View {
 
     @State private var second: StudyRoadmap.Coverage?
 
-
-    private struct RoundKey: Equatable {
-        let day: LocalDay
-        let records: Int
-        let needed: Bool
-    }
-
     var body: some View {
         if let day = try? LocalDay(planningDayContaining: Date(), in: .current),
            let read = TUSBooks.read(workspace, on: day),
@@ -777,7 +764,7 @@ struct TUSBookDetail: View {
         let rounds = book.isFinished && !held && !workspace.isQuestionBook(source)
         let glance = StudyBookGlance.make(book, facts: facts, fill: fill, second: rounds ? second : nil)
         Section { summary(glance) }
-            .task(id: RoundKey(day: day, records: facts.records.count, needed: rounds)) {
+            .onChange(of: StudyRoundInputs(facts, needed: rounds), initial: true) { _, _ in
                 guard rounds else { second = nil; return }
                 let roadmap: StudyRoadmap = StudyRoadmap.make(facts, exam: TUSExam.day)
                 second = roadmap.secondStartsAfter == nil ? nil : roadmap.books.first { $0.id == book.id }?.second

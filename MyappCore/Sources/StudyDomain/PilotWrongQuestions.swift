@@ -34,6 +34,12 @@ public struct WrongQuestionDraft: Equatable, Sendable {
     }
     public static let placeholder = "Yanlış soru"
 
+
+
+    public static func mayLackQuestion(_ note: String) -> Bool {
+        note == placeholder || note.hasPrefix("Doğru cevap: ")
+    }
+
     public static let answerInNotebook = "Cevabı defterde"
 }
 

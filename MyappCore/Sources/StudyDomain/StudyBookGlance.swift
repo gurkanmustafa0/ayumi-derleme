@@ -110,7 +110,12 @@ public struct StudyBookGlance: Equatable, Sendable {
         func row(_ word: String) -> String { due > 0 ? String(due) + " tekrar" : word }
         if book.isFinished {
             if let second {
-                let percent = second.percent ?? 0
+
+
+                guard let percent = second.percent else {
+                    return StudyBookGlance(label: "2. tur", value: "Sürüyor", note: "Sayfa sayısı girilmedi",
+                                           line: "2. tur sürüyor", row: row("Sürüyor"))
+                }
                 let pages = String(second.done) + " / " + String(second.total) + " sayfa"
                 return StudyBookGlance(label: "2. tur", value: "%" + String(percent), note: pages, percent: percent,
                                        line: "2. tur · " + pages, row: row("%" + String(percent)), isDone: percent >= 100 && due == 0)
@@ -137,6 +142,31 @@ public struct StudyBookGlance: Equatable, Sendable {
         case .start, .notStarted, .firstPassDone:
             return StudyBookGlance(label: "1. tur", value: word, percent: begun ? book.percent : nil, line: word, row: row(word))
         }
+    }
+}
+
+
+
+
+public struct StudyRoundInputs: Equatable, Sendable {
+    private struct Review: Equatable, Sendable { let subject: ReviewSubject; let evidence: ReviewEvidence }
+    private let needed: Bool
+    private let today: LocalDay?
+    private let catalog: StudyCatalog?
+    private let records: [StudyWorkRecord]
+    private let reviews: [Review]
+    private let plan: PilotBookPlan?
+    private let fill: PilotFillStage?
+
+
+    public init(_ facts: StudyBookFacts, needed: Bool) {
+        self.needed = needed
+        today = needed ? facts.today : nil
+        catalog = needed ? facts.catalog : nil
+        records = needed ? facts.records : []
+        reviews = needed ? facts.completed.map { Review(subject: $0.subject, evidence: $0.evidence) } : []
+        plan = needed ? facts.plan : nil
+        fill = needed ? facts.fill : nil
     }
 }
 
