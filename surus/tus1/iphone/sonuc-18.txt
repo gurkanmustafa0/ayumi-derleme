@@ -1,0 +1,30 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: İyi
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	33,78	TUS
+1	359,78	Filtrele
+düğme	359,78	Filtrele
+43	359,78	Filtrele
+1	404,78	Yanlış ekle
+düğme	404,78	Yanlış ekle
+yazı	123,127	Yanlış defteri
+düğme	220,201	Örnek soru: iki benzer tablo karıştı., Örnek Dahiliye, Karıştırma
+yazı	171,179	Örnek soru: iki benzer tablo karıştı.
+yazı	89,202	Örnek Dahiliye
+yazı	74,224	Karıştırma
+düğme	220,287	Akut pankreatitin en sik nedeni?, Örnek Dahiliye, Diğer · tekrar 12 Ocak
+yazı	160,265	Akut pankreatitin en sik nedeni?
+yazı	89,288	Örnek Dahiliye
+yazı	114,310	Diğer · tekrar 12 Ocak
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
