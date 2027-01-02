@@ -1,0 +1,42 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Kitap bilgileri
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	128,57	Farmakoloji
+düğme	35,57	Kenar Çubuğunu Göster
+yazı	123,106	Kitap bilgileri
+yazı	90,156	Toplam video
+yazı	417,156	Toplam video, 22 sa 31 dk
+düğme	417,200	Kalan, 13 sa 11 dk
+yazı	61,200	Kalan
+yazı	734,200	13 sa 11 dk
+43	789,200	İleri
+yazı	84,244	Sayfa sayısı
+alan	739,244	 = 320
+yazı	77,288	Kitap türü
+düğme	417,288	Kitap türü, Konu kitabı
+yazı	735,288	Konu kitabı
+düğme	417,367	Hedef gün, Seç
+yazı	80,367	Hedef gün
+yazı	761,367	Seç
+43	789,367	İleri
+düğme	417,411	Günde 2 sa ile, 8 Ocak
+yazı	94,411	Günde 2 sa ile
+yazı	748,411	8 Ocak
+düğme	417,490	Konular
+yazı	69,490	Konular
+düğme	417,534	Geçmiş
+yazı	68,534	Geçmiş
+düğme	417,578	İstatistik
+yazı	71,578	İstatistik
+düğme	417,622	Video adedi
+yazı	85,622	Video adedi
+düğme	417,701	Kitabın tamamı dolduruldu
+43	54,701	Doğrulandı
+yazı	162,701	Kitabın tamamı dolduruldu
+düğme	417,745	Başka işlemler
+yazı	94,745	Başka işlemler
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
