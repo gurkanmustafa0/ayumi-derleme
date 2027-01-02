@@ -2141,7 +2141,11 @@ struct MyappPilotApp: App {
                         sidebarBeside = wide
                         sidebarColumns = wide ? .all : .detailOnly
                     }
-                })
+                }
+
+
+
+                .ignoresSafeArea())
                 .onChange(of: selectedTab) { _, _ in
                     if !sidebarBeside { sidebarColumns = .detailOnly }
                 }
