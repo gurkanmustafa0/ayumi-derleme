@@ -722,11 +722,18 @@ public enum CoachPrompt {
         let about = asked.filter(subject)
         func inQuery(_ w: Substring) -> Bool { asked.contains { same($0, fold(w)) } }
         let clauses = searchClauses(said).map { text -> (words: [Substring], wants: Bool, asks: Bool, whole: Bool, listed: Bool) in
+            let joined = text.hasSuffix(" ve")
+            let text = joined ? String(text.dropLast(3)) : text
             let words = tokens(text), folded = words.map(fold), own = words.filter { subject(fold($0)) }
             return (words, folded.contains { w in ["ara", "bak", "bul"].contains(w) || ["arastir", "internet", "google", "baksana", "bakar", "bulur"].contains { w.hasPrefix($0) } },
                     text.contains("?") || folded.contains { ["ne", "nedir", "neler", "nasil", "neden", "hangi", "mi", "mu", "kac"].contains($0) },
                     !own.isEmpty && own.allSatisfy(inQuery),
-                    folded.last.map { $0.hasSuffix("i") || $0.hasSuffix("u") } ?? false)
+
+
+
+                    joined && words.count <= 3 && !text.contains(where: \.isNumber)
+                        && !folded.contains { $0.range(of: #"(?:[iu]m|[iu]m[iu]n?|annem|babam|esim)$"#, options: .regularExpression) != nil }
+                        && folded.last?.range(of: #"[^l][iu]$"#, options: .regularExpression) != nil)
         }
 
 
@@ -746,7 +753,10 @@ public enum CoachPrompt {
         }
         let wants = clauses.indices.filter { clauses[$0].wants }
         if wants.contains(where: { i in clauses[i].words.contains { subject(fold($0)) } }) { return words(from: wants) }
-        let asks = clauses.indices.filter { clauses[$0].asks && !clauses[$0].wants }
+        let asks = clauses.indices.filter { i in
+            clauses[i].asks && !clauses[i].wants && clauses[i].words.contains { subject(fold($0)) && inQuery($0) }
+        }
+        if asks.count > 1 { return nil }
         if !asks.isEmpty { return words(from: asks) }
 
         let counts = clauses.map { c in about.filter { q in c.words.contains { same(q, fold($0)) } }.count }
@@ -756,10 +766,12 @@ public enum CoachPrompt {
 
 
 
+
     private static func searchClauses(_ said: String) -> [String] {
         said.replacingOccurrences(of: "?", with: "?\n")
-            .replacingOccurrences(of: #"(?i)\s+(?:ve|ama|fakat|sonra)\s+|[,;!]|\.(?=\s|$)"#, with: "\n", options: .regularExpression)
-            .replacingOccurrences(of: #"(?i)(\p{L}{3,}(?<!ken|şim|sim)d[ıiuü][mk]?)\s+"#, with: "$1\n", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\s+ve\s+"#, with: " ve\n", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\s+(?:ama|fakat|sonra)\s+|[,;:!()—–]|\s-\s|\.(?=\s|$|\p{Lu})"#, with: "\n", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)(\p{L}{3,}(?<!ken|şim|sim)d[ıiuü][mk]?)\s+(?!ve\n)"#, with: "$1\n", options: .regularExpression)
             .split(separator: "\n").map(String.init).filter { $0.contains { $0.isLetter || $0.isNumber } }
     }
 
