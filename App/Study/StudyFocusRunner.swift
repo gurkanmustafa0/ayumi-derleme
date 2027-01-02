@@ -19,8 +19,8 @@ final class StudyFocusRunner {
 
     var problem: String?
 
-    private var held = UserDefaults.standard.bool(forKey: heldKey) {
-        didSet { UserDefaults.standard.set(held, forKey: Self.heldKey) }
+    private var hold = StudyFocusLink.Hold(held: UserDefaults.standard.bool(forKey: heldKey)) {
+        didSet { UserDefaults.standard.set(hold.held, forKey: Self.heldKey) }
     }
     private init() {}
 
@@ -34,42 +34,46 @@ final class StudyFocusRunner {
 
 
     func stopwatchChanged(wasRunning: Bool, isRunning: Bool) {
-        guard let step = StudyFocusLink.step(enabled: enabled, held: held, wasRunning: wasRunning, isRunning: isRunning) else { return }
-        run(step)
+        if hold.stopwatch(enabled: enabled, wasRunning: wasRunning, isRunning: isRunning) != nil { send() }
     }
-
-
 
     func cameToFront(isRunning: Bool) {
-        if held, !isRunning { run(.off) }
+        if hold.cameToFront(isRunning: isRunning) != nil { send() }
     }
 
-    func run(_ step: StudyFocusLink.Step) {
-        guard let scheme = Self.scheme, let url = StudyFocusLink.url(step, scheme: scheme) else { return }
-        problem = nil
 
-        held = step == .on
-        Task { @MainActor in
+
+    func run(_ step: StudyFocusLink.Step) {
+        problem = nil
+        Task { @MainActor in await open(step) }
+    }
+
+    private func send() {
+        problem = nil
+        sending?.cancel()
+        sending = Task { @MainActor in
 
 
             try? await Task.sleep(nanoseconds: 700_000_000)
-            guard UIApplication.shared.applicationState == .active else {
-                if step == .on { held = false } else { held = true }
-                return
-            }
-            if await !UIApplication.shared.open(url) {
-                held = false
-                problem = "Kestirmeler uygulaması açılamadı."
-            }
+            guard !Task.isCancelled, let step = hold.leaves(inFront: UIApplication.shared.applicationState == .active) else { return }
+            if await !open(step) { hold.came(back: .failed(step)) }
         }
     }
+
+    @discardableResult
+    private func open(_ step: StudyFocusLink.Step) async -> Bool {
+        guard let scheme = Self.scheme, let url = StudyFocusLink.url(step, scheme: scheme) else { return false }
+        if await UIApplication.shared.open(url) { return true }
+        problem = "Kestirmeler uygulaması açılamadı."
+        return false
+    }
+    private var sending: Task<Void, Never>?
 
 
     func handle(_ url: URL) -> Bool {
         guard let scheme = Self.scheme, let outcome = StudyFocusLink.outcome(url, scheme: scheme) else { return false }
-        if case .done = outcome { return true }
-        if outcome.step == .on { held = false }
-        problem = StudyFocusLink.text(outcome)
+        hold.came(back: outcome)
+        if let text = StudyFocusLink.text(outcome) { problem = text }
         return true
     }
 }

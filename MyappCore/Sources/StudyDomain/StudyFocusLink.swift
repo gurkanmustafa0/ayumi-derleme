@@ -29,6 +29,59 @@ public enum StudyFocusLink {
 
 
 
+
+
+    public struct Hold: Equatable, Sendable {
+        public private(set) var held: Bool
+
+        public private(set) var waiting: Step?
+        private var closingTried = false
+        public init(held: Bool) { self.held = held }
+
+
+
+        public mutating func stopwatch(enabled: Bool, wasRunning: Bool, isRunning: Bool) -> Step? {
+            if isRunning, waiting == .off { waiting = nil; return nil }
+            if !isRunning, waiting == .on { waiting = nil; held = false; return nil }
+            guard let step = StudyFocusLink.step(enabled: enabled, held: held, wasRunning: wasRunning, isRunning: isRunning) else { return nil }
+            ask(step)
+            return step
+        }
+
+
+
+        public mutating func cameToFront(isRunning: Bool) -> Step? {
+            guard held, !isRunning, !closingTried, waiting == nil else { return nil }
+            ask(.off)
+            return .off
+        }
+
+        public mutating func ask(_ step: Step) {
+            waiting = step
+            if step == .on { held = true; closingTried = false }
+        }
+
+
+
+        public mutating func leaves(inFront: Bool) -> Step? {
+            guard let step = waiting else { return nil }
+            waiting = nil
+            guard inFront else { if step == .on { held = false }; return nil }
+            if step == .off { closingTried = true }
+            return step
+        }
+
+        public mutating func came(back outcome: Outcome) {
+            switch outcome {
+            case .done(.off): held = false; closingTried = false
+            case .cancelled(.on), .failed(.on): held = false
+            case .done(.on), .cancelled(.off), .failed(.off): break
+            }
+        }
+    }
+
+
+
     public static func url(_ step: Step, scheme: String) -> URL? {
         var parts = URLComponents()
         parts.scheme = "shortcuts"; parts.host = "x-callback-url"; parts.path = "/run-shortcut"
@@ -54,7 +107,9 @@ public enum StudyFocusLink {
 
     public static func text(_ outcome: Outcome) -> String? {
         switch outcome {
-        case .done, .cancelled: return nil
+        case .done, .cancelled(.on): return nil
+        case .cancelled(.off), .failed(.off):
+            return "“" + Step.off.shortcut + "” kestirmesi tamamlanmadı, Odak açık kalmış olabilir. Denetim Merkezi'nden kapatabilirsin. Kronometre etkilenmedi."
         case .failed(let step):
             return "“" + step.shortcut + "” kestirmesi çalışmadı. Kestirmeler'de adının tam böyle olduğuna bak. Kronometre etkilenmedi."
         }

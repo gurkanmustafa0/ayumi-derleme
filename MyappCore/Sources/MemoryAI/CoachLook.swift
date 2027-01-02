@@ -344,9 +344,9 @@ public enum CoachLook {
     }
 
 
-    private static func continuation(of round: Round, reply answered: (Ask, Int) -> (text: String, isError: Bool)) -> [ClaudeRequest.Message] {
+    private static func continuation(of round: Round, limit: Int = roundByteLimit, reply answered: (Ask, Int) -> (text: String, isError: Bool)) -> [ClaudeRequest.Message] {
         var results: [JSONValue] = []
-        var room = roundByteLimit
+        var room = limit
         for (i, ask) in round.asks.enumerated() {
 
             let later = (round.asks.count - i - 1) * sentBytes(noRoom)
@@ -386,9 +386,9 @@ public enum CoachLook {
 
 
 
-        public mutating func continuation(of round: Round, from source: Source, last: Bool) -> (messages: [ClaudeRequest.Message], ends: Bool) {
+        public mutating func continuation(of round: Round, from source: Source, last: Bool, room: Int = roundByteLimit) -> (messages: [ClaudeRequest.Message], ends: Bool) {
             var found = false, tried = false
-            var messages = CoachLook.continuation(of: round) { ask, room in
+            var messages = CoachLook.continuation(of: round, limit: room) { ask, room in
                 let words = CoachLook.answer(ask, from: source, closed: false, room: room)
                 let key = [ask.topic?.rawValue ?? "?", ask.day, CoachStance.folded(ask.about), ask.faulty ? "x" : ""].joined(separator: "|")
                 if seen[key] == words.text { return (Self.again, true) }
