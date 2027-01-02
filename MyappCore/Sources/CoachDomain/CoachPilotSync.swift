@@ -21,8 +21,13 @@ extension CoachPilotState {
 
 
             let plain = Settings.pilotDefault.everyDay
-            if plainSettings.everyDay == plain + Self.wednesdayDrumsBlocks { plainSettings.everyDay = plain }
-            else if plainSettings.everyDay == plain, !(ownerDefaults ?? []).contains(Self.wednesdayDrumsRemovedDefault) { return true }
+            let takenOut = (ownerDefaults ?? []).contains(Self.wednesdayDrumsRemovedDefault)
+
+
+            if plainSettings.everyDay == plain + Self.wednesdayDrumsBlocks {
+                if takenOut { return true }
+                plainSettings.everyDay = plain
+            } else if plainSettings.everyDay == plain, !takenOut { return true }
         }
         if plainSettings != Settings.pilotDefault { return true }
         if let rules = settings.timeRules, rules != .ownerDefault { return true }
@@ -34,6 +39,8 @@ extension CoachPilotState {
         let drums = Self.defaultDrumsItem
         let items = routine?.items ?? []
         if !items.allSatisfy({ $0 == drums }) { return true }
+
+        if (ownerDefaults ?? []).contains(Self.drumsRemovedDefault), !items.isEmpty { return true }
 
 
         if (ownerDefaults ?? []).contains(Self.drumsDefault), !(ownerDefaults ?? []).contains(Self.drumsRemovedDefault),

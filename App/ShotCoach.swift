@@ -101,6 +101,9 @@ extension ShotCoach {
         for key in [CoachScreenModel.prepaidKey, CoachScreenModel.balanceKey, CoachScreenModel.rehearsalPassedKey, CoachScreenModel.approvalKey] {
             UserDefaults.standard.set(true, forKey: key)
         }
+
+
+        UserDefaults.standard.set(ProcessInfo.processInfo.environment["AYUMI_SOR"] != "1", forKey: CoachScreenModel.autoRunKey)
         if CoachVault.apiKey() == nil { CoachVault.saveKey("sk-ant-" + "uydurma-anahtar-000") }
         if case .fresh = CoachVault.ledger() { _ = CoachVault.saveLedger(AIBudgetLedger()) }
         return CoachScreenModel(transport: ShotCoach())

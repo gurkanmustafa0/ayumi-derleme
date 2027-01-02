@@ -373,6 +373,7 @@ extension CoachCommand {
             guard needBook(), optional("chapter"), flag("done", required: true) else { return nil }
             return make()
         case .setFillTarget:
+            guard optional("book") else { return nil }
             if date == nil, bool("clear") == true { a["clear"] = .bool(true); return make() }
             guard let d = day(0...3650) else { return nil }
             return make(date: d)
@@ -531,7 +532,8 @@ extension CoachCommand {
         case .setFillOrder:
             return "Doldurma sırası: " + (strings("books") ?? []).joined(separator: " › ")
         case .setFillTarget:
-            return date.map { "Doldurma hedefi: \($0)" } ?? "Doldurma hedefini kaldır"
+            let of = string("book").map { "\"\($0)\"" } ?? "Şimdiki kitap"
+            return date.map { "\(of) hedef günü: \($0)" } ?? "\(of) hedef gününü kaldır"
         case .setQuestionCounts:
             var parts: [String] = []
             if let k = int("mustKnow") { parts.append("Bilmeden Olmaz \(k)") }

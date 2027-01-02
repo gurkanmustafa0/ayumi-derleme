@@ -286,7 +286,9 @@ public struct StudyDayPlan: Equatable, Sendable {
         func videoItems(maxMinutes: Int, wholeDay: Bool = false) -> [Item] {
             guard fillProgress.isTracked else { return [] }
             let quota = fillProgress.perDayForTarget.map { max(minimumNewMinutes, $0) } ?? settings.blockMinutes
-            var budget = wholeDay ? max(0, maxMinutes) : min(maxMinutes, max(0, quota - fillProgress.todayMinutes))
+
+            let already = fillProgress.perDayForTarget != nil ? fillProgress.currentTodayMinutes : fillProgress.todayMinutes
+            var budget = wholeDay ? max(0, maxMinutes) : min(maxMinutes, max(0, quota - already))
             var items: [Item] = []
 
             var bookLeft: [RecordID: Int] = [:]

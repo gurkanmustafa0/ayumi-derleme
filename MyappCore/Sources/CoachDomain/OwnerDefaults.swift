@@ -100,7 +100,8 @@ extension CoachPilotState {
 
 
     public var ownerDefaultsPending: Bool {
-        routine != nil && (!(ownerDefaults ?? []).contains(Self.timeRulesDefault) || appDrumsItemStands || appWednesdayDrumsStand)
+        routine != nil && (!(ownerDefaults ?? []).contains(Self.timeRulesDefault) || appDrumsItemStands || appWednesdayDrumsStand
+                           || markedDefaultTimesAreMissing)
     }
 
 
@@ -114,6 +115,38 @@ extension CoachPilotState {
         let marks = ownerDefaults ?? []
         return marks.contains(Self.wednesdayDrumsDefault) && !marks.contains(Self.wednesdayDrumsRemovedDefault)
             && Self.wednesdayDrumsBlocks.allSatisfy(settings.everyDay.contains)
+    }
+
+
+
+
+
+
+
+    @discardableResult
+    public mutating func keepMarkedDefaultTimes() -> Bool {
+        var changed = false
+        for (key, record) in days {
+            let kept = markedDefaultTimesWithoutATime(key, record)
+            guard !kept.isEmpty else { continue }
+            days[key]?.fixed.append(contentsOf: kept)
+            changed = true
+        }
+        return changed
+    }
+
+    private func markedDefaultTimesWithoutATime(_ key: String, _ record: DayRecord) -> [BlockRecord] {
+        guard let marks = record.fixedMarks, !marks.isEmpty, let day = try? Self.day(fromKey: key) else { return [] }
+        return Self.wednesdayDrumsBlocks.filter { b in
+            marks[b.id.uuidString] != nil && b.isOn(day) && !record.fixed.contains { $0.id == b.id }
+                && !settings.everyDay.contains { $0.id == b.id }
+        }
+    }
+
+
+
+    var markedDefaultTimesAreMissing: Bool {
+        days.contains { !markedDefaultTimesWithoutATime($0.key, $0.value).isEmpty }
     }
 
 
@@ -166,10 +199,20 @@ extension CoachPilotState {
 
 
         if today != nil, appWednesdayDrumsStand {
+
+
+
+
+
             settings.everyDay.removeAll(where: Self.wednesdayDrumsBlocks.contains)
             done.append(Self.wednesdayDrumsRemovedDefault)
             changed = true
         }
+
+
+
+
+        if today != nil, keepMarkedDefaultTimes() { changed = true }
         if !done.contains(Self.timeRulesDefault) {
             if settings.timeRules == nil { settings.timeRules = .ownerDefault }
             done.append(Self.timeRulesDefault)

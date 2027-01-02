@@ -208,7 +208,7 @@ extension CoachCommandRunner {
             if c.date == nil, c.bool("clear") != true { return "Eksik bilgi." }
             let target = CoachCommand.day(c.date)
             if c.date != nil, target == nil { return "Tarih anlaşılamadı." }
-            return studyApply { try $0.coachSetFillTarget(target, on: day) }
+            return studyApply { try $0.coachSetFillTarget(target, book: c.string("book"), on: day) }
         case .setQuestionCounts:
             guard let chapter else { return "Eksik bilgi." }
             return studyApply { try $0.coachSetQuestionCounts(book: book, chapter: chapter, mustKnow: c.int("mustKnow"),

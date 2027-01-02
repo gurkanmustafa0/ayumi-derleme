@@ -211,7 +211,12 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
                 let expired = !items.isEmpty && items.allSatisfy { $0.reason == Self.dayChangedReason }
                 return expired ? "Süresi doldu" : "Hiçbir işlem yapılmadı"
             }
-            let head = autoRan ? "Kendi sözünle kaydettim" : "Yaptıklarım"
+
+
+            let ran = items.filter { $0.done == true && $0.reversedOnPeer != true }
+            let removals = ran.filter { $0.command.kind.rawValue.hasPrefix("remove") }.count
+            let own = removals == 0 ? "Kendi sözünle kaydettim" : removals == ran.count ? "Kendi sözünle sildim" : "Kendi sözünle yaptım"
+            let head = autoRan ? own : "Yaptıklarım"
             return done == items.count ? head : head + " (\(done)/\(items.count))"
         }
     }

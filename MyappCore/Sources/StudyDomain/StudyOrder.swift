@@ -28,6 +28,18 @@ extension PilotStudyWorkspace {
         }
     }
 
+
+
+
+
+
+    public var questionBookLeadingThePlan: UUID? {
+        guard let plan = bookPlan,
+              let head = plan.order.first(where: { plan.finishedDay($0) == nil }),
+              isQuestionBook(head), journal.catalog.sources.contains(where: { $0.id == head }) else { return nil }
+        return head
+    }
+
     public var studyPlan: PilotBookPlan? {
         bookPlan.map { plan in plan.replacingOrder(plan.order.filter { !isQuestionBook($0) }) }
     }

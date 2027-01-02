@@ -158,6 +158,10 @@ public struct StudyFillProgress: Equatable, Sendable {
     public var bookTargets: [RecordID: BookTarget] = [:]
 
 
+
+    public var currentTodayMinutes: Int = 0
+
+
     public var current: RecordID? { order.first { book($0).map { !$0.isDone } ?? false } }
 
     public func book(_ id: RecordID) -> Book? { books.first { $0.id == id } }
@@ -590,6 +594,7 @@ public struct StudyFillProgress: Equatable, Sendable {
                                  isTracked: !stage.isEmpty, dailyVideoCountGoal: stage.dailyVideoCountGoal,
                                   targetUsesVideoCount: false)
         made.bookTargets = bookTargets
+        made.currentTodayMinutes = currentID.map(todayOn) ?? 0
         return made
     }
 

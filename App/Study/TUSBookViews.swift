@@ -680,10 +680,8 @@ struct TUSShelfCard: View {
                             .font(.caption2).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if !read.shelf.planIsSet {
-                        Text(read.shelf.main == nil
-                             ? "Ana kitap yok. Yeni sayfalar için kitap sırasını belirle."
-                             : "Sıra belirlemediğin için ana kitap tahminî: son çalıştığın kitap. Sırayı belirlemek için 'Sıra'ya dokun.")
+                    if !read.shelf.planIsSet, read.shelf.main == nil {
+                        Text("Ana kitap yok. Yeni sayfalar için kitap sırasını belirle.")
                             .font(.caption2).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1033,10 +1031,12 @@ struct TUSBookDetail: View {
                     }
                 }
             }
+            .listRowSeparator(.hidden)
             if let percent {
                 ProgressView(value: Double(percent), total: 100)
                     .tint(Theme.currentAccent)
                     .accessibilityLabel(held ? "Doldurma ilerlemesi" : "Kaydedilmiş sayfa ilerlemesi")
+                    .listRowSeparator(.hidden)
             }
             if let primary { primaryRow(primary) }
         }
@@ -1205,6 +1205,16 @@ struct TUSBookOrderEditor: View {
                 var next = order
                 next.move(fromOffsets: from, toOffset: to)
                 save(next)
+            }
+        }
+
+
+        if let q = workspace.questionBookLeadingThePlan {
+            Section {
+                Text("Plan şu an soru kitabında: " + name(q)).foregroundStyle(Theme.muted)
+                if !order.isEmpty {
+                    Button("Plana konu kitabını ver") { save(order) }
+                }
             }
         }
 

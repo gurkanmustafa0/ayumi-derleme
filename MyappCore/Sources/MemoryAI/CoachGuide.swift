@@ -63,7 +63,7 @@ public enum CoachGuide {
     TUS:
     - Ana ekranda yalnız kronometre ve kartlar vardır; gerisi sağ üstteki üç noktadadır: «Kitaplarım» \
     («Kaynaklar ve konular», «Kitap sırası», \
-    «Turlar ve hafıza haritası», «İçerik hedefi», «Sınav ve süre hedefi»), \
+    «TUS yol haritası», «İçerik hedefi», «Sınav ve süre hedefi»), \
     «Tekrarlar» (Bugün, Geciken, Yaklaşan; «Ertele» ilk tarihi saklar), «Yanlış defteri», «Kayıtlar» \
     (geçmiş, «Denemeler», «Çalışma kaydı»).
     - Kronometre Bugün ve TUS'ta aynıdır: «Başlat» sıfırdan, kitapsız başlar; «Bitir»den sonra kitap, konu \

@@ -143,6 +143,10 @@ struct CoachCommandRunner {
 
 
 
+        case .setFillTarget: return true
+
+
+
         case .editReminder, .completeReminder, .removeReminder, .removeGoal: return true
 
 
@@ -177,6 +181,9 @@ struct CoachCommandRunner {
             return sync?.cardStampFirstStart()
         case .studyTimer:
             return study?.workspace?.coachTimerStamp()
+        case .setFillTarget:
+            guard let d = try? LocalDay(planningDayContaining: Date(), in: .current) else { return nil }
+            return study?.workspace?.coachFillTargetStamp(book: c.string("book"), on: d)
         case .editStudyRecord:
             guard let d = CoachCommand.day(c.date) else { return nil }
             return study?.workspace?.coachRecordStamp(book: c.string("book") ?? "", day: d, chatOnly: c.minutes != nil)

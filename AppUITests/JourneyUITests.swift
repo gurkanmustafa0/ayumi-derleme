@@ -17,9 +17,11 @@ final class JourneyUITests: XCTestCase {
         start(fresh: true)
     }
 
-    private func start(fresh: Bool) {
+
+    private func start(fresh: Bool, asks: Bool = false) {
         app = XCUIApplication()
         app.launchEnvironment["AYUMI_SHOT"] = "akis"
+        if asks { app.launchEnvironment["AYUMI_SOR"] = "1" }
         if fresh { app.launchEnvironment["AYUMI_FRESH"] = "1" }
         app.launchEnvironment["TZ"] = zone
         app.launch()
@@ -217,6 +219,68 @@ final class JourneyUITests: XCTestCase {
         cardHasRun("saat değişmedi")
         tab("Bugün")
         XCTAssertTrue(eventOnToday("21:00").waitForExistence(timeout: 10), "etkinlik 21:00'e geçmedi")
+    }
+
+
+
+    private func tickAndRun(_ line: String, _ why: String) {
+        let tick = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", line)).firstMatch
+        XCTAssertTrue(tick.waitForExistence(timeout: 10), "bekleyen satır yok: \(line)")
+        show(tick, line)
+        tick.tap()
+        let go = app.buttons.matching(NSPredicate(format: "label == 'Yap' AND enabled == true"))
+        XCTAssertTrue(go.firstMatch.waitForExistence(timeout: 5), "Yap açılmadı: \(why)")
+        XCTAssertEqual(go.count, 1, "yalnız seçilen kartın Yap'ı açık olmalı")
+        let one = go.firstMatch
+        show(one, "Yap")
+        one.tap()
+        XCTAssertTrue(tick.waitForNonExistence(timeout: 15), why)
+    }
+
+
+
+
+
+
+
+
+    func testAWaitingDeleteCardTakesOnlyItsOwnEvent() {
+        tab("Koç")
+        say("Bugün 20.00-22.00 doğum günü var, yol 30 dk", answer: "Takvime ekliyorum.")
+        cardHasRun("etkinlik eklenmedi")
+        tab("Bugün")
+        XCTAssertTrue(eventOnToday("20:00").exists, "doğum günü Bugün'de yok")
+        app.terminate()
+        start(fresh: false, asks: true)
+        tab("Koç")
+
+        say("Doğum gününü takvimden sil", answer: "Siliyorum.")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Takvimden sil'")).firstMatch.waitForExistence(timeout: 10), "silme kartı beklemiyor")
+
+        say("Doğum gününün saatini değiştir", answer: "Saati değiştiriyorum.")
+        tickAndRun("Etkinliği düzelt", "saat değişmedi")
+
+        tickAndRun("Takvimden sil", "eski kart bitmedi")
+        XCTAssertTrue(any("kart yazıldığından beri değişti").waitForExistence(timeout: 10), "eski kart neden yapmadığını söylemedi")
+        tab("Bugün")
+        XCTAssertTrue(eventOnToday("21:00").exists, "saati değişen etkinlik silinmiş ya da değişmemiş")
+        app.terminate()
+        start(fresh: false, asks: true)
+        XCTAssertTrue(eventOnToday("21:00").exists, "yeniden açınca etkinlik yok")
+        XCTAssertFalse(any("20:00", "Doğum günü").exists, "eski saatli ikinci bir etkinlik var")
+
+        tab("Koç")
+        say("Doğum gününü yine takvimden sil", answer: "Siliyorum.")
+        tickAndRun("Takvimden sil", "etkinlik silinmedi")
+        tab("Bugün")
+        XCTAssertTrue(any("Doğum günü").waitForNonExistence(timeout: 10), "etkinlik Bugün'de duruyor")
+        tab("Koç")
+        newestUndo()
+        tab("Bugün")
+        XCTAssertTrue(eventOnToday("21:00").waitForExistence(timeout: 10), "geri alınan etkinlik dönmedi")
+        app.terminate()
+        start(fresh: false)
+        XCTAssertTrue(eventOnToday("21:00").exists, "yeniden açınca geri alınan etkinlik yok")
     }
 
 

@@ -662,11 +662,36 @@ extension PilotStudyWorkspace {
     }
 
 
-    public mutating func coachSetFillTarget(_ day: LocalDay?, on today: LocalDay) throws {
+
+
+
+
+    public mutating func coachSetFillTarget(_ day: LocalDay?, book: String? = nil, on today: LocalDay) throws {
+        let id = try coachFillTargetBook(book, on: today)
+        guard fillStage?.book(id)?.target != day.map(PilotStudyDay.init) else {
+            throw StudyCoachRefusal(day == nil ? "Bu kitabın hedef günü yok." : "Bu kitabın hedef günü zaten o gün.")
+        }
+        try setBookTarget(day, source: id)
+    }
+
+    private func coachFillTargetBook(_ book: String?, on today: LocalDay) throws -> UUID {
+        if let book, !book.isEmpty {
+            let b = try coachBook(book)
+            guard !isQuestionBook(b.id) else { throw StudyCoachRefusal("\"\(b.title)\" soru kitabı; hedef günü konu kitabına verilir.") }
+            return b.id
+        }
         guard let now = try fillProgress(on: today).current else {
             throw StudyCoachRefusal("Doldurulan bir kitap yok; hedef günü kitabın sayfasından verilir.")
         }
-        try setBookTarget(day, source: now.rawValue)
+        return now.rawValue
+    }
+
+
+
+    public func coachFillTargetStamp(book: String?, on today: LocalDay) -> String? {
+        guard let id = try? coachFillTargetBook(book, on: today) else { return nil }
+        let t = fillStage?.book(id)?.target
+        return "fillTarget|\(id.uuidString)|" + (t.map { "\($0.year)-\($0.month)-\($0.day)" } ?? "-")
     }
 
 
