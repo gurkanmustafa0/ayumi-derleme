@@ -379,8 +379,6 @@ struct StudyFinishSheet: View {
     @State private var askFill: TUSFillAsk?
     @State private var askDiscard = false
     @State private var pendingMinutes = 0
-    @State private var chooseDay = false
-    @State private var dayChoice = Date()
 
     @State private var operation = UUID()
     @State private var assignOperation = UUID()
@@ -447,18 +445,9 @@ struct StudyFinishSheet: View {
             if draft.source != nil { details }
             Section {
                 TextField("Not", text: $draft.note, axis: .vertical)
-                Toggle("Kayıt gününü ben seçeyim", isOn: $chooseDay)
-                if chooseDay { DatePicker("Gün", selection: $dayChoice, displayedComponents: .date) }
-            } footer: {
-                if chooseDay { Text("Sürenin tamamı seçtiğin güne yazılır.") }
-                else if crossesNight(timer) { Text("Çalışma 05.00'i geçti; süre geçtiği günlere bölünür.") }
             }
             Section { Button("Kaydetmeden kapat", role: .destructive) { askDiscard = true } }
         }
-    }
-
-    private func crossesNight(_ timer: StudyTimer) -> Bool {
-        ((try? StudyDayShare.shares(timer.closedIntervals, in: .current)) ?? [:]).count > 1
     }
 
     private var details: some View {
@@ -549,7 +538,6 @@ struct StudyFinishSheet: View {
                 if p.isReview { draft.lastPage = p.last.map(String.init) ?? "" }
             }
         }
-        dayChoice = StudyPilotView.planningNoon(timer.startedAt)
         pendingMinutes = 0
         loaded = true
     }
@@ -585,7 +573,7 @@ struct StudyFinishSheet: View {
         }
         var final = draft
         if final.isExam, questions != nil { final.note = MockExams.markedNote(final.note) }
-        final.day = chooseDay ? (try? LocalDay(containing: dayChoice, in: .current)).map { PilotStudyDay($0) } : nil
+        final.day = nil
         let recall = RecallRating(rawValue: draft.recall)
         let link: StudyPlanLink? = fromPlan.map { StudyPlanLink(review: $0.reviewID) }
         var outcome = StudyReviewOutcome()

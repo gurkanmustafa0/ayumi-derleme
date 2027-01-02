@@ -201,6 +201,7 @@ struct MyappPilotApp: App {
                                       activity: readings.activity(studyModel.workspace, on: day))
             facts.studiedMinutes = gate.exactMinutes
             facts.runs = readings.runs(studyModel.workspace, on: day)
+            facts.nightRuns = readings.nightRuns(studyModel.workspace, before: day)
             guard let life = lifeModel.state else { return facts }
             facts.workoutDone = life.workout(on: day) != nil
 

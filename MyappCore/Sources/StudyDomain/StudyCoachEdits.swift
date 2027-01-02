@@ -251,7 +251,7 @@ extension PilotStudyWorkspace {
 
 
     @discardableResult
-    public mutating func coachFinishTimer(clock: PilotStudyClock, day: LocalDay, first: Int? = nil, last: Int? = nil,
+    public mutating func coachFinishTimer(clock: PilotStudyClock, first: Int? = nil, last: Int? = nil,
                                           correct: Int? = nil, incorrect: Int? = nil, blank: Int? = nil,
                                           planReview: (PilotReviewSubject, PilotNotebookProjection, LocalDay) -> PilotReviewApproval? = { _, _, _ in nil }) throws -> Int {
         guard let open = StudyCoachEdit.openSession(try journal.projection()) else {
@@ -285,10 +285,7 @@ extension PilotStudyWorkspace {
               let snapshot = try? timer.snapshot(at: timer.lastTransitionAt), snapshot.isReadyToRecord else {
             throw StudyCoachRefusal("Sayacın süresi tam ölçülemedi (cihaz yeniden başlamış olabilir); TUS ekranında süreyi onaylayıp kaydet.")
         }
-
-        let divided = ((try? StudyDayShare.shares(timer.closedIntervals, in: .current)) ?? [:])
-            .filter { StudyDayShare.total($0.value) > 0 }.count > 1
-        let records = try next.saveSession(open.sessionID, day: divided ? nil : day, pages: pages, questions: q,
+        let records = try next.saveSession(open.sessionID, pages: pages, questions: q,
                                            in: .current, operation: UUID())
         if pages != nil || q != nil, let first = records.first { try next.planReviewAfter(first, planReview) }
         self = next

@@ -69,7 +69,7 @@ extension CoachCommandRunner {
                 return "Bitişi onaylaman için sayfayı açtım. Sen onaylayana kadar hiçbir şey yazılmadı, sayaç da durmadı."
             case "bitir":
                 return studyApply {
-                    _ = try $0.coachFinishTimer(clock: clock, day: day, first: c.int("firstPage"), last: c.int("lastPage"),
+                    _ = try $0.coachFinishTimer(clock: clock, first: c.int("firstPage"), last: c.int("lastPage"),
                                                 correct: c.int("correct"), incorrect: c.int("incorrect"), blank: c.int("blank"),
                                                 planReview: next)
                 }

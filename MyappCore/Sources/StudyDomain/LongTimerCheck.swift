@@ -125,6 +125,7 @@ extension PilotStudyWorkspace {
         }
 
 
+
         let shares = try StudyDayShare.shares(parts, in: zone).filter { StudyDayShare.total($0.value) > 0 }
             .sorted { $0.key < $1.key }
         guard shares.count <= 2 else {

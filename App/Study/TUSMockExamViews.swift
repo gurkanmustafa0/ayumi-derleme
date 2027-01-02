@@ -10,7 +10,7 @@ import SharedKernel
 struct TUSMockExamSection: View {
     let workspace: PilotStudyWorkspace
 
-    private var entries: [MockExams.Entry]? {
+    var entries: [MockExams.Entry]? {
         guard let projection = try? workspace.journal.projection() else { return nil }
         let wrongs = (try? workspace.notebook())?.wrongNotes ?? []
         return MockExams.list(records: projection.records, catalog: workspace.journal.catalog, wrongNotes: wrongs)
@@ -33,7 +33,7 @@ struct TUSMockExamSection: View {
             } else {
                 Text("Kayıtlar doğrulanamadı.")
             }
-        } header: { Text("Denemeler") } footer: {
+        } footer: {
             Text("Net = doğru − yanlış/4. Bir denemeye dokununca o günün yanlışları açılır.")
         }
     }

@@ -307,6 +307,14 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
         public static let saidMinutes = 1...720
 
 
+
+
+        var holdsValidLength: Bool {
+            guard let minutes else { return true }
+            return Self.saidMinutes.contains(minutes) || (minutes == 0 && auto == ActivityKind.study.rawValue)
+        }
+
+
         public static func said(_ taskID: UUID, minutes: Int) -> TimedRecord {
             TimedRecord(taskID: taskID, start: 0, end: 0, minutes: minutes)
         }
@@ -1247,7 +1255,7 @@ extension CoachPilotState {
         }
         for c in r.completed where untimed.contains(c.taskID) {
             if let m = c.minutes {
-                guard TimedRecord.saidMinutes.contains(m) else { throw CoachPilotError.invalidRecord("completion") }
+                guard c.holdsValidLength, m <= TimedRecord.saidMinutes.upperBound else { throw CoachPilotError.invalidRecord("completion") }
             } else {
                 _ = try range(c.start, c.end, "completion")
             }
@@ -1286,7 +1294,7 @@ extension CoachPilotState {
             for c in r.completed + r.locks {
                 if let m = c.minutes {
 
-                    guard TimedRecord.saidMinutes.contains(m), !r.locks.contains(c) else {
+                    guard c.holdsValidLength, m <= TimedRecord.saidMinutes.upperBound, !r.locks.contains(c) else {
                         throw CoachPilotError.invalidRecord("time")
                     }
                     continue
@@ -2030,7 +2038,7 @@ extension CoachPilotState {
 
     public func saidMinutes(on day: LocalDay) -> [UUID: Int] {
         var out: [UUID: Int] = [:]
-        for c in record(for: day).completed { if let m = c.minutes { out[c.taskID] = m } }
+        for c in record(for: day).completed { if c.auto == nil, let m = c.minutes { out[c.taskID] = m } }
         return out
     }
 

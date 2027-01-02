@@ -20,8 +20,11 @@ struct TUSRecordsPage: View {
     var body: some View {
         let today = try? LocalDay(planningDayContaining: Date(), in: .current)
         List { Group {
-            Section {
-                NavigationLink(value: StudyPilotPage.mockExams) { MenuRow(title: "Denemeler", symbol: "checklist", slot: .tus) }
+
+            if TUSMockExamSection(workspace: workspace).entries?.isEmpty == false {
+                Section {
+                    NavigationLink(value: StudyPilotPage.mockExams) { MenuRow(title: "Denemeler", symbol: "checklist", slot: .tus) }
+                }
             }
             Section {
                 Picker("Göster", selection: $kind) { ForEach(Kind.allCases, id: \.self) { Text($0.rawValue).tag($0) } }

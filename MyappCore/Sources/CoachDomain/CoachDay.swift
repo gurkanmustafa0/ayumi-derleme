@@ -9,6 +9,10 @@ public struct CoachDayFacts: Equatable, Sendable {
 
 
     public var runs: [StudyRun]?
+
+
+
+    public var nightRuns: [StudyRun] = []
     public var workoutDone: Bool
     public var drumsMinutes: Int
 
@@ -1556,13 +1560,20 @@ extension CoachPilotState {
 
 
     public func nightTicks(_ facts: CoachDayFacts, on day: LocalDay, nowMinute: Int) -> ActivityChange {
-        guard facts.runs != nil else { return .init(complete: [], reopen: []) }
-        let r = record(for: day), share = nightShare(facts, on: day)
+        guard let runs = facts.runs else { return .init(complete: [], reopen: []) }
+        var all = facts
+        all.runs = runs + facts.nightRuns
+        let r = record(for: day), share = nightShare(all, on: day), own = nightShare(facts, on: day)
         var complete: [TimedRecord] = [], reopen: [UUID] = []
         for t in carriedStudy(on: day) where Self.activityKind(of: t) == .study {
             let covered = share.covered[t.id] ?? 0
             if let tick = r.completed.first(where: { $0.taskID == t.id }) {
                 if tick.auto == ActivityKind.study.rawValue, covered < t.minutes { reopen.append(t.id) }
+            } else if t.minutes > 0, covered >= t.minutes, (own.covered[t.id] ?? 0) < t.minutes, !(r.ownerUnticked ?? []).contains(t.id) {
+
+
+                complete.append(TimedRecord(taskID: t.id, start: 0, end: 0, auto: ActivityKind.study.rawValue,
+                                            minutes: min(own.covered[t.id] ?? 0, TimedRecord.saidMinutes.upperBound)))
             } else if t.minutes > 0, covered >= t.minutes, !(r.ownerUnticked ?? []).contains(t.id) {
                 let now = min(max(nowMinute, 1), MinuteRange.maxEnd)
                 let lock = r.locks.first { $0.taskID == t.id }.flatMap { $0.end <= now ? $0 : nil }
