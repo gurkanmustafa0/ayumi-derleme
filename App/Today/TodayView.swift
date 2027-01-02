@@ -813,7 +813,7 @@ struct TodayView: View {
         let record = state.record(for: day)
         let own = record.fixed.filter { state.fixedMark($0.id, on: day) == nil }
         var seen = Set<UUID>()
-        return (state.settings.fixed(on: day) + record.fixed).compactMap { b in
+        return (state.weeklyFixed(on: day) + record.fixed).compactMap { b in
             guard state.fixedMark(b.id, on: day) == .skipped, seen.insert(b.id).inserted,
                   !(record.fixed.allSatisfy { $0.id != b.id } && own.contains { CoachPilotState.sameFixedName($0.title, b.title) })
             else { return nil }
@@ -1127,7 +1127,7 @@ private struct MorningCheckInView: View {
                             }
                         }
                         if let day = model.day, let state = model.state {
-                            let fixed = (state.settings.fixed(on: day) + state.record(for: day).fixed)
+                            let fixed = (state.weeklyFixed(on: day) + state.record(for: day).fixed)
                                 .filter { !DayIntent.isAheadTaskID($0.id) }
                             ForEach(fixed, id: \.id) { b in
                                 LabeledContent(b.title, value: "\(TodayText.clock(b.start))–\(TodayText.clock(b.end))")

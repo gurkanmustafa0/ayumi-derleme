@@ -1693,7 +1693,7 @@ final class TodayScreenModel {
 
     var fixedLines: [String] {
         guard let day, let state else { return [] }
-        let blocks = (state.settings.fixed(on: day) + state.record(for: day).fixed).sorted { $0.start < $1.start }
+        let blocks = (state.weeklyFixed(on: day) + state.record(for: day).fixed).sorted { $0.start < $1.start }
         return blocks.map { b in
             var line = "Sabit: \(TodayText.clock(b.start))–\(TodayText.clock(b.end)) \(b.title)"
             switch state.fixedMark(b.id, on: day) {

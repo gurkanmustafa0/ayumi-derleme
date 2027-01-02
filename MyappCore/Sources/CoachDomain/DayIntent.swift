@@ -925,7 +925,7 @@ extension DayIntent {
         var blocks: [CoachPilotState.BlockRecord] = []
         var removingBlocks: [UUID] = [], skippingFixed: [UUID] = [], unskippingFixed: [UUID] = []
         var fixedMoves: [CoachPilotState.FixedMove] = []
-        let weekly = state.settings.fixed(on: day)
+        let weekly = state.weeklyFixed(on: day)
         func mark(_ b: CoachPilotState.BlockRecord) -> CoachPilotState.FixedMark? { state.fixedMark(b.id, on: day) }
 
 
@@ -1190,7 +1190,7 @@ extension CoachPilotState {
            count != DayDraft.unavailableWorkoutDays(after: day, in: self) {
             throw CoachPilotError.stalePreview
         }
-        let currentBlocks = r.fixed + settings.fixed(on: day)
+        let currentBlocks = r.fixed + weeklyFixed(on: day)
         guard draft.originalTasks.allSatisfy({ r.tasks.contains($0) }),
               draft.originalBlocks.allSatisfy({ currentBlocks.contains($0) })
         else { throw CoachPilotError.stalePreview }
@@ -1216,7 +1216,7 @@ extension CoachPilotState {
               draft.pins.allSatisfy({ p in (try? MinuteRange(start: p.start, end: p.end)) != nil && length[p.taskID] == p.end - p.start })
         else { throw CoachPilotError.invalidRecord("lock") }
 
-        let own = Set(r.fixed.map(\.id)), weekly = Set(settings.fixed(on: day).map(\.id))
+        let own = Set(r.fixed.map(\.id)), weekly = Set(weeklyFixed(on: day).map(\.id))
         guard draft.removingBlocks.allSatisfy({ own.contains($0) && fixedMark($0, on: day) == nil }),
               draft.skippingFixed.allSatisfy({ weekly.contains($0) && fixedMark($0, on: day) == nil }),
               draft.unskippingFixed.allSatisfy({ fixedMark($0, on: day) == .skipped })
@@ -1280,7 +1280,7 @@ extension CoachPilotState {
 
     private func checkCalendarChanges(_ draft: DayDraft, on day: LocalDay, after now: Int, calendar: CalendarBusy) throws {
         guard !calendar.entries.isEmpty else { return }
-        let restored = (record(for: day).fixed + settings.fixed(on: day)).filter { draft.unskippingFixed.contains($0.id) }
+        let restored = (record(for: day).fixed + weeklyFixed(on: day)).filter { draft.unskippingFixed.contains($0.id) }
         if (draft.blocks + restored).contains(where: { calendar.conflictingMinute(for: $0, after: now) != nil }) {
             throw CoachPilotError.stalePreview
         }

@@ -136,7 +136,10 @@ extension CoachPilotState {
     }
 
     private func markedDefaultTimesWithoutATime(_ key: String, _ record: DayRecord) -> [BlockRecord] {
-        guard let marks = record.fixedMarks, !marks.isEmpty, let day = try? Self.day(fromKey: key) else { return [] }
+
+
+        guard (ownerDefaults ?? []).contains(Self.wednesdayDrumsRemovedDefault),
+              let marks = record.fixedMarks, !marks.isEmpty, let day = try? Self.day(fromKey: key) else { return [] }
         return Self.wednesdayDrumsBlocks.filter { b in
             marks[b.id.uuidString] != nil && b.isOn(day) && !record.fixed.contains { $0.id == b.id }
                 && !settings.everyDay.contains { $0.id == b.id }
@@ -145,32 +148,8 @@ extension CoachPilotState {
 
 
 
-
-
-
-    @discardableResult
-    mutating func dropDayCopiesOfDefaultTimes() -> Bool {
-        var changed = false
-        for (key, record) in days where defaultTimeIsTwice(key, record) {
-            guard let day = try? Self.day(fromKey: key) else { continue }
-            let weekly = Set(settings.fixed(on: day).map(\.id))
-            days[key]?.fixed.removeAll { b in weekly.contains(b.id) && Self.wednesdayDrumsBlocks.contains { $0.id == b.id } }
-            changed = true
-        }
-        return changed
-    }
-
-    private func defaultTimeIsTwice(_ key: String, _ record: DayRecord) -> Bool {
-        let own = record.fixed.filter { b in Self.wednesdayDrumsBlocks.contains { $0.id == b.id } }
-        guard !own.isEmpty, let day = try? Self.day(fromKey: key) else { return false }
-        let weekly = settings.fixed(on: day)
-        return own.contains { b in weekly.contains { $0.id == b.id } }
-    }
-
-
-
     var markedDefaultTimesAreMissing: Bool {
-        days.contains { !markedDefaultTimesWithoutATime($0.key, $0.value).isEmpty || defaultTimeIsTwice($0.key, $0.value) }
+        days.contains { !markedDefaultTimesWithoutATime($0.key, $0.value).isEmpty }
     }
 
 
@@ -228,7 +207,9 @@ extension CoachPilotState {
 
 
 
+            let before = settings.everyDay
             settings.everyDay.removeAll(where: Self.wednesdayDrumsBlocks.contains)
+            keepMarkedTimes(leaving: before, for: settings.everyDay)
             done.append(Self.wednesdayDrumsRemovedDefault)
             changed = true
         }
@@ -236,7 +217,6 @@ extension CoachPilotState {
 
 
 
-        if today != nil, dropDayCopiesOfDefaultTimes() { changed = true }
         if today != nil, keepMarkedDefaultTimes() { changed = true }
         if !done.contains(Self.timeRulesDefault) {
             if settings.timeRules == nil { settings.timeRules = .ownerDefault }
