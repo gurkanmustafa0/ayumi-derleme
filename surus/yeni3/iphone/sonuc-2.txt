@@ -1,0 +1,46 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Kitap sırası
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	55,78	Kitaplarım
+yazı	107,124	Kitap sırası
+yazı	47,181	1.
+yazı	92,173	Patoloji
+yazı	96,192	Dolduruldu
+düğme	358,181	Sıradan çıkar
+düğme	388,181	Yeniden düzenle: 1.
+43	388,181	sürükle
+yazı	47,240	2.
+yazı	108,232	Farmakoloji
+yazı	129,251	%41 · kalan 13 sa 11 dk
+düğme	358,240	Sıradan çıkar
+düğme	388,240	Yeniden düzenle: 2.
+43	388,240	sürükle
+yazı	47,299	3.
+yazı	112,290	Mikrobiyoloji
+yazı	128,310	%0 · kalan 18 sa 40 dk
+düğme	358,299	Sıradan çıkar
+düğme	388,299	Yeniden düzenle: 3.
+43	388,299	sürükle
+yazı	47,357	4.
+yazı	103,349	Biyokimya
+yazı	125,368	%0 · kalan 9 sa 20 dk
+düğme	358,357	Sıradan çıkar
+düğme	388,357	Yeniden düzenle: 4.
+43	388,357	sürükle
+yazı	47,409	5.
+yazı	96,409	Anatomi
+düğme	358,409	Sıradan çıkar
+düğme	388,409	Yeniden düzenle: 5.
+43	388,409	sürükle
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
