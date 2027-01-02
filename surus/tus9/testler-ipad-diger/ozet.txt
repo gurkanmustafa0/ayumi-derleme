@@ -1,0 +1,38 @@
+Test Case '-[MyappUITests.List26UITests testABookLengthIsPickedOnOneWheel]' passed (61.599 seconds).
+Test Case '-[MyappUITests.List26UITests testADayTakesHisColour]' passed (35.479 seconds).
+Test Case '-[MyappUITests.List26UITests testALaterDaysPlanIsChanged]' passed (21.727 seconds).
+Test Case '-[MyappUITests.List26UITests testAWrongWithoutABookIsKeptAndReminded]' passed (52.322 seconds).
+Test Case '-[MyappUITests.List26UITests testCardsGoOnPastTheDailyLimit]' passed (94.792 seconds).
+Test Case '-[MyappUITests.List26UITests testNoHelperBoxOnToday]' passed (16.494 seconds).
+Test Case '-[MyappUITests.List26UITests testStartingWorkUnderTheStopwatchSaysWhy]' passed (20.657 seconds).
+    t =     8.52s         Failed: Failed to scroll to visible (by AX action) Button, {{762.0, 31.0}, {52.0, 52.0}}, label: 'Kitaplarım menüsü', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 26175, elementOrHash.elementID: 4374215312.22
+    t =     9.87s             Failed: Failed to scroll to visible (by AX action) Button, {{762.0, 31.0}, {52.0, 52.0}}, label: 'Kitaplarım menüsü', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 26175, elementOrHash.elementID: 4374215312.22
+    t =    11.21s             Failed: Failed to scroll to visible (by AX action) Button, {{762.0, 31.0}, {52.0, 52.0}}, label: 'Kitaplarım menüsü', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 26175, elementOrHash.elementID: 4374215312.22
+/Users/runner/work/_temp/xc/AppUITests/List26UITests.swift:268: error: -[MyappUITests.List26UITests testTheBooksAndABookArePlain] : Failed to failed to scroll to visible (by AX action) Button, {{762.0, 31.0}, {52.0, 52.0}}, label: 'Kitaplarım menüsü', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 26175, elementOrHash.elementID: 4374215312.22. (Underlying Error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 26175, elementOrHash.elementID: 4374215312.22)
+Test Case '-[MyappUITests.List26UITests testTheBooksAndABookArePlain]' failed (12.222 seconds).
+Test Case '-[MyappUITests.List26UITests testTheDateOpensACalendar]' passed (15.567 seconds).
+Test Case '-[MyappUITests.List26UITests testTheDaysEventsAreOnToday]' passed (27.776 seconds).
+Test Case '-[MyappUITests.List26UITests testTheMealHasNoHourAndWorkStartsNow]' passed (22.832 seconds).
+Test Case '-[MyappUITests.List26UITests testTheRunningSessionGetsABook]' passed (35.707 seconds).
+Test Case '-[MyappUITests.List26UITests testTheTUSPromptIsCopied]' passed (29.762 seconds).
+Test Case '-[MyappUITests.List26UITests testWaitingReviewsAreOneTapAway]' passed (12.013 seconds).
+Test Case '-[MyappUITests.List26UITests testWorkThatDoesNotFitIsRemovedInPlace]' passed (25.207 seconds).
+Test Case '-[MyappUITests.List26UITests testWorkWithoutATimeIsTicked]' passed (17.165 seconds).
+	 Executed 17 tests, with 1 test skipped and 1 failure (0 unexpected) in 531.907 (531.925) seconds
+Test Case '-[MyappUITests.NavigationUITests testARingOpensItsPageEveryTime]' passed (114.068 seconds).
+Test Case '-[MyappUITests.NavigationUITests testChangingTabsAtOnce]' passed (76.750 seconds).
+Test Case '-[MyappUITests.NavigationUITests testGoingBackAtOnceIsKept]' passed (67.590 seconds).
+Test Case '-[MyappUITests.NavigationUITests testPagesOneAfterAnother]' passed (44.565 seconds).
+Test Case '-[MyappUITests.NavigationUITests testRetryAsksFirst]' passed (23.964 seconds).
+Test Case '-[MyappUITests.NavigationUITests testTheStudyMenuOpensItsPageEveryTime]' passed (169.135 seconds).
+Test Case '-[MyappUITests.NavigationUITests testTheTalkHasRoomWithTheKeyboard]' passed (43.778 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 539.850 (539.856) seconds
+Test Case '-[MyappUITests.Stage26UITests testAnOldNoteFormAsksBeforeANewRecord]' passed (40.388 seconds).
+Test Case '-[MyappUITests.Stage26UITests testANoteBecomesWork]' passed (24.727 seconds).
+Test Case '-[MyappUITests.Stage26UITests testATempoIsKept]' passed (18.820 seconds).
+Test Case '-[MyappUITests.Stage26UITests testTheRecoveryPlanIsWritten]' passed (16.070 seconds).
+Test Case '-[MyappUITests.Stage26UITests testTheSimulationAnswers]' passed (14.679 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 114.684 (114.689) seconds
+	 Executed 29 tests, with 1 test skipped and 1 failure (0 unexpected) in 1186.440 (1186.472) seconds
+	 Executed 29 tests, with 1 test skipped and 1 failure (0 unexpected) in 1186.440 (1186.476) seconds
+** TEST EXECUTE FAILED **

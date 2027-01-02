@@ -1,0 +1,34 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5A477B96-6605-46EB-80F4-9BF97A33785E",
+        "deviceName" : "test",
+        "exportedFileName" : "00DA002C-A5C4-4EF2-BE2C-6A7E053A1891.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "Complete Issue Description.txt"
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5A477B96-6605-46EB-80F4-9BF97A33785E",
+        "deviceName" : "test",
+        "exportedFileName" : "B5EACBC5-CF80-48EC-972E-A43B295DC9A3.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_C5793A7D-6E32-456D-9542-E8D7143AC2E6.myapp",
+        "timestamp" : 1798897805.034
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5A477B96-6605-46EB-80F4-9BF97A33785E",
+        "deviceName" : "test",
+        "exportedFileName" : "4D2D9771-06CE-43E3-AD21-9F213844B10B",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2027-01-02 at 01.50.05 PM",
+        "timestamp" : 1798897805.034
+      }
+    ],
+    "testIdentifier" : "List26UITests/testTheBooksAndABookArePlain()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testTheBooksAndABookArePlain"
+  }
+]
