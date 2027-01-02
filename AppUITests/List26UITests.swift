@@ -225,4 +225,43 @@ final class List26UITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Bugün"].firstMatch.waitForExistence(timeout: 20))
         XCTAssertFalse(app.staticTexts["Claude'dan gelenler"].exists)
     }
+
+
+
+    func testABookLengthIsPickedOnOneWheel() {
+        let app = start("tus-kitap")
+        let total = app.buttons["Toplam video, Seç"].firstMatch
+        XCTAssertTrue(total.waitForExistence(timeout: 20)); total.tap()
+        let hours = app.pickerWheels.element(boundBy: 0)
+        XCTAssertTrue(hours.waitForExistence(timeout: 5))
+        hours.adjust(toPickerWheelValue: "3 sa")
+        app.navigationBars["Toplam video"].buttons["Kaydet"].tap()
+        XCTAssertTrue(app.buttons["Toplam video, 3 sa"].firstMatch.waitForExistence(timeout: 5))
+        let other = app.buttons["Diğer"].firstMatch
+        for _ in 0..<4 where !(other.exists && other.isHittable) { app.swipeUp() }
+        other.tap(); app.swipeUp()
+        XCTAssertTrue(app.buttons["Kitabın tamamı dolduruldu"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Video adedi"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["Video adetlerini kaydet"].exists)
+        XCTAssertFalse(app.staticTexts["Durum"].exists)
+    }
+
+
+    func testAWrongWithoutABookIsKeptAndReminded() {
+        let app = start("tus-yanlis")
+        let add = app.buttons["Yanlış ekle"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 20)); add.tap()
+        let save = app.navigationBars["Yanlış ekle"].buttons["Kaydet"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled)
+        let question = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        question.tap(); question.typeText("Kitapsiz soru")
+        XCTAssertTrue(save.isEnabled); save.tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kitapsiz soru, Atanmamış'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5)); row.swipeLeft()
+        let remind = app.buttons["Hatırlat"].firstMatch
+        XCTAssertTrue(remind.waitForExistence(timeout: 5)); remind.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kitapsiz soru, Atanmamış' AND label CONTAINS 'tekrar'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.datePickers.count, 0)
+    }
 }
