@@ -1566,19 +1566,23 @@ extension CoachPilotState {
         let r = record(for: day), share = nightShare(all, on: day), own = nightShare(facts, on: day)
         var complete: [TimedRecord] = [], reopen: [UUID] = []
         for t in carriedStudy(on: day) where Self.activityKind(of: t) == .study {
-            let covered = share.covered[t.id] ?? 0
-            if let tick = r.completed.first(where: { $0.taskID == t.id }) {
-                if tick.auto == ActivityKind.study.rawValue, covered < t.minutes { reopen.append(t.id) }
-            } else if t.minutes > 0, covered >= t.minutes, (own.covered[t.id] ?? 0) < t.minutes, !(r.ownerUnticked ?? []).contains(t.id) {
+            let covered = share.covered[t.id] ?? 0, mine = own.covered[t.id] ?? 0
 
 
-                complete.append(TimedRecord(taskID: t.id, start: 0, end: 0, auto: ActivityKind.study.rawValue,
-                                            minutes: min(own.covered[t.id] ?? 0, TimedRecord.saidMinutes.upperBound)))
+            let part = mine < t.minutes ? mine : nil
+            if var tick = r.completed.first(where: { $0.taskID == t.id }) {
+                guard tick.auto == ActivityKind.study.rawValue else { continue }
+                if covered < t.minutes { reopen.append(t.id) }
+                else if tick.dayShare != part {
+                    tick.dayShare = part
+                    reopen.append(t.id)
+                    complete.append(tick)
+                }
             } else if t.minutes > 0, covered >= t.minutes, !(r.ownerUnticked ?? []).contains(t.id) {
                 let now = min(max(nowMinute, 1), MinuteRange.maxEnd)
                 let lock = r.locks.first { $0.taskID == t.id }.flatMap { $0.end <= now ? $0 : nil }
                 complete.append(TimedRecord(taskID: t.id, start: lock?.start ?? max(0, now - t.minutes), end: lock?.end ?? now,
-                                            auto: ActivityKind.study.rawValue))
+                                            auto: ActivityKind.study.rawValue, dayShare: part))
             }
         }
         return .init(complete: complete, reopen: reopen)

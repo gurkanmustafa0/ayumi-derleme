@@ -304,15 +304,13 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
         public var minutes: Int? = nil
 
 
+
+
+
+        public var dayShare: Int? = nil
+
+
         public static let saidMinutes = 1...720
-
-
-
-
-        var holdsValidLength: Bool {
-            guard let minutes else { return true }
-            return Self.saidMinutes.contains(minutes) || (minutes == 0 && auto == ActivityKind.study.rawValue)
-        }
 
 
         public static func said(_ taskID: UUID, minutes: Int) -> TimedRecord {
@@ -323,16 +321,17 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
         public var isUntimed: Bool { minutes != nil }
 
         init(taskID: UUID, start: Int, end: Int, auto: String? = nil, observation: TimingObservation? = nil,
-             minutes: Int? = nil) {
+             minutes: Int? = nil, dayShare: Int? = nil) {
             self.taskID = taskID
             self.start = start
             self.end = end
             self.auto = auto
             self.observation = observation
             self.minutes = minutes
+            self.dayShare = dayShare
         }
 
-        private enum CodingKeys: String, CodingKey { case taskID, start, end, auto, observation, minutes }
+        private enum CodingKeys: String, CodingKey { case taskID, start, end, auto, observation, minutes, dayShare }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -350,6 +349,10 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
 
             observation = try? c.decode(TimingObservation.self, forKey: .observation)
+
+
+            let share = try? c.decodeIfPresent(Int.self, forKey: .dayShare)
+            dayShare = auto == ActivityKind.study.rawValue ? share.flatMap { (0...MinuteRange.maxEnd).contains($0) ? $0 : nil } : nil
         }
 
         public func encode(to encoder: Encoder) throws {
@@ -362,6 +365,7 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
                 try c.encode(end, forKey: .end)
             }
             try c.encodeIfPresent(auto, forKey: .auto)
+            try c.encodeIfPresent(dayShare, forKey: .dayShare)
             try c.encodeIfPresent(observation, forKey: .observation)
         }
     }
@@ -1255,7 +1259,7 @@ extension CoachPilotState {
         }
         for c in r.completed where untimed.contains(c.taskID) {
             if let m = c.minutes {
-                guard c.holdsValidLength, m <= TimedRecord.saidMinutes.upperBound else { throw CoachPilotError.invalidRecord("completion") }
+                guard TimedRecord.saidMinutes.contains(m) else { throw CoachPilotError.invalidRecord("completion") }
             } else {
                 _ = try range(c.start, c.end, "completion")
             }
@@ -1294,7 +1298,7 @@ extension CoachPilotState {
             for c in r.completed + r.locks {
                 if let m = c.minutes {
 
-                    guard c.holdsValidLength, m <= TimedRecord.saidMinutes.upperBound, !r.locks.contains(c) else {
+                    guard TimedRecord.saidMinutes.contains(m), !r.locks.contains(c) else {
                         throw CoachPilotError.invalidRecord("time")
                     }
                     continue
@@ -2038,7 +2042,7 @@ extension CoachPilotState {
 
     public func saidMinutes(on day: LocalDay) -> [UUID: Int] {
         var out: [UUID: Int] = [:]
-        for c in record(for: day).completed { if c.auto == nil, let m = c.minutes { out[c.taskID] = m } }
+        for c in record(for: day).completed { if let m = c.minutes { out[c.taskID] = m } }
         return out
     }
 

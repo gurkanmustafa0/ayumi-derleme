@@ -20,7 +20,7 @@ struct TUSMockExamSection: View {
         Section {
             if let entries {
                 if entries.isEmpty {
-                    Text("Henüz deneme yok. Kaydederken doğru ve yanlış sayısını yazınca çıkan \"Deneme sınavı\"nı aç ya da \"Deneme\" türünde kaynak seç.")
+                    Text("Henüz deneme yok. Çalışmayı kaydederken kitap yerine \"Deneme\"yi seç, doğru ve yanlış sayını yaz.")
                         .foregroundStyle(Theme.muted)
                 }
                 ForEach(entries) { entry in

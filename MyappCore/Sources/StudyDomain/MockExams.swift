@@ -34,6 +34,13 @@ public enum MockExams {
 
 
 
+    public static func isBookless(_ r: StudyWorkRecord) -> Bool {
+        UnassignedStudy.isUnassigned(r.sourceID.rawValue)
+            && (r.note.hasPrefix(noteMark) || (r.questions != nil && mentionsExam(r.note)))
+    }
+
+
+
     public static func markedNote(_ note: String) -> String {
         let t = note.trimmingCharacters(in: .whitespacesAndNewlines)
         if mentionsExam(t) { return t }
@@ -49,7 +56,7 @@ public enum MockExams {
         let exams = records.compactMap { r -> (StudyWorkRecord, QuestionResult, String)? in
             guard let q = r.questions else { return nil }
             let source = sources[r.sourceID.rawValue]
-            let title = source.map { $0.title } ?? "(silinmiş kaynak)"
+            let title = source.map { $0.title } ?? (isBookless(r) ? noteMark : "(silinmiş kaynak)")
             guard mentionsExam(r.note) || source.map({ mentionsExam($0.title) }) == true else { return nil }
             return (r, q, title)
         }

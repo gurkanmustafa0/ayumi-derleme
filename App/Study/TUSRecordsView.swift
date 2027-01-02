@@ -54,18 +54,19 @@ struct TUSRecordsPage: View {
             switch kind {
             case .all: return true
             case .questions: return r.questions != nil
-            case .unassigned: return UnassignedStudy.isUnassigned(r.sourceID.rawValue)
+            case .unassigned: return UnassignedStudy.isUnassigned(r.sourceID.rawValue) && !MockExams.isBookless(r)
             }
         }
         .sorted { a, b in a.day != b.day ? a.day > b.day : a.id.rawValue.uuidString < b.id.rawValue.uuidString }
     }
 
     private func row(_ r: StudyWorkRecord, today: LocalDay?) -> some View {
-        let free = UnassignedStudy.isUnassigned(r.sourceID.rawValue)
+        let exam = MockExams.isBookless(r)
+        let free = UnassignedStudy.isUnassigned(r.sourceID.rawValue) && !exam
         return Button { free ? assign(r) : edit(r) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(TUSNames.book(r.sourceID.rawValue, workspace.journal.catalog)).foregroundStyle(free ? Theme.accent : Theme.text)
+                    Text(exam ? MockExams.noteMark : TUSNames.book(r.sourceID.rawValue, workspace.journal.catalog)).foregroundStyle(free ? Theme.accent : Theme.text)
                     Text(detail(r, today: today)).font(.subheadline).foregroundStyle(Theme.muted)
                 }
                 Spacer(minLength: 4)
@@ -87,7 +88,7 @@ struct TUSRecordsPage: View {
         if let p = r.pages { parts.append("s. \(p.first)–\(p.last)") }
         if let q = r.questions { parts.append("D \(q.correct) Y \(q.incorrect) B \(q.blank)") }
 
-        if UnassignedStudy.isUnassigned(r.sourceID.rawValue), !r.note.isEmpty { parts.append(r.note) }
+        if UnassignedStudy.isUnassigned(r.sourceID.rawValue), !r.note.isEmpty, r.note != MockExams.noteMark { parts.append(r.note) }
         return parts.joined(separator: " · ")
     }
 }
@@ -123,7 +124,7 @@ struct TUSManualRecordForm: View {
     var body: some View {
         Form { Group {
             Section {
-                StudyBookPicker(catalog: workspace.journal.catalog, source: $source, topic: $topic)
+                StudyBookPicker(catalog: workspace.journal.catalog, source: $source, topic: $topic, exam: $isExam)
                 DatePicker("Gün", selection: $date, displayedComponents: .date)
                 DurationField(title: "Süre", minutes: $minutes, range: 0...1439, step: 1)
                 if minutes > 0, source != nil {
@@ -136,16 +137,15 @@ struct TUSManualRecordForm: View {
             if source != nil {
                 Section("Ayrıntı") {
                     fields("Sayfa", [("İlk", $first), ("Son", $last)])
-                    fields("Soru", [("Doğru", $correct), ("Yanlış", $incorrect), ("Boş", $blank)])
-                    if [correct, incorrect, blank].contains(where: { !$0.isEmpty }) {
-                        Toggle("Deneme sınavı", isOn: $isExam)
-                    }
+                    counts
                     Picker("Nasıldı?", selection: $recall) {
                         Text("Seçilmedi").tag(0)
                         ForEach(1...5, id: \.self) { Text(RecallWords.short($0)).tag($0) }
                     }
                     .pickerStyle(.menu)
                 }
+            } else if isExam {
+                Section { counts }
             }
             Section { TextField("Not", text: $note, axis: .vertical) }
         }.listRowBackground(Theme.card) }
@@ -159,6 +159,8 @@ struct TUSManualRecordForm: View {
             phase = workspace.fillingPhase(for: RecordID(next), on: day) ?? .bookFilling
         }
     }
+
+    private var counts: some View { fields("Soru", [("Doğru", $correct), ("Yanlış", $incorrect), ("Boş", $blank)]) }
 
     private func fields(_ title: String, _ list: [(String, Binding<String>)]) -> some View {
         HStack(spacing: 8) {
@@ -179,13 +181,13 @@ struct TUSManualRecordForm: View {
         let count = workspace.journal.catalog.sources.first { $0.id == source }?.pageCount
         var pages: PageSpan?
         var questions: QuestionResult?
-        if source != nil {
-            switch StudyPageEditPreview.candidate(first: first, last: last, pageCount: count) {
+        if source != nil || isExam {
+            if source != nil { switch StudyPageEditPreview.candidate(first: first, last: last, pageCount: count) {
             case .cleared: break
             case .span(let span): pages = span
             case .invalid: problem = "İlk ve son sayfayı kontrol et."; return
             case .outsideSource(let n): problem = "Bu kitap \(n) sayfa."; return
-            }
+            } }
             let filled = [correct, incorrect, blank].filter { !$0.isEmpty }
             if !filled.isEmpty {
                 guard filled.allSatisfy({ number($0) != nil }),
@@ -197,8 +199,8 @@ struct TUSManualRecordForm: View {
         }
         let rating = source == nil ? nil : RecallRating(rawValue: recall)
         let book = source ?? UnassignedStudy.sourceID
-        let work: PilotStudyPhase = source == nil ? UnassignedStudy.phase : phase
-        let text = isExam && questions != nil ? MockExams.markedNote(note) : note
+        let work: PilotStudyPhase = source != nil ? phase : isExam ? .questions : UnassignedStudy.phase
+        let text = source == nil && isExam ? MockExams.markedNote(note) : note
         guard let record = try? StudyWorkRecord(id: RecordID(recordID), day: day, sourceID: RecordID(book), topicID: topic.map { RecordID($0) },
                                                 pages: pages, secondsByPhase: minutes > 0 ? [work.domain: TimeInterval(minutes * 60)] : [:],
                                                 questions: questions, recall: rating, note: text) else {

@@ -423,12 +423,12 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
         let projection = try projection()
         let dawn = try day.start(in: zone).addingTimeInterval(Double(LocalDay.planningRolloverMinutes * 60))
         let sessions = Dictionary(projection.coordinator.sessions.values.map { ($0.sessionID.rawValue, $0) }, uniquingKeysWith: { a, _ in a })
-        let past = try savedRuns(on: day.adding(days: -1), in: zone, projection: projection, session: sessionOfRecord)
+        let before = try day.adding(days: -1)
+        let past = try savedRuns(on: before, in: zone, projection: projection, session: sessionOfRecord)
         return try past.compactMap { run in
-            guard let all = sessions[run.session]?.closedIntervals.sorted(by: { $0.start < $1.start }),
-                  let first = all.first, first.start < dawn else { return nil }
-            let days = try StudyDayShare.days(all, in: zone), start = days[0]
-            let sitting = zip(all, days).filter { $0.1 == start }.map(\.0), parts = sitting.filter { $0.end > dawn }
+            guard let all = sessions[run.session]?.closedIntervals.sorted(by: { $0.start < $1.start }) else { return nil }
+
+            let sitting = zip(all, try StudyDayShare.days(all, in: zone)).filter { $0.1 == before }.map(\.0), parts = sitting.filter { $0.end > dawn }
 
             guard abs(sitting.reduce(0) { $0 + $1.seconds } - run.seconds) < 1 else { return nil }
             let seconds = parts.reduce(0.0) { sum, i in

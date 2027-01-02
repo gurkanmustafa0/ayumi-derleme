@@ -311,4 +311,27 @@ final class List26UITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kitapsiz soru, Atanmamış' AND label CONTAINS 'tekrar'")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(app.datePickers.count, 0)
     }
+
+
+    func testAMockExamIsChosenInTheBooksPlace() {
+        let app = start("tus-kayitlar")
+        let add = app.buttons["Çalışma kaydı ekle"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Denemeler"].exists)
+        add.tap()
+        let book = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kitap'")).firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 5)); book.tap()
+        let exam = app.buttons["Deneme"].firstMatch
+        XCTAssertTrue(exam.waitForExistence(timeout: 5)); exam.tap()
+        for (name, text) in [("Doğru", "70"), ("Yanlış", "20"), ("Boş", "10")] {
+            let field = app.textFields[name].firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 5)); field.tap(); field.typeText(text)
+        }
+        XCTAssertEqual(app.switches.count, 0)
+        XCTAssertFalse(app.textFields["İlk"].exists)
+        app.navigationBars.buttons["Kaydet"].firstMatch.tap()
+        let list = app.buttons["Denemeler"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 10)); list.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Net 65'")).firstMatch.waitForExistence(timeout: 5))
+    }
 }

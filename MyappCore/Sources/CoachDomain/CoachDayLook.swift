@@ -41,9 +41,7 @@ extension CoachPilotState {
 
 
         for c in r.completed.sorted(by: { ($0.isUntimed ? Int.max : $0.start, $0.taskID.uuidString) < ($1.isUntimed ? Int.max : $1.start, $1.taskID.uuidString) }) {
-            if c.auto != nil, c.minutes != nil {
-                out.append("Gerçekleşen: \(title(c.taskID)), gece oturumunda bitti (süresi başladığı güne yazıldı)")
-            } else if let said = c.minutes {
+            if let said = c.minutes {
                 out.append("Gerçekleşen: \(title(c.taskID)), \(TodayText.duration(said)) sürdü (saati bilinmiyor)")
             } else if c.auto != nil {
                 out.append("Gerçekleşen: \(title(c.taskID)), uygulama kayıttan kendisi işaretledi (saati bilinmiyor)")

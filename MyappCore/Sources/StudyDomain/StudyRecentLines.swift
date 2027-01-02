@@ -24,6 +24,8 @@ public enum StudyRecentLines {
             if let s = sources[r.sourceID.rawValue] {
                 let title = clean(s.title), course = clean(s.course)
                 parts.append(title.localizedCaseInsensitiveContains(course) ? title : course + " · " + title)
+            } else if MockExams.isBookless(r) {
+                parts.append(MockExams.noteMark)
             } else if UnassignedStudy.isUnassigned(r.sourceID.rawValue) {
                 parts.append("kitap atanmadı")
             } else {
@@ -47,10 +49,10 @@ public enum StudyRecentLines {
     public static func dayLines(records: [StudyWorkRecord], catalog: StudyCatalog, on day: LocalDay) -> [String] {
         let sources = Dictionary(catalog.sources.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let topics = Dictionary(catalog.topics.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        struct Key: Hashable { let source: UUID; let topic: UUID? }
+        struct Key: Hashable { let source: UUID; let topic: UUID?; let exam: Bool }
         var order: [Key] = [], groups: [Key: [StudyWorkRecord]] = [:]
         for r in records where r.day == day {
-            let key = Key(source: r.sourceID.rawValue, topic: r.topicID?.rawValue)
+            let key = Key(source: r.sourceID.rawValue, topic: r.topicID?.rawValue, exam: MockExams.isBookless(r))
             if groups[key] == nil { order.append(key) }
             groups[key, default: []].append(r)
         }
@@ -60,6 +62,8 @@ public enum StudyRecentLines {
             if let s = sources[key.source] {
                 let title = clean(s.title), course = clean(s.course)
                 name = title.localizedCaseInsensitiveContains(course) ? title : course + " · " + title
+            } else if key.exam {
+                name = MockExams.noteMark
             } else if UnassignedStudy.isUnassigned(key.source) {
                 name = "kitap atanmadı"
             } else {

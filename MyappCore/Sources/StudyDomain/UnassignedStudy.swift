@@ -162,6 +162,7 @@ public struct StudyFinishDraft: Codable, Equatable, Sendable {
     public var blank = ""
 
     public var recall = 0
+
     public var isExam = false
 
     public var day: PilotStudyDay?

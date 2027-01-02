@@ -349,7 +349,10 @@ extension PilotStudyWorkspace {
 
 
         let named = book.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
-        if named == nil {
+        if named == nil, exam, correct != nil {
+
+            guard topic == nil, first == nil, last == nil else { throw StudyCoachRefusal("Denemede sayfa ya da konu yok; kitabını da söyle.") }
+        } else if named == nil {
             guard minutes != nil else { throw StudyCoachRefusal("Hangi kitap? Kitapsız yalnız süre yazılabilir.") }
             guard topic == nil, first == nil, last == nil, correct == nil, incorrect == nil, blank == nil else {
                 throw StudyCoachRefusal("Sayfa, konu ya da soru yazmak için kitabını da söyle.")
@@ -393,7 +396,7 @@ extension PilotStudyWorkspace {
                 throw StudyCoachRefusal("\(day.description) günü \"\(of)\" için \(minutes) dk zaten \(how); aynı çalışma olabilir diye ikinci kez yazmadım. Gerçekten ayrı bir çalışmaysa TUS ekranındaki kayıt formundan elle ekle.")
             }
             let p = phase ?? fillingPhase(for: RecordID(b.id), on: day)
-                ?? (named == nil ? UnassignedStudy.phase : .bookFilling)
+                ?? (named != nil ? .bookFilling : exam ? .questions : UnassignedStudy.phase)
             seconds[p.domain] = TimeInterval(minutes * 60)
             text = ChatStudyTime.markedNote(text)
         } else {
@@ -402,7 +405,7 @@ extension PilotStudyWorkspace {
         let record = try StudyWorkRecord(id: RecordID(recordID), day: day, sourceID: RecordID(b.id), topicID: t.map { RecordID($0.id) },
                                          pages: pages, secondsByPhase: seconds, questions: q, note: text)
         try appendStudy(PilotStudyEvent(operation: id, mutation: .save(record: PilotStudyRecord(record), fromTimer: false)))
-        try planReviewAfter(record, planReview)
+        if named != nil { try planReviewAfter(record, planReview) }
     }
 
 

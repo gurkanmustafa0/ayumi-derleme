@@ -236,6 +236,8 @@ extension CoachCommand {
 
 
             if args["book"] == nil, minutes != nil, args["topic"] == nil, args["firstPage"] == nil, args["correct"] == nil { }
+
+            else if args["book"] == nil, args["exam"] == .bool(true), args["topic"] == nil, args["firstPage"] == nil { }
             else { guard needBook() else { return nil } }
             guard optional("topic"), pages(), questions(), optional("note", limit: 200), flag("exam") else { return nil }
             if args["phase"] != nil {
@@ -439,7 +441,7 @@ extension CoachCommand {
             default: return "Açık TUS oturumunu kaydetmeden sil (süresi hiçbir yere yazılmaz)"
             }
         case .logStudy:
-            var parts = [string("book") == nil ? "kitap atanmadı" : book]
+            var parts = [string("book") != nil ? book : bool("exam") == true ? "Deneme" : "kitap atanmadı"]
             if let t = string("topic") { parts.append(t) }
             parts.append(date ?? "")
             if let m = minutes {
@@ -448,7 +450,7 @@ extension CoachCommand {
             }
             if let span { parts.append(span) }
             if let q = q() { parts.append(q) }
-            if bool("exam") == true { parts.append("deneme sınavı") }
+            if bool("exam") == true, string("book") != nil { parts.append("deneme sınavı") }
             if let n = string("note") { parts.append("not: \(n)") }
             return (minutes == nil ? "TUS kaydı (süresiz): " : "TUS süresi (elle söylendi): ") + parts.joined(separator: " · ")
         case .editStudyRecord:
