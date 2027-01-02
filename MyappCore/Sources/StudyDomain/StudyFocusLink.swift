@@ -38,12 +38,17 @@ public enum StudyFocusLink {
         private var closingTried = false
 
 
-        private var awaited: UUID?
+
+        private var opening: UUID?, closings: [UUID] = []
+
+
+        private var reopens = false
         public init(held: Bool) { self.held = held }
 
 
 
         public mutating func stopwatch(enabled: Bool, wasRunning: Bool, isRunning: Bool) -> Step? {
+            reopens = enabled && isRunning && !closings.isEmpty
             if isRunning, waiting == .off { waiting = nil; return nil }
             if !isRunning, waiting == .on { waiting = nil; held = false; return nil }
             guard let step = StudyFocusLink.step(enabled: enabled, held: held, wasRunning: wasRunning, isRunning: isRunning) else { return nil }
@@ -70,19 +75,33 @@ public enum StudyFocusLink {
             guard let step = waiting else { return nil }
             waiting = nil
             guard inFront else { if step == .on { held = false }; return nil }
-            if step == .off { closingTried = true }
-            awaited = run
+            if step == .off { closingTried = true; closings.append(run) } else { opening = run; closings = []; reopens = false }
             return step
         }
 
-        public mutating func came(back outcome: Outcome, of run: UUID?) {
-            guard let run, run == awaited else { return }
-            awaited = nil
+
+        public mutating func came(back outcome: Outcome, of run: UUID?, enabled: Bool) -> Step? {
+            guard let run else { return nil }
+            var again = false
+            if outcome.step == .on {
+                guard run == opening else { return nil }
+                opening = nil
+            } else {
+                guard let at = closings.firstIndex(of: run) else { return nil }
+                closings.removeFirst(at + 1)
+                if closings.isEmpty { again = reopens && enabled; reopens = false }
+            }
             switch outcome {
             case .done(.off): held = false; closingTried = false
             case .cancelled(.on), .failed(.on): held = false
             case .done(.on), .cancelled(.off), .failed(.off): break
             }
+            guard !held else { return nil }
+
+            if waiting == .off { waiting = nil }
+            guard again else { return nil }
+            ask(.on)
+            return .on
         }
     }
 

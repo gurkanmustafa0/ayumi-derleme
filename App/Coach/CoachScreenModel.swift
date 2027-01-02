@@ -1925,7 +1925,10 @@ final class CoachScreenModel {
                 if keeps { receipt.keep(CoachKeptReply(id: replyID, turn: turn, result: result, bills: bills)) }
             }, saveLedger: { CoachVault.saveLedger($0, box) })
             if keeps { CoachReplyStore.release(replyID) }
-            self.ledger = ledger
+
+
+
+            self.ledger = Self.savedLedger(box)?.joined(with: ledger) ?? ledger
             let mayHaveArrived = ledger.mayHaveBilled(since: before)
             let arrived = Date(), firstText = self.firstTextAt
             let status = self.profileStatus(item, arrived: true)

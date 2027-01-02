@@ -57,7 +57,7 @@ final class StudyFocusRunner {
 
             try? await Task.sleep(nanoseconds: 700_000_000)
             guard !Task.isCancelled, let step = hold.leaves(inFront: UIApplication.shared.applicationState == .active, as: run) else { return }
-            if await !open(step, run: run) { hold.came(back: .failed(step), of: run) }
+            if await !open(step, run: run) { _ = hold.came(back: .failed(step), of: run, enabled: enabled) }
         }
     }
 
@@ -73,7 +73,7 @@ final class StudyFocusRunner {
 
     func handle(_ url: URL) -> Bool {
         guard let scheme = Self.scheme, let (outcome, run) = StudyFocusLink.outcome(url, scheme: scheme) else { return false }
-        hold.came(back: outcome, of: run)
+        if hold.came(back: outcome, of: run, enabled: enabled) != nil { send() }
         if let text = StudyFocusLink.text(outcome) { problem = text }
         return true
     }
