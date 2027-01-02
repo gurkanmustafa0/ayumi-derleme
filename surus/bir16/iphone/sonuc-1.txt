@@ -1,0 +1,25 @@
+durum 4 · ekran (440.0, 956.0)
+yeniden açıldı ["AYUMI_FRESH": "1", "AYUMI_SHOT": "tus-sira"]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	55,78	Kitaplarım
+yazı	107,124	Kitap sırası
+yazı	220,174	Sırada kitap yok.
+yazı	220,233	SIRADA OLMAYANLAR
+düğme	220,274	Örnek Fizyoloji
+43	54,274	Ekle
+yazı	119,274	Örnek Fizyoloji
+düğme	220,318	Örnek Dahiliye
+43	54,318	Ekle
+yazı	118,318	Örnek Dahiliye
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
