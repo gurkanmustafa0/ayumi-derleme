@@ -283,6 +283,9 @@ public struct CoachTurn: Sendable {
         case .addWater: return ["su ", "ict", "icm"]
         case .sleep: return ["uyu", "yat", "kalk", "uyan", "uyku"]
         case .addMeal, .addRecipeMeal: return ["yed", "ict", "ogun", "yemek", "kalori"]
+        case .logWeight: return ["tart", "kilo", "yag"]
+        case .logMeasure: return ["olc", "olct", "bel", "kilo"]
+        case .addWrongQuestion: return ["yanlis"]
         default: return []
         }
     }
@@ -292,7 +295,9 @@ public struct CoachTurn: Sendable {
 
 
     private func lacksHisWord(_ c: CoachCommand) -> Bool {
-        let all = pieces, topic = Self.topic(c)
+
+        let all = pieces, topic = Self.topic(c) + CoachStance.folded(c.cleanTitle ?? "").split(separator: " ")
+            .filter { $0.count > 2 }.map { String($0.prefix(4)) }
         let study = [.logStudy, .logSchoolStudy, .completeReview].contains(c.kind)
         func about(_ line: String) -> Bool {
 
@@ -300,7 +305,7 @@ public struct CoachTurn: Sendable {
         }
         let asks = all.contains { $0.asks && $0.line.range(of: #"(?:[dt][iu][mk]|mis[iu]m) "#, options: .regularExpression) != nil }
         guard asks || readsAsTalk else { return false }
-        return !all.contains { $0.did && (topic.isEmpty || about($0.line)) }
+        return !all.contains { $0.did && about($0.line) }
     }
 
 
@@ -324,9 +329,10 @@ public struct CoachTurn: Sendable {
     }
 
     private static func mealNames(_ title: String) -> Set<String> {
-        let time = ["saba", "ogle", "aksa", "gece", "kahv", "yeme", "ogun", "porsi", "bugu"]
+        let time = ["saba", "ogle", "aksa", "gece", "kahv", "yeme", "ogun", "porsi", "pors", "bugu", "taba", "adet", "gram", "dili", "tane", "kase", "bard"]
         return Set(CoachStance.folded(title).split(separator: " ").filter { $0.count > 2 }.map { String($0.prefix(4)) }).subtracting(time)
     }
+
 
 
 
@@ -336,7 +342,25 @@ public struct CoachTurn: Sendable {
         let names = Self.mealNames(title)
         let named = meals.filter { p in names.contains { p.line.contains(" " + $0) } }
         let alike = titles.filter { !Self.mealNames($0).isDisjoint(with: names) }.count
-        return !named.isEmpty && named.allSatisfy(\.eaten) && named.count >= alike
+        return !named.isEmpty && named.allSatisfy(\.eaten) && named.count >= alike && wrote(names)
+    }
+
+    private func wrote(_ names: Set<String>) -> Bool { names.allSatisfy { line.contains(" " + $0) } }
+
+
+
+
+
+    private func meansMeal(_ c: CoachCommand, among all: [CoachCommand]) -> Bool {
+        let title = c.cleanTitle ?? "", names = Self.mealNames(title)
+        let titles = all.filter { $0.kind == .addMeal || $0.kind == .addRecipeMeal }.map { $0.cleanTitle ?? "" }
+        if saysEaten(title, of: titles) { return true }
+        let named = names.filter { line.contains(" " + $0) }
+        let known = c.kind == .addRecipeMeal ? names.isEmpty || !named.isEmpty : named.count == names.count
+        guard known else { return false }
+        if !meals.contains(where: \.ahead) { return true }
+        let of = meals.filter { p in named.contains { p.line.contains(" " + $0) } }
+        return c.kind == .addRecipeMeal && !of.isEmpty && of.allSatisfy(\.eaten)
     }
 
 
@@ -408,10 +432,7 @@ public struct CoachTurn: Sendable {
                 return "Daha önce bıraktığını yazdın; bu, sayacı şu anki saatle kapatır."
             }
         case .addMeal, .addRecipeMeal:
-            let titles = all.filter { $0.kind == .addMeal || $0.kind == .addRecipeMeal }.map { $0.cleanTitle ?? "" }
-
-
-            if meals.contains(where: \.ahead), !saysEaten(command.cleanTitle ?? "", of: titles) { return "Bu öğünü henüz yememiş olabilirsin." }
+            if !meansMeal(command, among: all) { return "Bu öğünü yediğini sözünden çıkaramadım." }
         case .addEvent:
             if uncertain, let title = command.cleanTitle {
                 let terms = CoachStance.folded(title).split(separator: " ").filter { $0.count >= 4 }

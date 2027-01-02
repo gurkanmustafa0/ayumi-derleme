@@ -703,12 +703,14 @@ public enum CoachPrompt {
 
 
     public static func searchInHisWords(_ query: String, said: String) -> String? {
-        func words(_ s: String) -> [String] { CoachStance.folded(s).split(separator: " ").map(String.init) }
+        func fold(_ s: Substring) -> String { CoachStance.folded(String(s)).split(separator: " ").joined(separator: " ") }
+        func tokens(_ s: String) -> [Substring] { s.split { !($0.isLetter || $0.isNumber || "'’-".contains($0)) } }
 
         let asking = ["arastir", "internet", "google", "nedir", "neler", "nasil", "guncel", "hakkinda", "misin", "musun", "bana", "sunu", "bunu",
                       "baksana", "bakar", "bulur", "soyle", "icin", "gore", "olan", "lutfen", "tekrar", "simdi", "kadar"]
         func subject(_ w: String) -> Bool {
-            w.count >= 3 && !asking.contains { w.hasPrefix($0) } && !["bir", "ara", "bak", "bul", "ile", "hangi", "the", "and", "for", "son", "yeni", "2026", "2027"].contains(w)
+            !w.isEmpty && !asking.contains { w.hasPrefix($0) }
+                && !["bir", "ara", "bak", "bul", "ile", "ve", "ne", "mi", "mu", "de", "da", "hangi", "the", "and", "for", "of", "in", "son", "yeni"].contains(w)
         }
         func same(_ a: String, _ b: String) -> Bool {
             if a == b { return true }
@@ -716,15 +718,11 @@ public enum CoachPrompt {
             let short = min(a.count, b.count), shared = zip(a, b).prefix { $0 == $1 }.count
             return shared >= 3 && (shared == short || shared >= 4 && shared * 5 >= short * 3)
         }
-        let asked = words(query).filter(subject)
-        let parts = said.replacingOccurrences(of: #"(?i)\s+(?:ve|ama|bu arada)\s+"#, with: "\n", options: .regularExpression)
-            .split(whereSeparator: { ",.;!?\n".contains($0) }).map(String.init)
-        let his = parts.flatMap(words).filter(subject)
-        let found = asked.filter { q in his.contains { same(q, $0) } }
-        guard !found.isEmpty, found.count * 2 >= asked.count else { return nil }
-        if found.count == asked.count { return query }
-        return parts.filter { p in words(p).filter(subject).contains { w in found.contains { same($0, w) } } }
-            .map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: ", ")
+        let asked = tokens(query).map(fold).filter { !$0.isEmpty }, his = tokens(said)
+        let about = asked.filter(subject)
+        let found = about.filter { q in his.contains { same(q, fold($0)) } }
+        guard !found.isEmpty, found.count * 2 >= about.count else { return nil }
+        return his.filter { w in asked.contains { same($0, fold(w)) } }.joined(separator: " ")
     }
 
 
