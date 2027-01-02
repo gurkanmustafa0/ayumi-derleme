@@ -878,8 +878,11 @@ final class TodayScreenModel {
             guard today == markDay, st.record(for: today).fixed.contains(where: { $0.id == block.id }) else {
                 throw CoachPilotError.dayChanged
             }
+
+
+            let saved = try st.updateSettings(s, operationID: Self.newOperation())
             _ = st.removeFixedBlock(block.id, on: today, operationID: Self.newOperation())
-            return try st.updateSettings(s, operationID: Self.newOperation())
+            return saved
         }
         syncPlanNotifications(askPermission: false)
         return message == nil
