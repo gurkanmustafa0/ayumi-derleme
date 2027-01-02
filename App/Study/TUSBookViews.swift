@@ -85,6 +85,9 @@ enum TUSBooks {
     }
 
     static let noPageCount = "Sayfa sayısını eklersen yüzde ve bitiş tahmini görünür."
+
+
+    static let fillingLine = "Doldurma sürüyor; okuma ve tekrarlar bütün kitaplar dolunca 1. sayfadan başlar."
 }
 
 

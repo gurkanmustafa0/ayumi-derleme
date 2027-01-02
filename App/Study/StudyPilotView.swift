@@ -747,8 +747,8 @@ struct StudyPilotView: View {
     }
     private func addSource() {
         if sourceTitle.trimmingCharacters(in: .whitespaces).isEmpty, !course.isEmpty { sourceTitle = course + " · " + sourceKind }
-        if let count = try? number(pageCount), count < 1 || count > TUSBookDetail.maximumPages {
-            message = "Toplam sayfa 1 ile " + String(TUSBookDetail.maximumPages) + " arasında olmalı; bilmiyorsan boş bırak."
+        if let count = try? number(pageCount), count < 1 || count > TUSBookInfo.maximumPages {
+            message = "Toplam sayfa 1 ile " + String(TUSBookInfo.maximumPages) + " arasında olmalı; bilmiyorsan boş bırak."
             return
         }
         do {
