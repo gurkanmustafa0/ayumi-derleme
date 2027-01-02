@@ -1,0 +1,62 @@
+Skipped export for List26UITests/testABookLengthIsPickedOnOneWheel(): no matching attachments
+
+Skipped export for List26UITests/testADayTakesHisColour(): no matching attachments
+
+Skipped export for List26UITests/testALaterDaysPlanIsChanged(): no matching attachments
+
+Skipped export for List26UITests/testAWeeklyTimeIsLeftOutOnOneDay(): no matching attachments
+
+Skipped export for List26UITests/testAWrongWithoutABookIsKeptAndReminded(): no matching attachments
+
+Skipped export for List26UITests/testCardsGoOnPastTheDailyLimit(): no matching attachments
+
+Skipped export for List26UITests/testNoHelperBoxOnToday(): no matching attachments
+
+Skipped export for List26UITests/testStartingWorkUnderTheStopwatchSaysWhy(): no matching attachments
+
+Exported 3 attachments for: List26UITests/testTheBooksAndABookArePlain():
+File: 49452121-9368-46A2-A71C-E392F6EE4AEF.txt, suggested name: "Complete Issue Description.txt"
+File: 2FC3DC83-4383-4163-9DDB-7193DB6896A5.txt, suggested name: "App UI hierarchy for com.example_0_B8F1AACB-2A31-4ED6-9D1C-F9C72FBC1695.myapp"
+File: 35DD8874-4DB5-4892-A764-37E375F91AB4, suggested name: "UI Snapshot 2027-01-02 at 12.40.44 PM"
+
+Skipped export for List26UITests/testTheDateOpensACalendar(): no matching attachments
+
+Skipped export for List26UITests/testTheDaysEventsAreOnToday(): no matching attachments
+
+Skipped export for List26UITests/testTheMealHasNoHourAndWorkStartsNow(): no matching attachments
+
+Skipped export for List26UITests/testTheRunningSessionGetsABook(): no matching attachments
+
+Skipped export for List26UITests/testTheTUSPromptIsCopied(): no matching attachments
+
+Skipped export for List26UITests/testWaitingReviewsAreOneTapAway(): no matching attachments
+
+Skipped export for List26UITests/testWorkThatDoesNotFitIsRemovedInPlace(): no matching attachments
+
+Skipped export for List26UITests/testWorkWithoutATimeIsTicked(): no matching attachments
+
+Skipped export for NavigationUITests/testARingOpensItsPageEveryTime(): no matching attachments
+
+Skipped export for NavigationUITests/testChangingTabsAtOnce(): no matching attachments
+
+Skipped export for NavigationUITests/testGoingBackAtOnceIsKept(): no matching attachments
+
+Skipped export for NavigationUITests/testPagesOneAfterAnother(): no matching attachments
+
+Skipped export for NavigationUITests/testRetryAsksFirst(): no matching attachments
+
+Skipped export for NavigationUITests/testTheStudyMenuOpensItsPageEveryTime(): no matching attachments
+
+Skipped export for NavigationUITests/testTheTalkHasRoomWithTheKeyboard(): no matching attachments
+
+Skipped export for Stage26UITests/testAnOldNoteFormAsksBeforeANewRecord(): no matching attachments
+
+Skipped export for Stage26UITests/testANoteBecomesWork(): no matching attachments
+
+Skipped export for Stage26UITests/testATempoIsKept(): no matching attachments
+
+Skipped export for Stage26UITests/testTheRecoveryPlanIsWritten(): no matching attachments
+
+Skipped export for Stage26UITests/testTheSimulationAnswers(): no matching attachments
+
+Generated manifest file with attachment details: /Users/runner/work/_temp/ekler/manifest.json

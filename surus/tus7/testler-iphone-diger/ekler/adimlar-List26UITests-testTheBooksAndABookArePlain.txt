@@ -1,0 +1,310 @@
+{
+  "testIdentifier" : "List26UITests/testTheBooksAndABookArePlain()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testTheBooksAndABookArePlain",
+  "testName" : "testTheBooksAndABookArePlain()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2027-01-02 at 12.40.31 PM.mp4",
+              "payloadId" : "0~vnCKkuFH2I-d8JzdQKqJI-CBFq6ONZWfmzOjlX9ixvtU1b18Gs-hlU6ogR4WVfx-x2m4nSyTuMqZeBkgjzaeHQ==",
+              "timestamp" : 1798893631.427,
+              "uuid" : "4BD52913-CBCE-47D1-828B-2B3397D74536"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798893631.427,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798893631.392,
+          "title" : "Start Test at 2027-01-02 12:40:31.392"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798893631.428,
+          "title" : "Set Up"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893631.43,
+                  "title" : "Terminate com.example.myapp:19690"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893633.459,
+                  "title" : "Setting up automation session"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893636.252,
+                  "title" : "Wait for com.example.myapp to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798893631.43,
+              "title" : "Launch com.example.myapp"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798893631.429,
+          "title" : "Open com.example.myapp"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893640.305,
+                  "title" : "Checking existence of `\"library-now\" Any`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798893640.304,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"library-now\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798893639.294,
+          "title" : "Waiting 20.0s for \"library-now\" Any to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798893640.777,
+          "title" : "Checking existence of `\"Kitap sırası\" Button`"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798893640.896,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798893640.9,
+              "title" : "Find the \"Kitaplarım menüsü\" Button"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798893641.01,
+              "title" : "Check for interrupting elements affecting \"Kitaplarım menüsü\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893641.136,
+                  "title" : "Scroll element to visible"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893641.141,
+                  "title" : "Find the \"Kitaplarım menüsü\" Button"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893641.339,
+                  "title" : "Computed hit point {-1, -1} after scrolling to visible"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893641.344,
+                  "title" : "Failed: Failed to scroll to visible (by AX action) Button, {{372.7, 131.1}, {29.1, 14.5}}, label: 'Kitaplarım menüsü', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 20359, elementOrHash.elementID: 4396621856.65"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798893641.09,
+              "title" : "Synthesize event"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893642.349,
+                  "title" : "Wait for com.example.myapp to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893642.351,
+                  "title" : "Find the \"Kitaplarım menüsü\" Button"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893642.488,
+                  "title" : "Check for interrupting elements affecting \"Kitaplarım menüsü\" Button"
+                },
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798893642.583,
+                      "title" : "Scroll element to visible"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798893642.586,
+                      "title" : "Find the \"Kitaplarım menüsü\" Button"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798893642.737,
+                      "title" : "Computed hit point {-1, -1} after scrolling to visible"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798893642.743,
+                      "title" : "Failed: Failed to scroll to visible (by AX action) Button, {{372.7, 131.1}, {29.1, 14.5}}, label: 'Kitaplarım menüsü', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 20359, elementOrHash.elementID: 4396621856.65"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893642.55,
+                  "title" : "Synthesize event"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798893642.348,
+              "title" : "Retrying `Tap \"Kitaplarım menüsü\" Button` (attempt #2)"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893643.749,
+                  "title" : "Wait for com.example.myapp to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893643.753,
+                  "title" : "Find the \"Kitaplarım menüsü\" Button"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893643.864,
+                  "title" : "Check for interrupting elements affecting \"Kitaplarım menüsü\" Button"
+                },
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798893643.952,
+                      "title" : "Scroll element to visible"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798893643.958,
+                      "title" : "Find the \"Kitaplarım menüsü\" Button"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798893644.145,
+                      "title" : "Computed hit point {-1, -1} after scrolling to visible"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798893644.148,
+                      "title" : "Failed: Failed to scroll to visible (by AX action) Button, {{372.7, 131.1}, {29.1, 14.5}}, label: 'Kitaplarım menüsü', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 20359, elementOrHash.elementID: 4396621856.65"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798893643.919,
+                  "title" : "Synthesize event"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798893643.748,
+              "title" : "Retrying `Tap \"Kitaplarım menüsü\" Button` (attempt #3)"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798893640.896,
+          "title" : "Tap \"Kitaplarım menüsü\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798893644.151,
+          "title" : "Requesting snapshot of accessibility hierarchy for app with pid 20359"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "",
+              "name" : "Complete Issue Description.txt",
+              "uuid" : "1C6CFB3A-A909-47BF-B535-D6E2ECE4FDA4"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_B8F1AACB-2A31-4ED6-9D1C-F9C72FBC1695.myapp",
+              "payloadId" : "0~n_CDQZZI_BivqrY7z0uxcRqiB5tJ76ESbGBfkKIyzcEJKpswHaNlefqkyif4GCwa2Ab3_GRCEfKtSXAi6XZK9w==",
+              "timestamp" : 1798893644.244,
+              "uuid" : "2FC3DC83-4383-4163-9DDB-7193DB6896A5"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 12.40.44 PM",
+              "payloadId" : "0~A07nqzKS0G-1HVPN3zYsbNtXME0BpZ0VtUOiT91LEaieyFLtdQdg-gr_4otJFTgx-xDJ_1g8MP-464EMWKXxRw==",
+              "timestamp" : 1798893644.244,
+              "uuid" : "35DD8874-4DB5-4892-A764-37E375F91AB4"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "Complete Issue Description"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798893644.244,
+              "title" : "App UI hierarchy for com.example.myapp"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798893644.244,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "List26UITests.testTheBooksAndABookArePlain()"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "@objc List26UITests.testTheBooksAndABookArePlain()"
+            }
+          ],
+          "isAssociatedWithFailure" : true,
+          "startTime" : 1798893644.244,
+          "title" : "Failed to failed to scroll to visible (by AX action) Button, {{372.7, 131.1}, {29.1, 14.5}}, label: 'Kitaplarım menüsü', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 20359, elementOrHash.elementID: 4396621856.65. (Underlying Error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 20359, elementOrHash.elementID: 4396621856.65)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798893645.332,
+          "title" : "Tear Down"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "4BA7819A-D187-4066-ABFB-9F047FF75D27",
+        "deviceName" : "test",
+        "modelName" : "iPhone 16 Pro Max",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}
