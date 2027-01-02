@@ -1,0 +1,19 @@
+durum 4 · ekran (834.0, 1210.0)
+yeniden açıldı ["AYUMI_FRESH": "1", "AYUMI_SHOT": "tus-kitap"]
+beklendi
+dokunuldu: Toplam video
+beklendi
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+1	417,605	açılır pencereyi kapat
+düğme	417,592	Sayfa Yakalayıcı = İçerik gizleniyor
+1	179,613	Vazgeç
+düğme	179,613	Vazgeç
+yazı	417,613	Toplam video
+1	655,613	Kaydet
+düğme	655,613	Kaydet
+38	280,765	Saat
+39	280,765	 = 0 sa
+38	554,765	Dakika
+39	554,765	 = 0 dk
