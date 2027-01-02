@@ -1,0 +1,442 @@
+{
+  "testIdentifier" : "List26UITests/testAVideoIsWatchedWithASwipeAndTheTargetTurns()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testAVideoIsWatchedWithASwipeAndTheTargetTurns",
+  "testName" : "testAVideoIsWatchedWithASwipeAndTheTargetTurns()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2027-01-02 at 05.04.29 PM.mp4",
+              "payloadId" : "0~UtfK_IV8IIq3o9RBl3R0ShXYK_nmDW0mI1qaBU_RfZZF1maT54zIlSC_vSZ5cfIdg8hEyAQxscxJaeyoi59OOQ==",
+              "timestamp" : 1798909469.972,
+              "uuid" : "A62B577F-2557-4541-9C8A-4A17A1EF1A03"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909469.972,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909469.916,
+          "title" : "Start Test at 2027-01-02 17:04:29.916"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909469.973,
+          "title" : "Set Up"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909469.978,
+                  "title" : "Terminate com.example.myapp:15691"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909472.842,
+                  "title" : "Setting up automation session"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909475.054,
+                  "title" : "Wait for com.example.myapp to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909469.977,
+              "title" : "Launch com.example.myapp"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909469.975,
+          "title" : "Open com.example.myapp"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909479.841,
+                  "title" : "Checking existence of `Button (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909479.841,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909478.768,
+          "title" : "Waiting 20.0s for Button (First Match) to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909481.819,
+          "title" : "Find the Button (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909483.635,
+          "title" : "Find the \"Kardiyovasküler, Sırada\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909484.615,
+          "title" : "Find the \"Kardiyovasküler, Sırada\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909485.861,
+          "title" : "Find the \"Kardiyovasküler, Sırada\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 05.04.49 PM",
+              "payloadId" : "0~mGUv2B5gh7A-vWzaX42d_QUUyvsT2_dQI3afVm8ltkPdCAqyV8V9VPV6bDJ8k3VE4QkSAjTZFWFyAY6HHVtx0w==",
+              "timestamp" : 1798909489.763,
+              "uuid" : "C41152E5-9236-467F-8F71-2F0AB63BBEC6"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909487.698,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909487.715,
+              "title" : "Find the \"Kardiyovasküler, Sırada\" Button"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909489.165,
+              "title" : "Check for interrupting elements affecting \"Kardiyovasküler, Sırada\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 05.04.49 PM",
+                  "payloadId" : "0~mGUv2B5gh7A-vWzaX42d_QUUyvsT2_dQI3afVm8ltkPdCAqyV8V9VPV6bDJ8k3VE4QkSAjTZFWFyAY6HHVtx0w==",
+                  "timestamp" : 1798909489.763,
+                  "uuid" : "C41152E5-9236-467F-8F71-2F0AB63BBEC6"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909489.763,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909489.221,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909489.764,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909487.698,
+          "title" : "Tap \"Kardiyovasküler, Sırada\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909491.15,
+          "title" : "Checking existence of `\"4 sa 50 dk\" StaticText`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"4 sa 50 dk\" StaticText`_0_1F4059E1-5AF0-4C38-A3F6-8AF4B70907FB.txt",
+              "payloadId" : "0~xGLF2t1U4D4QY6jPo7b4D0fxHZB5K-rxhaHkv8jjGf8KcO0YG70HMZFWjIUzXep3rgc23AbvYXL_gCSss3d-8A==",
+              "timestamp" : 1798909493.778,
+              "uuid" : "B698FEDC-4EB1-46A1-9C3F-1E2BBE82AC6D"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"4 sa 50 dk\" StaticText`_0_CBBE219D-6C55-4DFC-B136-8C1DBCAC2282.txt",
+              "payloadId" : "0~xGLF2t1U4D4QY6jPo7b4D0fxHZB5K-rxhaHkv8jjGf8KcO0YG70HMZFWjIUzXep3rgc23AbvYXL_gCSss3d-8A==",
+              "timestamp" : 1798909494.793,
+              "uuid" : "1901AC6C-5B8F-4E1D-BBCD-918C70CEEDB7"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"4 sa 50 dk\" StaticText`_0_3BBCD6B3-258D-4769-ADA3-CDADCBF48453.txt",
+              "payloadId" : "0~xGLF2t1U4D4QY6jPo7b4D0fxHZB5K-rxhaHkv8jjGf8KcO0YG70HMZFWjIUzXep3rgc23AbvYXL_gCSss3d-8A==",
+              "timestamp" : 1798909495.784,
+              "uuid" : "76D0735B-CEDE-44B2-A44B-962F9B440D85"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"4 sa 50 dk\" StaticText`_0_26ABF185-A830-4B52-8185-1CCB1F91E033.txt",
+              "payloadId" : "0~xGLF2t1U4D4QY6jPo7b4D0fxHZB5K-rxhaHkv8jjGf8KcO0YG70HMZFWjIUzXep3rgc23AbvYXL_gCSss3d-8A==",
+              "timestamp" : 1798909496.826,
+              "uuid" : "FBF753E6-EB56-4140-A39F-082AB33EA456"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"4 sa 50 dk\" StaticText`_0_B63D7E25-6A9D-48FB-84F8-BBE5B668B33C.txt",
+              "payloadId" : "0~xGLF2t1U4D4QY6jPo7b4D0fxHZB5K-rxhaHkv8jjGf8KcO0YG70HMZFWjIUzXep3rgc23AbvYXL_gCSss3d-8A==",
+              "timestamp" : 1798909497.809,
+              "uuid" : "D0EDBF9B-0857-43C8-A5F6-B6D3DB1F34CE"
+            }
+          ],
+          "childActivities" : [
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"4 sa 50 dk\" StaticText`_0_1F4059E1-5AF0-4C38-A3F6-8AF4B70907FB.txt",
+                  "payloadId" : "0~xGLF2t1U4D4QY6jPo7b4D0fxHZB5K-rxhaHkv8jjGf8KcO0YG70HMZFWjIUzXep3rgc23AbvYXL_gCSss3d-8A==",
+                  "timestamp" : 1798909493.778,
+                  "uuid" : "B698FEDC-4EB1-46A1-9C3F-1E2BBE82AC6D"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909493.641,
+                  "title" : "Checking existence of `\"4 sa 50 dk\" StaticText`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909493.774,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909493.778,
+                  "title" : "Debug description for `\"4 sa 50 dk\" StaticText`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909493.64,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"4 sa 50 dk\" StaticText`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"4 sa 50 dk\" StaticText`_0_CBBE219D-6C55-4DFC-B136-8C1DBCAC2282.txt",
+                  "payloadId" : "0~xGLF2t1U4D4QY6jPo7b4D0fxHZB5K-rxhaHkv8jjGf8KcO0YG70HMZFWjIUzXep3rgc23AbvYXL_gCSss3d-8A==",
+                  "timestamp" : 1798909494.793,
+                  "uuid" : "1901AC6C-5B8F-4E1D-BBCD-918C70CEEDB7"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909494.596,
+                  "title" : "Checking existence of `\"4 sa 50 dk\" StaticText`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909494.793,
+                  "title" : "Debug description for `\"4 sa 50 dk\" StaticText`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909494.793,
+                  "title" : "Capturing element debug description"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909494.595,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"4 sa 50 dk\" StaticText`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"4 sa 50 dk\" StaticText`_0_3BBCD6B3-258D-4769-ADA3-CDADCBF48453.txt",
+                  "payloadId" : "0~xGLF2t1U4D4QY6jPo7b4D0fxHZB5K-rxhaHkv8jjGf8KcO0YG70HMZFWjIUzXep3rgc23AbvYXL_gCSss3d-8A==",
+                  "timestamp" : 1798909495.784,
+                  "uuid" : "76D0735B-CEDE-44B2-A44B-962F9B440D85"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909495.621,
+                  "title" : "Checking existence of `\"4 sa 50 dk\" StaticText`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909495.784,
+                  "title" : "Debug description for `\"4 sa 50 dk\" StaticText`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909495.784,
+                  "title" : "Capturing element debug description"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909495.621,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"4 sa 50 dk\" StaticText`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"4 sa 50 dk\" StaticText`_0_26ABF185-A830-4B52-8185-1CCB1F91E033.txt",
+                  "payloadId" : "0~xGLF2t1U4D4QY6jPo7b4D0fxHZB5K-rxhaHkv8jjGf8KcO0YG70HMZFWjIUzXep3rgc23AbvYXL_gCSss3d-8A==",
+                  "timestamp" : 1798909496.826,
+                  "uuid" : "FBF753E6-EB56-4140-A39F-082AB33EA456"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909496.597,
+                  "title" : "Checking existence of `\"4 sa 50 dk\" StaticText`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909496.825,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909496.826,
+                  "title" : "Debug description for `\"4 sa 50 dk\" StaticText`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909496.596,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"4 sa 50 dk\" StaticText`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"4 sa 50 dk\" StaticText`_0_B63D7E25-6A9D-48FB-84F8-BBE5B668B33C.txt",
+                  "payloadId" : "0~xGLF2t1U4D4QY6jPo7b4D0fxHZB5K-rxhaHkv8jjGf8KcO0YG70HMZFWjIUzXep3rgc23AbvYXL_gCSss3d-8A==",
+                  "timestamp" : 1798909497.809,
+                  "uuid" : "D0EDBF9B-0857-43C8-A5F6-B6D3DB1F34CE"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909497.597,
+                  "title" : "Checking existence of `\"4 sa 50 dk\" StaticText`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909497.809,
+                  "title" : "Debug description for `\"4 sa 50 dk\" StaticText`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798909497.809,
+                  "title" : "Capturing element debug description"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909497.597,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"4 sa 50 dk\" StaticText`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909497.81,
+              "title" : "Checking existence of `\"4 sa 50 dk\" StaticText`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909492.589,
+          "title" : "Waiting 5.0s for \"4 sa 50 dk\" StaticText to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_A5CC757E-15E5-420E-9DA1-93DA57CA6680.myapp",
+              "payloadId" : "0~MVoh8T9LH86N9Q-eONwJd_eEAlh1Z0lX_FnRXON-6NHlIB0MS7gkp7qgr1xDC32BU7dZTxdWhOv3uQMYAGc7Tg==",
+              "timestamp" : 1798909498.176,
+              "uuid" : "FABA0E32-0385-4B4D-8CF3-22F0DAD2CFE5"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 05.04.58 PM",
+              "payloadId" : "0~q6zC-y61YMmlZKDEZbaxb00aOY2P3bixakeIWueqtzgD1qMcXrsV77vNV4odlRRLb8hMeX5tYsuDkvIguo3bTg==",
+              "timestamp" : 1798909498.176,
+              "uuid" : "E43E3F31-2293-4D91-8DB5-39C7B0DDC198"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909498.081,
+              "title" : "Requesting snapshot of accessibility hierarchy for app with pid 16587"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909498.176,
+              "title" : "App UI hierarchy for com.example.myapp"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798909498.176,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909498.079,
+          "title" : "Collecting debug information to assist test failure triage"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "List26UITests.testAVideoIsWatchedWithASwipeAndTheTargetTurns()"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "@objc List26UITests.testAVideoIsWatchedWithASwipeAndTheTargetTurns()"
+            }
+          ],
+          "isAssociatedWithFailure" : true,
+          "startTime" : 1798909498.19,
+          "title" : "XCTAssertTrue failed"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798909499.808,
+          "title" : "Tear Down"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "EB7DC5A9-02B2-4F91-94CF-B3E6AF02033F",
+        "deviceName" : "test",
+        "modelName" : "iPhone 16 Pro Max",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}
