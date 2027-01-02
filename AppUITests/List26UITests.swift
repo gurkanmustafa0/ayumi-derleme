@@ -300,8 +300,10 @@ final class List26UITests: XCTestCase {
         XCTAssertTrue(chapter.waitForExistence(timeout: 20))
         for _ in 0..<4 where !chapter.isHittable { app.swipeUp() }
         chapter.tap()
-        let video = app.staticTexts["4 sa 50 dk"].firstMatch.exists ? app.staticTexts["4 sa 50 dk"].firstMatch
-            : app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Video' AND label CONTAINS '4 sa 50 dk' AND NOT label CONTAINS 'toplam'")).firstMatch
+
+
+        XCTAssertTrue(app.buttons["Videoyu ekle"].firstMatch.waitForExistence(timeout: 5))
+        let video = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Video' AND label CONTAINS '4 sa 50 dk' AND NOT label CONTAINS 'toplam'")).firstMatch
         XCTAssertTrue(video.waitForExistence(timeout: 5))
         video.swipeLeft(velocity: .slow)
         let seen = app.buttons["İzledim"].firstMatch
@@ -365,7 +367,10 @@ final class List26UITests: XCTestCase {
         XCTAssertTrue(exam.waitForExistence(timeout: 5)); exam.tap()
         for (name, text) in [("Doğru", "70"), ("Yanlış", "20"), ("Boş", "10")] {
             let field = app.textFields[name].firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5)); field.tap(); field.typeText(text)
+            XCTAssertTrue(field.waitForExistence(timeout: 5)); field.tap()
+
+            if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
+            field.typeText(text)
         }
         XCTAssertEqual(app.switches.count, 0)
         XCTAssertFalse(app.textFields["İlk"].exists)

@@ -21,9 +21,8 @@ extension PilotFillStage.Topic {
 
     mutating func replaceVideos(_ new: [PilotFillStage.Video]) {
         let kept = Set(new.map(\.id))
-        let titles = Set(new.filter { $0.watched != nil }.compactMap(\.title))
 
-        let gone = videos.filter { v in v.watched != nil && !kept.contains(v.id) && !(v.title.map(titles.contains) ?? false) }
+        let gone = videos.filter { $0.watched != nil && !kept.contains($0.id) }
         marks?.gone += gone.compactMap { v in v.watched.map { .init(minutes: v.minutes, mark: $0) } }
         videos = new
     }

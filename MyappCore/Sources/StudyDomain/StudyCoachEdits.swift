@@ -615,15 +615,36 @@ extension PilotStudyWorkspace {
         let b = try coachBook(book)
         let c = try coachChapter(b, chapter)
         let old = fillStage?.topic(c.id)?.videos ?? []
-
-        var marked = old.filter { $0.watched != nil }
-        let new = videos.map { v -> PilotFillStage.Video in
-            let fresh = PilotFillStage.Video(title: v.title, minutes: v.minutes)
-            guard let i = marked.firstIndex(where: { fresh.title == nil ? $0.title == nil && $0.minutes == v.minutes : $0.title == fresh.title }) else { return fresh }
-            return .init(title: v.title, minutes: v.minutes, watched: marked.remove(at: i).watched)
-        }
+        let new = Self.sameVideos(old, in: videos.map { .init(title: $0.title, minutes: $0.minutes) })
         try editFill { $0.updatingTopic(c.id) { $0.replaceVideos(new) } }
         return old
+    }
+
+
+
+
+
+    static func sameVideos(_ old: [PilotFillStage.Video], in written: [PilotFillStage.Video]) -> [PilotFillStage.Video] {
+        var result = written
+        var left = old
+        var open = Set(written.indices)
+        func keep(_ i: Int, as j: Int) {
+            let v = left.remove(at: j)
+            result[i] = .init(id: v.id, title: written[i].title, minutes: written[i].minutes, watched: v.watched)
+            open.remove(i)
+        }
+        func same(_ a: PilotFillStage.Video, _ b: PilotFillStage.Video) -> Bool { a.title == b.title && a.minutes == b.minutes }
+        for i in written.indices {
+            let fewer = written.filter { same($0, written[i]) }.count < old.filter { same($0, written[i]) }.count
+            if let j = (fewer ? left.firstIndex { same($0, written[i]) && $0.watched == nil } : nil)
+                ?? left.firstIndex(where: { same($0, written[i]) }) { keep(i, as: j) }
+        }
+        for i in written.indices where open.contains(i) && written[i].title != nil {
+            let title = written[i].title
+            if open.filter({ written[$0].title == title }).count == 1, left.filter({ $0.title == title }).count == 1,
+               let j = left.firstIndex(where: { $0.title == title }) { keep(i, as: j) }
+        }
+        return result
     }
 
 

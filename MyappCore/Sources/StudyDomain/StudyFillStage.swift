@@ -343,6 +343,12 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
             var t = t
             if let f = t.filled, !keep(f.day) { t.filled = nil }
             if let r = t.remaining, !keep(r.day) { t.remaining = nil }
+
+
+
+            for i in t.videos.indices {
+                if let w = t.videos[i].watched, !keep(w.day) { t.videos[i].watched = nil }
+            }
             return t
         }
         return next
