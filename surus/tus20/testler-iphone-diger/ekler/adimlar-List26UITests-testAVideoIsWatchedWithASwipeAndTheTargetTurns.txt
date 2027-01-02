@@ -1,0 +1,437 @@
+{
+  "testIdentifier" : "List26UITests/testAVideoIsWatchedWithASwipeAndTheTargetTurns()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testAVideoIsWatchedWithASwipeAndTheTargetTurns",
+  "testName" : "testAVideoIsWatchedWithASwipeAndTheTargetTurns()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2027-01-02 at 05.23.40 PM.mp4",
+              "payloadId" : "0~UtgHOc2FLpTE0p01Z0QB2E8Z9JKD7rtv-jgl0pnostONQyUsntxHlbilWjVyLuICu-uI1ZwOZzbEc8jRfHktWw==",
+              "timestamp" : 1798910620.465,
+              "uuid" : "76B53A32-2228-42B5-8197-6D8DEC89A17F"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910620.465,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798910620.383,
+          "title" : "Start Test at 2027-01-02 17:23:40.382"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798910620.466,
+          "title" : "Set Up"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910620.473,
+                  "title" : "Terminate com.example.myapp:12074"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910623.227,
+                  "title" : "Setting up automation session"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910625.96,
+                  "title" : "Wait for com.example.myapp to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910620.473,
+              "title" : "Launch com.example.myapp"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798910620.472,
+          "title" : "Open com.example.myapp"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910631.113,
+                  "title" : "Checking existence of `Button (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910631.112,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798910630.056,
+          "title" : "Waiting 20.0s for Button (First Match) to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798910631.348,
+          "title" : "Find the Button (First Match)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798910631.655,
+          "title" : "Find the \"Kardiyovasküler, Sırada\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798910631.845,
+          "title" : "Find the \"Kardiyovasküler, Sırada\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798910631.969,
+          "title" : "Find the \"Kardiyovasküler, Sırada\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 05.23.52 PM",
+              "payloadId" : "0~Uw9VTgJ8pT4FGKkxoywQ03DJdGPoWCMPoH3fBwrB3jpo9ujsmLCexhZBf3Cyf7C7pd7kqtZy4M-wRS6c87xZVQ==",
+              "timestamp" : 1798910632.624,
+              "uuid" : "660AAC72-B404-4573-AA9A-C78F026C3324"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910632.107,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910632.11,
+              "title" : "Find the \"Kardiyovasküler, Sırada\" Button"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910632.253,
+              "title" : "Check for interrupting elements affecting \"Kardiyovasküler, Sırada\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 05.23.52 PM",
+                  "payloadId" : "0~Uw9VTgJ8pT4FGKkxoywQ03DJdGPoWCMPoH3fBwrB3jpo9ujsmLCexhZBf3Cyf7C7pd7kqtZy4M-wRS6c87xZVQ==",
+                  "timestamp" : 1798910632.624,
+                  "uuid" : "660AAC72-B404-4573-AA9A-C78F026C3324"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910632.624,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910632.323,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910632.625,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798910632.107,
+          "title" : "Tap \"Kardiyovasküler, Sırada\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Videoyu ekle\" Button`_0_36E1A5F2-8240-4316-A3E1-1520932387EB.txt",
+              "payloadId" : "0~eIvUvkD0QYmH0FyDFvDidG1fEMKNHP7_hc1feA8GYA-AklpVzdRYYqB68gLVwsoq_bwN8hqH-3DZ_96Ur9NgJQ==",
+              "timestamp" : 1798910636.486,
+              "uuid" : "FCFE7B8A-B6A5-4E2B-9581-C6F27741ADB9"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Videoyu ekle\" Button`_0_AB9B0BCB-EA56-48F5-9A40-B99F9EC1273F.txt",
+              "payloadId" : "0~eIvUvkD0QYmH0FyDFvDidG1fEMKNHP7_hc1feA8GYA-AklpVzdRYYqB68gLVwsoq_bwN8hqH-3DZ_96Ur9NgJQ==",
+              "timestamp" : 1798910637.549,
+              "uuid" : "6F65EBCC-014A-4FE8-B802-E781CA479EC2"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Videoyu ekle\" Button`_0_8C9251F2-1516-43E8-9B60-8341CAB77DD6.txt",
+              "payloadId" : "0~eIvUvkD0QYmH0FyDFvDidG1fEMKNHP7_hc1feA8GYA-AklpVzdRYYqB68gLVwsoq_bwN8hqH-3DZ_96Ur9NgJQ==",
+              "timestamp" : 1798910638.497,
+              "uuid" : "0AC1ED7A-E592-4572-9E20-CC438776A4FE"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Videoyu ekle\" Button`_0_B321D1A8-B86E-473D-8021-13BD3CB3FA45.txt",
+              "payloadId" : "0~eIvUvkD0QYmH0FyDFvDidG1fEMKNHP7_hc1feA8GYA-AklpVzdRYYqB68gLVwsoq_bwN8hqH-3DZ_96Ur9NgJQ==",
+              "timestamp" : 1798910639.64,
+              "uuid" : "6B567E96-D72B-4A5D-8EA7-63D9A197D361"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Videoyu ekle\" Button`_0_B73D83B5-E37E-43D9-8F4F-A180BA70F089.txt",
+              "payloadId" : "0~eIvUvkD0QYmH0FyDFvDidG1fEMKNHP7_hc1feA8GYA-AklpVzdRYYqB68gLVwsoq_bwN8hqH-3DZ_96Ur9NgJQ==",
+              "timestamp" : 1798910640.564,
+              "uuid" : "EA8FBC28-9077-4C80-9465-05B9DC66D378"
+            }
+          ],
+          "childActivities" : [
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Videoyu ekle\" Button`_0_36E1A5F2-8240-4316-A3E1-1520932387EB.txt",
+                  "payloadId" : "0~eIvUvkD0QYmH0FyDFvDidG1fEMKNHP7_hc1feA8GYA-AklpVzdRYYqB68gLVwsoq_bwN8hqH-3DZ_96Ur9NgJQ==",
+                  "timestamp" : 1798910636.486,
+                  "uuid" : "FCFE7B8A-B6A5-4E2B-9581-C6F27741ADB9"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910636.262,
+                  "title" : "Checking existence of `\"Videoyu ekle\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910636.483,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910636.486,
+                  "title" : "Debug description for `\"Videoyu ekle\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910636.261,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Videoyu ekle\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Videoyu ekle\" Button`_0_AB9B0BCB-EA56-48F5-9A40-B99F9EC1273F.txt",
+                  "payloadId" : "0~eIvUvkD0QYmH0FyDFvDidG1fEMKNHP7_hc1feA8GYA-AklpVzdRYYqB68gLVwsoq_bwN8hqH-3DZ_96Ur9NgJQ==",
+                  "timestamp" : 1798910637.549,
+                  "uuid" : "6F65EBCC-014A-4FE8-B802-E781CA479EC2"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910637.311,
+                  "title" : "Checking existence of `\"Videoyu ekle\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910637.549,
+                  "title" : "Debug description for `\"Videoyu ekle\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910637.549,
+                  "title" : "Capturing element debug description"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910637.311,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Videoyu ekle\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Videoyu ekle\" Button`_0_8C9251F2-1516-43E8-9B60-8341CAB77DD6.txt",
+                  "payloadId" : "0~eIvUvkD0QYmH0FyDFvDidG1fEMKNHP7_hc1feA8GYA-AklpVzdRYYqB68gLVwsoq_bwN8hqH-3DZ_96Ur9NgJQ==",
+                  "timestamp" : 1798910638.497,
+                  "uuid" : "0AC1ED7A-E592-4572-9E20-CC438776A4FE"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910638.263,
+                  "title" : "Checking existence of `\"Videoyu ekle\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910638.497,
+                  "title" : "Debug description for `\"Videoyu ekle\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910638.497,
+                  "title" : "Capturing element debug description"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910638.262,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Videoyu ekle\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Videoyu ekle\" Button`_0_B321D1A8-B86E-473D-8021-13BD3CB3FA45.txt",
+                  "payloadId" : "0~eIvUvkD0QYmH0FyDFvDidG1fEMKNHP7_hc1feA8GYA-AklpVzdRYYqB68gLVwsoq_bwN8hqH-3DZ_96Ur9NgJQ==",
+                  "timestamp" : 1798910639.64,
+                  "uuid" : "6B567E96-D72B-4A5D-8EA7-63D9A197D361"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910639.309,
+                  "title" : "Checking existence of `\"Videoyu ekle\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910639.639,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910639.64,
+                  "title" : "Debug description for `\"Videoyu ekle\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910639.308,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Videoyu ekle\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Videoyu ekle\" Button`_0_B73D83B5-E37E-43D9-8F4F-A180BA70F089.txt",
+                  "payloadId" : "0~eIvUvkD0QYmH0FyDFvDidG1fEMKNHP7_hc1feA8GYA-AklpVzdRYYqB68gLVwsoq_bwN8hqH-3DZ_96Ur9NgJQ==",
+                  "timestamp" : 1798910640.564,
+                  "uuid" : "EA8FBC28-9077-4C80-9465-05B9DC66D378"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910640.261,
+                  "title" : "Checking existence of `\"Videoyu ekle\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910640.563,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798910640.564,
+                  "title" : "Debug description for `\"Videoyu ekle\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910640.259,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Videoyu ekle\" Button`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910640.565,
+              "title" : "Checking existence of `\"Videoyu ekle\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798910635.257,
+          "title" : "Waiting 5.0s for \"Videoyu ekle\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_E67883C8-6BD1-4339-84AC-4B5748BBF8AF.myapp",
+              "payloadId" : "0~GZQ9iCn9EIjb2QgpfAToDQUVSYBWKXWrSGAMBb7VfqsfcTJD-maMIGX5XV-0Ub-IxMk0x7mqQHCpejxieAeTPg==",
+              "timestamp" : 1798910641.259,
+              "uuid" : "0DB261FF-D9B9-4090-B255-9DB3A9CCE98F"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 05.24.01 PM",
+              "payloadId" : "0~Zm83K6zYW_n5kZvYczX78Gd5RbrCvgEcMjw6Z0lI02yBfKigx3H8UUygh-a82yl83HMSbwZ-mMNj58awkeUF5g==",
+              "timestamp" : 1798910641.26,
+              "uuid" : "54C7154D-2D05-468C-A292-3713D0EA68F6"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910641.081,
+              "title" : "Requesting snapshot of accessibility hierarchy for app with pid 13369"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910641.259,
+              "title" : "App UI hierarchy for com.example.myapp"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798910641.26,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798910641.075,
+          "title" : "Collecting debug information to assist test failure triage"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "List26UITests.testAVideoIsWatchedWithASwipeAndTheTargetTurns()"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "@objc List26UITests.testAVideoIsWatchedWithASwipeAndTheTargetTurns()"
+            }
+          ],
+          "isAssociatedWithFailure" : true,
+          "startTime" : 1798910641.274,
+          "title" : "XCTAssertTrue failed"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798910642.933,
+          "title" : "Tear Down"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "D6662A8D-693A-43BF-999A-CCF7F787D611",
+        "deviceName" : "test",
+        "modelName" : "iPhone 16 Pro Max",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}

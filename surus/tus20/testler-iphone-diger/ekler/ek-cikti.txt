@@ -1,0 +1,7 @@
+Skipped export for JourneyUITests/testPastDaysAndEveryPageOpen(): no matching attachments
+
+Skipped export for List26UITests/testAMockExamIsChosenInTheBooksPlace(): no matching attachments
+
+Skipped export for List26UITests/testAVideoIsWatchedWithASwipeAndTheTargetTurns(): no matching attachments
+
+Generated manifest file with attachment details: /Users/runner/work/_temp/ekler/manifest.json
