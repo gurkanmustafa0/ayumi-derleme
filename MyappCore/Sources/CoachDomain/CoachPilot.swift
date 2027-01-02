@@ -1401,12 +1401,23 @@ extension CoachPilotState {
         try new.validate()
         guard !appliedOperations.contains(operationID.rawValue) else { return false }
         settings = new
+        dropDayCopiesOfDefaultTimes()
         remember(operationID)
         return true
     }
 
+
+
+
     public mutating func removeFixedBlock(_ id: UUID, on day: LocalDay, operationID: OperationID) -> Bool {
-        change(day, operationID) { r in r.fixed.removeAll { $0.id == id } }
+        let weekly = settings.fixed(on: day).contains { $0.id == id }
+        return change(day, operationID) { r in
+            r.fixed.removeAll { $0.id == id }
+            if !weekly, r.fixedMarks?[id.uuidString] != nil {
+                r.fixedMarks?[id.uuidString] = nil
+                if r.fixedMarks?.isEmpty == true { r.fixedMarks = nil }
+            }
+        }
     }
 
     public mutating func addFixedBlock(_ block: BlockRecord, on day: LocalDay, operationID: OperationID) throws -> Bool {
@@ -1491,7 +1502,16 @@ extension CoachPilotState {
         for b in todayFixed { try b.validate() }
         guard !appliedOperations.contains(operationID.rawValue) else { return false }
         settings = new
-        return change(day, operationID) { r in r.fixed = todayFixed }
+        dropDayCopiesOfDefaultTimes()
+        let weekly = Set(new.fixed(on: day).map(\.id)), kept = Set(todayFixed.map(\.id))
+        return change(day, operationID) { r in
+
+            for gone in r.fixed.map(\.id) where !kept.contains(gone) && !weekly.contains(gone) {
+                r.fixedMarks?[gone.uuidString] = nil
+            }
+            if r.fixedMarks?.isEmpty == true { r.fixedMarks = nil }
+            r.fixed = todayFixed.filter { b in !(weekly.contains(b.id) && Self.wednesdayDrumsBlocks.contains { $0.id == b.id }) }
+        }
     }
 
 
