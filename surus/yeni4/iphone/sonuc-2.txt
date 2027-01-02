@@ -1,0 +1,38 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Kardiyovasküler
+bakıldı
+---
+2	220,478	Ayumi
+düğme	55,78	Kitaplarım
+yazı	111,124	Farmakoloji
+yazı	144,213	Kalan video, 13 sa 11 dk, Günde 2 saatle 8 Ocak'ta biter
+yazı	79,180	Kalan video
+yazı	133,213	13 sa 11 dk
+yazı	144,247	Günde 2 saatle 8 Ocak'ta biter
+1	220,275	İlerleme = %41
+düğme	220,319	Devam et
+43	179,319	Oynat
+yazı	220,319	Devam et
+yazı	220,401	Bölümler
+düğme	220,443	Genel farmakoloji, Dolduruldu
+yazı	105,443	Genel farmakoloji
+43	391,443	Dolduruldu
+düğme	220,487	Otonom sinir sistemi, Dolduruldu
+yazı	117,487	Otonom sinir sistemi
+43	391,487	Dolduruldu
+düğme	220,531	Kardiyovasküler, Sırada
+yazı	100,531	Kardiyovasküler
+yazı	378,531	Sırada
+düğme	220,575	Antibiyotikler
+düğme	220,619	Santral sinir sistemi
+düğme	220,698	Kitap bilgileri
+yazı	89,698	Kitap bilgileri
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
