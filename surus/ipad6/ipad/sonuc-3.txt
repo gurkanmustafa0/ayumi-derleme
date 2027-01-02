@@ -1,0 +1,28 @@
+durum 4 · ekran (834.0, 1210.0)
+nokta [600.0, 900.0]
+beklendi
+dokunuldu: Yanlış
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	113,57	Kayıtlar
+düğme	35,57	Kenar Çubuğunu Göster
+1	782,57	Kaydet
+düğme	782,57	[kapalı] Kaydet
+yazı	129,108	Çalışma kaydı
+yazı	59,161	Kitap
+düğme	417,161	Kitap, Deneme
+yazı	746,161	Deneme
+yazı	55,205	Gün
+düğme	737,205	Tarih Seçici = 2 Oca 2027
+düğme	417,249	Süre, 0 dk = 0 dk
+yazı	57,249	Süre
+yazı	767,249	0 dk
+yazı	58,337	Soru
+alan	608,337	Doğru
+alan	684,337	Yanlış
+alan	760,337	Boş
+1	417,428	Yatay sarma çubuğu, 1 sayfa = %0
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
