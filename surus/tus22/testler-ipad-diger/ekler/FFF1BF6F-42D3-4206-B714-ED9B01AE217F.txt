@@ -1,0 +1,85 @@
+Application, 0x102dcfde0, pid: 18717, label: 'Ayumi' <App element pid: 18717>
+  Window (Main), 0x102d96860, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4308884880.3>
+    Other, 0x102d6a800, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4304705072.4>
+      Other, 0x102d6dde0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4304708016.5>
+        Other, 0x102d74500, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4304463520.6>
+          Other, 0x102d792d0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4308880944.7>
+            Other, 0x102d70ac0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4308397984.8>
+              Other, 0x102d70e30, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4304765872.9>
+                Other, 0x102d6d080, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4304766848.10>
+                  Other, 0x102d799e0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4304775328.11>
+                    NavigationBar, 0x102d79d30, {{0.0, 32.0}, {834.0, 107.5}}, identifier: 'Çalışma kaydı' <AX element pid: 18717, elementOrHash.elementID: 4304750432.12>
+                      Button, 0x102d7abc0, {{67.5, 35.0}, {91.0, 44.0}}, identifier: 'BackButton', label: 'Kayıtlar' <AX element pid: 18717, elementOrHash.elementID: 105553141259328.14>
+                      Button, 0x102d7a840, {{9.0, 35.0}, {52.5, 44.0}}, identifier: 'ToggleSidebar', label: 'Kenar Çubuğunu Göster' <AX element pid: 18717, elementOrHash.elementID: 4304793488.15>
+                      Other, 0x102d7bcf0, {{750.5, 43.0}, {63.5, 28.5}}, label: 'Kaydet' <AX element pid: 18717, elementOrHash.elementID: 4312649216.150>
+                        Other, 0x102d788e0, {{750.5, 43.0}, {63.5, 28.5}} <AX element pid: 18717, elementOrHash.elementID: 4305173392.152>
+                          Button, 0x102d78c20, {{750.5, 43.0}, {63.5, 28.5}}, label: 'Kaydet', Disabled <AX element pid: 18717, elementOrHash.elementID: 4305186592.154>
+                      StaticText, 0x102d78f70, {{20.0, 85.5}, {219.5, 46.5}}, label: 'Çalışma kaydı' <AX element pid: 18717, elementOrHash.elementID: 4473559024.151>
+                    Other, 0x102d7b970, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4304775776.13>
+                      Other, 0x102d7c070, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4309111904.18>
+                        Other, 0x102da57e0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4308371440.153>
+                          Other, 0x102da6c40, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4308513168.155>
+                            CollectionView, 0x102da6fd0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4312791040.156>
+                              Other, 0x102da7a20, {{-20.0, -2280.5}, {874.0, 2569.5}} <AX element pid: 18717, elementOrHash.elementID: 4474229520.157>
+                              Cell, 0x102da7d70, {{20.0, 139.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4315836416.158>
+                                Other, 0x102da7320, {{20.0, 139.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4305341296.166>
+                                  Other, 0x102da76b0, {{20.0, 139.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4305191248.175>
+                                    Other, 0x102da6580, {{20.0, 139.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4305006928.183>
+                                Other, 0x102da68f0, {{20.0, 139.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4305275440.167>
+                                  Other, 0x102da61f0, {{20.0, 139.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4315837952.176>
+                                    Other, 0x102da2e20, {{20.0, 139.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4473591328.184>
+                                      StaticText, 0x102da3c40, {{40.0, 151.2}, {39.5, 20.5}}, label: 'Kitap' <AX element pid: 18717, elementOrHash.elementID: 4305005168.191>
+                                      Button, 0x102d8b130, {{40.0, 144.5}, {754.0, 34.5}}, label: 'Kitap, Deneme' <AX element pid: 18717, elementOrHash.elementID: 4308348224.192>
+                                        StaticText, 0x102d87aa0, {{714.0, 151.5}, {64.0, 20.5}}, label: 'Deneme' <AX element pid: 18717, elementOrHash.elementID: 4305262592.197>
+                              Cell, 0x102d7b600, {{20.0, 183.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4323464704.159>
+                                Other, 0x102d76a70, {{20.0, 183.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4309614256.168>
+                                  Other, 0x102d7c3c0, {{20.0, 183.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4309642992.177>
+                                    Other, 0x102d7af30, {{20.0, 183.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4721862016.185>
+                                Other, 0x102d75cc0, {{20.0, 183.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4309010304.169>
+                                  Other, 0x102d8a6b0, {{20.0, 183.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4323608576.178>
+                                    Other, 0x102d8bc70, {{20.0, 183.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4473595312.186>
+                                      StaticText, 0x102d85b40, {{40.0, 195.2}, {31.5, 20.5}}, label: 'Gün' <AX element pid: 18717, elementOrHash.elementID: 4308581328.193>
+                                      DatePicker, 0x102d693a0, {{681.5, 188.5}, {112.5, 34.5}} <AX element pid: 18717, elementOrHash.elementID: 4309363072.194>
+                                        Button, 0x102d6cd30, {{681.5, 188.5}, {112.5, 34.5}}, label: 'Tarih Seçici', value: 2 Oca 2027 <AX element pid: 18717, elementOrHash.elementID: 4309363600.198>
+                              Other, 0x102d6aeb0, {{40.0, 183.0}, {774.0, 0.5}} <AX element pid: 18717, elementOrHash.elementID: 4474106240.160>
+                              Cell, 0x102d6a490, {{20.0, 227.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4316190208.161>
+                                Other, 0x102d6bc60, {{20.0, 227.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4474193664.170>
+                                  Other, 0x102d71190, {{20.0, 227.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4473277152.179>
+                                    Other, 0x102d71510, {{20.0, 227.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4473596048.187>
+                                Other, 0x102d95a80, {{20.0, 227.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4474102224.171>
+                                  Other, 0x102d95e10, {{20.0, 227.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4316286976.180>
+                                    Other, 0x102d95360, {{20.0, 227.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4721866912.188>
+                                      Button, 0x102d956f0, {{20.0, 227.5}, {794.0, 44.0}}, label: 'Süre, 0 dk', value: 0 dk <AX element pid: 18717, elementOrHash.elementID: 4721866016.195>
+                                        StaticText, 0x102d93120, {{40.0, 239.2}, {35.0, 20.5}}, label: 'Süre' <AX element pid: 18717, elementOrHash.elementID: 4721863104.199>
+                                        StaticText, 0x10347fc40, {{750.5, 239.2}, {33.5, 20.5}}, label: '0 dk' <AX element pid: 18717, elementOrHash.elementID: 4721863888.200>
+                              Other, 0x10347f9e0, {{40.0, 227.0}, {774.0, 0.5}} <AX element pid: 18717, elementOrHash.elementID: 4473314816.162>
+                              Other, 0x1034be9f0, {{-20.0, 289.0}, {874.0, 97.0}} <AX element pid: 18717, elementOrHash.elementID: 4473649008.232>
+                              Cell, 0x1034bfae0, {{20.0, 306.5}, {794.0, 62.0}} <AX element pid: 18717, elementOrHash.elementID: 4321494528.233>
+                                Other, 0x1034bf4a0, {{20.0, 306.5}, {794.0, 62.0}} <AX element pid: 18717, elementOrHash.elementID: 4721772176.234>
+                                  Other, 0x1034bf5c0, {{20.0, 306.5}, {794.0, 62.0}} <AX element pid: 18717, elementOrHash.elementID: 4721886368.236>
+                                    Other, 0x1034ccbf0, {{20.0, 306.5}, {794.0, 62.0}} <AX element pid: 18717, elementOrHash.elementID: 4309080752.238>
+                                Other, 0x1034ccd10, {{20.0, 306.5}, {794.0, 62.0}} <AX element pid: 18717, elementOrHash.elementID: 4309049120.235>
+                                  Other, 0x10348bf70, {{20.0, 306.5}, {794.0, 62.0}} <AX element pid: 18717, elementOrHash.elementID: 4322995200.237>
+                                    Other, 0x10348c090, {{20.0, 306.5}, {794.0, 62.0}} <AX element pid: 18717, elementOrHash.elementID: 4473771392.239>
+                                      StaticText, 0x1034cc3b0, {{40.0, 327.2}, {36.0, 20.5}}, label: 'Soru' <AX element pid: 18717, elementOrHash.elementID: 4473676784.240>
+                                      TextField, 0x1034cc4d0, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru' <AX element pid: 18717, elementOrHash.elementID: 4330769408.241>
+                                      TextField, 0x1034cbb70, {{650.0, 317.5}, {68.0, 40.0}}, label: 'Yanlış', placeholderValue: 'Yanlış' <AX element pid: 18717, elementOrHash.elementID: 4314966016.242>
+                                      TextField, 0x1034cbc90, {{726.0, 317.5}, {68.0, 40.0}}, label: 'Boş', placeholderValue: 'Boş' <AX element pid: 18717, elementOrHash.elementID: 4316659712.243>
+                              Other, 0x1034bf080, {{-20.0, 386.0}, {874.0, 2501.5}} <AX element pid: 18717, elementOrHash.elementID: 4474104192.163>
+                              Cell, 0x1034bf1a0, {{20.0, 403.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4316338688.164>
+                                Other, 0x1034bec60, {{20.0, 403.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4473293184.172>
+                                  Other, 0x1034bed80, {{20.0, 403.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4474153504.181>
+                                    Other, 0x1034cb750, {{20.0, 403.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4721867808.189>
+                                Other, 0x1034cb870, {{20.0, 403.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4304839632.173>
+                                  Other, 0x1034cbf90, {{20.0, 403.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4316264960.182>
+                                    Other, 0x1034cc0b0, {{20.0, 403.5}, {794.0, 44.0}} <AX element pid: 18717, elementOrHash.elementID: 4473601392.190>
+                                      TextField, 0x1034cc7d0, {{40.0, 414.5}, {754.0, 22.0}}, placeholderValue: 'Not' <AX element pid: 18717, elementOrHash.elementID: 4316318720.196>
+                                        Other, 0x1034cc8f0, {{40.0, 422.5}, {754.0, 11.0}}, label: 'Yatay sarma çubuğu, 1 sayfa', value: %0 <AX element pid: 18717, elementOrHash.elementID: 4308538784.201>
+                                          Other, 0x1034cd010, {{43.0, 430.5}, {748.0, 3.0}} <AX element pid: 18717, elementOrHash.elementID: 4308539248.202>
+                              Other, 0x1034cd130, {{801.0, 82.0}, {30.0, 1105.0}}, label: 'Düşey sarma çubuğu, 1 sayfa', value: %0 <AX element pid: 18717, elementOrHash.elementID: 4473529680.165>
+                                Other, 0x10348c390, {{828.0, 802.5}, {3.0, 381.5}} <AX element pid: 18717, elementOrHash.elementID: 4473530144.174>
+                              Other, 0x10348c4b0, {{801.0, 82.0}, {30.0, 1105.0}}, label: 'Düşey sarma çubuğu, 1 sayfa', value: %0 <AX element pid: 18717, elementOrHash.elementID: 4473529680.165>
+                                Other, 0x10347eaa0, {{828.0, 802.5}, {3.0, 381.5}} <AX element pid: 18717, elementOrHash.elementID: 4473530144.174>
+  Window, 0x10347ebc0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4314905088.244>
+    Other, 0x10347ece0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4308353744.245>
+      Other, 0x10347c320, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 18717, elementOrHash.elementID: 4308439328.246>

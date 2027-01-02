@@ -1,0 +1,34 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "34D4986E-973F-4C50-B83F-876404D6A5A7",
+        "deviceName" : "test",
+        "exportedFileName" : "BF4BDB63-93D8-40E7-A6C0-6E3B4A56049D.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "Complete Issue Description.txt"
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "34D4986E-973F-4C50-B83F-876404D6A5A7",
+        "deviceName" : "test",
+        "exportedFileName" : "FFF1BF6F-42D3-4206-B714-ED9B01AE217F.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_9C5EE4B4-0AB1-4001-A48A-868160354B9A.myapp",
+        "timestamp" : 1798913352.806
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "34D4986E-973F-4C50-B83F-876404D6A5A7",
+        "deviceName" : "test",
+        "exportedFileName" : "6B5452DF-73B1-4974-86B6-1A924FD072DE",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2027-01-02 at 06.09.12 PM",
+        "timestamp" : 1798913352.806
+      }
+    ],
+    "testIdentifier" : "List26UITests/testAMockExamIsChosenInTheBooksPlace()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testAMockExamIsChosenInTheBooksPlace"
+  }
+]
