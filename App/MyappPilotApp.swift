@@ -857,7 +857,7 @@ struct MyappPilotApp: App {
         let tusShare: Double? = studyPlanned > 0 ? gate.goalShare(goal: studyPlanned) : nil
         let tus = DayRing(slot: .tus, title: "TUS", value: studyPlanned > 0 ? "\(studied) / \(TodayText.duration(studyPlanned))" : studied,
                           share: tusShare, action: { selectedTab = .study })
-        let fixed: [CoachPilotState.BlockRecord] = today.state.map { $0.settings.fixed(on: day) + $0.record(for: day).fixed } ?? []
+        let fixed: [CoachPilotState.BlockRecord] = today.state.map { $0.weeklyFixed(on: day) + $0.record(for: day).fixed } ?? []
 
 
         let drumsTasks: Int = today.tasks.filter { CoachPilotState.isDrumsPractice($0.title) }.reduce(0) { $0 + $1.minutes }

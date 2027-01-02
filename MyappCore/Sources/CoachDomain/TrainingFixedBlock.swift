@@ -38,7 +38,7 @@ extension CoachPilotState {
 
 
     public func trainingBlock(on day: LocalDay) -> BlockRecord? {
-        let found = (settings.fixed(on: day) + record(for: day).fixed).filter { Self.isTraining($0.title) }
+        let found = (weeklyFixed(on: day) + record(for: day).fixed).filter { Self.isTraining($0.title) }
         guard found.count == 1 else { return nil }
         return found[0]
     }

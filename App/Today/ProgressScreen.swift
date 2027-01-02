@@ -271,7 +271,7 @@ struct ProgressDayCard: View {
         var jobs = Set<UUID>()
         var ticked = (r?.tasks ?? []).filter { done.contains($0.id) && $0.module != "study" && jobs.insert(LessonChain.key($0.id)).inserted }.map(\.title)
         if let plan = plans.state {
-            ticked += (plan.settings.fixed(on: day) + (r?.fixed ?? [])).filter { plan.fixedMark($0.id, on: day) == .done }.map(\.title)
+            ticked += (plan.weeklyFixed(on: day) + (r?.fixed ?? [])).filter { plan.fixedMark($0.id, on: day) == .done }.map(\.title)
         }
         if !ticked.isEmpty { lines.append("Biten işler: " + ticked.joined(separator: ", ")) }
         return lines

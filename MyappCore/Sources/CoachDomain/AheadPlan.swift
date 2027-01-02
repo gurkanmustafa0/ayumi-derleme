@@ -264,7 +264,7 @@ extension CoachPilotState {
             out.append("Her gün gelen “\(i.task.title)” o gün ayrıca eklenmez; yerine bu iş kalır.")
             break
         }
-        if settings.fixed(on: day).contains(where: { Self.sameFixedName($0.title, name) }) {
+        if weeklyFixed(on: day).contains(where: { Self.sameFixedName($0.title, name) }) {
             out.append("O gün haftalık sabit “\(name)” zaten var.")
         }
         let r = record(for: day)

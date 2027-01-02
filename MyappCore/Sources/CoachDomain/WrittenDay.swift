@@ -1362,7 +1362,7 @@ extension DayIntent {
 
         let from = max(try start.map(Self.minute) ?? 0, r.woke ?? 0)
         let off = Set(out.removingBlocks + out.skippingFixed)
-        let back = state.settings.fixed(on: day) + r.fixed
+        let back = state.weeklyFixed(on: day) + r.fixed
         typealias Busy = (start: Int, end: Int, title: String)
         let blocks: [CoachPilotState.BlockRecord] = state.fixedBlocks(on: day).filter { !off.contains($0.id) } + out.blocks
             + back.filter { out.unskippingFixed.contains($0.id) } + (patch.outing?.blocks ?? [])

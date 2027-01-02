@@ -146,7 +146,7 @@ extension TodayScreenModel {
         guard let state else { return [] }
         let r = state.record(for: later)
         var out: [JobLine] = [], timed = Set<UUID>()
-        for b in state.settings.fixed(on: later) where state.fixedMark(b.id, on: later) == .skipped {
+        for b in state.weeklyFixed(on: later) where state.fixedMark(b.id, on: later) == .skipped {
             out.append(JobLine(ids: [b.id], title: b.title, minutes: b.end - b.start, start: b.start, fixed: true, settings: true, skipped: true))
         }
         for b in state.fixedBlocks(on: later) {

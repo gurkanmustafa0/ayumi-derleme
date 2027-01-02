@@ -56,7 +56,7 @@ extension CoachPilotState {
         }
 
 
-        for b in (settings.fixed(on: day) + r.fixed).sorted(by: { $0.start < $1.start }) where fixedMark(b.id, on: day) == .skipped {
+        for b in (weeklyFixed(on: day) + r.fixed).sorted(by: { $0.start < $1.start }) where fixedMark(b.id, on: day) == .skipped {
             out.append("Sabit \(TodayText.clock(b.start))–\(TodayText.clock(b.end)) \(b.title) · gitmedi")
         }
         if let o = r.outing { out.append("\(o.kind.title): \(TodayText.clock(o.start))–\(TodayText.clock(o.latest)) dışarıda") }

@@ -403,7 +403,7 @@ struct DayAgendaSheet: View {
 
 
         func entries(of planDay: LocalDay, carried: Bool) -> [DayAgenda.Entry] {
-            let blocks: [CoachPilotState.BlockRecord] = state.settings.fixed(on: planDay) + state.record(for: planDay).fixed
+            let blocks: [CoachPilotState.BlockRecord] = state.weeklyFixed(on: planDay) + state.record(for: planDay).fixed
             return blocks.filter { $0.kind != "sleepRest" }.compactMap { b in
                 DayAgenda.fixedEntry(id: "fixed-" + b.id.uuidString, title: b.title, start: b.start, end: b.end,
                                      struck: state.fixedMark(b.id, on: planDay) == .skipped, fromPlanDayBefore: carried)
