@@ -1,0 +1,8 @@
+Test Case '-[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen]' passed (91.624 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 91.624 (91.628) seconds
+Test Case '-[MyappUITests.List26UITests testAMockExamIsChosenInTheBooksPlace]' passed (50.275 seconds).
+Test Case '-[MyappUITests.List26UITests testAVideoIsWatchedWithASwipeAndTheTargetTurns]' passed (49.760 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 100.035 (100.037) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 191.659 (191.667) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 191.659 (191.668) seconds
+** TEST EXECUTE SUCCEEDED **
