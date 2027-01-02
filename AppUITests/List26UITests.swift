@@ -229,7 +229,7 @@ final class List26UITests: XCTestCase {
 
 
     func testABookLengthIsPickedOnOneWheel() {
-        let app = start("tus-kitap")
+        let app = start("tus-kitap-bilgi")
         let total = app.buttons["Toplam video, Seç"].firstMatch
         XCTAssertTrue(total.waitForExistence(timeout: 20)); total.tap()
         let hours = app.pickerWheels.element(boundBy: 0)
@@ -243,10 +243,9 @@ final class List26UITests: XCTestCase {
         hours.adjust(toPickerWheelValue: "0 sa")
         app.navigationBars["Kalan"].buttons["Kaydet"].tap()
         XCTAssertTrue(app.buttons["Kalan, 0 dk"].firstMatch.waitForExistence(timeout: 5))
-        let other = app.buttons["Diğer"].firstMatch
-        for _ in 0..<4 where !(other.exists && other.isHittable) { app.swipeUp() }
-        other.tap(); app.swipeUp()
-        XCTAssertTrue(app.buttons["Kitabın tamamı dolduruldu"].firstMatch.waitForExistence(timeout: 5))
+        let mark = app.buttons["Kitabın tamamı dolduruldu"].firstMatch
+        for _ in 0..<4 where !(mark.exists && mark.isHittable) { app.swipeUp() }
+        XCTAssertTrue(mark.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Video adedi"].firstMatch.exists)
         XCTAssertFalse(app.buttons["Video adetlerini kaydet"].exists)
         XCTAssertFalse(app.staticTexts["Durum"].exists)
@@ -260,6 +259,34 @@ final class List26UITests: XCTestCase {
     }
 
 
+
+    func testTheBooksAndABookArePlain() {
+        let app = start("tus-raf")
+        let now = app.descendants(matching: .any)["library-now"].firstMatch
+        XCTAssertTrue(now.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Kitap sırası"].exists)
+        app.buttons["Kitaplarım menüsü"].firstMatch.tap()
+        for item in ["Kaynaklar ve konular", "TUS yol haritası", "İçerik hedefi", "Sınav ve süre hedefi"] {
+            XCTAssertTrue(app.buttons[item].firstMatch.waitForExistence(timeout: 5), item)
+        }
+        app.buttons["Kitap sırası"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Kitap sırası"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["Kitaplarım"].firstMatch.tap()
+        XCTAssertTrue(now.waitForExistence(timeout: 5)); now.tap()
+        XCTAssertTrue(app.navigationBars["Farmakoloji"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '13 sa 11 dk'")).firstMatch.waitForExistence(timeout: 5)
+            || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '13 sa 11 dk'")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["Devam et"].firstMatch.exists)
+        let info = app.buttons["Kitap bilgileri"].firstMatch
+        for _ in 0..<4 where !(info.exists && info.isHittable) { app.swipeUp() }
+        info.tap()
+        XCTAssertTrue(app.navigationBars["Kitap bilgileri"].waitForExistence(timeout: 5))
+        let history = app.buttons["Geçmiş"].firstMatch
+        for _ in 0..<4 where !(history.exists && history.isHittable) { app.swipeUp() }
+        XCTAssertTrue(history.exists)
+    }
+
+
     func testAWrongWithoutABookIsKeptAndReminded() {
         let app = start("tus-yanlis")
         let add = app.buttons["Yanlış ekle"].firstMatch
@@ -269,6 +296,7 @@ final class List26UITests: XCTestCase {
         XCTAssertFalse(save.isEnabled)
         let question = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
         question.tap(); question.typeText("Kitapsiz soru")
+        XCTAssertEqual(app.switches["Kart olarak da ekle"].firstMatch.value as? String, "0")
         XCTAssertTrue(save.isEnabled); save.tap()
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kitapsiz soru, Atanmamış'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5)); row.swipeLeft()

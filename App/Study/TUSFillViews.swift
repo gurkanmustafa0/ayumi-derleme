@@ -31,29 +31,6 @@ enum TUSFill {
         }
     }
 
-
-    static func summary(_ b: StudyFillProgress.Book, today: LocalDay) -> String {
-        if b.kind == .questions {
-            guard let total = b.questionTotal else { return "Soru: " + String(b.solved) + " çözüldü" }
-
-            if b.questionTotalIsPartial {
-                return "Soru: " + String(b.solved) + " çözüldü · bilinen toplam " + String(total) + " · bazı kısımların soru sayısı yok"
-            }
-            return "Soru: " + String(b.solved) + "/" + String(total) + " çözüldü"
-        }
-        if b.isDone { return "Dolduruldu ✓" + (countLine(b).map { " · " + $0 } ?? "") }
-        var parts: [String] = []
-        if let line = countLine(b) { parts.append(line) }
-        if let percent = b.fillPercent { parts.append("doldurma %\(percent)") }
-        if !b.chapters.isEmpty { parts.append(String(b.filledChapters) + "/" + String(b.chapters.count) + " bölüm dolduruldu") }
-        if let left = b.left { parts.append("kalan " + (b.leftIsApproximate ? "~" : "") + StudyBookDelivery.short(left)) }
-        else if b.watched > 0 { parts.append(StudyBookDelivery.short(b.watched) + " izlendi") }
-
-        if b.looksFinished { parts.append("videolar bitti görünüyor; bitirdiysen Dolduruldu olarak işaretle") }
-        if let f = b.finish { parts.append("bu hızla " + TUSBooks.day(f, today: today)) }
-        return parts.isEmpty ? "Doldurma başlamadı" : parts.joined(separator: " · ")
-    }
-
     static func chapterLine(_ c: StudyFillProgress.Chapter) -> String {
         var parts: [String] = []
         switch c.status {
@@ -104,6 +81,10 @@ struct TUSDurationPicker: View {
 struct TUSFillSection: View {
     let workspace: PilotStudyWorkspace
     let source: UUID
+
+
+    let held: Bool
+    let recalls: [RecordID: RecallRating]
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
 
     var startVideo: ((UUID, UUID?) -> Void)? = nil
@@ -121,11 +102,6 @@ struct TUSFillSection: View {
 
     @ViewBuilder
     private func content(_ book: StudyFillProgress.Book, progress: StudyFillProgress, day: LocalDay) -> some View {
-
-
-
-
-
         if book.kind == .questions && !book.parts.contains(where: { $0.questions != nil }) {
             Section {
                 Label("Bölümlere dokunup soru sayılarını gir.", systemImage: "exclamationmark.circle")
@@ -137,23 +113,17 @@ struct TUSFillSection: View {
             Section {
                 ForEach(book.chapters) { c in
                     Button { editing = TUSChapterRef(id: c.id.rawValue) } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack {
-                                Image(systemName: chapterMark(c).symbol)
-                                    .foregroundStyle(chapterMark(c).tint)
-                                Text(c.title).foregroundStyle(Theme.text)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            if book.kind == .questions {
-                                Text(partsLine(book, chapter: c.id)).font(.caption).foregroundStyle(Theme.muted)
-                            } else {
-                                Text(TUSFill.chapterLine(c)).font(.caption)
-                                    .foregroundStyle(c.looksFinished ? Theme.warning : Theme.muted)
-                            }
+                        HStack(spacing: 10) {
+                            Text(c.title).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                            Spacer(minLength: 8)
+                            chapterEnd(c, in: book)
                         }
+                        .contentShape(Rectangle())
                     }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
                 }
-            } header: { Text(book.kind == .questions ? "Bölümler ve sorular" : "Bölümler") }
+            } header: { Text("Bölümler") }
             .sheet(item: $editing) { ref in
                 TUSChapterFillEditor(workspace: workspace, source: source, chapter: ref.id, commit: commit,
                                      startVideo: startVideo, showTimer: showTimer)
@@ -161,20 +131,32 @@ struct TUSFillSection: View {
         }
     }
 
-    private func chapterMark(_ chapter: StudyFillProgress.Chapter) -> (symbol: String, tint: Color) {
-        switch chapter.status {
-        case .done: return ("checkmark.circle.fill", Theme.completed)
-        case .inProgress: return ("circle.lefthalf.filled", Theme.currentAccent)
-        case .notStarted: return ("circle", Theme.muted)
+
+    @ViewBuilder
+    private func chapterEnd(_ c: StudyFillProgress.Chapter, in book: StudyFillProgress.Book) -> some View {
+        if book.kind == .questions {
+            let parts = book.parts.filter { $0.chapter == c.id }
+            let solved = parts.reduce(0) { $0 + $1.solved }
+            let known = parts.compactMap(\.questions)
+            if !parts.isEmpty, known.count == parts.count {
+                word(String(solved) + " / " + String(known.reduce(0, +)))
+            } else {
+                word(solved > 0 ? String(solved) + " soru" : "Soru sayısı yok")
+            }
+        } else if !held {
+            if let mark = TUSBookInfo.recallMark(recalls[c.id]) { word(mark.name, mark.tint) }
+        } else if c.filled != nil || book.isDone {
+            Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.completed)
+                .accessibilityLabel("Dolduruldu")
+        } else if c.looksFinished {
+            word("Bitti mi?", Theme.warning)
+        } else if c.id == book.chapters.first(where: { $0.filled == nil })?.id {
+            word("Sırada")
         }
     }
 
-    private func partsLine(_ book: StudyFillProgress.Book, chapter: RecordID) -> String {
-        let parts = book.parts.filter { $0.chapter == chapter }
-        if parts.isEmpty { return "Bilmeden Olmaz / Çözmeden Olmaz eklenmedi" }
-        return parts.map { p in
-            p.part.title + " " + String(p.solved) + (p.questions.map { "/" + String($0) } ?? "")
-        }.joined(separator: " · ")
+    private func word(_ text: String, _ tint: Color = Theme.muted) -> some View {
+        Text(text).font(.subheadline).foregroundStyle(tint).monospacedDigit().lineLimit(1).layoutPriority(1)
     }
 }
 
@@ -273,6 +255,9 @@ struct TUSChapterFillEditor: View {
         } footer: { Text("Silmek için videoyu sola kaydır. Video süresini değiştirmek kayıtlı çalışmalarına dokunmaz.") }
 
         Section {
+            if let c = TUSFill.progress(workspace, on: day)?.book(RecordID(source))?.chapters.first(where: { $0.id.rawValue == chapter }) {
+                Text(TUSFill.chapterLine(c)).font(.subheadline).foregroundStyle(Theme.muted)
+            }
             Toggle("Dolduruldu", isOn: Binding(get: { entry?.filled != nil || bookMarked }, set: { on in
                 _ = commit { try $0.setChapterFilled(on, chapter: self.chapter, beforeApp: true, on: day) }
             }))
@@ -320,7 +305,12 @@ struct TUSChapterFillEditor: View {
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                     : AnyLayout(HStackLayout(spacing: 8))
                 layout {
-                    Text(p.title).fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(p.title).fixedSize(horizontal: false, vertical: true)
+                        if let solved = solved(p, on: day), solved > 0 {
+                            Text(String(solved) + " çözüldü").font(.caption).foregroundStyle(Theme.muted)
+                        }
+                    }
                     if !typeSize.isAccessibilitySize { Spacer() }
                     TextField("Soru sayısı", text: Binding(get: { counts[p] ?? "" }, set: { counts[p] = $0 }))
                         .keyboardType(.numberPad)
@@ -332,6 +322,11 @@ struct TUSChapterFillEditor: View {
         } header: { Text("Soru sayıları") } footer: {
             Text("Çözdüğün soruları kaydederken konu olarak bu bölümün Bilmeden Olmaz ya da Çözmeden Olmaz kısmını seç.")
         }
+    }
+
+    private func solved(_ part: PilotFillStage.Part, on day: LocalDay) -> Int? {
+        TUSFill.progress(workspace, on: day)?.book(RecordID(source))?.parts
+            .first { $0.chapter.rawValue == chapter && $0.part == part }?.solved
     }
 
 
@@ -681,6 +676,8 @@ private struct TUSBookDurationRow: View {
 struct TUSBookFillFacts: View {
     let workspace: PilotStudyWorkspace
     let source: UUID
+
+    var onlyTotal = false
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
 
     private var entry: PilotFillStage.Book? { workspace.fillStage?.book(source) }
@@ -700,7 +697,7 @@ struct TUSBookFillFacts: View {
                         try ws.editFill { $0.updatingBook(self.source) { $0.videoMinutes = v > 0 ? v : nil } }
                     }
                 }
-                TUSBookDurationRow(title: "Önceden izlenen", value: entry?.watchedBefore, entry: entry) { w, expected in
+                if !onlyTotal { TUSBookDurationRow(title: "Önceden izlenen", value: entry?.watchedBefore, entry: entry) { w, expected in
                     commit { ws in
                         try check(ws, expected: expected)
                         guard let current = TUSFill.progress(ws, on: day)?.book(RecordID(source)),
@@ -709,9 +706,9 @@ struct TUSBookFillFacts: View {
                         }
                         try ws.editFill { $0.updatingBook(self.source) { $0.watchedBefore = w > 0 ? w : nil } }
                     }
-                }
+                } }
             }
-            if !book.isDone {
+            if !book.isDone, !onlyTotal {
 
 
 
@@ -804,31 +801,35 @@ struct TUSBookTargetRows: View {
 }
 
 
-
-
-struct TUSBookFillOther: View {
+struct TUSBookKindRow: View {
     let workspace: PilotStudyWorkspace
     let source: UUID
-    let showFillMark: Bool
+    let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
+
+    var body: some View {
+        Picker("Kitap türü", selection: Binding(get: { workspace.isQuestionBook(source) }, set: { questions in
+            _ = commit { try $0.setBookKind(self.source, questions: questions) }
+        })) {
+            Text("Konu kitabı").tag(false)
+            Text("Soru kitabı").tag(true)
+        }
+        .accessibilityIdentifier("book-kind")
+    }
+}
+
+
+struct TUSBookVideoCounts: View {
+    let workspace: PilotStudyWorkspace
+    let source: UUID
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
 
     var body: some View {
         if let day = TUSFill.day() {
-            Picker("Kitap türü", selection: Binding(get: { workspace.isQuestionBook(source) }, set: { questions in
-                _ = commit { try $0.setBookKind(self.source, questions: questions) }
-            })) {
-                Text("Konu kitabı").tag(false)
-                Text("Soru kitabı").tag(true)
+            DisclosureGroup("Video adedi") {
+                TUSVideoCountEditor(workspace: workspace, source: source, day: day, commit: commit)
+                TUSDailyVideoCountGoalRemoval(workspace: workspace, commit: commit)
             }
-            .accessibilityIdentifier("book-kind")
-            if !workspace.isQuestionBook(source) {
-                if showFillMark { TUSBookFillMark(workspace: workspace, source: source, commit: commit) }
-                DisclosureGroup("Video adedi") {
-                    TUSVideoCountEditor(workspace: workspace, source: source, day: day, commit: commit)
-                    TUSDailyVideoCountGoalRemoval(workspace: workspace, commit: commit)
-                }
-                .accessibilityIdentifier("book-video-count")
-            }
+            .accessibilityIdentifier("book-video-count")
         }
     }
 }

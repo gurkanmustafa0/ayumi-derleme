@@ -227,7 +227,9 @@ struct TUSWrongForm: View {
     @State private var question = ""
     @State private var answer = ""
     @State private var reason: PilotWrongReason = .other
-    @State private var asCard = true
+
+
+    @State private var asCard = false
     @State private var loaded = false
     @State private var ids = WrongQuestionIDs()
     @State private var editOperation = UUID()

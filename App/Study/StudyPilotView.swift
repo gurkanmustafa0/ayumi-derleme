@@ -272,7 +272,7 @@ struct StudyPilotView: View {
         case .roadmap:
             roadmapPage
         case .library:
-            TUSLibraryPage(workspace: workspace).navigationTitle(page.title)
+            TUSLibraryPage(workspace: workspace, action: { bookAction($0) }, go: { path.append($0) }).navigationTitle(page.title)
         case .catalog:
             TUSCatalogPage(workspace: workspace, go: { path.append($0) }).navigationTitle(page.title)
         case .reviews:
@@ -338,6 +338,7 @@ struct StudyPilotView: View {
                               startVideo: { source, chapter in startBook(source, phase: .video, topic: chapter) },
                               showTimer: { path = [] },
                               primary: bookAction(id))
+            case .bookInfo(let id): TUSBookInfo(workspace: workspace, source: id, commit: { commit($0) })
             case .bookOrder: TUSBookOrderEditor(workspace: workspace, commit: { commit($0) })
 
 
@@ -387,8 +388,9 @@ struct StudyPilotView: View {
         }
         let day = try? LocalDay(planningDayContaining: Date(), in: .current)
         let video = day.flatMap { workspace.fillingPhase(for: RecordID(id), on: $0) } == .video
-        return TUSBookAction(title: video ? "Video / Doldurma başlat" : "Çalışmaya başla",
-                             systemImage: video ? "play.rectangle.fill" : "play.fill",
+        let begun = day.flatMap { TUSBooks.read(workspace, on: $0) }?.facts.records.contains { $0.sourceID.rawValue == id } == true
+            || video && (day.flatMap { TUSFill.progress(workspace, on: $0) }?.book(RecordID(id))?.fillPercent ?? 0) > 0
+        return TUSBookAction(title: begun ? "Devam et" : "Başla", systemImage: "play.fill",
                              action: { startBook(id, phase: nil, topic: nil) })
     }
 
@@ -785,7 +787,7 @@ enum StudyPilotPage: Hashable {
 
 
 
-    case catalog, addBook, addTopic, bulk, bookOrder, fill, plan, book(UUID)
+    case catalog, addBook, addTopic, bulk, bookOrder, fill, plan, book(UUID), bookInfo(UUID)
     case roadmap, contentGoal, progress
     case reviewAdd, record, mockExams
 
@@ -805,6 +807,7 @@ enum StudyPilotPage: Hashable {
         case .fill: return "Kitap sırası"
         case .plan: return "Çalışma önerisi"
         case .book: return "Kitap"
+        case .bookInfo: return "Kitap bilgileri"
         case .reviewAdd: return "Tekrar ekle"
         case .record: return "Çalışma kaydı"
         case .mockExams: return "Denemeler"

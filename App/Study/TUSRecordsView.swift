@@ -218,49 +218,42 @@ struct TUSManualRecordForm: View {
 }
 
 
+
 struct TUSLibraryPage: View {
     let workspace: PilotStudyWorkspace
+    let action: @MainActor (UUID) -> TUSBookAction
+    let go: (StudyPilotPage) -> Void
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(spacing: 0) {
-                    link(.catalog, "Kaynaklar ve konular", "folder", "Kitap, konu, içindekiler")
-                    Divider().padding(.leading, 66)
-                    link(.bookOrder, "Kitap sırası", "arrow.up.arrow.down", nil)
-                    Divider().padding(.leading, 66)
-
-
-
-
-                    link(.roadmap, "TUS yol haritası", "map", nil)
-                    Divider().padding(.leading, 66)
-                    link(.contentGoal, "İçerik hedefi", "flag", nil)
-                    Divider().padding(.leading, 66)
-                    link(.progress, "Sınav ve süre hedefi", "flag.checkered", "Son 14 gün")
-                }
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            Group {
                 if workspace.journal.catalog.sources.isEmpty {
-                    ContentUnavailableView("Henüz kitap yok", systemImage: "books.vertical", description: Text("Kaynaklar ve konular'dan ilk kitabını ekle."))
+                    ContentUnavailableView {
+                        Label("Henüz kitap yok", systemImage: "books.vertical")
+                    } actions: {
+                        Button("İlk kitabını ekle") { go(.addBook) }.buttonStyle(ThemePrimaryButtonStyle())
+                    }
+                    .padding(.top, 60)
                 } else {
-                    TUSShelfCard(workspace: workspace)
+                    TUSShelfCard(workspace: workspace, action: action)
                 }
             }
             .padding(16)
-            .frame(maxWidth: 820).frame(maxWidth: .infinity)
+            .frame(maxWidth: 720).frame(maxWidth: .infinity)
         }
         .background(Theme.background)
-    }
-
-    private func link(_ page: StudyPilotPage, _ title: String, _ symbol: String, _ subtitle: String?) -> some View {
-        NavigationLink(value: page) {
-            HStack {
-                MenuRow(title: title, subtitle: subtitle, symbol: symbol, slot: .tus)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button("Kaynaklar ve konular", systemImage: "folder") { go(.catalog) }
+                    Button("Kitap sırası", systemImage: "arrow.up.arrow.down") { go(.bookOrder) }
+                    Button("TUS yol haritası", systemImage: "map") { go(.roadmap) }
+                    Button("İçerik hedefi", systemImage: "flag") { go(.contentGoal) }
+                    Button("Sınav ve süre hedefi", systemImage: "flag.checkered") { go(.progress) }
+                } label: { Image(systemName: "ellipsis") }
+                .accessibilityLabel("Kitaplarım menüsü")
             }
-            .padding(.horizontal, 14).padding(.vertical, 6)
         }
-        .buttonStyle(.plain)
     }
 }
 
