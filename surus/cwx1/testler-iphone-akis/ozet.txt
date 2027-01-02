@@ -1,0 +1,23 @@
+Test Case '-[MyappUITests.JourneyUITests testABrokenAnswerWritesNothing]' passed (69.666 seconds).
+Test Case '-[MyappUITests.JourneyUITests testADoubleTapSendsOnce]' passed (45.468 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:300: error: -[MyappUITests.JourneyUITests testAFixedHourIsTakenAwayAndComesBack] : XCTAssertTrue failed - sabit saat Bugün'de yok
+Test Case '-[MyappUITests.JourneyUITests testAFixedHourIsTakenAwayAndComesBack]' failed (61.446 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAMessageBecomesThePlanAndStays]' passed (86.758 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventIsTakenAwayBroughtBackAndChanged]' passed (115.113 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventOnAcceptedWorkIsSaid]' passed (129.047 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (119.049 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel]' passed (231.379 seconds).
+Test Case '-[MyappUITests.JourneyUITests testATickedLessonTakesHisTime]' passed (70.073 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAWaitingDeleteCardTakesOnlyItsOwnEvent]' passed (203.541 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:326: error: -[MyappUITests.JourneyUITests testAWeeklyFixedHourComesBackWithItsMark] : XCTAssertTrue failed - haftalık sabit saat Bugün'de yok
+Test Case '-[MyappUITests.JourneyUITests testAWeeklyFixedHourComesBackWithItsMark]' failed (55.565 seconds).
+Test Case '-[MyappUITests.JourneyUITests testNoSportAndACorrection]' passed (70.272 seconds).
+Test Case '-[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen]' passed (27.490 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheAppliedPlanIsTakenBack]' passed (45.379 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheDayIsWrittenByHand]' passed (80.490 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheStopwatchIsSaved]' passed (74.642 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTomorrowsPlanIsNotToday]' passed (54.487 seconds).
+	 Executed 17 tests, with 2 failures (0 unexpected) in 1539.865 (1539.877) seconds
+	 Executed 17 tests, with 2 failures (0 unexpected) in 1539.865 (1539.879) seconds
+	 Executed 17 tests, with 2 failures (0 unexpected) in 1539.865 (1539.881) seconds
+** TEST EXECUTE FAILED **

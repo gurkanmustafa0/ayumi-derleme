@@ -1,0 +1,67 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "A7735CEC-A56F-44A5-B921-FC65457D568E",
+      "deviceName" : "test",
+      "modelName" : "iPhone 16 Pro Max",
+      "osBuildNumber" : "23C54",
+      "osVersion" : "26.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "duration" : "Ran for 1 minute, 1 second",
+  "durationInSeconds" : 61.44632005691528,
+  "hasMediaAttachments" : false,
+  "hasPerformanceMetrics" : false,
+  "startTime" : 1798903332.984,
+  "testDescription" : "Test case with 1 run",
+  "testIdentifier" : "JourneyUITests/testAFixedHourIsTakenAwayAndComesBack()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testAFixedHourIsTakenAwayAndComesBack",
+  "testName" : "testAFixedHourIsTakenAwayAndComesBack()",
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ],
+  "testResult" : "Failed",
+  "testRuns" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "name" : "JourneyUITests.testAFixedHourIsTakenAwayAndComesBack()",
+                  "nodeType" : "Source Code Reference"
+                },
+                {
+                  "name" : "@objc JourneyUITests.testAFixedHourIsTakenAwayAndComesBack()",
+                  "nodeType" : "Source Code Reference"
+                }
+              ],
+              "name" : "XCTAssertTrue failed - sabit saat Bugün'de yok",
+              "nodeType" : "Test Case Run",
+              "result" : "Failed"
+            }
+          ],
+          "duration" : "1m 1s",
+          "durationInSeconds" : 61.44632005691528,
+          "name" : "Test Scheme Action",
+          "nodeIdentifier" : "1",
+          "nodeType" : "Test Plan Configuration",
+          "result" : "Failed"
+        }
+      ],
+      "details" : "iOS Simulator 26.2",
+      "duration" : "1m 1s",
+      "durationInSeconds" : 61.44632005691528,
+      "name" : "iPhone 16 Pro Max",
+      "nodeIdentifier" : "A7735CEC-A56F-44A5-B921-FC65457D568E",
+      "nodeType" : "Device",
+      "result" : "Failed"
+    }
+  ]
+}
