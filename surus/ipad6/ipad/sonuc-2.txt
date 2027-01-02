@@ -1,0 +1,34 @@
+durum 4 · ekran (834.0, 1210.0)
+nokta [735.0, 161.0]
+beklendi
+dokunuldu: Deneme
+beklendi
+dokunuldu: Doğru
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	532,605	açılır pencereyi kapat
+1	230,605	 = %100
+yazı	73,108	Ayumi
+32	65,605	Kenar Çubuğu
+43	38,161	Parlaklık En Yüksek
+yazı	115,161	Bugün
+43	38,205	books.vertical
+yazı	115,205	TUS
+43	38,249	heart.text.square
+yazı	115,249	Yaşam
+43	38,293	chart.bar.xaxis
+yazı	115,293	İlerleme
+43	38,337	bubble.left.and.text.bubble.right
+yazı	115,337	Koç
+yazı	115,391	Ayarlar
+43	38,435	bell.badge
+yazı	115,435	Bildirimler
+43	38,479	externaldrive
+yazı	115,479	Veri ve yedek
+düğme	115,523	Tüm ayarlar
+43	38,523	Düzenle
+yazı	89,523	Tüm ayarlar
+1	212,633	Düşey sarma çubuğu, 1 sayfa = %0
+1	212,633	Düşey sarma çubuğu, 1 sayfa = %0
