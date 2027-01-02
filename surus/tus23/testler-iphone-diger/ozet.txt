@@ -1,0 +1,6 @@
+Test Case '-[MyappUITests.List26UITests testAMockExamIsChosenInTheBooksPlace]' passed (61.437 seconds).
+Test Case '-[MyappUITests.List26UITests testTheStopwatchAsksShortcutsForTheFocus]' passed (51.527 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 112.965 (112.968) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 112.965 (112.971) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 112.965 (112.972) seconds
+** TEST EXECUTE SUCCEEDED **
