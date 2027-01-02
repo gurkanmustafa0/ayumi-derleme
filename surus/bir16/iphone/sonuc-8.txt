@@ -1,0 +1,39 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Her gün
+beklendi
+kaydırıldı [220.0, 700.0, 220.0, 400.0]
+beklendi
+dokunuldu: Ekle
+beklendi
+dokunuldu: Kaydet
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+yazı	220,99	Ayarlar
+1	399,100	Bitti
+düğme	399,100	Bitti
+yazı	220,147	PLAN
+düğme	220,188	Plan ayarları
+43	54,188	Düzenle
+yazı	109,188	Plan ayarları
+yazı	220,247	BİLDİRİMLER
+düğme	220,288	Bildirimler
+43	54,288	bell.badge
+yazı	101,288	Bildirimler
+yazı	220,347	VERİ VE YEDEK
+düğme	220,389	Veri ve yedek
+43	54,389	externaldrive
+yazı	113,389	Veri ve yedek
+yazı	220,435	Yedek, geri yükleme, önceki kopyaya dönüş ve varsa Apple Sağlık bağlantısı. Geri yükleme kendi onayını sorar.
+yazı	220,480	GÖRÜNÜM
+düğme	220,521	Tema Stüdyosu
+43	54,521	paintpalette
+yazı	121,521	Tema Stüdyosu
+yazı	220,580	KOÇ
+düğme	220,621	Koç ve yapay zekâ
+43	54,621	cpu
+yazı	133,621	Koç ve yapay zekâ
+yazı	220,668	API anahtarı, model, bütçe, Claude bağlantısı ve cihaz eşitlemesi. Ücret ve güvenlik kapıları aynen geçerli.
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
