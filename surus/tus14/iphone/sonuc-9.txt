@@ -1,0 +1,34 @@
+durum 4 · ekran (440.0, 956.0)
+bakıldı
+---
+2	220,478	Ayumi
+düğme	55,78	Kitaplarım
+yazı	143,124	TUS yol haritası
+35	220,186	1. tur · okunan, %3, 40 / 1.020 sayfa = %3
+yazı	89,172	1. tur · okunan
+yazı	390,172	%3
+35	220,188	 = %3
+35	220,188	 = %3
+yazı	85,202	40 / 1.020 sayfa
+düğme	220,289	Fizyoloji · Örnek Fizyoloji, %9, 40 / 420 sayfa = %9
+35	209,289	Fizyoloji · Örnek Fizyoloji, %9, 40 / 420 sayfa = %9
+yazı	126,275	Fizyoloji · Örnek Fizyoloji
+yazı	368,275	%9
+35	209,291	 = %9
+35	209,291	 = %9
+yazı	80,305	40 / 420 sayfa
+düğme	220,346	Dahiliye · Örnek Dahiliye, 600 sayfa
+yazı	131,346	Dahiliye · Örnek Dahiliye
+yazı	349,346	600 sayfa
+yazı	220,404	KONULAR
+düğme	220,446	Fizyoloji · Örnek Fizyoloji
+yazı	133,446	Fizyoloji · Örnek Fizyoloji
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
