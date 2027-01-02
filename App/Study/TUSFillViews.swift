@@ -123,7 +123,7 @@ struct TUSFillSection: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                 }
-            } header: { Text("Bölümler") }
+            } header: { Text("Bölümler").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted).textCase(nil) }
             .sheet(item: $editing) { ref in
                 TUSChapterFillEditor(workspace: workspace, source: source, chapter: ref.id, commit: commit,
                                      startVideo: startVideo, showTimer: showTimer)

@@ -40,6 +40,13 @@ public struct WrongQuestionDraft: Equatable, Sendable {
         note == placeholder || note.hasPrefix("Doğru cevap: ")
     }
 
+
+    public static func noteText(_ note: String, withQuestion question: String) -> String? {
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines), n = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return nil }
+        return n.isEmpty || n == placeholder ? q : q + "\n" + n
+    }
+
     public static let answerInNotebook = "Cevabı defterde"
 }
 

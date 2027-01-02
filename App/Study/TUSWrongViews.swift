@@ -234,14 +234,19 @@ struct TUSWrongForm: View {
     @State private var ids = WrongQuestionIDs()
     @State private var editOperation = UUID()
     @State private var confirmRemove = false
-    @State private var confirmNoQuestion = false
+
+
+    @State private var ownQuestion = ""
 
 
 
-    private var losesItsQuestion: Bool {
+    private var needsOwnQuestion: Bool {
         guard let note else { return false }
-        return source == nil && !UnassignedStudy.isUnassigned(note.sourceID)
-            && question.trimmingCharacters(in: .whitespacesAndNewlines) == note.note && WrongQuestionDraft.mayLackQuestion(note.note)
+        return source == nil && !UnassignedStudy.isUnassigned(note.sourceID) && WrongQuestionDraft.mayLackQuestion(note.note)
+    }
+    private var canSave: Bool {
+        if needsOwnQuestion { return WrongQuestionDraft.noteText(question, withQuestion: ownQuestion) != nil }
+        return !((source == nil || note != nil) && !hasQuestion)
     }
 
     private var hasQuestion: Bool { !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -250,6 +255,9 @@ struct TUSWrongForm: View {
         NavigationStack {
             Form { Group {
                 Section { StudyBookPicker(catalog: workspace.journal.catalog, source: $source, topic: $topic) }
+                if needsOwnQuestion {
+                    Section { TextField("Soru", text: $ownQuestion, axis: .vertical).lineLimit(2...8) }
+                }
                 Section {
                     TextField(note == nil ? "Soru" : "Not", text: $question, axis: .vertical).lineLimit(2...8)
                     if note == nil { TextField("Doğru cevap", text: $answer, axis: .vertical).lineLimit(1...5) }
@@ -276,16 +284,12 @@ struct TUSWrongForm: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Kaydet") { if losesItsQuestion { confirmNoQuestion = true } else { save() } }
-                        .disabled((source == nil || note != nil) && !hasQuestion)
-                        .confirmationDialog("Bu notta soru yazmıyor olabilir. Kitapsız kaydedilsin mi?", isPresented: $confirmNoQuestion, titleVisibility: .visible) {
-                            Button("Kitapsız kaydet", action: save)
-                            Button("Soruyu yazacağım", role: .cancel) {}
-                        }
+                    Button("Kaydet", action: save).disabled(!canSave)
                 }
             }
             .onAppear(perform: load)
             .onChange(of: question) { _, _ in if loaded { onDraft(true) } }
+            .onChange(of: ownQuestion) { _, _ in if loaded { onDraft(true) } }
             .onChange(of: source) { _, _ in if loaded { onDraft(true) } }
             .onChange(of: topic) { _, _ in if loaded { onDraft(true) } }
             .onChange(of: answer) { _, _ in if loaded { onDraft(true) } }
@@ -313,13 +317,14 @@ struct TUSWrongForm: View {
 
     private func save() {
         guard let today = try? LocalDay(planningDayContaining: Date(), in: .current),
-              source != nil || hasQuestion else { return }
+              canSave else { return }
         let source = self.source ?? UnassignedStudy.sourceID
         let topic = UnassignedStudy.isUnassigned(source) ? nil : self.topic
         let saved: Bool
         if let note {
+            let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
             let updated = PilotWrongNote(id: note.id, sourceID: source, topicID: topic, day: note.day, reason: reason,
-                                         note: question.trimmingCharacters(in: .whitespacesAndNewlines))
+                                         note: needsOwnQuestion ? WrongQuestionDraft.noteText(text, withQuestion: ownQuestion) ?? text : text)
             guard updated != note else { dismiss(); return }
             let operation = editOperation
             saved = commit { try $0.appendNotebook(.init(operation: operation, mutation: .editWrong(expected: note, updated: updated))) }

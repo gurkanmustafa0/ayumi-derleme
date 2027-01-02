@@ -711,7 +711,12 @@ struct TUSBookStart: View {
     var body: some View {
         if let go = action.action {
             Button(action: go) {
-                Label(action.title, systemImage: action.systemImage).frame(maxWidth: .infinity)
+
+                HStack(spacing: 8) {
+                    Image(systemName: action.systemImage).accessibilityHidden(true)
+                    Text(action.title)
+                }
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(TUSOutlineButtonStyle())
             .accessibilityIdentifier("book-start")
