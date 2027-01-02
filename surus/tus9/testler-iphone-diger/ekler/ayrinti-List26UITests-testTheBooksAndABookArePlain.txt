@@ -1,0 +1,84 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "D877AC44-446C-4CF8-B01C-A4FE89E90AC2",
+      "deviceName" : "test",
+      "modelName" : "iPhone 16 Pro Max",
+      "osBuildNumber" : "23C54",
+      "osVersion" : "26.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "duration" : "Ran for 15 seconds",
+  "durationInSeconds" : 15.224727988243103,
+  "hasMediaAttachments" : false,
+  "hasPerformanceMetrics" : false,
+  "startTime" : 1798897640.176,
+  "testDescription" : "Test case with 1 run",
+  "testIdentifier" : "List26UITests/testTheBooksAndABookArePlain()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testTheBooksAndABookArePlain",
+  "testName" : "testTheBooksAndABookArePlain()",
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ],
+  "testResult" : "Failed",
+  "testRuns" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "name" : "Complete Issue Description.txt",
+                  "nodeIdentifier" : "8068CEB6-EBBF-4195-BAD0-D68E5622E1C6",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "details" : "0~Y0OEhzkugH4iN4O34bu7aWnC6ExVzvmHYFkr6sSQbIRgaxSdQ98Ohvh3Yd1YY3jtrWAV5OCKcGe8ISNko1fCrg==",
+                  "name" : "App UI hierarchy for com.example_0_0412D9B5-54CE-4BCF-AE34-C6DC45D78538.myapp",
+                  "nodeIdentifier" : "855E0A3A-CC1D-4B65-ACD9-E6C8EA02D093",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "details" : "0~C84jouamvqiZGkzhUsRum-XCk9z3pJKDMb3SHlbfCUpmmt8spgGi59oActpoYcZQNCrR9qIkWOKglwtht_EsHA==",
+                  "name" : "UI Snapshot 2027-01-02 at 01.47.33 PM",
+                  "nodeIdentifier" : "18C4A291-11E1-467A-98DC-323A20688E99",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "name" : "List26UITests.testTheBooksAndABookArePlain()",
+                  "nodeType" : "Source Code Reference"
+                },
+                {
+                  "name" : "@objc List26UITests.testTheBooksAndABookArePlain()",
+                  "nodeType" : "Source Code Reference"
+                }
+              ],
+              "name" : "Failed to failed to scroll to visible (by AX action) Button, {{368.0, 52.3}, {52.0, 52.0}}, label: 'Kitaplarım menüsü', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 21977, elementOrHash.elementID: 4378665712.32. (Underlying Error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 21977, elementOrHash.elementID: 4378665712.32)",
+              "nodeType" : "Test Case Run",
+              "result" : "Failed"
+            }
+          ],
+          "duration" : "15s",
+          "durationInSeconds" : 15.224727988243103,
+          "name" : "Test Scheme Action",
+          "nodeIdentifier" : "1",
+          "nodeType" : "Test Plan Configuration",
+          "result" : "Failed"
+        }
+      ],
+      "details" : "iOS Simulator 26.2",
+      "duration" : "15s",
+      "durationInSeconds" : 15.224727988243103,
+      "name" : "iPhone 16 Pro Max",
+      "nodeIdentifier" : "D877AC44-446C-4CF8-B01C-A4FE89E90AC2",
+      "nodeType" : "Device",
+      "result" : "Failed"
+    }
+  ]
+}
