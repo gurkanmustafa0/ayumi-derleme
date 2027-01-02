@@ -1,0 +1,26 @@
+durum 4 · ekran (440.0, 956.0)
+nokta [360.0, 185.0]
+beklendi
+HATA bulunamadı: Fizyoloji · Örnek
+beklendi
+dokunuldu: Örnek Dahiliye
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	52,100	Vazgeç
+düğme	52,100	Vazgeç
+yazı	220,99	Yanlışı düzenle
+1	388,100	Kaydet
+düğme	388,100	Kaydet
+yazı	59,185	Kitap
+düğme	220,185	Kitap, Örnek Dahiliye
+yazı	328,184	Örnek Dahiliye
+alan	220,274	 = Akut pankreatitin en sik nedeni?
+1	220,281	Yatay sarma çubuğu, 1 sayfa = %0
+yazı	93,363	Neden yanlış?
+düğme	220,363	Neden yanlış?, Diğer
+yazı	362,363	Diğer
+düğme	220,442	Yanlışı sil
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,514	Düşey sarma çubuğu, 1 sayfa = %0
