@@ -1,0 +1,12 @@
+durum 4 · ekran (834.0, 1210.0)
+bakıldı
+---
+2	417,605	Ayumi
+düğme	526,442	Atanmamış
+43	419,443	seçili
+düğme	526,486	Örnek Fizyoloji
+düğme	526,530	Örnek Dahiliye
+1	633,486	Düşey sarma çubuğu, 1 sayfa = %0
+1	526,523	Yatay sarma çubuğu, 1 sayfa = %0
+1	633,486	Düşey sarma çubuğu, 1 sayfa = %0
+1	526,523	Yatay sarma çubuğu, 1 sayfa = %0
