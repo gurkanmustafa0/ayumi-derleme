@@ -677,61 +677,53 @@ private struct Parser {
 
 
 
-
-
-
     static func merged(_ videos: [PilotFillStage.Video], _ written: [D.VideoNote],
                        makeID: () -> UUID) -> [PilotFillStage.Video] {
-        var result = videos
-        var used = Set<Int>()
-        for w in exactFirst(written, videos) { _ = mergeOne(&result, &used, w, makeID: makeID) }
-        return result
-    }
-
-
-
-    private static func exactFirst(_ written: [D.VideoNote], _ old: [PilotFillStage.Video]) -> [D.VideoNote] {
-        func exact(_ w: D.VideoNote) -> Bool {
-            old.contains { $0.minutes == w.minutes && $0.title.map(D.key) == w.title.map(D.key) }
-        }
-        return written.filter(exact) + written.filter { !exact($0) }
+        merge(videos, written, makeID: makeID).videos
     }
 
     enum VideoMerge: Equatable { case added, same, changed(from: Int) }
 
 
 
-    static func mergeOne(_ result: inout [PilotFillStage.Video], _ used: inout Set<Int>, _ w: D.VideoNote,
-                         makeID: () -> UUID) -> VideoMerge {
-        if let title = w.title, case let named = result.indices.filter({ result[$0].title.map(D.key) == D.key(title) }),
-           case let free = named.filter({ !used.contains($0) }),
-           let i = free.first(where: { result[$0].minutes == w.minutes }) ?? free.first ?? named.first {
-            used.insert(i)
-            let old = result[i].minutes
 
 
-            if old != w.minutes, free.count > 1 { result[i].watched = nil }
-            result[i] = PilotFillStage.Video(id: result[i].id, title: result[i].title, minutes: w.minutes, watched: result[i].watched)
-            return old == w.minutes ? .same : .changed(from: old)
+
+    static func merge(_ videos: [PilotFillStage.Video], _ written: [D.VideoNote],
+                      makeID: () -> UUID) -> (videos: [PilotFillStage.Video], did: [VideoMerge]) {
+        func name(_ title: String?) -> String? { title.map(D.key) }
+        var result = videos
+        var did = [VideoMerge](repeating: .added, count: written.count)
+        var free = Array(videos.indices), open: [Int] = []
+        for (n, w) in written.enumerated() {
+            if let at = free.firstIndex(where: { videos[$0].minutes == w.minutes && name(videos[$0].title) == name(w.title) }) {
+                free.remove(at: at); did[n] = .same
+            } else { open.append(n) }
         }
-        if w.title == nil,
-           let i = result.indices.first(where: { !used.contains($0) && result[$0].title == nil && result[$0].minutes == w.minutes }) {
-            used.insert(i)
-            return .same
+        for key in Set(open.compactMap { name(written[$0].title) }) {
+            let lines = open.filter { name(written[$0].title) == key }
+            let there = free.filter { name(videos[$0].title) == key }
+            let watched = there.filter { videos[$0].watched != nil }.count
+            guard lines.count == there.count, there.count == 1 || watched == 0 || watched == there.count else { continue }
+            for (n, i) in zip(lines, there) {
+                let old = videos[i]
+                result[i] = PilotFillStage.Video(id: old.id, title: old.title, minutes: written[n].minutes, watched: old.watched)
+                did[n] = .changed(from: old.minutes)
+            }
         }
-        result.append(PilotFillStage.Video(id: makeID(), title: w.title, minutes: w.minutes))
-        used.insert(result.count - 1)
-        return .added
+        for n in written.indices where did[n] == .added {
+            result.append(PilotFillStage.Video(id: makeID(), title: written[n].title, minutes: written[n].minutes))
+        }
+        return (result, did)
     }
 
 
     func videoChange(_ old: [PilotFillStage.Video], _ written: [D.VideoNote]) -> String {
         var added: [String] = [], changed: [String] = []
-        var current = old
-        var used = Set<Int>()
-        for w in Self.exactFirst(written, old) {
+        let (current, did) = Self.merge(old, written, makeID: { UUID() })
+        for (w, did) in zip(written, did) {
             let named = w.title.map { $0 + " " } ?? ""
-            switch Self.mergeOne(&current, &used, w, makeID: { UUID() }) {
+            switch did {
             case .added: added.append(named + D.short(w.minutes))
             case .changed(let from): changed.append(named + D.short(from) + " → " + D.short(w.minutes))
             case .same: break
