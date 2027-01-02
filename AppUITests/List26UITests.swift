@@ -335,6 +335,26 @@ final class List26UITests: XCTestCase {
     }
 
 
+
+    func testTheStopwatchAsksShortcutsForTheFocus() {
+        let app = start("odak-ayar")
+        let on = app.switches["Kronometreyle Odak"].firstMatch
+        XCTAssertTrue(on.waitForExistence(timeout: 20))
+        XCTAssertEqual(on.value as? String, "0")
+        on.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(app.switches.matching(NSPredicate(format: "label == 'Kronometreyle Odak' AND value == '1'")).firstMatch.waitForExistence(timeout: 5))
+        for text in ["“Odak aç”ı dene", "“Odak kapat”ı dene", "Yeni kestirme aç"] { XCTAssertTrue(app.buttons[text].exists, text) }
+        app.buttons["Bitti"].firstMatch.tap()
+        let tus = app.buttons["TUS"].firstMatch
+        XCTAssertTrue(tus.waitForExistence(timeout: 5)); tus.tap()
+        let go = app.buttons["Başlat"].firstMatch
+        XCTAssertTrue(go.waitForExistence(timeout: 5)); go.tap()
+        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.shortcuts").wait(for: .runningForeground, timeout: 15), "Kestirmeler açılmadı")
+        app.activate()
+        XCTAssertTrue(app.buttons["Duraklat"].firstMatch.waitForExistence(timeout: 10), "kronometre sürmüyor")
+    }
+
+
     func testAWrongWithoutABookIsKeptAndReminded() {
         let app = start("tus-yanlis")
         let add = app.buttons["Yanlış ekle"].firstMatch

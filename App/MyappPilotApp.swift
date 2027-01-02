@@ -2229,6 +2229,10 @@ struct MyappPilotApp: App {
     private var rootWithMessages: some View {
         rootWithRecords
         .onOpenURL { url in
+            if StudyFocusRunner.shared.handle(url) {
+                study.clockProblem = StudyFocusRunner.shared.problem
+                return
+            }
             if url == WidgetSnapshot.route { showToday() }
             #if MYAPP_WIDGET && canImport(ActivityKit)
             if url == TUSLiveActivityAttributes.route { selectedTab = .study }
@@ -2293,6 +2297,7 @@ struct MyappPilotApp: App {
             if let leftAt, Date().timeIntervalSince(leftAt) > 30 * 60 { today.historyDay = nil }
             leftAt = nil
             TUSLiveActivityBridge.refresh(study.openTimer)
+            if study.workspace != nil { StudyFocusRunner.shared.cameToFront(isRunning: study.openTimer?.status == .running) }
             deviceSync.cameToFront()
             today.refreshClock(); life.refreshClock()
             today.followStudyTimer()
@@ -2687,6 +2692,7 @@ struct MyappPilotApp: App {
         else if name.hasPrefix("ilerleme") { selectedTab = .totals }
         else if name.hasPrefix("koc") { coach.showShot(); selectedTab = .coach }
         else if name == "tema" { openAppSettings(at: .appearance) }
+        else if name == "odak-ayar" { openAppSettings(at: .focus) }
         else if name == "ayarlar" { openAppSettings(at: nil) }
         else if name.hasPrefix("aklima") { showThoughts = true }
         else if name.hasPrefix("sayfa-") { shotPage = true }

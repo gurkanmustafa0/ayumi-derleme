@@ -118,7 +118,10 @@ GROUP_PLIST="        NSSupportsLiveActivities: true
         CFBundleURLTypes:
           - CFBundleURLName: \"$BUNDLE_ID.widget-route\"
             CFBundleURLSchemes:
-              - myapp-widget"
+              - myapp-widget
+          - CFBundleURLName: \"$BUNDLE_ID.return\"
+            CFBundleURLSchemes:
+              - ayumi"
 ENTITLEMENTS="    entitlements:
       path: Myapp.entitlements
       properties:
@@ -129,7 +132,12 @@ ENTITLEMENTS="    entitlements:
 CONDITIONS=" MYAPP_HEALTHKIT MYAPP_WIDGET"
 if [ "$TRIAL" = 1 ]; then
   DISPLAY_NAME="Ayumi Deneme"
-  WIDGET_DEP="" GROUP_PLIST="" ENTITLEMENTS="" CONDITIONS="" WIDGET_REQ_LINE=""
+
+  GROUP_PLIST="        CFBundleURLTypes:
+          - CFBundleURLName: \"$BUNDLE_ID.return\"
+            CFBundleURLSchemes:
+              - ayumi-deneme"
+  WIDGET_DEP="" ENTITLEMENTS="" CONDITIONS="" WIDGET_REQ_LINE=""
 fi
 
 cat > "$OUT/project.yml" <<YAML

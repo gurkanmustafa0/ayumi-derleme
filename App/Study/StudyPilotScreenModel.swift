@@ -204,7 +204,12 @@ final class StudyPilotScreenModel {
                 try self.store.save(payload.data, module: .study, schemaVersion: payload.schema)
             })
             session = current
-            if priorJournal != current.workspace.journal { TUSLiveActivityBridge.refresh(openTimer) }
+            if priorJournal != current.workspace.journal {
+                let timer = openTimer
+                TUSLiveActivityBridge.refresh(timer)
+                let before = (try? priorJournal.projection()).flatMap { StudyOpenSession.timer(in: $0) }
+                StudyFocusRunner.shared.stopwatchChanged(wasRunning: before?.status == .running, isRunning: timer?.status == .running)
+            }
             return result
         } catch PilotStudyOwnerError.staleWorkspace {
 

@@ -30,6 +30,15 @@ extension PilotFillStage.Topic {
     var usesMarks: Bool { marks?.gone.isEmpty == false || videos.contains { $0.watched != nil } }
 }
 
+extension PilotFillStage.Video {
+
+
+    func isAlone(in all: [PilotFillStage.Video]) -> Bool {
+        let name = title.map(StudyBookDelivery.key)
+        return !all.contains { $0.id != id && $0.minutes == minutes && $0.title.map(StudyBookDelivery.key) == name && $0.watched != watched }
+    }
+}
+
 extension StudyFillProgress {
 
 

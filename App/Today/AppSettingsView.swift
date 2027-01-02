@@ -8,7 +8,7 @@ import SharedKernel
 
 
 enum AppSettingsRoute: Hashable {
-    case notifications, data, appearance
+    case notifications, data, appearance, focus
 }
 
 
@@ -97,6 +97,13 @@ struct AppSettingsSheet: View {
                     }
                     .foregroundStyle(Theme.text)
                 }
+                if StudyFocusRunner.isAvailable {
+                    Section("TUS") {
+                        NavigationLink(value: AppSettingsRoute.focus) {
+                            Label("Kronometreyle Odak", systemImage: "moon")
+                        }
+                    }
+                }
                 Section("Bildirimler") {
                     NavigationLink(value: AppSettingsRoute.notifications) {
                         Label("Bildirimler", systemImage: "bell.badge")
@@ -151,6 +158,7 @@ struct AppSettingsSheet: View {
         switch route {
         case .notifications: notifications()
         case .data: data()
+        case .focus: StudyFocusSettingsView()
         case .appearance:
             ThemeStudioView(save: saveTheme)
         }

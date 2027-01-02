@@ -705,7 +705,10 @@ private struct Parser {
             let lines = open.filter { name(written[$0].title) == key }
             let there = free.filter { name(videos[$0].title) == key }
             let watched = there.filter { videos[$0].watched != nil }.count
-            guard lines.count == there.count, there.count == 1 || watched == 0 else { continue }
+            guard lines.count == there.count, there.count == 1 || watched == 0,
+
+
+                  there.allSatisfy({ videos[$0].isAlone(in: videos) }) else { continue }
             for (n, i) in zip(lines, there) {
                 let old = videos[i]
                 result[i] = PilotFillStage.Video(id: old.id, title: old.title, minutes: written[n].minutes, watched: old.watched)
@@ -845,6 +848,11 @@ private struct Parser {
 }
 
 extension StudyBookDelivery {
+
+    static func merged(_ videos: [PilotFillStage.Video], _ written: [VideoNote], makeID: () -> UUID) -> [PilotFillStage.Video] {
+        Parser.merged(videos, written, makeID: makeID)
+    }
+
 
     public static func text(applying error: Error) -> String {
         switch error {

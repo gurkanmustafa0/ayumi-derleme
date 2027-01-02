@@ -634,15 +634,18 @@ extension PilotStudyWorkspace {
             open.remove(i)
         }
         func same(_ a: PilotFillStage.Video, _ b: PilotFillStage.Video) -> Bool { a.title == b.title && a.minutes == b.minutes }
+
+
+        func rank(_ v: PilotFillStage.Video) -> (Int, Int, Int, Int) {
+            v.watched.map { ($0.day.year, $0.day.month, $0.day.day, $0.seen) } ?? (0, 0, 0, 0)
+        }
         for i in written.indices {
-            let fewer = written.filter { same($0, written[i]) }.count < old.filter { same($0, written[i]) }.count
-            if let j = (fewer ? left.firstIndex { same($0, written[i]) && $0.watched == nil } : nil)
-                ?? left.firstIndex(where: { same($0, written[i]) }) { keep(i, as: j) }
+            if let j = left.indices.filter({ same(left[$0], written[i]) }).min(by: { rank(left[$0]) < rank(left[$1]) }) { keep(i, as: j) }
         }
         for i in written.indices where open.contains(i) && written[i].title != nil {
             let title = written[i].title
             if open.filter({ written[$0].title == title }).count == 1, left.filter({ $0.title == title }).count == 1,
-               let j = left.firstIndex(where: { $0.title == title }) { keep(i, as: j) }
+               let j = left.firstIndex(where: { $0.title == title }), left[j].isAlone(in: old) { keep(i, as: j) }
         }
         return result
     }
