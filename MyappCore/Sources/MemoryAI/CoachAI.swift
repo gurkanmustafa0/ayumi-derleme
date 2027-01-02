@@ -701,41 +701,30 @@ public enum CoachPrompt {
 
 
 
-    public static func searchCarriesPrivate(_ query: String, notes: [String], records: String, said: String) -> Bool {
+
+    public static func searchInHisWords(_ query: String, said: String) -> String? {
         func words(_ s: String) -> [String] { CoachStance.folded(s).split(separator: " ").map(String.init) }
-        func codes(_ s: String) -> Set<String> {
-            Set(s.lowercased().split(whereSeparator: { $0.isWhitespace || ",;()\"“”".contains($0) }).map(String.init)
-                .filter { $0.count >= 5 && $0.contains(where: \.isNumber) })
-        }
-        let rows = records.split(separator: "\n").map(String.init)
-        let asked = codes(query).subtracting(codes(said))
-        if !asked.isEmpty, !asked.isDisjoint(with: codes((notes + rows).joined(separator: "\n"))) { return true }
-        let q = words(query), his = words(said), mine = " " + his.joined(separator: " ") + " "
 
-        func isName(_ w: Substring) -> Bool {
-            let letters = w.filter(\.isLetter)
-            return letters.count >= 3 && letters.first?.isUppercase == true && letters.dropFirst().contains(where: \.isLowercase)
+        let asking = ["arastir", "internet", "google", "nedir", "neler", "nasil", "guncel", "hakkinda", "misin", "musun", "bana", "sunu", "bunu",
+                      "baksana", "bakar", "bulur", "soyle", "icin", "gore", "olan", "lutfen", "tekrar", "simdi", "kadar"]
+        func subject(_ w: String) -> Bool {
+            w.count >= 3 && !asking.contains { w.hasPrefix($0) } && !["bir", "ara", "bak", "bul", "ile", "hangi", "the", "and", "for", "son", "yeni", "2026", "2027"].contains(w)
         }
-        func stem(_ w: Substring) -> String { words(String(w.prefix { $0 != "'" && $0 != "’" })).first ?? "" }
-        var names: Set<String> = []
-        for (line, single) in notes.map({ ($0, true) }) + rows.map({ ($0, false) }) {
-            let w = line.split(whereSeparator: { $0.isWhitespace || ",;:()\"“”.".contains($0) })
-            for i in w.indices where isName(w[i]) {
-                let beside = i + 1 < w.count && isName(w[i + 1]) || i > 0 && isName(w[i - 1])
-                if beside || single && i > 0 { names.insert(stem(w[i])) }
-            }
+        func same(_ a: String, _ b: String) -> Bool {
+            if a == b { return true }
+            if (a + b).contains(where: \.isNumber) { return false }
+            let short = min(a.count, b.count), shared = zip(a, b).prefix { $0 == $1 }.count
+            return shared >= 3 && (shared == short || shared >= 4 && shared * 5 >= short * 3)
         }
-        names = names.filter { n in n.count >= 3 && !his.contains { $0.hasPrefix(n) } }
-        let named = Set(q.compactMap { w in names.first { w == $0 || w.hasPrefix($0) && $0.count >= 4 } })
-
-        let noteNames = Set(notes.flatMap(words))
-        if named.contains(where: noteNames.contains) || named.count >= 2 { return true }
-        guard q.count >= 3 else { return false }
-        let lines = (notes + rows).map { " " + words($0).joined(separator: " ") + " " }
-        return (0...(q.count - 3)).contains { i in
-            let run = " " + q[i..<(i + 3)].joined(separator: " ") + " "
-            return !mine.contains(run) && lines.contains { $0.contains(run) }
-        }
+        let asked = words(query).filter(subject)
+        let parts = said.replacingOccurrences(of: #"(?i)\s+(?:ve|ama|bu arada)\s+"#, with: "\n", options: .regularExpression)
+            .split(whereSeparator: { ",.;!?\n".contains($0) }).map(String.init)
+        let his = parts.flatMap(words).filter(subject)
+        let found = asked.filter { q in his.contains { same(q, $0) } }
+        guard !found.isEmpty, found.count * 2 >= asked.count else { return nil }
+        if found.count == asked.count { return query }
+        return parts.filter { p in words(p).filter(subject).contains { w in found.contains { same($0, w) } } }
+            .map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: ", ")
     }
 
 

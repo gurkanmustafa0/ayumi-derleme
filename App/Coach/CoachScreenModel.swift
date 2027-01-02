@@ -81,7 +81,7 @@ final class CoachScreenModel {
 
 
         func mealNeedsHisWord(_ index: Int) -> Bool {
-            meals.indices.contains(index) && !ownerText.isEmpty && !CoachTurn(ownerText).saysEaten(meals[index].title, among: meals.count)
+            meals.indices.contains(index) && !ownerText.isEmpty && !CoachTurn(ownerText).saysEaten(meals[index].title, of: meals.map(\.title))
         }
 
 
@@ -1673,7 +1673,7 @@ final class CoachScreenModel {
     }
 
     func send(_ task: CoachTask, text: String? = nil, context: CoachContext, image: ClaudeRequest.ImageData? = nil,
-              web: Bool = false, searchFor: String? = nil, readOnly: Bool = false, importOnly: Bool = false, contextStarted: Date? = nil,
+              web: Bool = false, searchOnly: Bool = false, readOnly: Bool = false, importOnly: Bool = false, contextStarted: Date? = nil,
               onStart: (@MainActor () -> Void)? = nil) {
         guard !awaitingProfile, !isSending, pending == nil else { return }
         let preparingAt = contextStarted ?? Date()
@@ -1763,10 +1763,9 @@ final class CoachScreenModel {
         }
 
 
-
-        if let searchFor {
+        if searchOnly {
             note = nil
-            history = searchFor.isEmpty ? [] : [.init(role: "user", content: searchFor), .init(role: "assistant", content: "Arıyorum.")]
+            history = []
         }
         if let date = queuedPlanDay {
 
@@ -2455,11 +2454,9 @@ final class CoachScreenModel {
             && !CoachPrompt.refusesWeb(turn.ownerWords)
         let webQuery: String? = canResearch && (decision == .search || decision == .mixed) ? answered.answer.webSearch : nil
 
-        let carriesPrivate = webQuery.map { q in
-            let known = lastContext
-            return CoachPrompt.searchCarriesPrivate(q, notes: (known?.profileLines ?? []) + (currentProfile?() ?? []), records: known?.rendered ?? "", said: turn.ownerWords)
-        } ?? false
-        if !policy.autoSendsWeb || carriesPrivate, let webQuery { bubble.webOffer = webQuery }
+
+        let ownSearch = webQuery.flatMap { CoachPrompt.searchInHisWords($0, said: turn.ownerWords) }
+        if !policy.autoSendsWeb || ownSearch == nil, let webQuery { bubble.webOffer = webQuery }
         let mayRunMeal = !call.answer.commands.contains { $0.kind == .addMeal || $0.kind == .addRecipeMeal }
             || CoachPrompt.reportsIntake(turn.ownerWords)
 
@@ -2573,14 +2570,14 @@ final class CoachScreenModel {
 
 
 
-        if policy.autoSendsWeb, !carriesPrivate, let query = webQuery, let context = lastContext {
+        if policy.autoSendsWeb, let query = ownSearch, let context = lastContext {
 
 
             guard isRehearsal || queuePath == .available else {
                 notice("Bağlantı doğrulanamadığı için web araması başlamadı. İstersen tekrar aramamı iste.")
                 return
             }
-            send(.chat, text: "İnternette bak: " + query, context: context, web: true, searchFor: turn.ownerWords)
+            send(.chat, text: "İnternette bak: " + query, context: context, web: true, searchOnly: true)
         }
     }
 
@@ -2754,7 +2751,7 @@ final class CoachScreenModel {
     func sendWebOffer(_ bubbleID: UUID, context: CoachContext, contextStarted: Date? = nil) {
         guard !isSending, pending == nil, let b = bubbles.firstIndex(where: { $0.id == bubbleID }),
               let query = bubbles[b].webOffer else { return }
-        send(.chat, text: "İnternette bak: " + query, context: context, web: true, searchFor: bubbles[b].ownerText, readOnly: true, contextStarted: contextStarted) { [weak self] in
+        send(.chat, text: "İnternette bak: " + query, context: context, web: true, searchOnly: true, readOnly: true, contextStarted: contextStarted) { [weak self] in
             guard let self, let i = self.bubbles.firstIndex(where: { $0.id == bubbleID }),
                   self.bubbles[i].webOffer == query else { return }
             self.bubbles[i].webOffer = nil
