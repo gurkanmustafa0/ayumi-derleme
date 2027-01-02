@@ -469,7 +469,7 @@ public struct CoachOutbox: Codable, Equatable, Sendable {
         switch first.phase {
         case .waiting: return count + (isCurrent ? " · Gönderim bekliyor" : " · Gönderim için sohbeti aç")
         case .failed: return count + (first.mayHaveArrived == true
-            ? " · Ücret durumu belirsiz" : " · İlk mesajı kontrol et")
+            ? " · Cevabı gelmeyen mesaj var" : " · İlk mesajı kontrol et")
         case .sending: return count + (first.previewOnly == true ? " · Onay bekliyor" : " · Gönderiliyor")
         }
     }

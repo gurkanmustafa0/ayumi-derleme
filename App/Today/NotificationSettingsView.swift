@@ -177,7 +177,7 @@ struct NotificationSettingsView: View {
                     Toggle("Gece soruları (23:00)", isOn: $nightQuiz)
                         .onChange(of: nightQuiz) { _, _ in resync() }
                 } footer: {
-                    Text("“İlk o yazsın” açıkken Koç ekranını açtığında, plandan belirgin geride kaldıysan ya da son haftalarda gidişatın değiştiyse Koç bunu kendi cümlesiyle yazar. Günde en çok 2 kez; her biri ücretli bir Koç mesajıdır. Yalnız iPhone'da çalışır, bildirim göndermez. Çalışırken, sabit işin sırasında, sessiz saatlerde ve “Her mesajdan önce sor” açıkken yazmaz.")
+                    Text("“İlk o yazsın” açıkken Koç ekranını açtığında, plandan belirgin geride kaldıysan ya da son haftalarda gidişatın değiştiyse Koç bunu kendi cümlesiyle yazar. Günde en çok 2 kez. Yalnız iPhone'da çalışır, bildirim göndermez. Çalışırken, sabit işin sırasında, sessiz saatlerde ve “Her mesajdan önce sor” açıkken yazmaz.")
                 }
                 Section {
                     Toggle("Akşam bildiriminde günün rakamlarını göster", isOn: $eveningDetails)

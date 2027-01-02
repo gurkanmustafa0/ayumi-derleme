@@ -461,7 +461,7 @@ struct CoachView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
-                        Text("Taslak gönderilmez. Gönderme ve ücret denetimleri normal sohbetle aynıdır.")
+                        Text("Taslak kendiliğinden gönderilmez.")
                             .font(.caption).foregroundStyle(Theme.muted)
                     } else {
                         ContentUnavailableView("Haftalık kayıt doğrulanamadı", systemImage: "calendar.badge.exclamationmark",
@@ -520,7 +520,7 @@ struct CoachView: View {
             if let words = bubble.interruptedWords {
                 Label("Yanıt yarım kaldı", systemImage: "exclamationmark.triangle")
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.warning)
-                Text("Hiçbir plan veya işlem uygulanmadı. Ücret doğrulanamadı. Yeniden gönderirsen yeni bir ücret oluşabilir.")
+                Text("Hiçbir plan veya işlem uygulanmadı. İstersen yeniden sor.")
                     .font(.footnote).foregroundStyle(Theme.muted)
                 Divider()
                 CoachText(text: words)
@@ -830,33 +830,9 @@ struct CoachView: View {
 
     private var inputBar: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if !model.unknownEntries.isEmpty && !model.awaitingProfile {
-                Button { showSettings = true } label: {
-                    Label("Ücret doğrulanamadı: önceki bir isteğin cevabı gelmedi. Yazdığın duruyor, gönderim bekliyor. Dokun, tutarı seçip kapat", systemImage: "exclamationmark.triangle")
-                        .font(.footnote).multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                }
-                .foregroundStyle(Theme.warning)
-            }
             if model.awaitingProfile {
                 Text(model.chatNotice ?? "Kayıtlı yanıt ve notlar kontrol edilene kadar gönderim bekliyor.")
                     .font(.footnote).foregroundStyle(Theme.warning)
-                if !model.receiptDifferences.isEmpty {
-                    let differences = model.receiptDifferences
-                    ScrollView {
-                        VStack(alignment: .leading) {
-                            ForEach(differences.indices, id: \.self) { index in
-                                let difference = differences[index]
-                                Text("\(difference.recorded.month) · Bütçede \(difference.recorded.actual?.kurus ?? 0) kr, yanıtta \(difference.bill.kurus) kr")
-                            }
-                        }
-                    }
-                    .font(.footnote).frame(maxHeight: 90)
-                    Button("Faturayı kontrol ettim, bütçedeki tutarları koru") {
-                        model.keepVerifiedAmounts(differences)
-                    }
-                    .font(.footnote).frame(minHeight: 44)
-                }
                 Button("Yanıtları ve notları tekrar kontrol et") {
                     model.bringBackKeptReplies()
                     model.sendNextQueued()
@@ -1059,9 +1035,9 @@ struct CoachView: View {
                 model.setChatModel(m)
             } label: {
                 if model.chatModelOverride == m {
-                    Label(m.title + " (" + model.typicalCost(m) + "/mesaj)", systemImage: "checkmark")
+                    Label(m.title, systemImage: "checkmark")
                 } else {
-                    Text(m.title + " (" + model.typicalCost(m) + "/mesaj)")
+                    Text(m.title)
                 }
             }
         }
@@ -1249,32 +1225,6 @@ struct CoachView: View {
 }
 
 
-
-
-private struct CoachLedgerStartSection: View {
-    let model: CoachScreenModel
-
-    var body: some View {
-        Section {
-            switch model.ledgerStart {
-            case .needsOwnerStart:
-                if model.canStartLedger {
-                    Button("Bu cihazda bütçeyi başlat") { model.startLedger() }
-                } else {
-                    Label("Önce aşağıda ön ödemeli bakiyeyi ve sınırını işaretle.", systemImage: "circle")
-                }
-            case .lost:
-                Label("Bu cihazın bütçe kaydı kaybolmuş. Bu ayın harcaması bilinmediği için Koç kapalı.", systemImage: "exclamationmark.octagon")
-                    .foregroundStyle(Theme.warning)
-            default:
-                Label("Bütçe kaydı okunamadı. Koç güvenlik için kapalı.", systemImage: "exclamationmark.octagon")
-                    .foregroundStyle(Theme.warning)
-            }
-        } header: { Text("Bu cihazın bütçesi") }
-    }
-}
-
-
 struct CoachSettingsSheet: View {
     @Bindable var model: CoachScreenModel
     var link: ClaudeLink? = nil
@@ -1283,28 +1233,6 @@ struct CoachSettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form { Group {
-
-
-                if !model.unknownEntries.isEmpty {
-                    Section {
-                        ForEach(model.unknownEntries, id: \.operationID) { entry in
-                            Menu {
-                                ForEach(model.billingMonths(for: entry), id: \.self) { month in
-                                    Menu("Faturada \(month)") {
-                                        ForEach(0...200, id: \.self) { lira in
-                                            Button("\(lira) TL") { model.resolve(entry, lira: lira, billedMonth: month) }
-                                        }
-                                    }
-                                }
-                            } label: {
-                                LabeledContent("Ayrılan \(entry.reserved.description)", value: "Gerçek tutarı seç")
-                            }
-                        }
-                    } header: { Text("Sonucu belli olmayan istekler") } footer: {
-                        Text("Bir istek gönderildi ama cevabı gelmedi; ücret kesilmiş olabilir, uygulama bunu bilemiyor. O yüzden yeni mesaj bekliyor; yazdıkların ve sohbetin duruyor. Satıra dokun, sağlayıcının kullanım sayfasındaki ayı ve tutarı seç; küsuratı her zaman yukarı yuvarla (0,40 TL → 1 TL). İki aya bölünmüşse toplamı sonraki aya yaz. Kapatılana kadar yeni istek gönderilmez.")
-                    }
-                }
-
                 Section {
                     if model.hasKey {
                         Label("Anahtar bu cihazda kayıtlı", systemImage: "key.fill")
@@ -1325,7 +1253,6 @@ struct CoachSettingsSheet: View {
                 } header: { Text("API anahtarı") } footer: {
                     Text("Anahtar yalnız bu cihazın anahtar zincirinde durur; yedeğe, iCloud'a ve dışa aktarmaya girmez.")
                 }
-                if model.ledger == nil { CoachLedgerStartSection(model: model) }
 
                 Section {
                     if model.coachModel == .opus && !model.isRehearsal {
@@ -1333,13 +1260,13 @@ struct CoachSettingsSheet: View {
                     }
                     Picker("Varsayılan model", selection: $model.coachModel) {
                         ForEach(CoachModel.allCases, id: \.self) { m in
-                            Text(m.title + " (" + model.typicalCost(m) + "/mesaj)").tag(m)
+                            Text(m.title).tag(m)
                         }
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
                 } header: { Text("Varsayılan model") } footer: {
-                    Text("Opus seçiliyken otomatik geçişi açabilirsin. Selamlaşma ve bazı basit kayıtlar Sonnet ile gider. Planlar, dersler ve belirsiz mesajlar Opus ile kalır. Sohbete özel model seçimi her zaman önceliklidir. Tutarlar tahminidir.")
+                    Text("Opus seçiliyken otomatik geçişi açabilirsin. Selamlaşma ve bazı basit kayıtlar Sonnet ile gider. Planlar, dersler ve belirsiz mesajlar Opus ile kalır. Sohbete özel model seçimi her zaman önceliklidir.")
                 }
 
                 Section {
@@ -1371,7 +1298,7 @@ struct CoachSettingsSheet: View {
                 Section {
                     Toggle("Her mesajdan önce sor", isOn: $model.askBeforeSend)
                 } header: { Text("Gönderme") } footer: {
-                    Text("Kapalıyken mesajın hemen gider; \"Gönderilsin mi?\" ekranı açılmaz. Aylık sınır ve durma noktası yine geçerlidir; sınıra gelince koç durur.")
+                    Text("Kapalıyken mesajın hemen gider; \"Gönderilsin mi?\" ekranı açılmaz.")
                 }
 
                 Section {
@@ -1380,27 +1307,7 @@ struct CoachSettingsSheet: View {
                     Text("Açıkken koç yazdığı işi \"Yap\"a basmanı beklemeden yapar; beğenmezsen kartın altındaki \"Geri al\" ile geri alırsın. Geri alınamayan ya da önemli adımlar (sohbet silme, sunucu, eşitleme gibi) yine senin \"Yap\"ını bekler.")
                 }
 
-                Section {
-                    Picker("Aylık sınır", selection: Binding(
-                        get: { model.monthlyLimitLira },
-                        set: { model.setMonthlyLimit(lira: $0) })) {
-                        ForEach(Array(stride(from: 100, through: 500, by: 50)), id: \.self) { Text("\($0) TL").tag($0) }
-                    }
-                    LabeledContent("Durma noktası", value: model.operatingLimit.description)
-                    LabeledContent("Bu ay kullanılan", value: model.used.description)
-                    Picker("Dolar kuru", selection: Binding(
-                        get: { Int(model.exchange.kurusPerDollar / 100) },
-                        set: { model.exchange.kurusPerDollar = Int64($0) * 100 })) {
-                        ForEach(30...70, id: \.self) { Text("\($0) TL").tag($0) }
-                    }
-                    Picker("Vergi", selection: Binding(
-                        get: { Int(model.exchange.taxPercent) },
-                        set: { model.exchange.taxPercent = Int64($0) })) {
-                        ForEach([0, 18, 20, 25], id: \.self) { Text("%\($0)").tag($0) }
-                    }
-                } header: { Text("Bütçe") } footer: {
-                    Text("Uygulama sınırın 20 TL altında durur. Her istekten önce olası en yüksek tutar ayrılır, cevap gelince gerçek tutar yazılır. Kuru ve vergiyi faturana göre ayarla; yüksek tutmak daha güvenli.")
-                }
+                Section { LabeledContent("Bu ay kullanılan", value: model.used.description) }
 
                 CoachTimingSection(timings: model.timings)
                 if !model.isRehearsal && !model.faults.recorded.isEmpty {
@@ -1409,11 +1316,10 @@ struct CoachSettingsSheet: View {
 
                 Section {
                     Toggle("Sağlayıcı hesabı ön ödemeli, otomatik yükleme kapalı", isOn: $model.prepaidConfirmed)
-                    Toggle("Yüklü bakiye en fazla \(model.balanceCeilingLira) TL", isOn: $model.balanceWithinLimit)
                     Toggle("Riskleri okudum, onaylıyorum", isOn: $model.ownerApproved)
                     CoachDeviceCheckRow(model: model)
                 } header: { Text("Onay") } footer: {
-                    Text("Anahtar telefonda durduğu için çalınırsa başkası senin hesabından harcama yapabilir. Ön ödemeli bakiye kullan, otomatik yüklemeyi kapat. Üçü birlikte tamamlanınca koç açılır ve anahtar girişi etkinleşir.")
+                    Text("Anahtar telefonda durduğu için çalınırsa başkası senin hesabından harcama yapabilir. Ön ödemeli hesap kullan, otomatik yüklemeyi kapat: uygulamada ayrı bir sınır yok, sınır yüklediğin kadardır. Hepsi tamamlanınca koç açılır ve anahtar girişi etkinleşir.")
                 }
             }.listRowBackground(Theme.card) }
             .themedList()
@@ -1437,12 +1343,9 @@ struct CoachSendPreview: View {
                         Text("Bağlantı bekleniyor. Bağlanınca Gönder’e dokunabilir veya şimdi vazgeçebilirsin.").foregroundStyle(Theme.warning)
                     }
                     LabeledContent("Model", value: item.request.coachModel?.title ?? item.request.model)
-                    LabeledContent("En fazla", value: item.maxCost.description)
                     if let web = item.webLine {
                         Text("Web araması " + web).font(.footnote)
                     }
-                } footer: {
-                    Text("Gerçek tutar genelde bunun çok altındadır; cevap gelince deftere yazılır.")
                 }
                 Section {
                     Text(item.dataShown)
@@ -1550,7 +1453,7 @@ private struct CoachFaultSection: View {
         } header: {
             Text("Koç hataları")
         } footer: {
-            Text("Yalnızca bu cihazdaki hata türleri ve sayıları tutulur. Mesajlar ve fotoğraflar bu kayda girmez. Sıfırlamak bütçeyi veya bekleyen istekleri değiştirmez.")
+            Text("Yalnızca bu cihazdaki hata türleri ve sayıları tutulur. Mesajlar ve fotoğraflar bu kayda girmez. Sıfırlamak bekleyen istekleri değiştirmez.")
         }
     }
 }

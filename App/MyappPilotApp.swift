@@ -2583,7 +2583,7 @@ struct MyappPilotApp: App {
                       schoolAcademicLine: today.day.flatMap { schoolAcademicLine($0) },
                       eventModel: life, submitPlan: { text, id, date in
                           guard today.planningDay(of: Date()) == date else { return "Plan günü değişti. Metni kontrol et." }
-                          guard coach.gate.isOpen, coach.ledger != nil else {
+                          guard coach.gate.isOpen else {
                               return "Koç kapalı. Saatli satırları çevrimdışı önizleyebilir veya Koç ayarlarını kontrol edebilirsin."
                           }
                           coach.updateQueuePath(.checking)

@@ -133,7 +133,7 @@ struct AppSettingsSheet: View {
                     } header: {
                         Text("Koç")
                     } footer: {
-                        Text("API anahtarı, model, bütçe, Claude bağlantısı ve cihaz eşitlemesi. Ücret ve güvenlik kapıları aynen geçerli.")
+                        Text("API anahtarı, model, Claude bağlantısı ve cihaz eşitlemesi.")
                     }
                 }
             }.listRowBackground(Theme.card) }

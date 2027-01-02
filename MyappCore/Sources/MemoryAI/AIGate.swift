@@ -31,11 +31,8 @@ public struct AIGate: Equatable, Sendable {
 
 
 
-
-
-    public static func device(providerChecked: Bool, balanceWithinLimit: Bool, rehearsalPassed: Bool,
-                              ownerApproved: Bool) -> AIGate {
-        AIGate(providerChecked: providerChecked, ceilingProven: balanceWithinLimit,
+    public static func device(providerChecked: Bool, rehearsalPassed: Bool, ownerApproved: Bool) -> AIGate {
+        AIGate(providerChecked: providerChecked, ceilingProven: true,
                deviceTestsPassed: rehearsalPassed, ownerApproved: ownerApproved)
     }
 
@@ -45,7 +42,7 @@ public struct AIGate: Equatable, Sendable {
     public var missing: [String] {
         var list: [String] = []
         if !providerChecked { list.append("Ayarlar › Onay: \"ön ödemeli, otomatik yükleme kapalı\" işaretlenmedi") }
-        if !ceilingProven { list.append("Ayarlar › Onay: \"Yüklü bakiye en fazla …\" (aylık sınır + 20 TL) işaretlenmedi") }
+        if !ceilingProven { list.append("Ayarlar › Onay: hesabın dış sınırı doğrulanmadı") }
         if !deviceTestsPassed { list.append("Ayarlar › Onay: cihaz denetimi geçmedi (ekran açılınca kendiliğinden yapılır)") }
         if !ownerApproved { list.append("Ayarlar › Onay: \"Riskleri okudum\" işaretlenmedi") }
         return list

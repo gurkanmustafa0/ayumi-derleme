@@ -131,13 +131,15 @@ public struct AIUsage: Codable, Equatable, Sendable {
 
     public static func worstCase(inputTokens: Int, maxOutputTokens: Int, price: AIPrice) -> Int64? {
         let dearestInput: Int64 = max(price.input, price.cacheWrite, price.cacheRead)
-        return checkedSum([(inputTokens, dearestInput), (maxOutputTokens, price.output)])
+
+
+        return checkedSum([(inputTokens, dearestInput), (maxOutputTokens, price.output)], most: 10 * maximumTokens)
     }
 
-    static func checkedSum(_ parts: [(Int, Int64)]) -> Int64? {
+    static func checkedSum(_ parts: [(Int, Int64)], most: Int = maximumTokens) -> Int64? {
         var total: Int64 = 0
         for (tokens, rate) in parts {
-            guard (0...maximumTokens).contains(tokens), rate >= 0 else { return nil }
+            guard (0...most).contains(tokens), rate >= 0 else { return nil }
             let (cost, o1) = Int64(tokens).multipliedReportingOverflow(by: rate)
             guard !o1 else { return nil }
             let (sum, o2) = total.addingReportingOverflow(cost)
@@ -158,6 +160,17 @@ public enum AIBudgetError: Error, Equatable, Sendable {
     case invalidLimit
 
     case invalidMonth
+}
+
+
+public enum AISpending: Equatable, Sendable {
+
+
+    case capped
+
+
+
+    case recorded
 }
 
 public struct AIBudgetLedger: Codable, Equatable, Sendable {
@@ -274,6 +287,14 @@ public struct AIBudgetLedger: Codable, Equatable, Sendable {
         return Money(kurus: total)
     }
 
+
+
+    public func known(month: String) -> Money {
+        let month = effectiveMonth(month)
+        let all = entries.filter { $0.state == .settled && $0.month == month }.compactMap(\.actualKurus)
+        return Money(kurus: all.reduce(0) { $0.addingReportingOverflow($1).overflow ? .max : $0 + $1 })
+    }
+
     public func remaining(month: String) -> Money {
         guard Self.isValidMonth(month), Self.isValidMonth(effectiveMonth(month)) else { return .zero }
         return Money(kurus: max(0, operatingLimit.kurus - used(month: month).kurus))
@@ -289,6 +310,22 @@ public struct AIBudgetLedger: Codable, Equatable, Sendable {
     public func mayHaveBilled(since before: AIBudgetLedger) -> Bool {
         let known = Set(before.entries.map(\.operationID))
         return entries.contains { !known.contains($0.operationID) && $0.state != .released }
+    }
+
+
+    public var isSending: Bool { entries.contains { $0.state == .pending } }
+
+
+
+
+    public mutating func record(operationID: UUID, worstCase: Money, month: String) throws {
+        guard !isSending else { throw AIBudgetError.busy }
+        guard !entries.contains(where: { $0.operationID == operationID }) else { throw AIBudgetError.alreadyClosed }
+        guard worstCase.kurus >= 0 else { throw AIBudgetError.invalidLimit }
+        let kept = effectiveMonth(month)
+        let month = Self.isValidMonth(kept) ? kept : month
+        latestMonth = month
+        entries.append(Entry(operationID: operationID, month: month, reservedKurus: worstCase.kurus, actualKurus: nil, state: .pending))
     }
 
     public mutating func reserve(operationID: UUID, worstCase: Money, month: String) throws {
