@@ -1,0 +1,26 @@
+durum 4 · ekran (834.0, 1210.0)
+yeniden açıldı ["AYUMI_SHOT": "tus-yanlis", "AYUMI_FRESH": "1"]
+beklendi
+dokunuldu: Yanlış ekle
+beklendi
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+1	179,313	Vazgeç
+düğme	179,313	Vazgeç
+yazı	417,313	Yanlış ekle
+1	655,313	Kaydet
+düğme	655,313	[kapalı] Kaydet
+yazı	186,398	Kitap
+düğme	417,398	Kitap, Atanmamış
+yazı	608,398	Atanmamış
+1	417,494	Yatay sarma çubuğu, 1 sayfa = %0
+1	417,544	Yatay sarma çubuğu, 1 sayfa = %0
+yazı	220,620	Neden yanlış?
+düğme	417,620	Neden yanlış?, Diğer
+yazı	630,620	Diğer
+anahtar	417,664	[kapalı] Kart olarak da ekle = 1
+yazı	237,664	[kapalı] Kart olarak da ekle
+anahtar	643,664	[kapalı]  = 1
+1	689,633	Düşey sarma çubuğu, 1 sayfa = %0
+1	689,633	Düşey sarma çubuğu, 1 sayfa = %0
