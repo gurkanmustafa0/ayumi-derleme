@@ -718,11 +718,49 @@ public enum CoachPrompt {
             let short = min(a.count, b.count), shared = zip(a, b).prefix { $0 == $1 }.count
             return shared >= 3 && (shared == short || shared >= 4 && shared * 5 >= short * 3)
         }
-        let asked = tokens(query).map(fold).filter { !$0.isEmpty }, his = tokens(said)
+        let asked = tokens(query).map(fold).filter { !$0.isEmpty }
         let about = asked.filter(subject)
-        let found = about.filter { q in his.contains { same(q, fold($0)) } }
-        guard !found.isEmpty, found.count * 2 >= about.count else { return nil }
-        return his.filter { w in asked.contains { same($0, fold(w)) } }.joined(separator: " ")
+        func inQuery(_ w: Substring) -> Bool { asked.contains { same($0, fold(w)) } }
+        let clauses = searchClauses(said).map { text -> (words: [Substring], wants: Bool, asks: Bool, whole: Bool, listed: Bool) in
+            let words = tokens(text), folded = words.map(fold), own = words.filter { subject(fold($0)) }
+            return (words, folded.contains { w in ["ara", "bak", "bul"].contains(w) || ["arastir", "internet", "google", "baksana", "bakar", "bulur"].contains { w.hasPrefix($0) } },
+                    text.contains("?") || folded.contains { ["ne", "nedir", "neler", "nasil", "neden", "hangi", "mi", "mu", "kac"].contains($0) },
+                    !own.isEmpty && own.allSatisfy(inQuery),
+                    folded.last.map { $0.hasSuffix("i") || $0.hasSuffix("u") } ?? false)
+        }
+
+
+
+
+        func words(from chosen: [Int]) -> String? {
+            var kept = Set(chosen)
+
+            for i in chosen { var j = i - 1; while j >= 0, clauses[j].whole, clauses[j].listed { kept.insert(j); j -= 1 } }
+            let his = kept.sorted().flatMap { clauses[$0].words }
+            let found = about.filter { q in his.contains { same(q, fold($0)) } }
+            guard !found.isEmpty, found.count * 2 >= about.count,
+
+
+                  !clauses.indices.contains(where: { !kept.contains($0) && clauses[$0].whole }) else { return nil }
+            return his.filter(inQuery).joined(separator: " ")
+        }
+        let wants = clauses.indices.filter { clauses[$0].wants }
+        if wants.contains(where: { i in clauses[i].words.contains { subject(fold($0)) } }) { return words(from: wants) }
+        let asks = clauses.indices.filter { clauses[$0].asks && !clauses[$0].wants }
+        if !asks.isEmpty { return words(from: asks) }
+
+        let counts = clauses.map { c in about.filter { q in c.words.contains { same(q, fold($0)) } }.count }
+        guard let most = counts.max(), counts.filter({ $0 == most }).count == 1, let best = counts.firstIndex(of: most) else { return nil }
+        return words(from: [best])
+    }
+
+
+
+    private static func searchClauses(_ said: String) -> [String] {
+        said.replacingOccurrences(of: "?", with: "?\n")
+            .replacingOccurrences(of: #"(?i)\s+(?:ve|ama|fakat|sonra)\s+|[,;!]|\.(?=\s|$)"#, with: "\n", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)(\p{L}{3,}(?<!ken|şim|sim)d[ıiuü][mk]?)\s+"#, with: "$1\n", options: .regularExpression)
+            .split(separator: "\n").map(String.init).filter { $0.contains { $0.isLetter || $0.isNumber } }
     }
 
 
