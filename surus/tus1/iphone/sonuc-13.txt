@@ -1,0 +1,72 @@
+durum 4 · ekran (440.0, 956.0)
+kaydırıldı [140.0, 287.0, 350.0, 287.0]
+beklendi
+dokunuldu: Yanlış ekle
+beklendi
+nokta [200.0, 270.0]
+beklendi
+yazıldı
+beklendi
+---
+2	220,478	Ayumi
+1	52,100	Vazgeç
+düğme	52,100	Vazgeç
+yazı	220,99	Yanlış ekle
+1	388,100	Kaydet
+düğme	388,100	Kaydet
+yazı	59,185	Kitap
+düğme	220,185	Kitap, Atanmamış
+yazı	341,184	Atanmamış
+alan	220,274	 = Akut pankreatitin en sık nedeni?
+1	220,281	Yatay sarma çubuğu, 1 sayfa = %0
+1	220,330	Yatay sarma çubuğu, 1 sayfa = %0
+yazı	93,407	Neden yanlış?
+düğme	220,407	Neden yanlış?, Diğer
+yazı	362,407	Diğer
+anahtar	220,451	Kart olarak da ekle = 1
+yazı	110,451	Kart olarak da ekle
+anahtar	376,451	 = 1
+1	422,369	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,369	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,632	Yazım Tahminleri
+20	0,655	Padding-Left
+20	23,690	Q
+20	67,690	W
+20	111,690	E
+20	155,690	R
+20	199,690	T
+20	242,690	Y
+20	286,690	U
+20	330,690	I
+20	374,690	O
+20	418,690	P
+20	0,655	Padding-Right
+20	0,655	Padding-Left
+20	45,746	A
+20	89,746	S
+20	133,746	D
+20	177,746	F
+20	221,746	G
+20	264,746	H
+20	308,746	J
+20	352,746	K
+20	396,746	L
+20	0,655	Padding-Right
+düğme	30,802	shift
+20	0,655	Padding-Left
+20	89,802	Z
+20	133,802	X
+20	177,802	C
+20	221,802	V
+20	264,802	B
+20	308,802	N
+20	352,802	M
+20	0,655	Padding-Right
+20	411,802	delete
+20	29,858	numbers
+düğme	84,858	Emoji
+20	221,858	space
+düğme	385,858	return
+düğme	42,922	Sonraki klavye = Türkçe
+düğme	397,921	Dikte Et
+düğme	397,921	Dikte Et
