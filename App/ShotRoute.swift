@@ -146,8 +146,12 @@ enum ShotRoute {
             if name == "bitir" { study.finish() }
         }
         guard let day = today.day, study.workspace?.journal.catalog.sources.isEmpty == true else { return }
-        if name == "tus-raf-bos" { return }
-        if name.hasPrefix("tus-raf") || name == "tus-soru-kitabi" { seedShelf(study, on: day); return }
+        if name.hasPrefix("tus-raf") || name == "tus-soru-kitabi" {
+            if name != "tus-raf-bos" { seedShelf(study, on: day) }
+
+            today.addTask(title: "TUS çalışması", minutes: 180, tier: .minimum, module: .study)
+            return
+        }
         let topic = UUID()
         let problem = study.clockEdit { ws in
             let sources = [StudySourceDraft(id: bookA, title: "Örnek Fizyoloji", course: "Fizyoloji", group: .basic, pageCount: 420),
