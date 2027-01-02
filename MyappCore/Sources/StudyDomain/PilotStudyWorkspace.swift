@@ -148,8 +148,8 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
 
 
 
-    public static let schemaVersion = 9
-    public static let readableSchemas: ClosedRange<Int> = 1...9
+    public static let schemaVersion = 10
+    public static let readableSchemas: ClosedRange<Int> = 1...10
 
 
 
@@ -190,6 +190,19 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
 
     public var usesWrongRemoval: Bool {
         notebookEvents.contains { if case .removeWrong = $0.mutation { return true } else { return false } }
+    }
+
+
+    public var usesUnassignedWrongs: Bool {
+        notebookEvents.contains { event in
+            switch event.mutation {
+            case .addWrong(let note), .removeWrong(let note):
+                return UnassignedStudy.isUnassigned(note.sourceID)
+            case let .editWrong(expected, updated):
+                return UnassignedStudy.isUnassigned(expected.sourceID) || UnassignedStudy.isUnassigned(updated.sourceID)
+            default: return false
+            }
+        }
     }
     public private(set) var journal: PilotStudyJournal
     public private(set) var notebookEvents: [PilotNotebookEvent]
@@ -452,7 +465,13 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
         var operations = Set(journal.events.map(\.operation))
 
         func validateWrong(_ note: PilotWrongNote) throws {
-            guard catalog.sources.contains(where: { $0.id == note.sourceID }) else {
+            if UnassignedStudy.isUnassigned(note.sourceID) {
+                guard note.topicID == nil else { throw PilotNotebookError.invalidReference }
+                let text = note.note.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !text.isEmpty, text != WrongQuestionDraft.placeholder,
+                      !text.hasPrefix(WrongQuestionDraft.placeholder + "\nDoğru cevap:"),
+                      !text.hasPrefix("Doğru cevap:") else { throw PilotNotebookError.emptyNote }
+            } else if !catalog.sources.contains(where: { $0.id == note.sourceID }) {
                 throw PilotNotebookError.invalidReference
             }
             if let topic = note.topicID,

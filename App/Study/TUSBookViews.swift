@@ -567,7 +567,10 @@ struct TUSDayPlanCard: View {
 
     static func titleText(_ item: StudyDayPlan.Item, facts: StudyBookFacts) -> String {
         let book = TUSBooks.title(item.source, facts.catalog)
-        if case let .wrongQuestions(count, _) = item.kind { return book + " · " + String(count) + " yanlış soru" }
+        if case let .wrongQuestions(count, _) = item.kind {
+            let name = item.source.map { TUSWrongs.book($0.rawValue, facts.catalog) } ?? "Atanmamış"
+            return name + " · " + String(count) + " yanlış soru"
+        }
 
         if case let .questions(_, count) = item.kind {
             let path = item.topic.flatMap { facts.catalog.topicPath($0.rawValue) } ?? []
@@ -945,54 +948,70 @@ struct TUSBookDetail: View {
     @ViewBuilder
     private func otherRows(_ book: StudyBookShelf.Book, facts: StudyBookFacts, shelf: StudyBookShelf,
                            fill: StudyFillProgress, held: Bool, questions: Bool, day: LocalDay) -> some View {
-        TUSBookFillOther(workspace: workspace, source: source, commit: commit)
-
-        if !questions && book.role != .main && !book.isFinished {
-            Button { setPlan { $0.makingMain(source, done: TUSBooks.done(shelf)) } } label: {
-                Label("Ana kitap yap", systemImage: "star")
+        TUSBookFillOther(workspace: workspace, source: source, showFillMark: held, commit: commit)
+        let showFirstMark = !questions && !held && !secondOpen
+        if showFirstMark { firstRoundMark(book, day: day) }
+        DisclosureGroup("İstatistik") {
+            if let b = fill.book(book.id), !b.chapters.isEmpty, !questions {
+                LabeledContent("Dolan bölüm", value: String(b.filledChapters) + " / " + String(b.chapters.count))
+            }
+            if !held, let count = book.pageCount {
+                LabeledContent("Okunan", value: String(book.pagesRead) + " / " + String(count) + " sayfa")
+            } else if !held && book.pagesRead > 0 {
+                LabeledContent("Okunan", value: String(book.pagesRead) + " sayfa")
+            }
+            if let end = book.finishedOn {
+                LabeledContent("İlk tur bitişi", value: StudyTurkish.date(end))
+            }
+            if let first = book.firstDay, let last = book.lastDay {
+                LabeledContent("Çalışma", value: first == last ? TUSBooks.day(first, today: day)
+                               : TUSBooks.day(first, today: day) + " – " + TUSBooks.day(last, today: day))
+            }
+            if book.minutes > 0 { LabeledContent("Toplam süre", value: TUSBooks.minutes(book.minutes)) }
+            if let pace = StudyMeasuredPace.make(records: facts.records, source: book.id, on: day, unit: .answeredQuestions),
+               (1...1200).contains(pace.minutesPerTen) {
+                LabeledContent("10 soru (tahmin)", value: TodayText.duration(Int(pace.minutesPerTen.rounded())))
+            }
+            if !book.overdue.isEmpty || !book.dueToday.isEmpty || !book.upcoming.isEmpty {
+                LabeledContent("Tekrarlar", value: reviewSummary(book, held: held))
             }
         }
+        .accessibilityIdentifier("book-statistics")
+
+
+        let canMakeMain = !questions && book.role != .main && !book.isFinished
+        let otherFirstMark = !showFirstMark && (workspace.bookPlan?.finishedDay(source) != nil || !book.isFinished)
+        let otherFillMark = !held && TUSBookFillMark.applies(workspace, source)
+        let hasTarget = !questions && workspace.fillStage?.book(source)?.target != nil
+        if canMakeMain || otherFirstMark || otherFillMark || hasTarget {
+            DisclosureGroup("Başka işlemler") {
+
+                if canMakeMain {
+                    Button { setPlan { $0.makingMain(source, done: TUSBooks.done(shelf)) } } label: {
+                        Label("Ana kitap yap", systemImage: "star")
+                    }
+                }
+                if otherFillMark { TUSBookFillMark(workspace: workspace, source: source, commit: commit) }
+                if otherFirstMark { firstRoundMark(book, day: day) }
+                if hasTarget {
+                    Button("Hedef günü kaldır", role: .destructive) {
+                        _ = commit { try $0.setBookTarget(nil, source: self.source) }
+                    }
+                }
+            }
+            .accessibilityIdentifier("book-more-actions")
+        }
+    }
+
+    @ViewBuilder private func firstRoundMark(_ book: StudyBookShelf.Book, day: LocalDay) -> some View {
         if workspace.bookPlan?.finishedDay(source) != nil {
             Button { setPlan { $0.unmarking(source) } } label: {
                 Label("İlk tur bitti işaretini kaldır", systemImage: "arrow.uturn.backward")
             }
         } else if !book.isFinished {
             Button { setPlan { $0.marking(source, finishedOn: day) } } label: {
-                Label("İlk tur bitti olarak işaretle", systemImage: "checkmark.seal")
+                Label("İlk tur bitti", systemImage: "checkmark.seal")
             }
-        }
-        if let badge = TUSBooks.role(book.role, guessed: shelf.mainIsGuess,
-                                     filling: fill.order.contains(book.id)
-                                         && fill.book(book.id).map { !$0.isDone && $0.kind != .questions } == true) {
-            LabeledContent("Durum", value: badge.0)
-        }
-        if let b = fill.book(book.id), !b.chapters.isEmpty, !questions {
-            LabeledContent("Dolan bölüm", value: String(b.filledChapters) + " / " + String(b.chapters.count))
-        }
-        if !held, let count = book.pageCount {
-            LabeledContent("Okunan", value: String(book.pagesRead) + " / " + String(count) + " sayfa")
-        } else if !held && book.pagesRead > 0 {
-            LabeledContent("Okunan", value: String(book.pagesRead) + " sayfa")
-        }
-        if let end = book.finishedOn {
-            LabeledContent("İlk tur bitişi", value: StudyTurkish.date(end))
-        }
-        if let first = book.firstDay, let last = book.lastDay {
-
-            LabeledContent("Çalışma", value: first == last ? TUSBooks.day(first, today: day)
-                           : TUSBooks.day(first, today: day) + " – " + TUSBooks.day(last, today: day))
-        }
-        if book.minutes > 0 { LabeledContent("Toplam süre", value: TUSBooks.minutes(book.minutes)) }
-        if !held, let pace = StudyMeasuredPace.make(records: facts.records, source: book.id, on: day, unit: .pages),
-           (1...1200).contains(pace.minutesPerTen) {
-            LabeledContent("10 sayfa (tahmin)", value: TodayText.duration(Int(pace.minutesPerTen.rounded())))
-        }
-        if let pace = StudyMeasuredPace.make(records: facts.records, source: book.id, on: day, unit: .answeredQuestions),
-           (1...1200).contains(pace.minutesPerTen) {
-            LabeledContent("10 soru (tahmin)", value: TodayText.duration(Int(pace.minutesPerTen.rounded())))
-        }
-        if !book.overdue.isEmpty || !book.dueToday.isEmpty || !book.upcoming.isEmpty {
-            LabeledContent("Tekrarlar", value: reviewSummary(book, held: held))
         }
     }
 

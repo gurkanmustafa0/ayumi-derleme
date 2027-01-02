@@ -7,6 +7,7 @@ import SharedKernel
 enum TUSWrongs {
 
     static func book(_ id: UUID, _ catalog: StudyCatalog) -> String {
+        if UnassignedStudy.isUnassigned(id) { return "Atanmamış" }
         guard let source = catalog.sources.first(where: { $0.id == id }) else { return "Kitap bulunamadı" }
         return TUSBooks.name(source)
     }
@@ -48,8 +49,6 @@ struct TUSWrongPage: View {
     @State private var dueOnly = false
     @State private var form: Target?
     @State private var completing: PilotReviewApproval?
-    @State private var scheduling: PilotWrongNote?
-    @State private var date = StudyPilotView.planningNoon(Date())
     @State private var removing: PilotWrongNote?
 
     private struct Target: Identifiable { let id = UUID(); let note: PilotWrongNote? }
@@ -97,16 +96,6 @@ struct TUSWrongPage: View {
         } message: { note in
             Text(TUSWrongs.removeNote(hasCard: workspace.wrongQuestionCard(note) != nil, unlinked: workspace.unlinkedWrongCard(note) != nil))
         }
-        .sheet(isPresented: Binding(get: { scheduling != nil }, set: { if !$0 { scheduling = nil } })) {
-            NavigationStack {
-                Form { Group { DatePicker("Tekrar günü", selection: $date, in: Date()..., displayedComponents: .date).datePickerStyle(.graphical) }.listRowBackground(Theme.card) }
-                    .themedList().navigationTitle("Tekrara ekle").navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { scheduling = nil } }
-                        ToolbarItem(placement: .confirmationAction) { Button("Kaydet", action: schedule) }
-                    }
-            }
-        }
     }
 
     private var filterMenu: some View {
@@ -119,6 +108,7 @@ struct TUSWrongPage: View {
             .pickerStyle(.menu)
             Picker("Kitap", selection: $book) {
                 Text("Bütün kitaplar").tag(UUID?.none)
+                Text("Atanmamış").tag(Optional(UnassignedStudy.sourceID))
                 ForEach(workspace.journal.catalog.sources, id: \.id) { Text(TUSBooks.name($0)).tag(Optional($0.id)) }
             }
             .pickerStyle(.menu)
@@ -148,7 +138,7 @@ struct TUSWrongPage: View {
             }
             guard !words.isEmpty else { return true }
             let catalog = workspace.journal.catalog
-            return TaskShapingSearch.key([n.note, TUSNames.book(n.sourceID, catalog), TUSWrongs.topic(n.topicID, catalog)].joined(separator: " ")).contains(words)
+            return TaskShapingSearch.key([n.note, TUSWrongs.book(n.sourceID, catalog), TUSWrongs.topic(n.topicID, catalog)].joined(separator: " ")).contains(words)
         }
     }
 
@@ -159,7 +149,7 @@ struct TUSWrongPage: View {
         return Button { form = Target(note: note) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(note.note).foregroundStyle(Theme.text).lineLimit(3)
-                Text(TUSNames.book(note.sourceID, catalog) + (note.topicID == nil ? "" : " · " + TUSWrongs.topic(note.topicID, catalog)))
+                Text(TUSWrongs.book(note.sourceID, catalog) + (note.topicID == nil ? "" : " · " + TUSWrongs.topic(note.topicID, catalog)))
                     .font(.subheadline).foregroundStyle(Theme.muted)
                 Text(TUSNames.reason(note.reason) + (due.map { " · tekrar " + StudyTurkish.shortDate($0, today: today) } ?? ""))
                     .font(.subheadline).foregroundStyle(isDue ? Theme.warning : Theme.muted)
@@ -170,12 +160,12 @@ struct TUSWrongPage: View {
         .accessibilityHint("Düzenlemek için dokun")
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if let review { Button("Çözdüm") { completing = review }.tint(Theme.completed) }
-            else { Button("Tekrara ekle") { scheduling = note }.tint(Theme.accent) }
+            else { Button("Hatırlat") { remind(note) }.tint(Theme.accent) }
             Button("Sil") { removing = note }.tint(Theme.warning)
         }
         .contextMenu {
             if let review { Button("Çözdüm", systemImage: "checkmark") { completing = review } }
-            else { Button("Tekrara ekle", systemImage: "calendar.badge.plus") { scheduling = note } }
+            else { Button("Hatırlat", systemImage: "calendar.badge.plus") { remind(note) } }
             Button("Sil", systemImage: "trash", role: .destructive) { removing = note }
         }
     }
@@ -196,10 +186,22 @@ struct TUSWrongPage: View {
         _ = commit { _ = try $0.removeWrongQuestion(note, operation: operation, alsoCard: card) }
     }
 
-    private func schedule() {
-        guard let note = scheduling, let day = try? LocalDay(containing: date, in: .current) else { return }
-        let value = PilotReviewApproval(id: UUID(), subject: .wrong(note.id), due: PilotStudyDay(day))
-        if commit({ try $0.appendNotebook(.init(operation: UUID(), mutation: .approve(value))) }) { scheduling = nil }
+    private func remind(_ note: PilotWrongNote) {
+        guard let day = try? LocalDay(planningDayContaining: Date(), in: .current) else { return }
+        let operation = UUID(), reviewID = UUID()
+        _ = commit { ws in
+            let notebook = try ws.notebook()
+
+
+            guard notebook.wrongNotes.contains(where: { $0.id == note.id }) else {
+                throw PilotNotebookError.staleValue
+            }
+            if let value = OwnerReviewPlanning.next(for: .wrong(note.id), notebook: notebook, from: day,
+                                                     enabled: true, schedule: .standard, exam: TUSExam.date,
+                                                     id: reviewID) {
+                try ws.appendNotebook(.init(operation: operation, mutation: .approve(value)))
+            }
+        }
     }
 }
 
@@ -263,18 +265,24 @@ struct TUSWrongForm: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Kaydet", action: save).disabled(source == nil || (note != nil && !hasQuestion))
+                    Button("Kaydet", action: save).disabled((source == nil || note != nil) && !hasQuestion)
                 }
             }
             .onAppear(perform: load)
             .onChange(of: question) { _, _ in if loaded { onDraft(true) } }
+            .onChange(of: source) { _, _ in if loaded { onDraft(true) } }
+            .onChange(of: topic) { _, _ in if loaded { onDraft(true) } }
+            .onChange(of: answer) { _, _ in if loaded { onDraft(true) } }
+            .onChange(of: reason) { _, _ in if loaded { onDraft(true) } }
+            .onChange(of: asCard) { _, _ in if loaded { onDraft(true) } }
         }
     }
 
     private func load() {
         guard !loaded else { return }
         if let note {
-            source = note.sourceID; topic = note.topicID; question = note.note; reason = note.reason
+            source = UnassignedStudy.isUnassigned(note.sourceID) ? nil : note.sourceID
+            topic = note.topicID; question = note.note; reason = note.reason
         } else {
             source = defaults.source.flatMap { id in workspace.journal.catalog.sources.contains { $0.id == id } ? id : nil }
             topic = defaults.topic.flatMap { t in workspace.journal.catalog.topics.contains { $0.id == t && $0.sourceID == source } ? t : nil }
@@ -288,7 +296,10 @@ struct TUSWrongForm: View {
     }
 
     private func save() {
-        guard let source, let today = try? LocalDay(planningDayContaining: Date(), in: .current) else { return }
+        guard let today = try? LocalDay(planningDayContaining: Date(), in: .current),
+              source != nil || hasQuestion else { return }
+        let source = self.source ?? UnassignedStudy.sourceID
+        let topic = UnassignedStudy.isUnassigned(source) ? nil : self.topic
         let saved: Bool
         if let note {
             let updated = PilotWrongNote(id: note.id, sourceID: source, topicID: topic, day: note.day, reason: reason,

@@ -11,18 +11,27 @@ public enum OwnerReviewPlanning {
                             exam: ReviewSchedule.ExamDate?, progress: ReviewProgress = .standard,
                             id: UUID = UUID()) -> PilotReviewApproval? {
         guard enabled, !notebook.scheduled.contains(where: { $0.subject == subject }) else { return nil }
+        let wrong: Bool
+        if case .wrong(let note) = subject {
+            guard notebook.wrongNotes.contains(where: { $0.id == note }) else { return nil }
+            wrong = true
+        } else { wrong = false }
+        let selectedSchedule = wrong ? ReviewSchedule.wrongQuestions : schedule
+
+
+        let selectedProgress = wrong ? ReviewProgress(weakAtOrBelow: 3, holdAtOrBelow: 3) : progress
         let history: [(day: LocalDay, recall: Int?)] = notebook.completed
             .filter { $0.approval.subject == subject }
             .compactMap { c in (try? c.evidence.day.value()).map { (day: $0, recall: c.evidence.recall) } }
         var limit: Int?
         switch exam {
-        case .exact(let e)?: if e.days(since: day) <= schedule.finalStretch { limit = schedule.finalGap }
-        case .estimatedMonth(let first)?: if first.days(since: day) <= schedule.finalStretch { limit = schedule.finalGap }
+        case .exact(let e)?: if e.days(since: day) <= selectedSchedule.finalStretch { limit = selectedSchedule.finalGap }
+        case .estimatedMonth(let first)?: if first.days(since: day) <= selectedSchedule.finalStretch { limit = selectedSchedule.finalGap }
         case nil: break
         }
-        let decision = progress.decision(after: history, onOrBefore: day, intervals: schedule.intervals,
-                                         plannedLimit: limit)
-        guard var gap = schedule.gap(completed: decision.step, from: day, examDate: exam) else { return nil }
+        let decision = selectedProgress.decision(after: history, onOrBefore: day, intervals: selectedSchedule.intervals,
+                                         plannedLimit: limit, weakGap: wrong ? 3 : 1)
+        guard var gap = selectedSchedule.gap(completed: decision.step, from: day, examDate: exam) else { return nil }
         if let cap = decision.maxGap { gap = min(gap, cap) }
         guard let due = try? day.adding(days: gap) else { return nil }
         return PilotReviewApproval(id: id, subject: subject, due: PilotStudyDay(due))
