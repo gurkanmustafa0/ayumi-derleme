@@ -552,7 +552,7 @@ struct TUSExamSettings: View {
                         }
                     }
                 } footer: {
-                    Text("Açıkken, bir konuyu kaydettiğinde ya da tekrarı bitirdiğinde sıradaki tekrar, çalıştığın günden sayılarak eklenir. İyi hatırladıkça (“İyi”, “Çok iyi”) aralık bir sonrakine uzar; “Orta” ya da seçilmemiş tekrarda aynı kalır; “Zayıf” ve “Hiç” hatırlamada ilk aralığa döner. Sınava son 60 günde en fazla 14 gün arayla. Bu aralıklar kanıtlanmış en iyi değer değil, başlangıç varsayımıdır; değiştirmek yalnız bundan sonraki tekrarları etkiler.")
+                    Text("Açıkken, bir konuyu kaydettiğinde ya da tekrarı bitirdiğinde sıradaki tekrar, çalıştığın günden sayılarak eklenir. İyi hatırladıkça (“İyi”, “Çok iyi”) aralık bir sonrakine uzar; “Orta” ya da seçilmemiş tekrarda aynı kalır; “Zayıf” ve “Hiç” hatırlamada ilk aralığa döner. Sınava son 60 günde en fazla 14 gün arayla. Yanlış defterinde “Hatırlat” dediklerin bu ayardan ayrı işler: 3, 10, 30, 60 gün. Bu aralıklar kanıtlanmış en iyi değer değil, başlangıç varsayımıdır; değiştirmek yalnız bundan sonraki tekrarları etkiler.")
                 }
             }.listRowBackground(Theme.card) }
             .themedList()

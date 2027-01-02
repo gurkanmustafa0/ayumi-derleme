@@ -467,10 +467,10 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
         func validateWrong(_ note: PilotWrongNote) throws {
             if UnassignedStudy.isUnassigned(note.sourceID) {
                 guard note.topicID == nil else { throw PilotNotebookError.invalidReference }
-                let text = note.note.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !text.isEmpty, text != WrongQuestionDraft.placeholder,
-                      !text.hasPrefix(WrongQuestionDraft.placeholder + "\nDoğru cevap:"),
-                      !text.hasPrefix("Doğru cevap:") else { throw PilotNotebookError.emptyNote }
+
+
+
+                guard !note.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw PilotNotebookError.emptyNote }
             } else if !catalog.sources.contains(where: { $0.id == note.sourceID }) {
                 throw PilotNotebookError.invalidReference
             }

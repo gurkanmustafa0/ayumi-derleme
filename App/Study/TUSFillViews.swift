@@ -616,19 +616,21 @@ private struct TUSBookDurationRow: View {
     let title: String
     let value: Int?
     let entry: PilotFillStage.Book?
+
+    var zeroCounts = false
     let save: @MainActor (Int, PilotFillStage.Book?) -> Bool
     @State private var picking = false
     @State private var hours = 0
     @State private var minutes = 0
     @State private var expected: PilotFillStage.Book?
-    @State private var initial = 0
+    @State private var initial: Int?
     @State private var maxHours = TUSFill.maxHours
 
     var body: some View {
         Button {
             let current = value ?? 0
             expected = entry
-            initial = current
+            initial = zeroCounts ? value : current
             hours = current / 60
             minutes = current % 60
             maxHours = max(TUSFill.maxHours, hours)
@@ -711,13 +713,15 @@ struct TUSBookFillFacts: View {
             }
             if !book.isDone {
 
-                TUSBookDurationRow(title: "Kalan", value: entry?.remaining?.minutes ?? book.left, entry: entry) { r, expected in
+
+
+                TUSBookDurationRow(title: "Kalan", value: book.left, entry: entry, zeroCounts: true) { r, expected in
                     commit { ws in
                         try check(ws, expected: expected)
                         guard let now = TUSFill.day(), now == day,
                               let current = TUSFill.progress(ws, on: now)?.book(RecordID(source)),
                               !current.isDone, current.left == book.left else { throw PilotFillStage.Problem.invalidValue }
-                        try ws.setRemaining(r > 0 ? r : nil, source: self.source, chapter: nil, on: now)
+                        try ws.setRemaining(r, source: self.source, chapter: nil, on: now)
                     }
                 }
             }

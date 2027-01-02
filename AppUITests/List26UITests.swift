@@ -237,6 +237,12 @@ final class List26UITests: XCTestCase {
         hours.adjust(toPickerWheelValue: "3 sa")
         app.navigationBars["Toplam video"].buttons["Kaydet"].tap()
         XCTAssertTrue(app.buttons["Toplam video, 3 sa"].firstMatch.waitForExistence(timeout: 5))
+
+        app.buttons["Kalan, 3 sa"].firstMatch.tap()
+        XCTAssertTrue(hours.waitForExistence(timeout: 5))
+        hours.adjust(toPickerWheelValue: "0 sa")
+        app.navigationBars["Kalan"].buttons["Kaydet"].tap()
+        XCTAssertTrue(app.buttons["Kalan, 0 dk"].firstMatch.waitForExistence(timeout: 5))
         let other = app.buttons["Diğer"].firstMatch
         for _ in 0..<4 where !(other.exists && other.isHittable) { app.swipeUp() }
         other.tap(); app.swipeUp()
@@ -244,6 +250,13 @@ final class List26UITests: XCTestCase {
         XCTAssertTrue(app.buttons["Video adedi"].firstMatch.exists)
         XCTAssertFalse(app.buttons["Video adetlerini kaydet"].exists)
         XCTAssertFalse(app.staticTexts["Durum"].exists)
+        app.buttons["Başka işlemler"].firstMatch.tap()
+        let clear = app.buttons["Kalanı sil"].firstMatch
+        for _ in 0..<3 where !(clear.exists && clear.isHittable) { app.swipeUp() }
+        clear.tap()
+        let left = app.buttons["Kalan, 3 sa"].firstMatch
+        for _ in 0..<5 where !left.exists { app.swipeDown() }
+        XCTAssertTrue(left.waitForExistence(timeout: 5))
     }
 
 

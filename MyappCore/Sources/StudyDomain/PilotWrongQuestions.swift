@@ -178,7 +178,7 @@ extension PilotStudyWorkspace {
     public mutating func addWrongQuestion(_ draft: WrongQuestionDraft, ids: WrongQuestionIDs) throws -> Bool {
         if UnassignedStudy.isUnassigned(draft.sourceID) {
             guard draft.topicID == nil else { throw PilotNotebookError.invalidReference }
-            guard !draft.question.isEmpty, draft.question != WrongQuestionDraft.placeholder else { throw PilotNotebookError.emptyNote }
+            guard !draft.question.isEmpty else { throw PilotNotebookError.emptyNote }
         }
         let note = PilotWrongNote(id: ids.note, sourceID: draft.sourceID, topicID: draft.topicID, day: draft.day,
                                   reason: draft.reason ?? .other, note: draft.noteText)

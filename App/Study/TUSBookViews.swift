@@ -983,7 +983,8 @@ struct TUSBookDetail: View {
         let otherFirstMark = !showFirstMark && (workspace.bookPlan?.finishedDay(source) != nil || !book.isFinished)
         let otherFillMark = !held && TUSBookFillMark.applies(workspace, source)
         let hasTarget = !questions && workspace.fillStage?.book(source)?.target != nil
-        if canMakeMain || otherFirstMark || otherFillMark || hasTarget {
+        let hasNote = !questions && workspace.fillStage?.book(source)?.remaining != nil && fill.book(book.id)?.isDone == false
+        if canMakeMain || otherFirstMark || otherFillMark || hasTarget || hasNote {
             DisclosureGroup("Başka işlemler") {
 
                 if canMakeMain {
@@ -993,6 +994,11 @@ struct TUSBookDetail: View {
                 }
                 if otherFillMark { TUSBookFillMark(workspace: workspace, source: source, commit: commit) }
                 if otherFirstMark { firstRoundMark(book, day: day) }
+                if hasNote {
+                    Button("Kalanı sil", role: .destructive) {
+                        _ = commit { try $0.setRemaining(nil, source: self.source, chapter: nil, on: day) }
+                    }
+                }
                 if hasTarget {
                     Button("Hedef günü kaldır", role: .destructive) {
                         _ = commit { try $0.setBookTarget(nil, source: self.source) }

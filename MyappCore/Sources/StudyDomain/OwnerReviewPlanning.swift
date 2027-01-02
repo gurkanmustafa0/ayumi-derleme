@@ -10,12 +10,15 @@ public enum OwnerReviewPlanning {
                             from day: LocalDay, enabled: Bool, schedule: ReviewSchedule,
                             exam: ReviewSchedule.ExamDate?, progress: ReviewProgress = .standard,
                             id: UUID = UUID()) -> PilotReviewApproval? {
-        guard enabled, !notebook.scheduled.contains(where: { $0.subject == subject }) else { return nil }
+        guard !notebook.scheduled.contains(where: { $0.subject == subject }) else { return nil }
         let wrong: Bool
         if case .wrong(let note) = subject {
             guard notebook.wrongNotes.contains(where: { $0.id == note }) else { return nil }
             wrong = true
         } else { wrong = false }
+
+
+        guard enabled || wrong else { return nil }
         let selectedSchedule = wrong ? ReviewSchedule.wrongQuestions : schedule
 
 
