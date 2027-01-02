@@ -1,0 +1,57 @@
+durum 4 · ekran (440.0, 956.0)
+yeniden açıldı ["AYUMI_FRESH": "1", "AYUMI_SHOT": "tus-kitap"]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	55,78	Kitaplarım
+yazı	136,124	Örnek Fizyoloji
+yazı	70,203	Fİ
+yazı	146,192	Fizyoloji
+yazı	194,216	%9 · sayfa 1'den devam
+35	220,277	Kaydedilmiş sayfa ilerlemesi = %9
+35	220,277	 = %9
+düğme	220,335	Çalışmaya başla
+43	149,335	Oynat
+yazı	223,335	Çalışmaya başla
+yazı	90,428	Toplam video
+düğme	299,428	Saat, 0 sa
+yazı	297,428	0 sa
+düğme	369,428	Dakika, 0 dk
+yazı	366,428	0 dk
+yazı	103,472	Önceden izlenen
+düğme	299,472	Saat, 0 sa
+yazı	297,472	0 sa
+düğme	369,472	Dakika, 0 dk
+yazı	366,472	0 dk
+yazı	61,516	Kalan
+düğme	299,516	Saat, 0 sa
+yazı	297,516	0 sa
+düğme	369,516	Dakika, 0 dk
+yazı	366,516	0 dk
+yazı	84,560	Sayfa sayısı
+alan	345,560	 = 420
+düğme	220,639	Hedef gün, Seç
+yazı	80,639	Hedef gün
+yazı	367,639	Seç
+43	396,639	İleri
+yazı	220,698	BÖLÜMLER
+düğme	220,747	Dolaşım, Başlanmadı
+43	49,738	circle
+yazı	98,738	Dolaşım
+yazı	72,758	Başlanmadı
+düğme	220,833	Konular
+yazı	68,833	Konular
+düğme	220,877	Geçmiş
+yazı	68,877	Geçmiş
+düğme	220,921	Diğer
+yazı	60,921	Diğer
+1	422,489	Düşey sarma çubuğu, 2 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 2 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
