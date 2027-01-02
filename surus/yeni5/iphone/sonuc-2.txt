@@ -1,0 +1,6 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: “Odak aç”ı dene
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
