@@ -141,8 +141,12 @@ final class List26UITests: XCTestCase {
         let plan = app.switches["Bugünün planı"].firstMatch
         XCTAssertTrue(plan.waitForExistence(timeout: 5))
         plan.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        if (plan.value as? String) == "1" { plan.switches.firstMatch.tap() }
-        XCTAssertEqual(plan.value as? String, "0")
+
+
+        func off() -> Bool {
+            XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "value == '0'"), evaluatedWith: plan)], timeout: 3) == .completed
+        }
+        if !off() { plan.switches.firstMatch.tap(); XCTAssertTrue(off()) }
         app.navigationBars["Ana ekran"].buttons["Tamam"].tap()
         XCTAssertTrue(app.buttons["Bugün menüsü"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Bugünün planı"].exists)
@@ -265,7 +269,9 @@ final class List26UITests: XCTestCase {
         let now = app.descendants(matching: .any)["library-now"].firstMatch
         XCTAssertTrue(now.waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["Kitap sırası"].exists)
-        app.buttons["Kitaplarım menüsü"].firstMatch.tap()
+
+
+        app.buttons["Kitaplarım menüsü"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         for item in ["Kaynaklar ve konular", "TUS yol haritası", "İçerik hedefi", "Sınav ve süre hedefi"] {
             XCTAssertTrue(app.buttons[item].firstMatch.waitForExistence(timeout: 5), item)
         }
