@@ -1,0 +1,27 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Örnek Fizyoloji
+beklendi
+dokunuldu: Örnek Dahiliye
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	55,78	Kitaplarım
+yazı	107,124	Kitap sırası
+yazı	47,174	1.
+yazı	121,174	Örnek Fizyoloji
+düğme	390,174	Sıradan çıkar
+yazı	47,218	2.
+yazı	120,218	Örnek Dahiliye
+düğme	358,218	Sıradan çıkar
+düğme	388,218	Yeniden düzenle: 2.
+43	388,218	sürükle
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
