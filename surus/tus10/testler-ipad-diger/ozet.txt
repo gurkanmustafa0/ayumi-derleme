@@ -1,0 +1,6 @@
+Test Case '-[MyappUITests.List26UITests testTheBooksAndABookArePlain]' passed (53.270 seconds).
+Test Case '-[MyappUITests.List26UITests testTheDaysEventsAreOnToday]' passed (33.632 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 86.901 (86.903) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 86.901 (86.904) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 86.901 (86.905) seconds
+** TEST EXECUTE SUCCEEDED **
