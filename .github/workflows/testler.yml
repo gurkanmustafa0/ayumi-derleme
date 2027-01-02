@@ -21,8 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: iphone-diger, device: 'iPhone 16 Pro', only: '-only-testing:MyappUITests/List26UITests/testTheBooksAndABookArePlain -only-testing:MyappUITests/List26UITests/testTheDaysEventsAreOnToday' }
-          - { id: ipad-diger, device: 'iPad Pro 11', only: '-only-testing:MyappUITests/List26UITests/testTheBooksAndABookArePlain -only-testing:MyappUITests/List26UITests/testTheDaysEventsAreOnToday' }
+          - { id: iphone-diger, device: 'iPhone 16 Pro', only: '-only-testing:MyappUITests/List26UITests -only-testing:MyappUITests/NavigationUITests -only-testing:MyappUITests/Stage26UITests' }
+          - { id: ipad-diger, device: 'iPad Pro 11', only: '-only-testing:MyappUITests/List26UITests -only-testing:MyappUITests/NavigationUITests -only-testing:MyappUITests/Stage26UITests' }
     steps:
       - uses: actions/checkout@v4
       - name: Build
