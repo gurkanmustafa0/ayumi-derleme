@@ -2180,47 +2180,49 @@ final class TodayScreenModel {
 
 
 
+
     func syncPlanNotifications(askPermission: Bool) {
         refreshClock()
-        var requests: [PlanNotifier.Request] = []
+        let notices = PlanStartNotices.notices(noticeJobs(), lead: NotificationCoordinator.planLead, now: now,
+                                               quiet: NotificationCoordinator.quietHours, timeZone: timeZone)
+        Task { await PlanNotifier.replaceAll(notices, askPermission: askPermission) }
+    }
 
-        if let day, state?.planForm(on: day).showsTimes ?? true, let board = board() {
+
+    private func noticeJobs() -> [PlanStartNotices.Job] {
+        guard let day, let state else { return [] }
+        var jobs: [PlanStartNotices.Job] = []
+
+        if state.planForm(on: day).showsTimes, let board = board() {
 
 
 
-            for item in board.items where state?.ringsAtStart(item, on: day, nowMinute: nowMinute) == true {
-                let nudge = TodayText.startNudge(title: title(item.taskID))
-                requests.append(.init(id: "\(day.description)-\(item.taskID.rawValue.uuidString)",
-                                      title: nudge.title, body: nudge.body,
-                                      fire: date(atMinute: item.range.start)))
+            for item in board.items where state.ringsAtStart(item, on: day, nowMinute: nowMinute) {
+                jobs.append(.init(key: "\(day.description)-\(item.taskID.rawValue.uuidString)", title: title(item.taskID),
+                                  start: date(atMinute: item.range.start), end: date(atMinute: item.range.end)))
             }
         }
 
 
 
-        if let day, let state, !state.isAway(day) {
-
+        if !state.isAway(day) {
             let due = FixedStartNudges.due(state.fixedBlocks(on: day), nowMinute: nowMinute, off: fixedNudgesOff) {
                 state.fixedMark($0, on: day)
             }
             for block in due {
-                let nudge = TodayText.startNudge(title: block.title)
-                requests.append(.init(id: "\(day.description)-fixed-\(block.id.uuidString)",
-                                      title: nudge.title, body: nudge.body, fire: date(atMinute: block.start)))
+                jobs.append(.init(key: "\(day.description)-fixed-\(block.id.uuidString)", title: block.title,
+                                  start: date(atMinute: block.start), end: date(atMinute: block.end)))
             }
         }
 
 
-
-        if let day, let state, let next = CoachPilotState.nextDay(after: day), !state.isAway(next),
-           let start = try? next.start(in: timeZone) {
+        if let next = CoachPilotState.nextDay(after: day), !state.isAway(next), let start = try? next.start(in: timeZone) {
             for t in state.aheadNotifications(on: next, fixedOff: fixedNudgesOff) {
-                let nudge = TodayText.startNudge(title: t.title)
-                requests.append(.init(id: t.key, title: nudge.title, body: nudge.body,
-                                      fire: start.addingTimeInterval(TimeInterval(t.minute * 60))))
+                jobs.append(.init(key: t.key, title: t.title, start: start.addingTimeInterval(TimeInterval(t.minute * 60)),
+                                  end: start.addingTimeInterval(TimeInterval(t.end * 60))))
             }
         }
-        Task { await PlanNotifier.replaceAll(requests, askPermission: askPermission) }
+        return jobs
     }
 
 

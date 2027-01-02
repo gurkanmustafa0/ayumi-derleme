@@ -129,6 +129,7 @@ extension CoachCommandRunner {
             if let b = c.bool("nightQuiz") { put(b, DailyNotifier.nightQuizKey) }
             if let b = c.bool("eveningDetails") { put(b, DailyNotifier.detailsKey) }
             if let n = c.int("limit") { put(n < 0 ? NotificationCoordinator.unlimited : n, NotificationCoordinator.limitKey) }
+            if let n = c.int("planLead") { put(n, NotificationCoordinator.planLeadKey) }
             if let m = CoachCommand.minute(c.string("quietStart")) { put(m, NotificationCoordinator.quietStartKey) }
             if let m = CoachCommand.minute(c.string("quietEnd")) { put(m, NotificationCoordinator.quietEndKey) }
             NotificationCenter.default.post(name: .coachSettingsChanged, object: nil, userInfo: ["keys": keys])

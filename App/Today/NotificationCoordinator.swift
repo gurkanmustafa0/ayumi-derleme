@@ -31,6 +31,8 @@ final class NotificationCoordinator {
     nonisolated static let legacyPrefixes: [String] = ["daily-", "plan-item-", "life-event-"]
     static let privateCategory = "myapp.private"
     nonisolated static let limitKey: String = "notifications.dailyLimit"
+
+    static let planLeadKey = "notifications.planLead"
     static let quietStartKey = "notifications.quietStart"
     static let quietEndKey = "notifications.quietEnd"
 
@@ -117,6 +119,10 @@ final class NotificationCoordinator {
         let start = (d.object(forKey: quietStartKey) as? Int) ?? defaultQuietStart
         let end = (d.object(forKey: quietEndKey) as? Int) ?? defaultQuietEnd
         return try? QuietHours(startMinute: start, endMinute: end)
+    }
+
+    static var planLead: Int {
+        PlanStartNotices.lead(stored: UserDefaults.standard.object(forKey: planLeadKey) as? Int)
     }
 
     func update(source: String, items: [Item], askPermission: Bool) async {

@@ -443,8 +443,9 @@ extension CoachCommand {
         case .setNotifications:
             return Spec(kind, .settings, "Bildirim ayarları",
                         [.init("on", "true|false"), .init("motivation", "true|false"), .init("nightQuiz", "true|false"),
-                         .init("eveningDetails", "true|false: akşam bildiriminde rakamlar"),
-                         .init("limit", "0-12|sinirsiz"), .init("quietStart", "SS:DD, yarım saat"),
+                         .init("eveningDetails", "true|false: akşam rakamları"),
+                         .init("limit", "0-12|sinirsiz"), .init("planLead", "işten önce, dk: 0|5|10|15|30"),
+                         .init("quietStart", "SS:DD, yarım saat"),
                          .init("quietEnd", "SS:DD, yarım saat")], tier: .b, defaults: notificationKeys)
         case .setLifeCard:
             return Spec(kind, .settings, "Yaşam ekranında bir kart",

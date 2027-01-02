@@ -232,24 +232,5 @@ public enum TodayText {
         let n = dailyLines.count
         return dailyLines[((step % n) + n) % n]
     }
-
-
-    public static func startNudge(title: String) -> (title: String, body: String) {
-        let t = title.lowercased(with: Locale(identifier: "tr_TR"))
-        let head: String
-        if t.contains("tus") || t.contains("ders") || t.contains("konu") || t.contains("soru")
-            || t.contains("tekrar") || t.contains("deneme") || t.contains("çalış") {
-            head = "Hadi derse! 📚"
-        } else if t.contains("spor") || t.contains("antrenman") || t.contains("koşu") || t.contains("yürüyüş") {
-            head = "Hadi spora! 💪"
-        } else if t.contains("bateri") || t.contains("davul") {
-            head = "Hadi bateriye! 🥁"
-        } else if t.contains("okuma") || t.contains("kitap") {
-            head = "Hadi okumaya! 📖"
-        } else {
-            head = "Sıradaki işin zamanı ⏰"
-        }
-        return (head, title)
-    }
 }
 
