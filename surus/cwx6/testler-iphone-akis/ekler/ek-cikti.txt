@@ -1,0 +1,7 @@
+Skipped export for JourneyUITests/testAFixedHourIsTakenAwayAndComesBack(): no matching attachments
+
+Skipped export for JourneyUITests/testASentPhotoIsSeenAndStays(): no matching attachments
+
+Skipped export for JourneyUITests/testAWeeklyFixedHourComesBackWithItsMark(): no matching attachments
+
+Generated manifest file with attachment details: /Users/runner/work/_temp/ekler/manifest.json

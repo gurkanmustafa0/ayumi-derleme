@@ -1,0 +1,7 @@
+Test Case '-[MyappUITests.JourneyUITests testAFixedHourIsTakenAwayAndComesBack]' passed (148.041 seconds).
+Test Case '-[MyappUITests.JourneyUITests testASentPhotoIsSeenAndStays]' passed (88.667 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAWeeklyFixedHourComesBackWithItsMark]' passed (142.218 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 378.926 (378.931) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 378.926 (378.934) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 378.926 (378.936) seconds
+** TEST EXECUTE SUCCEEDED **
