@@ -1,0 +1,9 @@
+Test Case '-[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen]' passed (90.399 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 90.399 (90.401) seconds
+Test Case '-[MyappUITests.List26UITests testAMockExamIsChosenInTheBooksPlace]' passed (78.654 seconds).
+/Users/runner/work/_temp/xc/AppUITests/List26UITests.swift:305: error: -[MyappUITests.List26UITests testAVideoIsWatchedWithASwipeAndTheTargetTurns] : XCTAssertTrue failed
+Test Case '-[MyappUITests.List26UITests testAVideoIsWatchedWithASwipeAndTheTargetTurns]' failed (37.334 seconds).
+	 Executed 2 tests, with 1 failure (0 unexpected) in 115.987 (115.989) seconds
+	 Executed 3 tests, with 1 failure (0 unexpected) in 206.386 (206.393) seconds
+	 Executed 3 tests, with 1 failure (0 unexpected) in 206.386 (206.394) seconds
+** TEST EXECUTE FAILED **
