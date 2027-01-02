@@ -1,0 +1,72 @@
+Application, 0x102673c70, pid: 24743, label: 'Ayumi' <App element pid: 24743>
+  Window (Main), 0x102676ec0, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4348895168.4>
+    Other, 0x102676fe0, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4346375360.5>
+      Other, 0x1026767d0, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4346555200.6>
+        Other, 0x102676530, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4348746736.7>
+          Other, 0x102676650, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4349458848.8>
+            Other, 0x102677360, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4349912448.9>
+              Other, 0x102677480, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4349917824.10>
+                Other, 0x1026775a0, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4346720704.12>
+                  Other, 0x1026776c0, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4349934480.18>
+                    Other, 0x1026777e0, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4346975744.20>
+                      Other, 0x102677900, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4346845552.21>
+                        Other, 0x102677a20, {{0.0, 62.0}, {440.0, 811.0}} <AX element pid: 24743, elementOrHash.elementID: 4349036448.22>
+                        Other, 0x102677b40, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4348981040.23>
+                          NavigationBar, 0x102677c60, {{0.0, 56.3}, {440.0, 96.0}}, identifier: 'Kitaplarım' <AX element pid: 24743, elementOrHash.elementID: 4348966432.24>
+                            Button, 0x102677d80, {{0.0, 56.3}, {67.3, 44.0}}, identifier: 'BackButton', label: 'TUS' <AX element pid: 24743, elementOrHash.elementID: 105553141277440.26>
+                            Other, 0x102677ea0, {{388.0, 70.3}, {32.0, 16.0}}, label: 'Kitaplarım menüsü' <AX element pid: 24743, elementOrHash.elementID: 4355688960.27>
+                              Other, 0x102677fc0, {{388.0, 70.3}, {32.0, 16.0}} <AX element pid: 24743, elementOrHash.elementID: 4350353584.30>
+                                Button, 0x1026780e0, {{388.0, 70.3}, {32.0, 16.0}}, label: 'Kitaplarım menüsü' <AX element pid: 24743, elementOrHash.elementID: 4346837904.32>
+                                  Button, 0x102678200, {{388.0, 70.3}, {32.0, 16.0}} <AX element pid: 24743, elementOrHash.elementID: 4346962624.34>
+                                    Other, 0x102678320, {{388.0, 70.3}, {32.0, 16.0}} <AX element pid: 24743, elementOrHash.elementID: 4346853120.36>
+                                      Image, 0x1026786a0, {{388.0, 70.3}, {32.0, 16.0}}, identifier: 'ellipsis', label: 'Daha Fazla' <AX element pid: 24743, elementOrHash.elementID: 4346849632.39>
+                            StaticText, 0x1026787c0, {{20.0, 104.0}, {161.7, 40.7}}, label: 'Kitaplarım' <AX element pid: 24743, elementOrHash.elementID: 4513180848.28>
+                          Other, 0x1026788e0, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4348898032.25>
+                            Other, 0x102678a00, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4349200624.29>
+                              Other, 0x102678b20, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4349740064.31>
+                                Other, 0x102678c40, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4349030896.33>
+                                  ScrollView, 0x102678d60, {{0.0, 0.0}, {440.0, 956.0}} <AX element pid: 24743, elementOrHash.elementID: 4355028480.35>
+                                    Other, 0x102678e80, {{0.0, 152.3}, {440.0, 658.7}} <AX element pid: 24743, elementOrHash.elementID: 4349875936.37>
+                                      StaticText, 0x102678fa0, {{20.0, 168.3}, {40.3, 18.0}}, label: 'Şimdi' <AX element pid: 24743, elementOrHash.elementID: 4348954112.40>
+                                      Button, 0x1026790c0, {{36.0, 216.3}, {368.0, 72.0}}, identifier: 'library-now', label: 'Farmakoloji, İlerleme, 13 sa 11 dk video kaldı', value: %41 <AX element pid: 24743, elementOrHash.elementID: 4513135696.41>
+                                        StaticText, 0x1026791e0, {{36.0, 216.3}, {105.3, 24.0}}, label: 'Farmakoloji' <AX element pid: 24743, elementOrHash.elementID: 4348996448.54>
+                                        Image, 0x102679300, {{396.7, 224.7}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'İleri' <AX element pid: 24743, elementOrHash.elementID: 4513386544.55>
+                                        Other, 0x102679420, {{36.0, 252.3}, {368.0, 6.0}}, label: 'İlerleme', value: %41 <AX element pid: 24743, elementOrHash.elementID: 4513387328.56>
+                                        StaticText, 0x102679540, {{36.0, 270.3}, {151.0, 18.0}}, label: '13 sa 11 dk video kaldı' <AX element pid: 24743, elementOrHash.elementID: 4513240240.57>
+                                      Button, 0x102679660, {{36.0, 304.3}, {368.0, 50.0}}, identifier: 'book-start', label: 'Devam et' <AX element pid: 24743, elementOrHash.elementID: 4349051968.42>
+                                        Image, 0x102679780, {{172.7, 321.7}, {13.3, 15.0}}, identifier: 'play.fill', label: 'Oynat' <AX element pid: 24743, elementOrHash.elementID: 4349453792.58>
+                                        StaticText, 0x1026798a0, {{36.0, 304.3}, {368.0, 50.0}}, label: 'Devam et' <AX element pid: 24743, elementOrHash.elementID: 4349454224.59>
+                                      StaticText, 0x1026799c0, {{20.0, 396.3}, {76.7, 18.0}}, label: 'Sıradakiler' <AX element pid: 24743, elementOrHash.elementID: 4349052400.43>
+                                      Button, 0x102679ae0, {{16.0, 424.3}, {408.0, 54.0}}, label: 'Mikrobiyoloji, 18 sa 40 dk' <AX element pid: 24743, elementOrHash.elementID: 4348991040.44>
+                                        StaticText, 0x102679c00, {{36.0, 441.2}, {95.3, 20.3}}, label: 'Mikrobiyoloji' <AX element pid: 24743, elementOrHash.elementID: 4348989072.60>
+                                        StaticText, 0x102679d20, {{302.7, 442.3}, {81.7, 18.0}}, label: '18 sa 40 dk' <AX element pid: 24743, elementOrHash.elementID: 4348989504.61>
+                                        Image, 0x102679e40, {{396.7, 445.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'İleri' <AX element pid: 24743, elementOrHash.elementID: 4348989936.62>
+                                      Button, 0x102679f60, {{16.0, 478.7}, {408.0, 54.0}}, label: 'Biyokimya, 9 sa 20 dk' <AX element pid: 24743, elementOrHash.elementID: 4348993440.45>
+                                        StaticText, 0x10267a080, {{36.0, 495.5}, {76.7, 20.3}}, label: 'Biyokimya' <AX element pid: 24743, elementOrHash.elementID: 4348991472.63>
+                                        StaticText, 0x10267a1a0, {{312.0, 496.7}, {72.3, 18.0}}, label: '9 sa 20 dk' <AX element pid: 24743, elementOrHash.elementID: 4348991904.64>
+                                        Image, 0x10267a2c0, {{396.7, 499.7}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'İleri' <AX element pid: 24743, elementOrHash.elementID: 4348992336.65>
+                                      Button, 0x10267a3e0, {{16.0, 533.0}, {408.0, 54.0}}, label: 'Anatomi, Başlanmadı' <AX element pid: 24743, elementOrHash.elementID: 4348972080.46>
+                                        StaticText, 0x10267a500, {{36.0, 549.8}, {63.0, 20.3}}, label: 'Anatomi' <AX element pid: 24743, elementOrHash.elementID: 4349274208.66>
+                                        StaticText, 0x10267a620, {{305.3, 551.0}, {79.0, 18.0}}, label: 'Başlanmadı' <AX element pid: 24743, elementOrHash.elementID: 4349274640.67>
+                                        Image, 0x10267a740, {{396.7, 554.0}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'İleri' <AX element pid: 24743, elementOrHash.elementID: 4349275072.68>
+                                      StaticText, 0x10267a860, {{20.0, 609.0}, {59.7, 18.0}}, label: 'Dolanlar' <AX element pid: 24743, elementOrHash.elementID: 4348973664.47>
+                                      Button, 0x10267a980, {{16.0, 637.0}, {408.0, 54.0}}, label: 'Patoloji, Bitti', Selected <AX element pid: 24743, elementOrHash.elementID: 4349026528.48>
+                                        StaticText, 0x10267aaa0, {{36.0, 653.8}, {55.3, 20.3}}, label: 'Patoloji' <AX element pid: 24743, elementOrHash.elementID: 4349023888.69>
+                                        Image, 0x10267abc0, {{369.0, 657.7}, {13.3, 13.0}}, identifier: 'checkmark', label: 'Bitti', Selected <AX element pid: 24743, elementOrHash.elementID: 4349024320.70>
+                                        Image, 0x10267ace0, {{396.7, 658.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'İleri' <AX element pid: 24743, elementOrHash.elementID: 4349025424.71>
+                                      StaticText, 0x10267ae00, {{20.0, 713.0}, {95.3, 18.0}}, label: 'Soru kitapları' <AX element pid: 24743, elementOrHash.elementID: 4349026960.49>
+                                      Button, 0x10267af20, {{16.0, 741.0}, {408.0, 54.0}}, label: 'Farmakoloji Soru, 40 / 200' <AX element pid: 24743, elementOrHash.elementID: 4349030032.50>
+                                        StaticText, 0x10267b110, {{36.0, 757.8}, {126.3, 20.3}}, label: 'Farmakoloji Soru' <AX element pid: 24743, elementOrHash.elementID: 4349028064.72>
+                                        StaticText, 0x10267b230, {{325.7, 759.0}, {58.7, 18.0}}, label: '40 / 200' <AX element pid: 24743, elementOrHash.elementID: 4349028496.73>
+                                        Image, 0x10267b350, {{396.7, 762.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'İleri' <AX element pid: 24743, elementOrHash.elementID: 4349028928.74>
+                                    Other, 0x10267b470, {{407.0, 106.0}, {30.0, 767.0}}, label: 'Düşey sarma çubuğu, 1 sayfa', value: %0 <AX element pid: 24743, elementOrHash.elementID: 4347320368.38>
+                                      Other, 0x10267b590, {{434.0, 171.0}, {3.0, 699.0}} <AX element pid: 24743, elementOrHash.elementID: 4347160000.53>
+                                    Other, 0x10267b6b0, {{407.0, 106.0}, {30.0, 767.0}}, label: 'Düşey sarma çubuğu, 1 sayfa', value: %0 <AX element pid: 24743, elementOrHash.elementID: 4347320368.38>
+                                      Other, 0x10267b7d0, {{434.0, 171.0}, {3.0, 699.0}} <AX element pid: 24743, elementOrHash.elementID: 4347160000.53>
+              TabBar, 0x10267d120, {{0.0, 873.0}, {440.0, 83.0}}, label: 'Sekme Çubuğu' <AX element pid: 24743, elementOrHash.elementID: 4349914816.11>
+                Button, 0x10267d240, {{2.0, 874.0}, {84.0, 48.0}}, label: 'Bugün' <AX element pid: 24743, elementOrHash.elementID: 4348906112.13>
+                Button, 0x10267d360, {{90.0, 874.0}, {84.0, 48.0}}, label: 'TUS', Selected <AX element pid: 24743, elementOrHash.elementID: 4346574816.14>
+                  Image, 0x10267d480, {{115.0, 876.7}, {33.3, 29.3}}, identifier: 'books.vertical.fill', label: 'Kitap Rafı' <AX element pid: 24743, elementOrHash.elementID: 4346576960.19>
+                Button, 0x10267d5a0, {{178.0, 874.0}, {84.0, 48.0}}, label: 'Yaşam' <AX element pid: 24743, elementOrHash.elementID: 4346587664.15>
+                Button, 0x10267d6c0, {{266.0, 874.0}, {84.0, 48.0}}, label: 'İlerleme' <AX element pid: 24743, elementOrHash.elementID: 4346606976.16>
+                Button, 0x10267d7e0, {{354.0, 874.0}, {84.0, 48.0}}, label: 'Koç' <AX element pid: 24743, elementOrHash.elementID: 4346663360.17>
