@@ -50,18 +50,11 @@ final class CalendarLink {
 
     static let usageKey = "NSCalendarsFullAccessUsageDescription"
 
-    struct Choice: Identifiable, Equatable {
-        let id: String
-        let title: String
-        let source: String
-    }
-
     @ObservationIgnored private let store = EKEventStore()
     private(set) var authorization: EKAuthorizationStatus = EKEventStore.authorizationStatus(for: .event)
 
     private(set) var reading = UserDefaults.standard.bool(forKey: CalendarLink.readingKey)
 
-    private(set) var calendars: [Choice] = []
 
     private(set) var excluded = Set(UserDefaults.standard.stringArray(forKey: CalendarLink.excludedKey) ?? [])
 
@@ -189,7 +182,6 @@ final class CalendarLink {
     func refresh() {
         authorization = EKEventStore.authorizationStatus(for: .event)
         guard isAvailable, hasFullAccess else {
-            calendars = []
             if reading { onEvents?([]) }
             return
         }
@@ -200,9 +192,6 @@ final class CalendarLink {
         let old = previous.flatMap { id in all.first { $0.calendarIdentifier == id } }
         let note = old.map { "Eski “\($0.title)” takvimi bu cihazda duruyor; geçmiş kayıtları silinmedi. İstemezsen Apple Takvim’den kendin silebilirsin." }
         if note != oldCalendarNote { oldCalendarNote = note }
-        let choices = all.map { Choice(id: $0.calendarIdentifier, title: $0.title, source: $0.source?.title ?? "") }
-            .sorted { ($0.source, $0.title) < ($1.source, $1.title) }
-        if choices != calendars { calendars = choices }
         guard reading else {
             onEvents?([])
             return
