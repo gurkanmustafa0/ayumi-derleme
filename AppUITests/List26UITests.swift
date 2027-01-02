@@ -334,4 +334,24 @@ final class List26UITests: XCTestCase {
         XCTAssertTrue(list.waitForExistence(timeout: 10)); list.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Net 65'")).firstMatch.waitForExistence(timeout: 5))
     }
+
+
+    func testMeasurementsAreTypedOnOnePage() {
+        let app = start("yasam-vucut")
+        let add = app.navigationBars.buttons["Ölçüm ekle"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 20)); add.tap()
+        let save = app.navigationBars.buttons["Kaydet"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 5)); XCTAssertFalse(save.isEnabled)
+        XCTAssertEqual(app.pickerWheels.count, 0)
+        for name in ["Kilo, kg", "Yağ, %", "Bel, cm", "Boyun, cm"] {
+            XCTAssertTrue(app.textFields[name].firstMatch.waitForExistence(timeout: 5), name)
+        }
+        for (name, text) in [("Kilo, kg", "73,4"), ("Bel, cm", "81,5")] {
+            let field = app.textFields[name].firstMatch
+            field.tap(); field.typeText(text)
+        }
+        XCTAssertTrue(save.isEnabled); save.tap()
+        XCTAssertTrue(app.staticTexts["73,4 kg"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["81,5 cm"].firstMatch.exists)
+    }
 }

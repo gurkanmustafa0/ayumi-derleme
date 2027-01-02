@@ -98,7 +98,7 @@ struct LifeMetricPage: View {
         }.listRowBackground(Theme.card) }
         .themedList()
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityLabel("Ölçüm ekle") } }
-        .sheet(isPresented: $adding) { MeasurementSheet(model: model, starting: metric) }
+        .sheet(isPresented: $adding) { MeasurementSheet(model: model) }
         .confirmationDialog("Ölçüm silinsin mi?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible, presenting: removing) { m in
             Button("Sil", role: .destructive) { model.removeMeasurement(m.id) }

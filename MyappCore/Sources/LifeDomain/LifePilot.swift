@@ -700,6 +700,34 @@ public struct LifePilotState: Codable, Equatable, Sendable {
         return try once(operationID) { $0.measurements.append(record) }
     }
 
+    public struct MeasurementEntry: Equatable, Sendable {
+        public let metric: Metric
+        public let value: Double
+        public init(_ metric: Metric, _ value: Double) { self.metric = metric; self.value = value }
+
+        public var isUnusual: Bool {
+            (try? Quantity(value, metric.unit)).map { MeasurementValidator.check(metric: metric.domain, value: $0) == .needsConfirmation } ?? false
+        }
+    }
+
+
+
+    public mutating func addMeasurements(_ entries: [MeasurementEntry], takenAt: Date, timeZone: TimeZone,
+                                         condition: Condition?, confirmedOutOfRange: Bool = false,
+                                         fat: Double? = nil, fatUnit: FatUnit = .percent,
+                                         operationID: OperationID) throws -> Bool {
+        guard !entries.isEmpty, Set(entries.map(\.metric)).count == entries.count else { throw LifePilotError.invalidInput("measurement") }
+        guard fat == nil || entries.contains(where: { $0.metric == .weight }) else { throw LifePilotError.invalidInput("fat") }
+        return try once(operationID) { s in
+            for entry in entries {
+
+                _ = try s.addMeasurement(entry.metric, value: entry.value, takenAt: takenAt, timeZone: timeZone, condition: condition,
+                                         confirmedOutOfRange: confirmedOutOfRange && entry.isUnusual,
+                                         fat: entry.metric == .weight ? fat : nil, fatUnit: fatUnit, operationID: OperationID(UUID()))
+            }
+        }
+    }
+
     public mutating func removeMeasurement(_ id: UUID, operationID: OperationID) throws -> Bool {
         guard measurements.contains(where: { $0.id == id }) else {
             if appliedOperations.contains(operationID.rawValue) { return false }

@@ -724,47 +724,45 @@ struct MealSheet: View {
     }
 }
 
+
+
 struct MeasurementSheet: View {
     @Bindable var model: LifePilotScreenModel
-    var starting: LifePilotState.Metric = .weight
-    @State private var metric: LifePilotState.Metric = .weight
-    @State private var value = 70.0
+    @State private var values: [LifePilotState.Metric: Double] = [:]
+
+    @State private var unread: Set<String> = []
+    @State private var fat: Double?
+    @State private var fatUnit: LifePilotState.FatUnit = .percent
     @State private var takenDate = Date()
     @State private var problem: String?
     @State private var askConfirm = false
-    @State private var fatText = ""
-    @State private var fatUnit: LifePilotState.FatUnit = .percent
-    @State private var loaded = false
     @Environment(\.dismiss) private var dismiss
 
-    private var rounded: Double { (value * 10).rounded() / 10 }
-    private var fat: FatInput { FatInput.read(fatText, unit: fatUnit, weightKg: rounded) }
+    private var entries: [LifePilotState.MeasurementEntry] {
+        LifePilotState.Metric.allCases.compactMap { m in values[m].map { .init(m, $0) } }
+    }
 
-
-    private static func start(_ m: LifePilotState.Metric) -> Double {
-        switch m {
-        case .weight: return 70
-        case .waist: return 80
-        case .neck: return 38
-        case .hip, .chest: return 95
-        case .rightArm, .leftArm: return 32
-        }
+    private var fatProblem: String? {
+        guard let fat else { return nil }
+        guard let weight = values[.weight] else { return "Yağ kiloyla birlikte kaydedilir, kilonu da yaz." }
+        let fits = (try? LifePilotState.checkFat(fat, unit: fatUnit, weightKg: weight, metric: .weight)) != nil
+        return fits ? nil : FatInput.rangeHint(fatUnit, weightKg: weight)
     }
 
     var body: some View {
         NavigationStack {
             Form { Group {
                 Section {
-                    Picker("Ölçüm", selection: $metric) {
-                        ForEach(LifePilotState.Metric.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(LifePilotState.Metric.allCases, id: \.self) { metric in
+                        AmountStepper(title: metric.title, unit: metric.unitText,
+                                      value: Binding(get: { values[metric] }, set: { values[metric] = $0 }),
+                                      range: 1...300, fractionDigits: 1, isValid: reads(metric.rawValue), typedOnly: true)
+                        if metric == .weight { fatRows }
                     }
-                    .pickerStyle(.menu)
-                    DecimalWheel(value: $value, wholeRange: metric == .weight ? 30...200 : 15...200, unit: metric.unitText)
-                    if metric == .weight { FatEntry(text: $fatText, unit: $fatUnit, weightKg: rounded) }
                 }
                 Section {
                     DatePicker("Gün", selection: $takenDate, in: ...Date(), displayedComponents: .date)
-                } footer: { Text("Geçmiş bir gün öğlen 12.00 olarak yazılır.") }
+                }
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
             }.listRowBackground(Theme.card) }
             .themedList()
@@ -775,26 +773,48 @@ struct MeasurementSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Kaydet") { save(confirmed: false) }
                         .fontWeight(.semibold)
-                        .disabled(metric == .weight && fat == .invalid)
+                        .disabled(entries.isEmpty || !unread.isEmpty || fatProblem != nil)
                 }
             }
             .alert("Bu değer alışılmışın dışında", isPresented: $askConfirm) {
                 Button("Yine de kaydet") { save(confirmed: true) }
                 Button("Düzelt", role: .cancel) {}
-            } message: { Text("Doğruysa yine de kaydedebilirsin.") }
-            .onAppear {
-                guard !loaded else { return }
-                loaded = true
-                metric = starting
-                value = model.measurements(starting).first?.value ?? Self.start(starting)
+            } message: {
+                Text(entries.filter(\.isUnusual).map { "\($0.metric.title) \(LifeNumber.format($0.value)) \($0.metric.unitText)" }
+                    .joined(separator: ", ") + ". Doğruysa yine de kaydedebilirsin.")
             }
-            .onChange(of: metric) { _, m in value = model.measurements(m).first?.value ?? Self.start(m) }
         }
     }
 
+
+    @ViewBuilder private var fatRows: some View {
+        AmountStepper(title: "Yağ", unit: fatUnit == .percent ? "%" : "kg", value: $fat,
+                      range: 0.1...300, fractionDigits: 1, isValid: reads("fat"), typedOnly: true)
+        if let fat {
+            HStack(spacing: 12) {
+                Group {
+                    if let fatProblem { Text(fatProblem).foregroundStyle(Theme.warning) }
+                    else if let weight = values[.weight] {
+                        Text(FatInput.other(fat, unit: fatUnit, weightKg: weight)).foregroundStyle(Theme.muted).monospacedDigit()
+                    }
+                }
+                .font(.footnote)
+                Spacer(minLength: 8)
+                Picker("Yağ birimi", selection: $fatUnit) {
+                    Text("%").tag(LifePilotState.FatUnit.percent)
+                    Text("kg").tag(LifePilotState.FatUnit.kg)
+                }
+                .pickerStyle(.segmented).labelsHidden().frame(width: 110)
+            }
+        }
+    }
+
+    private func reads(_ key: String) -> Binding<Bool> {
+        Binding(get: { !unread.contains(key) }, set: { if $0 { unread.remove(key) } else { unread.insert(key) } })
+    }
+
     private func save(confirmed: Bool) {
-        switch model.addMeasurement(metric, value: rounded, condition: .morning, confirmed: confirmed,
-                                    takenAt: takenDate, fat: metric == .weight ? fat.value : nil, fatUnit: fatUnit) {
+        switch model.addMeasurements(entries, condition: .morning, confirmed: confirmed, takenAt: takenDate, fat: fat, fatUnit: fatUnit) {
         case .saved: dismiss()
         case .needsConfirmation: askConfirm = true
         case .failed: problem = model.message

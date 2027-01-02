@@ -575,6 +575,14 @@ final class LifePilotScreenModel {
     func addMeasurement(_ metric: LifePilotState.Metric, value: Double, condition: LifePilotState.Condition?,
                         confirmed: Bool, takenAt chosen: Date? = nil, fat: Double? = nil,
                         fatUnit: LifePilotState.FatUnit = .percent) -> MeasurementResult {
+        addMeasurements([.init(metric, value)], condition: condition, confirmed: confirmed, takenAt: chosen,
+                        fat: metric == .weight ? fat : nil, fatUnit: fatUnit)
+    }
+
+
+    func addMeasurements(_ entries: [LifePilotState.MeasurementEntry], condition: LifePilotState.Condition?,
+                         confirmed: Bool, takenAt chosen: Date? = nil, fat: Double? = nil,
+                         fatUnit: LifePilotState.FatUnit = .percent) -> MeasurementResult {
         refreshClock()
 
         if writeGate.isClosed, !self.confirmed() { message = WriteTally.blockedText; writes.unavailable += 1; return .failed }
@@ -595,9 +603,8 @@ final class LifePilotScreenModel {
         }
         do {
             try session.apply {
-                try $0.addMeasurement(metric, value: value, takenAt: takenAt, timeZone: zone, condition: condition,
-                                      confirmedOutOfRange: confirmed, fat: metric == .weight ? fat : nil,
-                                      fatUnit: fatUnit, operationID: Self.newOperation())
+                try $0.addMeasurements(entries, takenAt: takenAt, timeZone: zone, condition: condition,
+                                       confirmedOutOfRange: confirmed, fat: fat, fatUnit: fatUnit, operationID: Self.newOperation())
             }
             self.session = session
             message = nil

@@ -623,7 +623,7 @@ struct StudyPilotView: View {
         }
         TextEditor(text: $bulkText).frame(minHeight: 140)
             .onChange(of: bulkText) { _, _ in bulkPreview = nil; bulkPackage = nil }
-        Button("Önizle") { previewBulk() }.disabled(sourceID == nil || bulkText.isEmpty)
+        Button("Önizle") { previewBulk() }.disabled(bulkText.isEmpty || sourceID == nil && !StudyBookDelivery.namesBook(bulkText))
         if let draft = bulkPreview {
             Text("Hedef: " + bulkTargetName(draft)).font(.caption.weight(.semibold))
             ForEach(draft.rows, id: \.line) { row in
@@ -682,7 +682,6 @@ struct StudyPilotView: View {
         return displaySource(draft.sourceID) + " › ana konular"
     }
     private func previewBulk() {
-        guard let sourceID else { return }
 
         if StudyBookDelivery.hasExtras(bulkText), let day = try? LocalDay(planningDayContaining: Date(), in: .current) {
             bulkPreview = nil
@@ -691,15 +690,16 @@ struct StudyPilotView: View {
             return
         }
         bulkPackage = nil
+        guard let sourceID else { return }
         bulkPreview = StudyContentsDraft.parse(bulkText, sourceID: sourceID, parentID: bulkParentID, in: workspace.journal.catalog)
     }
 
     private func applyBulkPackage(_ package: StudyBookDelivery) {
         let text = bulkText
-        guard let day = try? LocalDay(planningDayContaining: Date(), in: .current), let source = sourceID else { return }
+        guard let day = try? LocalDay(planningDayContaining: Date(), in: .current) else { return }
         if commit({ try package.apply(to: &$0, today: day, groupOf: TUSCourses.group(of:)) }) {
             bulkText = ""; bulkPackage = nil
-            if let link = bulkLink, link.releases(addedText: text, source: source, parent: bulkParentID),
+            if let link = bulkLink, let source = sourceID, link.releases(addedText: text, source: source, parent: bulkParentID),
                !onIncomingHandled(link.id) {
                 cleanupRetry = link.id
                 message = "Eklendi. Gelen kutusu temizlenemedi; aşağıdan tekrar dene."

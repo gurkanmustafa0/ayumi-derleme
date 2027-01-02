@@ -238,44 +238,6 @@ struct AmountStepper: View {
 }
 
 
-struct DecimalWheel: View {
-    @Binding var value: Double
-    let wholeRange: ClosedRange<Int>
-    let unit: String
-
-    private var whole: Binding<Int> {
-        Binding(get: { min(max(Int(value.rounded(.down)), wholeRange.lowerBound), wholeRange.upperBound) },
-                set: { value = Double($0) + Double(tenth.wrappedValue) / 10 })
-    }
-
-    private var tenth: Binding<Int> {
-        Binding(get: { Int(((value - value.rounded(.down)) * 10).rounded()) % 10 },
-                set: { value = Double(whole.wrappedValue) + Double($0) / 10 })
-    }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Picker("Tam", selection: whole) {
-                ForEach(Array(wholeRange), id: \.self) { Text("\($0)").tag($0) }
-            }
-            .pickerStyle(.wheel)
-            .frame(maxWidth: 120)
-            .clipped()
-            Text(",").font(.title2)
-            Picker("Ondalık", selection: tenth) {
-                ForEach(0..<10, id: \.self) { Text("\($0)").tag($0) }
-            }
-            .pickerStyle(.wheel)
-            .frame(maxWidth: 70)
-            .clipped()
-            Text(unit).font(.title3).foregroundStyle(Theme.muted).padding(.leading, 8)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 150)
-    }
-}
-
-
 struct OptionalTextEntry: View {
     let title: String
     let prompt: String
