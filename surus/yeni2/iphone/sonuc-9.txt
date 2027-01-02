@@ -1,0 +1,48 @@
+durum 4 · ekran (440.0, 956.0)
+dokunuldu: Kitap bilgileri
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	60,84	Farmakoloji
+yazı	123,130	Kitap bilgileri
+yazı	90,180	Toplam video
+yazı	220,180	Toplam video, 22 sa 31 dk
+düğme	220,224	Kalan, 13 sa 11 dk
+yazı	61,224	Kalan
+yazı	341,224	13 sa 11 dk
+43	396,224	İleri
+yazı	84,268	Sayfa sayısı
+alan	345,268	 = 320
+yazı	77,312	Kitap türü
+düğme	220,311	Kitap türü, Konu kitabı
+yazı	341,311	Konu kitabı
+düğme	220,391	Hedef gün, Seç
+yazı	80,391	Hedef gün
+yazı	367,391	Seç
+43	396,391	İleri
+düğme	220,435	Günde 2 sa ile, 8 Ocak
+yazı	94,435	Günde 2 sa ile
+yazı	354,435	8 Ocak
+düğme	220,514	Konular
+yazı	68,514	Konular
+düğme	220,558	Geçmiş
+yazı	68,558	Geçmiş
+düğme	220,602	İstatistik
+yazı	71,602	İstatistik
+düğme	220,646	Video adedi
+yazı	85,646	Video adedi
+düğme	220,725	Kitabın tamamı dolduruldu
+43	54,725	Doğrulandı
+yazı	162,725	Kitabın tamamı dolduruldu
+düğme	220,769	Başka işlemler
+yazı	94,769	Başka işlemler
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
