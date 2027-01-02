@@ -29,8 +29,41 @@ public enum StudyQuote {
 
 
 
+
+    static func digits(_ text: String) -> String {
+        let ones = ["bir": 1, "iki": 2, "uc": 3, "dort": 4, "bes": 5, "alti": 6, "yedi": 7, "sekiz": 8, "dokuz": 9]
+        let tens = ["on": 10, "yirmi": 20, "otuz": 30, "kirk": 40, "elli": 50, "altmis": 60, "yetmis": 70, "seksen": 80, "doksan": 90]
+        let word = "(?:" + (Array(ones.keys) + Array(tens.keys) + ["yuz"]).sorted { ($0.count, $0) > ($1.count, $1) }.joined(separator: "|") + ")"
+        let unit = #"(?:bucuk\h+)?(?:saat|sa\b|dakika|dk\b|dak\b)"#
+        guard let regex = try? NSRegularExpression(pattern: #"\b"# + word + #"(?:\h+"# + word + #")*(?=\h+"# + unit + ")") else { return text }
+        var out = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let range = Range(match.range, in: text), let here = Range(match.range, in: out) else { continue }
+            var numbers: [Int] = [], open = 0
+            for w in text[range].split(whereSeparator: \.isWhitespace).map(String.init) {
+                if w == "yuz" {
+                    if let last = numbers.last, open == 9, last < 10 { numbers[numbers.count - 1] = last * 100 } else { numbers.append(100) }
+                    open = 90
+                } else if let n = tens[w] {
+                    if open == 90, let last = numbers.last { numbers[numbers.count - 1] = last + n } else { numbers.append(n) }
+                    open = 10
+                } else if let n = ones[w] {
+                    if open >= 10, let last = numbers.last { numbers[numbers.count - 1] = last + n } else { numbers.append(n) }
+                    open = open >= 10 ? 0 : 9
+                }
+            }
+
+            if numbers.count > 1, text[range].hasPrefix("bir ") { numbers.removeFirst() }
+            out.replaceSubrange(here, with: numbers.map(String.init).joined(separator: "-"))
+        }
+        return out
+    }
+
+
+
+
     public static func minutes(in quote: String) -> Int? {
-        let tokens = fold(quote).split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }).map(String.init)
+        let tokens = digits(fold(quote)).split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }).map(String.init)
         var total = 0.0
         var found = false
         var i = 0
@@ -123,13 +156,7 @@ public enum StudyQuote {
         guard !clean.contains(where: { "?\"“”‘’'«»\u{60}".contains($0) }) else { return nil }
 
         var text = fold(clean)
-        let names = ["bir", "iki", "uc", "dort", "bes", "alti", "yedi", "sekiz", "dokuz", "on"]
-        if text.contains("saat") {
-            for (i, name) in names.enumerated() where text.contains(name) {
-                text = text.replacingOccurrences(of: #"\b"# + name + #"(?=(?:\h+bucuk)?\h+saat(?:lik)?\b)"#,
-                                                  with: String(i + 1), options: .regularExpression)
-            }
-        }
+        text = digits(text)
         let duration = #"[0-9]{1,3}(?:[.,][0-9]{1,2})?\h+(?:(?:bucuk\h+)?(?:saat(?:lik)?|sa)(?:\h+[0-9]{1,2}\h+(?:dakika(?:lik)?|dk|dak))?|dakika(?:lik)?|dk|dak)\b"#
         let opening = #"^(?:(?:ama|kral|bugun|yarin|ben|bence|ders|tus(?:\h+a)?|icin)[,\h]+){0,5}"#
         let named = #"(?<![\p{L}\p{N}:.,])"# + duration + #"(?=\h+(?:ders|tus|calisamam|calisabilecek|calisacak)\b)"#
@@ -149,8 +176,9 @@ public enum StudyQuote {
     }
 
     public static func verdict(quote: String?, minutes claimed: Int, ownerText: String?) -> Verdict {
-        let q = fold(quote ?? "")
-        guard !q.isEmpty, q.contains(where: \.isNumber), let text = ownerText.map(fold),
+
+        let q = digits(fold(quote ?? ""))
+        guard !q.isEmpty, q.contains(where: \.isNumber), let text = ownerText.map({ digits(fold($0)) }),
               let range = durationRange(q, in: text) else { return .notSaid }
         guard let quoted = minutes(in: q) else { return .unreadable }
         guard quoted == claimed else { return .differs(quoted: quoted) }

@@ -1159,12 +1159,23 @@ extension DayIntent {
         let night = Set(state.carriedStudy(on: day).map(\.id))
         func isRefused(_ t: CoachPilotState.TaskRecord) -> Bool { refusal(t.title, t.module).map { patch.refused.contains($0.rawValue) } ?? false }
         var keptWritten = false
+        var rehoured: [String] = []
+        let limits = Self.limits(ownerText, among: titles, ahead: ahead)
+        func heldByWords(_ title: String) -> Bool { limits.limited ? !limits.wants(title) && !limits.drops(title) : limits.protects(title) }
 
 
         let kept = try free.filter { t in
             guard !leaving.contains(t.id), !night.contains(t.id), !isRefused(t), state.changedByHand(t, on: day) else { return false }
             let written = tasks.first { TaskShaping.matchKey($0.title) == TaskShaping.matchKey(t.title) }
             let to = try written.flatMap { w in try w.start.map { (start: try Self.minute($0), minutes: w.minutes) } }
+
+
+
+
+            if writtenByCoach, let to, !heldByWords(t.title) {
+                let lock = r.locks.first { $0.taskID == t.id }
+                if lock?.start != to.start || t.minutes != to.minutes { rehoured.append(t.title); return false }
+            }
             return !Self.asksToChange(t.title, among: titles, from: (r.locks.first { $0.taskID == t.id }?.start ?? 0, t.minutes), to: to, ownerText)
         }
         func isKept(_ t: CoachPilotState.TaskRecord) -> Bool { kept.contains { $0.id == t.id } }
@@ -1175,6 +1186,7 @@ extension DayIntent {
                 && $0.start.map(Self.minute) == lock?.start }
             if !same { notes.append("\(t.title) yerinde kaldı; onu kendin ayarlamıştın. Değiştirmek için adıyla ve saatiyle yaz.") }
         }
+        for name in rehoured { notes.append("\(name): yerini kendin ayarlamıştın; bu plan onu değiştiriyor.") }
         let old = free.filter { t in
             Self.isOwnPlanWork(t.id) && !night.contains(t.id) && !leaving.contains(t.id) && !isKept(t)
 
@@ -1200,7 +1212,8 @@ extension DayIntent {
         var listed = free.filter { t in !leaving.contains(t.id) && !isKept(t) && !old.contains { $0.id == t.id } }
 
 
-        struct Job { let id: UUID; let title: String; let minutes: Int; let start: Int; let lesson: Bool }
+
+        struct Job { let id: UUID; let title: String; let minutes: Int; var start: Int; let lesson: Bool; var open = false }
         var jobs: [Job] = []
         var ongoing = r.tasks.filter { running.contains($0.id) }
         let finished = r.tasks.filter { done.contains($0.id) }
@@ -1209,10 +1222,11 @@ extension DayIntent {
         func saysDone(_ title: String) -> Bool {
             Self.clauses(ownerText ?? "").contains { c in
                 Self.speaks(of: title, in: c.words) && c.words.contains {
-                    ["bitti", "bitirdim", "bitirdik", "tamam", "tamamladim", "tamamlandi"].contains($0)
+                    ["bitti", "bitirdim", "bitirdik", "tamam", "tamamladim", "tamamlandi", "yaptim", "yaptik", "caldim"].contains($0)
                 }
             }
         }
+        let wantsMore = TaskShaping.words(ownerText ?? "").contains { ["daha", "tekrar", "yine", "ikinci"].contains($0) }
         let tired = energy == "yorgun" || energy == "hasta" || (energy == nil && r.dayType == Codes.dayType(.lowEnergy))
         var timed = try tasks.map { ($0, try $0.start.map(Self.minute)) }
 
@@ -1231,7 +1245,14 @@ extension DayIntent {
             ($0.element.1 ?? .max, $0.offset) < ($1.element.1 ?? .max, $1.offset)
         }.map(\.element)
         var refusedNow: [DayRefusal] = [], compared: Set<String> = []
-        if tasks.isEmpty { problems.append("Planda hiç iş yok.") }
+
+
+
+        let named = !out.moving.isEmpty || !out.skipping.isEmpty
+        let unnamed = old.map(\.title) + listed.filter { t in !night.contains(t.id) && r.locks.contains { $0.taskID == t.id } }.map(\.title)
+        if tasks.isEmpty, !named || !unnamed.isEmpty {
+            problems.append(named ? "Planda hiç iş yok ama şunların ne olacağı yazılmamış: \(unnamed.joined(separator: ", "))." : "Planda hiç iş yok.")
+        }
 
 
 
@@ -1269,12 +1290,19 @@ extension DayIntent {
             if !lesson {
                 let kind = Self.activityKind(title)
                 if doneLife.contains(key) || (kind == .workout && facts.workoutDone) || (kind == .drums && facts.drumsMinutes > 0 && !wants(.drums)) {
-                    notes.append("\(title) bugün yapılmış; bir daha eklemedim.")
-                    continue
+
+
+
+
+                    guard writtenByCoach, wantsMore || (t.start != nil && (start ?? 0) >= nowMinute && !saysDone(title)) else {
+                        notes.append("\(title) bugün yapılmış; bir daha eklemedim.")
+                        continue
+                    }
+                    notes.append("\(title) bugün bir kez yapıldı; bu ikincisi.")
                 }
             } else if doneStudy.contains(key), !isListed {
 
-                if saysDone(title) { notes.append("\(title) tamamlandı; bir daha eklemedim."); continue }
+                if saysDone(title), !(writtenByCoach && wantsMore) { notes.append("\(title) tamamlandı; bir daha eklemedim."); continue }
                 notes.append("\(title) bugün bir kez tamamlandı; bu ikinci tur.")
             }
             let own = module == study ? DayRefusal.study : Self.activityKind(title) == .workout ? .workout : Self.activityKind(title) == .drums ? .drums : nil
@@ -1312,13 +1340,13 @@ extension DayIntent {
                 let parts = listed.filter { LessonChain.key($0.id) == chain }.map(\.id)
                 let again = ordered.filter { Self.isLesson($0.0.title, area: $0.0.area) == lesson && TaskShaping.matchKey($0.0.title) == key }.count
                 if again == 1 { out.dropping += parts; listed.removeAll { parts.contains($0.id) } }
-                jobs.append(Job(id: own.id, title: own.title, minutes: t.minutes, start: start, lesson: lesson))
+                jobs.append(Job(id: own.id, title: own.title, minutes: t.minutes, start: start, lesson: lesson, open: t.start == nil))
             } else {
                 let id = lesson && title == Self.studyTitle ? Self.coachStudyID(makeID()) : Self.planTaskID(makeID())
                 out.tasks.append(.init(id: id, title: title, minutes: t.minutes, priority: lesson ? 8 : 5,
                                        tier: t.must || tired ? .minimum : .normal, module: lesson ? .study : .life,
                                        createdAt: min(max(nowMinute, 0), MinuteRange.maxEnd)))
-                jobs.append(Job(id: id, title: title, minutes: t.minutes, start: start, lesson: lesson))
+                jobs.append(Job(id: id, title: title, minutes: t.minutes, start: start, lesson: lesson, open: t.start == nil))
             }
         }
         for what in refusedNow {
@@ -1381,6 +1409,25 @@ extension DayIntent {
             if !r.locks.contains(where: { $0.taskID == id }),
                r.tasks.contains(where: { $0.id == id && $0.minutes == item.range.duration }) {
                 out.pins.append(.init(taskID: id, start: item.range.start, end: item.range.end))
+            }
+        }
+
+
+
+        if jobs.contains(where: \.open) {
+            let hard = taken + jobs.filter { !$0.open }.map { ($0.start, $0.start + $0.minutes, $0.title) }
+            var next = max(from, 0)
+            for i in jobs.indices {
+                let length = jobs[i].minutes
+                if jobs[i].open {
+                    var inWay = hard
+                    if !jobs[i].lesson, let trip = patch.outing, trip.worksThere, let kind = Self.activityKind(jobs[i].title),
+                       [.workout, .drums, .shower].contains(kind) { inWay.append((trip.start, trip.latest, "Dışarıda")) }
+                    var at = i == 0 ? max(next, jobs[i].start) : next
+                    while let hit = inWay.filter({ $0.start < at + length && at < $0.end }).max(by: { $0.end < $1.end }) { at = hit.end }
+                    jobs[i].start = at
+                }
+                next = max(next, jobs[i].start + length)
             }
         }
         var placed = 0

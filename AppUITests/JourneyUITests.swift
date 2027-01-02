@@ -292,6 +292,40 @@ final class JourneyUITests: XCTestCase {
 
 
 
+    func testASentPhotoIsSeenAndStays() {
+        tab("Koç")
+        app.buttons["Ekle ve seçenekler"].firstMatch.tap()
+        let add = app.buttons["Fotoğraf ekle"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Fotoğraf ekle yok")
+        add.tap()
+        let samples = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo,' OR label BEGINSWITH 'Fotoğraf,'"))
+        XCTAssertTrue(samples.firstMatch.waitForExistence(timeout: 30), "fotoğraf seçici boş")
+
+        samples.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let remove = any("Fotoğrafı kaldır")
+        XCTAssertTrue(remove.waitForExistence(timeout: 20), "seçilen fotoğraf yazı alanına gelmedi")
+        say("Bu fotoğrafa bak", answer: "Merhaba, buradayım.")
+        let sent = app.buttons["Gönderilen fotoğrafı aç"].firstMatch
+        func isSeen(_ when: String) {
+            XCTAssertTrue(sent.waitForExistence(timeout: 10), "fotoğraf sohbette yok (\(when))")
+            XCTAssertGreaterThan(sent.frame.height, 60, "fotoğraf görünmeyecek kadar küçük (\(when))")
+            XCTAssertFalse(any("Fotoğraf bu cihazda bulunmuyor").exists, when)
+        }
+        isSeen("gönderince")
+        show(sent, "gönderilen fotoğraf")
+        sent.tap()
+        XCTAssertTrue(app.images["Gönderilen fotoğraf"].firstMatch.waitForExistence(timeout: 10), "büyük hâli açılmadı")
+        let picture = XCTAttachment(screenshot: app.screenshot()); picture.lifetime = .keepAlways; self.add(picture)
+        app.navigationBars["Fotoğraf"].buttons["Kapat"].tap()
+        XCTAssertTrue(app.navigationBars["Fotoğraf"].waitForNonExistence(timeout: 5), "kapanmadı")
+        reopen()
+        tab("Koç")
+        isSeen("yeniden açınca")
+    }
+
+
+
+
     func testAFixedHourIsTakenAwayAndComesBack() {
         tab("Koç")
         say("Şimdi bir saat kurs var, sabit yaz", answer: "Sabit saati yazıyorum.")
