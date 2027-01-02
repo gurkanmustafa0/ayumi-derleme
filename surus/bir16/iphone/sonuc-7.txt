@@ -1,0 +1,14 @@
+durum 4 · ekran (440.0, 956.0)
+nokta [370.0, 835.0]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	258,703	Yalnız bugün
+43	152,703	seçili
+düğme	258,747	Her gün
+düğme	258,791	Haftanın günleri
+1	365,747	Düşey sarma çubuğu, 1 sayfa = %0
+1	258,784	Yatay sarma çubuğu, 1 sayfa = %0
+1	365,747	Düşey sarma çubuğu, 1 sayfa = %0
+1	258,784	Yatay sarma çubuğu, 1 sayfa = %0
