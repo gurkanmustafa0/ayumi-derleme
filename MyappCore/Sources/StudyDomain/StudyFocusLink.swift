@@ -36,6 +36,9 @@ public enum StudyFocusLink {
 
         public private(set) var waiting: Step?
         private var closingTried = false
+
+
+        private var awaited: UUID?
         public init(held: Bool) { self.held = held }
 
 
@@ -63,15 +66,18 @@ public enum StudyFocusLink {
 
 
 
-        public mutating func leaves(inFront: Bool) -> Step? {
+        public mutating func leaves(inFront: Bool, as run: UUID) -> Step? {
             guard let step = waiting else { return nil }
             waiting = nil
             guard inFront else { if step == .on { held = false }; return nil }
             if step == .off { closingTried = true }
+            awaited = run
             return step
         }
 
-        public mutating func came(back outcome: Outcome) {
+        public mutating func came(back outcome: Outcome, of run: UUID?) {
+            guard let run, run == awaited else { return }
+            awaited = nil
             switch outcome {
             case .done(.off): held = false; closingTried = false
             case .cancelled(.on), .failed(.on): held = false
@@ -82,24 +88,27 @@ public enum StudyFocusLink {
 
 
 
-    public static func url(_ step: Step, scheme: String) -> URL? {
+
+    public static func url(_ step: Step, scheme: String, run: UUID?) -> URL? {
         var parts = URLComponents()
         parts.scheme = "shortcuts"; parts.host = "x-callback-url"; parts.path = "/run-shortcut"
-        func back(_ end: String) -> String { scheme + "://odak/" + step.rawValue + "/" + end }
+        func back(_ end: String) -> String { scheme + "://odak/" + step.rawValue + "/" + (run?.uuidString ?? "dene") + "/" + end }
         parts.queryItems = [.init(name: "name", value: step.shortcut), .init(name: "x-success", value: back("tamam")),
                             .init(name: "x-cancel", value: back("vazgec")), .init(name: "x-error", value: back("hata"))]
         return parts.url
     }
 
 
-    public static func outcome(_ url: URL, scheme: String) -> Outcome? {
+    public static func outcome(_ url: URL, scheme: String) -> (outcome: Outcome, run: UUID?)? {
         guard url.scheme?.lowercased() == scheme.lowercased(), url.host == "odak" else { return nil }
         let path = url.path.split(separator: "/").map(String.init)
-        guard path.count == 2, let step = Step(rawValue: path[0]) else { return nil }
-        switch path[1] {
-        case "tamam": return .done(step)
-        case "vazgec": return .cancelled(step)
-        case "hata": return .failed(step)
+        guard path.count == 3, let step = Step(rawValue: path[0]) else { return nil }
+        let run = UUID(uuidString: path[1])
+        guard run != nil || path[1] == "dene" else { return nil }
+        switch path[2] {
+        case "tamam": return (.done(step), run)
+        case "vazgec": return (.cancelled(step), run)
+        case "hata": return (.failed(step), run)
         default: return nil
         }
     }

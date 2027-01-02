@@ -87,6 +87,7 @@ enum TUSCourses {
 
 struct StudyProgressCard: View {
     let workspace: PilotStudyWorkspace
+    var saveStrategy: ((StudyStrategy) -> Bool)? = nil
     @AppStorage(TUSGoal.key) private var goal = 0
     @AppStorage(TUSExam.key) private var examStored = TUSExam.defaultDay
     @AppStorage(TUSExam.exactKey) private var examExact = false
@@ -221,7 +222,7 @@ struct StudyProgressCard: View {
             .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
         }
         .environment(\.locale, Locale(identifier: "tr_TR"))
-        .sheet(isPresented: $showExam) { TUSExamSettings(workspace: workspace) }
+        .sheet(isPresented: $showExam) { TUSExamSettings(workspace: workspace, saveStrategy: saveStrategy) }
     }
 
     static func hours(_ minutes: Int) -> String {
@@ -296,9 +297,11 @@ enum TUSReview {
 
     static func next(for subject: PilotReviewSubject, notebook: PilotNotebookProjection,
                      from day: LocalDay, exam: ReviewSchedule.ExamDate? = TUSExam.date,
-                     progress: ReviewProgress = .standard) -> PilotReviewApproval? {
+                     progress: ReviewProgress = .standard, workspace: PilotStudyWorkspace? = nil,
+                     initialRecall: Int? = nil) -> PilotReviewApproval? {
         OwnerReviewPlanning.next(for: subject, notebook: notebook, from: day, enabled: automatic,
-                                 schedule: schedule, exam: exam, progress: progress)
+                                 schedule: schedule, exam: exam, progress: progress, strategy: workspace?.studyStrategy,
+                                 book: workspace?.strategyBook(for: subject), initialRecall: initialRecall)
     }
 }
 
@@ -467,6 +470,9 @@ enum TUSAgenda {
 struct TUSExamSettings: View {
 
     var workspace: PilotStudyWorkspace? = nil
+    var saveStrategy: ((StudyStrategy) -> Bool)? = nil
+    @State private var strategyChanged: StudyStrategy?
+    @State private var strategyIssue = false
     @AppStorage(TUSExam.key) private var stored = TUSExam.defaultDay
     @AppStorage(TUSExam.exactKey) private var exact = false
     @AppStorage(TUSReview.autoKey) private var automatic = true
@@ -527,6 +533,33 @@ struct TUSExamSettings: View {
                 }
     }
 
+    private var strategy: StudyStrategy? { strategyChanged ?? workspace?.studyStrategy }
+
+    @ViewBuilder
+    private var strategySection: some View {
+        if let saveStrategy {
+            Section {
+                Toggle("Turlar ve kısa tekrar", isOn: Binding(get: { strategy?.enabled == true }, set: { on in
+                    guard let day = try? LocalDay(planningDayContaining: Date(), in: .current) else { return }
+                    var value = strategy ?? StudyStrategy(on: day)
+                    value.enabled = on
+                    if saveStrategy(value) { strategyChanged = value; strategyIssue = false }
+                    else { strategyIssue = true }
+                }))
+                if let strategy, strategy.enabled {
+                    LabeledContent("Doldururken tekrar", value: "%\(strategy.fillReviewPercent)")
+                    LabeledContent("Turda tekrar", value: "%\(strategy.tourReviewPercent)")
+                    LabeledContent("Turda soru", value: "%\(strategy.questionPercent)")
+                    LabeledContent("Tur hedefi", value: String(strategy.targetTours))
+                    LabeledContent("Konu kitabı", value: strategy.expectedBooks == 0 ? "Kayıtlı olanlar" : String(strategy.expectedBooks))
+                }
+                if strategyIssue { Text("Ayar kaydedilemedi, sayfayı yeniden aç.").foregroundStyle(Theme.warning) }
+            } header: { Text("Çalışma düzeni") } footer: {
+                Text("Sayıları değiştirmek için Koç'a söyle. Açık tekrarların günü değişmez.")
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Form { Group {
@@ -537,6 +570,7 @@ struct TUSExamSettings: View {
                 } footer: {
                     Text("Kesin gün açıklanana kadar ayın 1'i kullanılır; tekrarlar geç değil erken biter. Tarihi değiştirmek açık tekrarları değiştirmez, sonrakiler yeni tarihe göre planlanır.")
                 }
+                strategySection
                 reviewQueue
                 Section {
                     Picker("Sayfası belli olmayan tekrar", selection: $reviewMinutes) {
@@ -549,17 +583,21 @@ struct TUSExamSettings: View {
                         ForEach(TUSAgenda.blockMinuteChoices, id: \.self) { Text(String($0) + " dk").tag($0) }
                     }
                 } header: { Text("Bugünün sırası") } footer: {
-                    Text("Sıra: önce gecikmiş ve bugünkü tekrarlar, sonra ana kitabın yeni sayfaları, en son yanlış soruların. Hedefe sığmayan tekrarlar silinmez, sonraki günlere kalır. Süreler tahmindir. Sayfaları belli bir tekrar sayfa başına yaklaşık 2,5 dakika sayılır (10–30 dakika).")
+                    Text(strategy?.enabled == true ? "Tekrarlar belirlenen payı aşmaz; ana tur zamanı korunur. Sığmayanlar açık kalır." : "Sıra: önce gecikmiş ve bugünkü tekrarlar, sonra ana kitabın yeni sayfaları, en son yanlış soruların. Hedefe sığmayan tekrarlar silinmez, sonraki günlere kalır. Süreler tahmindir. Sayfaları belli bir tekrar sayfa başına yaklaşık 2,5 dakika sayılır (10–30 dakika).")
                 }
                 Section {
                     Toggle("Tekrarları otomatik planla", isOn: $automatic)
-                    Picker("Aralıklar", selection: $preset) {
-                        ForEach(ReviewProgress.presets) { p in
-                            Text(Self.presetLabel(p.name, p.intervals)).tag(p.name)
+                    if strategy?.enabled != true {
+                        Picker("Aralıklar", selection: $preset) {
+                            ForEach(ReviewProgress.presets) { p in
+                                Text(Self.presetLabel(p.name, p.intervals)).tag(p.name)
+                            }
                         }
+                    } else if let strategy {
+                        LabeledContent("Puan 1–5", value: strategy.gaps.map(String.init).joined(separator: " / ") + " gün")
                     }
                 } footer: {
-                    Text("Açıkken, bir konuyu kaydettiğinde ya da tekrarı bitirdiğinde sıradaki tekrar, çalıştığın günden sayılarak eklenir. İyi hatırladıkça (“İyi”, “Çok iyi”) aralık bir sonrakine uzar; “Orta” ya da seçilmemiş tekrarda aynı kalır; “Zayıf” ve “Hiç” hatırlamada ilk aralığa döner. Sınava son 60 günde en fazla 14 gün arayla. Yanlış defterinde “Hatırlat” dediklerin bu ayardan ayrı işler: 3, 10, 30, 60 gün. Bu aralıklar kanıtlanmış en iyi değer değil, başlangıç varsayımıdır; değiştirmek yalnız bundan sonraki tekrarları etkiler.")
+                    Text(strategy?.enabled == true ? "Sıradaki tekrar son puanına göre gelir. Yanlış defterindeki “Hatırlat” ayrı işler: 3, 10, 30, 60 gün." : "Açıkken, bir konuyu kaydettiğinde ya da tekrarı bitirdiğinde sıradaki tekrar, çalıştığın günden sayılarak eklenir. İyi hatırladıkça (“İyi”, “Çok iyi”) aralık bir sonrakine uzar; “Orta” ya da seçilmemiş tekrarda aynı kalır; “Zayıf” ve “Hiç” hatırlamada ilk aralığa döner. Sınava son 60 günde en fazla 14 gün arayla. Yanlış defterinde “Hatırlat” dediklerin bu ayardan ayrı işler: 3, 10, 30, 60 gün. Bu aralıklar kanıtlanmış en iyi değer değil, başlangıç varsayımıdır; değiştirmek yalnız bundan sonraki tekrarları etkiler.")
                 }
             }.listRowBackground(Theme.card) }
             .themedList()

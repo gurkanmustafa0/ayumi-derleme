@@ -145,6 +145,8 @@ public struct StudyFillProgress: Equatable, Sendable {
     public let isTracked: Bool
     public var dailyVideoCountGoal: Int? = nil
     public var targetUsesVideoCount: Bool = false
+    public var maintenanceDuringFill = false
+    public var expectedSubjectBooks = 0
 
 
 
@@ -176,18 +178,21 @@ public struct StudyFillProgress: Equatable, Sendable {
 
 
 
-    public var fillingActive: Bool { order.contains { book($0).map { !$0.isDone } ?? false } }
+    public var fillingActive: Bool {
+        order.contains { book($0).map { !$0.isDone } ?? false } || filledBooks.done < expectedSubjectBooks
+    }
 
 
 
 
     public func holdsReviews(of source: RecordID) -> Bool {
         fillingActive && (book(source)?.kind ?? .subject) == .subject
+            && !(maintenanceDuringFill && book(source)?.isDone == true)
     }
 
     public var filledBooks: (done: Int, total: Int) {
         let tracked = order.compactMap(book)
-        return (tracked.filter(\.isDone).count, tracked.count)
+        return (tracked.filter(\.isDone).count, max(tracked.count, expectedSubjectBooks))
     }
 
 
@@ -243,7 +248,10 @@ public struct StudyFillProgress: Equatable, Sendable {
 
 
     public static func make(_ facts: StudyBookFacts) -> StudyFillProgress {
-        make(catalog: facts.catalog, records: facts.records, stage: facts.fill, plan: facts.plan, today: facts.today)
+        var result = make(catalog: facts.catalog, records: facts.records, stage: facts.fill, plan: facts.plan, today: facts.today)
+        result.maintenanceDuringFill = (facts.strategy?.fillReviewPercent ?? 0) > 0
+        result.expectedSubjectBooks = facts.strategy?.expectedBooks ?? 0
+        return result
     }
 
     public static func make(catalog: StudyCatalog, records: [StudyWorkRecord], stage: PilotFillStage?,

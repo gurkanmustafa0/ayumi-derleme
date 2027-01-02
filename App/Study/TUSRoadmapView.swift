@@ -113,7 +113,8 @@ struct TUSRoadmapView: View {
                     meter("1. tur · okunan", roadmap.first, unit: "sayfa")
                 case .second:
                     doneLine("1. tur bitti")
-                    meter("2. tur · tekrar edilen", roadmap.second, unit: "sayfa")
+                    meter(roadmap.currentTour.map { "\($0.round). tur · okunan" } ?? "2. tur · tekrar edilen", roadmap.second, unit: "sayfa")
+                    if let target = roadmap.tourTarget { LabeledContent("Tur hedefi", value: String(target)) }
                 }
 
                 if roadmap.questions.total > 0 {
@@ -129,8 +130,9 @@ struct TUSRoadmapView: View {
 
 
             Section {
-                let current: RecordID? = roadmap.books.first { !$0.questionBook && !done($0, in: now) }?.id
-                ForEach(roadmap.books) { book in
+                let visible = roadmap.currentTour.map { tour in roadmap.books.filter { book in book.questionBook || tour.books.contains { $0.id == book.id } } } ?? roadmap.books
+                let current: RecordID? = visible.first { !$0.questionBook && !done($0, in: now) }?.id
+                ForEach(visible) { book in
                     if embedded {
                         NavigationLink(value: StudyPilotPage.book(book.id.rawValue)) { bookRow(book, stage: now, current: current) }
                     } else {
@@ -211,7 +213,7 @@ struct TUSRoadmapView: View {
             LabeledContent("Hedef sınav", value: TUSExam.label)
             workload("Doldurma", roadmap.fillWork)
             workload("1. tur", roadmap.firstWork)
-            workload("2. tur", roadmap.secondWork)
+            workload(roadmap.currentTour.map { "\($0.round). tur" } ?? "2. tur", roadmap.secondWork)
             workload("Soru denemesi hedefi", roadmap.questionWork)
             if let rate = roadmap.recentMinutesPerDay, rate < Double(Int.max) {
                 LabeledContent("Son 14 gün / gün", value: TUSBooks.minutes(max(0, Int(rate.rounded(.down)))))

@@ -21,7 +21,7 @@ extension CoachCommandRunner {
         let book = c.string("book") ?? ""
         let chapter = c.string("chapter")
         let next: (PilotReviewSubject, PilotNotebookProjection, LocalDay) -> PilotReviewApproval? = { subject, notebook, from in
-            TUSReview.next(for: subject, notebook: notebook, from: from)
+            TUSReview.next(for: subject, notebook: notebook, from: from, workspace: self.study?.workspace)
         }
         switch c.kind {
         case .addBook:
@@ -150,6 +150,41 @@ extension CoachCommandRunner {
             guard let m = c.minutes, m == 0 || TUSGoal.choices.contains(m) else { return "Hedef seçeneklerden biri olmalı." }
             UserDefaults.standard.set(m, forKey: TUSGoal.key)
             return nil
+        case .setStudyStrategy:
+            return studyApply { ws in
+                var settings = ws.studyStrategy ?? StudyStrategy(on: day)
+                if c.bool("todayOnly") == true {
+                    guard ws.studyStrategy?.enabled == true else { throw StudyCoachRefusal("Önce tur + kısa tekrar düzenini açmalısın; günlük değişiklik kalıcı modu açmadı.") }
+                    var daily = (settings.daily.flatMap { (try? $0.day.value()) == day ? $0 : nil }) ?? StudyStrategy.Daily(on: day)
+                    daily.fillReviewPercent = c.int("fillReviewPercent") ?? daily.fillReviewPercent
+                    daily.tourReviewPercent = c.int("tourReviewPercent") ?? daily.tourReviewPercent
+                    daily.questionPercent = c.int("questionPercent") ?? daily.questionPercent
+                    daily.booksPerDay = c.int("booksPerDay") ?? daily.booksPerDay
+                    settings.daily = daily
+                } else if let name = c.string("book") {
+                    let book = try StudyCoachEdit.book(name, in: ws.journal.catalog)
+                    if c.bool("resetBookGaps") == true { settings.bookGaps[book.id] = nil }
+                    else {
+                        var gaps = settings.bookGaps[book.id] ?? settings.gaps
+                        for index in gaps.indices { if let n = c.int("gap" + String(index + 1)) { gaps[index] = n } }
+                        settings.bookGaps[book.id] = gaps
+                    }
+                } else {
+                    if let enabled = c.bool("enabled") { settings.enabled = enabled }
+                    if let n = c.int("fillReviewPercent") { settings.fillReviewPercent = n }
+                    if let n = c.int("tourReviewPercent") { settings.tourReviewPercent = n }
+                    if let n = c.int("questionPercent") { settings.questionPercent = n }
+                    if let n = c.int("fillRecallEvery") { settings.fillRecallEvery = n }
+                    if let n = c.int("fillRecallMinutes") { settings.fillRecallMinutes = n }
+                    if let n = c.int("unratedGap") { settings.unratedGap = n }
+                    if let n = c.int("targetTours") { settings.targetTours = n }
+                    if let n = c.int("expectedBooks") { settings.expectedBooks = n }
+                    if let n = c.int("booksPerDay") { settings.booksPerDay = n }
+                    for index in settings.gaps.indices { if let n = c.int("gap" + String(index + 1)) { settings.gaps[index] = n } }
+                }
+                do { try ws.setStudyStrategy(settings) }
+                catch { throw StudyCoachRefusal("Geçersiz tekrar ayarı; tur tekrar ve soru yüzdesi toplamı 100'ü aşamaz. Hiçbir şey değişmedi.") }
+            }
         case .setExamSettings:
             if let d = c.date {
                 guard TUSExam.parse(d) != nil else { return "Tarih anlaşılamadı." }

@@ -589,14 +589,16 @@ struct StudyFinishSheet: View {
         var final = draft
         final.day = nil
         let recall = draft.source == nil ? nil : RecallRating(rawValue: draft.recall)
-        let link: StudyPlanLink? = fromPlan.map { StudyPlanLink(review: $0.reviewID) }
+        let isTourReading = study.workspace?.studyStrategy?.enabled == true && (fromPlan?.itemID.hasPrefix("tour:") == true || fromPlan?.itemID.hasPrefix("n:") == true)
+        let link: StudyPlanLink? = isTourReading ? nil : fromPlan.map { StudyPlanLink(review: $0.reviewID) }
         var outcome = StudyReviewOutcome()
         var records: [StudyWorkRecord] = []
+        let strategyWorkspace = study.workspace
         let wrong = study.clockEdit { ws in
             let result = try ws.saveFinished(final, pages: pages, questions: questions, recall: recall, plan: link,
                                              automaticReviews: TUSReview.automatic, in: .current,
                                              operation: operation, assignOperation: assignOperation,
-                                             planReview: { TUSReview.next(for: $0, notebook: $1, from: $2) })
+                                             planReview: { TUSReview.next(for: $0, notebook: $1, from: $2, workspace: strategyWorkspace, initialRecall: recall?.rawValue) })
             records = result.records
             outcome = result.reviews
         }

@@ -15,17 +15,21 @@ public struct StudyBookFacts: Sendable {
     public let wrongSources: [RecordID: RecordID]
     public let wrongTopics: [RecordID: RecordID]
     public let today: LocalDay
+    public let strategy: StudyStrategy?
 
     public init(catalog: StudyCatalog, records: [StudyWorkRecord], queue: ReviewQueueSnapshot,
                 completed: [(subject: ReviewSubject, evidence: ReviewEvidence)] = [], plan: PilotBookPlan? = nil,
                 wrongSources: [RecordID: RecordID] = [:], wrongTopics: [RecordID: RecordID] = [:], today: LocalDay,
-                fill: PilotFillStage? = nil) {
+                fill: PilotFillStage? = nil, strategy: StudyStrategy? = nil) {
         self.catalog = catalog
         self.records = records.filter { $0.day <= today }
         self.queue = queue
         self.completed = completed
         self.plan = plan
         self.fill = fill
+        if let strategy, strategy.enabled, let activated = try? strategy.activatedOn.value(), activated <= today {
+            self.strategy = strategy.effective(on: today)
+        } else { self.strategy = nil }
         self.wrongSources = wrongSources
         self.wrongTopics = wrongTopics
         self.today = today
@@ -47,7 +51,7 @@ public struct StudyBookFacts: Sendable {
         }
         return StudyBookFacts(catalog: workspace.journal.catalog, records: projection.records,
                               queue: try notebook.queue(on: day), completed: completed, plan: workspace.bookPlan,
-                              wrongSources: sources, wrongTopics: topics, today: day, fill: workspace.fillStage)
+                              wrongSources: sources, wrongTopics: topics, today: day, fill: workspace.fillStage, strategy: workspace.studyStrategy)
     }
 
 

@@ -148,8 +148,8 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
 
 
 
-    public static let schemaVersion = 10
-    public static let readableSchemas: ClosedRange<Int> = 1...10
+    public static let schemaVersion = 11
+    public static let readableSchemas: ClosedRange<Int> = 1...11
 
 
 
@@ -209,6 +209,7 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
 
 
     public private(set) var bookPlan: PilotBookPlan?
+    public private(set) var studyStrategy: StudyStrategy?
 
 
     public private(set) var cards: StudyCardStore?
@@ -236,12 +237,14 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
         journal = PilotStudyJournal(catalog: catalog); notebookEvents = []
     }
 
-    private enum CodingKeys: String, CodingKey { case journal, notebookEvents, bookPlan, cards, cardReviews, cardHistory, contentGoal, contentGoalHistory, fillStage, noteCards }
+    private enum CodingKeys: String, CodingKey { case journal, notebookEvents, bookPlan, cards, cardReviews, cardHistory, contentGoal, contentGoalHistory, fillStage, noteCards, studyStrategy }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         journal = try c.decode(PilotStudyJournal.self, forKey: .journal)
         notebookEvents = try c.decode([PilotNotebookEvent].self, forKey: .notebookEvents)
         bookPlan = try c.decodeIfPresent(PilotBookPlan.self, forKey: .bookPlan)
+        studyStrategy = try c.decodeIfPresent(StudyStrategy.self, forKey: .studyStrategy)
+        try studyStrategy?.validate()
         cards = try c.decodeIfPresent(StudyCardStore.self, forKey: .cards)
         cardReviews = try c.decodeIfPresent([CardReviewEvent].self, forKey: .cardReviews)
         contentGoal = try c.decodeIfPresent(StudyContentGoal.self, forKey: .contentGoal)
@@ -271,6 +274,7 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
         try c.encode(journal, forKey: .journal)
         try c.encode(notebookEvents, forKey: .notebookEvents)
         try c.encodeIfPresent(bookPlan, forKey: .bookPlan)
+        try c.encodeIfPresent(studyStrategy, forKey: .studyStrategy)
         try c.encodeIfPresent(cards, forKey: .cards)
         try c.encodeIfPresent(cardReviews, forKey: .cardReviews)
         try c.encodeIfPresent(contentGoal, forKey: .contentGoal)
@@ -301,6 +305,12 @@ public struct PilotStudyWorkspace: Codable, Equatable, Sendable {
 
         try next.validateCards()
         self = next
+    }
+
+
+    public mutating func setStudyStrategy(_ strategy: StudyStrategy) throws {
+        try strategy.validate()
+        studyStrategy = strategy
     }
 
 

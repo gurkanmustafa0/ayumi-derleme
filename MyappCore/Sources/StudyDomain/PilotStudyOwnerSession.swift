@@ -49,7 +49,8 @@ public struct PilotStudyOwnerSession: Sendable {
               payload.schema >= 7 || !workspace.usesVideoCounts,
               payload.schema >= 8 || !workspace.usesFreeSessions,
               payload.schema >= 9 || !(workspace.usesWrongRemoval || workspace.usesNoteCards),
-              payload.schema >= 10 || !workspace.usesUnassignedWrongs else {
+              payload.schema >= 10 || !workspace.usesUnassignedWrongs,
+              payload.schema >= 11 || workspace.studyStrategy == nil else {
             throw PilotStudyOwnerError.unsupportedSchema(payload.schema)
         }
         return workspace

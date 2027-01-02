@@ -214,13 +214,14 @@ struct TUSManualRecordForm: View {
         let event = PilotStudyEvent(operation: operation, mutation: .save(record: PilotStudyRecord(record), fromTimer: false))
         let detailed = pages != nil || questions != nil || rating != nil
         var outcome = StudyReviewOutcome()
+        let strategyWorkspace = workspace
         let done = commit { ws in
             try ws.appendStudy(event)
             guard let source, detailed, TUSReview.automatic, SessionReviewPolicy.plansReview(record) else { return }
             let evidence = PilotRecallEvidence(day: PilotStudyDay(day), recall: rating?.rawValue, correct: questions?.correct,
                                                incorrect: questions?.incorrect, blank: questions?.blank)
             outcome = try ws.settleReviews(source: source, topic: topic, pages: pages, studied: day, evidence: evidence, plan: nil,
-                                           planReview: { TUSReview.next(for: $0, notebook: $1, from: $2) })
+                                           planReview: { TUSReview.next(for: $0, notebook: $1, from: $2, workspace: strategyWorkspace, initialRecall: rating?.rawValue) })
         }
         guard done else { return }
         let next = outcome.next.flatMap { try? $0.due.value() }.map { " Sonraki tekrar: " + TUSNames.fullDay($0, today: nil) + "." } ?? ""

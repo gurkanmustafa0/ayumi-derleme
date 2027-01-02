@@ -49,6 +49,14 @@ extension PilotStudyWorkspace {
 
 
 
+
+
+    func overlapsHybridReview(_ a: PilotReviewSubject, _ b: PilotReviewSubject) -> Bool {
+        if case let .pages(source, first, last) = a,
+           case let .pages(other, f, l) = b { return source == other && first <= l && f <= last }
+        return a == b
+    }
+
     public mutating func settleReviews(source: UUID, topic: UUID?, pages: PageSpan?, studied day: LocalDay,
                                        evidence: PilotRecallEvidence, plan: StudyPlanLink?,
                                        planReview: ReviewPlanner) throws -> StudyReviewOutcome {
@@ -86,6 +94,14 @@ extension PilotStudyWorkspace {
             try appendNotebook(.init(operation: UUID(), mutation: .complete(expected: open, evidence: evidence)))
             outcome.completed = true
             notebook = try self.notebook()
+        }
+        if studyStrategy?.enabled == true,
+           notebook.scheduled.contains(where: { overlapsHybridReview(subject, $0.subject) }) {
+
+
+
+            outcome.keptOpen = true
+            return outcome
         }
         if let next = planReview(subject, notebook, day) {
             try appendNotebook(.init(operation: UUID(), mutation: .approve(next)))

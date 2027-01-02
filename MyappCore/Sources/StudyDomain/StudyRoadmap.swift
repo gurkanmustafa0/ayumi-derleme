@@ -101,6 +101,8 @@ public struct StudyRoadmap: Equatable, Sendable {
     public let finish: LocalDay?
     public let minutesPerDayForExam: Int?
     public let extraMinutesPerDay: Int?
+    public var currentTour: StudyTourProgress? = nil
+    public var tourTarget: Int? = nil
 
     static func counts(_ rows: [Memory]) -> [MemoryStatus: Int] {
         var counts: [MemoryStatus: Int] = [:]
@@ -409,6 +411,7 @@ public struct StudyRoadmap: Equatable, Sendable {
 
     public static func make(_ facts: StudyBookFacts, exam: LocalDay? = nil) -> StudyRoadmap {
         let progress = StudyFillProgress.make(facts)
+        let currentTour = StudyTourProgress.make(facts, shelf: StudyBookShelf.make(facts), fill: progress)
         let catalog = facts.catalog
         let byID = Dictionary(uniqueKeysWithValues: catalog.sources.map { (RecordID($0.id), $0) })
         let orderedIDs = (facts.plan?.order ?? []).map(RecordID.init)
@@ -449,9 +452,11 @@ public struct StudyRoadmap: Equatable, Sendable {
             }
             firstEnd = days.max()
         }
+        if facts.strategy != nil { firstEnd = currentTour.flatMap { try? $0.startsOn.adding(days: -1) } }
         let secondRecords = facts.records.filter { r in
             guard let firstEnd, r.day > firstEnd else { return false }
-            return pure(r, phases: [.review, .activeRecall]) && r.questions == nil
+            let phases: Set<StudyPhase> = facts.strategy == nil ? [.review, .activeRecall] : [.firstLearning]
+            return pure(r, phases: phases) && r.questions == nil
         }
         let reviews = facts.completed.filter { $0.evidence.day <= facts.today }
         let memoryInputs = MemoryInputs(facts, reviews: reviews, progress: progress)
@@ -489,22 +494,32 @@ public struct StudyRoadmap: Equatable, Sendable {
                 var reviewedSpans = secondRecords.filter { $0.sourceID == id }.compactMap(\.pages)
 
 
-                if let firstEnd {
+                if facts.strategy == nil, let firstEnd {
                     for review in reviews where review.evidence.day > firstEnd {
                         if case let .pages(source, span) = review.subject, source == id { reviewedSpans.append(span) }
                     }
                 }
-                let reviewed = StudyFinishEstimate.covered(reviewedSpans, within: count ?? Int.max)
-                second = coverage([(reviewed, count)]); secondUnits.append((reviewed, count))
-                secondItems.append((s.title, second?.remaining,
-                                    pace(secondRecords.filter { $0.sourceID == id && inWindow($0.day) },
-                                         phases: [.review, .activeRecall])))
+                let tourBook = currentTour?.books.first { $0.id == id }
+                let reviewed = facts.strategy == nil ? StudyFinishEstimate.covered(reviewedSpans, within: count ?? Int.max) : (tourBook?.covered ?? 0)
+                if facts.strategy == nil || currentTour == nil || tourBook != nil {
+                    second = coverage([(reviewed, count)]); secondUnits.append((reviewed, count))
+                    secondItems.append((s.title, second?.remaining,
+                                        pace(secondRecords.filter { $0.sourceID == id && inWindow($0.day) },
+                                             phases: facts.strategy == nil ? [.review, .activeRecall] : [.firstLearning])))
+                }
             }
             let map = memoryMap(facts, source: s, records: mine, inputs: memoryInputs)
             books.append(Book(id: id, title: s.title, course: s.course, questionBook: question,
                               trackedForFill: tracked.contains(id), filled: b.isDone,
                               firstPassFinished: !question && firstPct[s.id] == 100,
                               first: f, second: second, questions: q, bookMemory: map.book, memory: map.topics))
+        }
+        if let strategy = facts.strategy {
+            let missing = max(0, strategy.expectedBooks - tracked.count)
+            if missing > 0 {
+                fillUnits += Array(repeating: (0, Optional(1)), count: missing)
+                fillItems.append(("\(missing) henüz eklenmemiş konu kitabı", nil, nil))
+            }
         }
         let fills = estimate(fillItems, empty: "Doldurmada izlenen kitap yok")
         let reads = estimate(readItems)
@@ -523,7 +538,9 @@ public struct StudyRoadmap: Equatable, Sendable {
         let sum = workloads.compactMap(\.minutes).reduce(0.0) { $0 + Double($1) }
         let complete = !subjects.isEmpty && workloads.allSatisfy { $0.minutes != nil }
         var finish: LocalDay?, required: Int?, extra: Int?
-        if complete, sum.isFinite, sum < Double(Int.max) {
+
+
+        if facts.strategy == nil, complete, sum.isFinite, sum < Double(Int.max) {
             if sum == 0 { finish = facts.today }
             else if let rate, rate > 0 {
                 let days = ceil(sum / rate)
@@ -544,6 +561,7 @@ public struct StudyRoadmap: Equatable, Sendable {
                             second: coverage(secondUnits), questions: coverage(questionUnits),
                             fillingActive: progress.fillingActive, secondStartsAfter: firstEnd,
                             fillWork: fills, firstWork: reads, secondWork: seconds, questionWork: qs,
-                            recentMinutesPerDay: rate, finish: finish, minutesPerDayForExam: required, extraMinutesPerDay: extra)
+                            recentMinutesPerDay: rate, finish: finish, minutesPerDayForExam: required, extraMinutesPerDay: extra,
+                            currentTour: currentTour, tourTarget: facts.strategy?.targetTours)
     }
 }

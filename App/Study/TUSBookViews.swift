@@ -416,10 +416,13 @@ struct TUSDayPlanCard: View {
     private func mainLine(_ plan: StudyDayPlan, facts: StudyBookFacts, shelf: StudyBookShelf) -> some View {
         if plan.fillingActive {
 
-            Text(TUSBooks.fillingLine + (plan.heldReviews > 0
+            Text((facts.strategy == nil ? TUSBooks.fillingLine : "Doldurma öncelikli · eski dolu kitaplara kısa aktif hatırlama; soru bankası yok.") + (plan.heldReviews > 0
                  ? " Bekleyen " + String(plan.heldReviews) + " tekrar silinmez; doldurma bitince plana girer." : ""))
                 .font(.caption).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
+        } else if let tour = plan.tour {
+            Text(tour.line + (tour.books.first(where: { !$0.finished }).map { " · " + TUSBooks.title($0.id, facts.catalog) + " \($0.covered)/\($0.total) sayfa" } ?? ""))
+                .font(.caption).foregroundStyle(Theme.muted)
         } else if let main = shelf.main {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Ana kitap: " + TUSBooks.title(main.id, facts.catalog)
@@ -460,7 +463,9 @@ struct TUSDayPlanCard: View {
 
         if plan.needsQuestionCounts { return nil }
 
+        if plan.fillingActive && plan.waitingForBooks > 0 { return "Doldurma hedefindeki \(plan.waitingForBooks) kitap henüz takip edilmiyor; sıradaki kitabı eklediğinde devam et." }
         if plan.fillingActive && plan.capacity >= StudyDayPlan.minimumNewMinutes { return "Kalan bölümlerin video süresi veya video adedi bitti; dolduysa Doldurma'da 'Dolduruldu' diye işaretle." }
+        if plan.tourScopeIncomplete { return "Sonraki turu takip etmek için konu kitaplarının sayfa sayılarını ve ilk tur bitiş kayıtlarını kontrol et." }
         if shelf.main == nil { return "Bugün tekrar yok." }   // "Ana kitap yok" is said above
         return "Bugün için bir şey kalmadı."
     }
@@ -492,6 +497,13 @@ struct TUSDayPlanCard: View {
             parts.append(String(number) + ". tekrar")
             if let last = item.lastStudied { parts.append("son çalışma " + TUSBooks.day(last, today: facts.today)) }
             parts.append(late > 0 ? String(late) + " gün gecikti" : "bugün tekrar etmen gerekiyor")
+            if facts.strategy != nil { parts.append("Önce hatırla, sonra kitaptan kontrol et") }
+        case .tour(let number):
+            if let p = item.pages { parts.append(TUSBooks.pages(p)) }
+            parts.append("\(number). tur · kitap okuma")
+        case .maintenance:
+            if let p = item.pages { parts.append(TUSBooks.pages(p)) }
+            parts.append("Kitabı kapatıp hatırla, sonra kontrol et")
         case .newPages:
             if let p = item.pages { parts.append(TUSBooks.pages(p)) }
             parts.append("yeni sayfalar")
@@ -572,12 +584,28 @@ struct TUSShelfCard: View {
                 let library = StudyLibrary.make(read.shelf, facts: read.facts, fill: fill)
 
                 let rounds = !fill.fillingActive && library.current == nil && !library.finished.isEmpty
-                let second = rounds && roadmap?.secondStartsAfter != nil
+                let tour = StudyTourProgress.make(read.facts, shelf: read.shelf, fill: fill)
+                let second = read.facts.strategy == nil && rounds && roadmap?.secondStartsAfter != nil
                 VStack(alignment: .leading, spacing: 22) {
                     if let id = library.current { now(id, read: read, fill: fill) }
                     group("Sıradakiler", library.next, read: read, fill: fill)
-                    group(fill.fillingActive ? "Dolanlar" : (second ? "2. tur" : "1. turu bitenler"), library.finished,
-                          read: read, fill: fill, second: second)
+                    if let tour {
+                        VStack(alignment: .leading, spacing: 10) {
+                            TUSGroupTitle(tour.line)
+                            ForEach(tour.books, id: \.id) { entry in
+                                NavigationLink(value: StudyPilotPage.book(entry.id.rawValue)) {
+                                    HStack {
+                                        Text(TUSBooks.title(entry.id, read.facts.catalog))
+                                        Spacer()
+                                        Text("\(entry.covered)/\(entry.total) s.").foregroundStyle(Theme.muted)
+                                    }.padding(12)
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                    } else {
+                        group(fill.fillingActive ? "Dolanlar" : (second ? "2. tur" : "1. turu bitenler"), library.finished,
+                              read: read, fill: fill, second: second)
+                    }
                     group("Soru kitapları", library.questionBooks, read: read, fill: fill)
                 }
                 .onChange(of: StudyRoundInputs(read.facts, needed: rounds), initial: true) { _, _ in
@@ -764,9 +792,15 @@ struct TUSBookDetail: View {
     @ViewBuilder
     private func sections(_ book: StudyBookShelf.Book, facts: StudyBookFacts, fill: StudyFillProgress, day: LocalDay) -> some View {
         let held = fill.holdsReviews(of: book.id)
-        let rounds = book.isFinished && !held && !workspace.isQuestionBook(source)
+        let rounds = facts.strategy == nil && book.isFinished && !held && !workspace.isQuestionBook(source)
         let glance = StudyBookGlance.make(book, facts: facts, fill: fill, second: rounds ? second : nil)
-        Section { summary(glance) }
+        let tour = StudyTourProgress.make(facts, shelf: StudyBookShelf.make(facts), fill: fill)
+        Section {
+            summary(glance)
+            if let tour, let progress = tour.books.first(where: { $0.id == book.id }) {
+                LabeledContent("\(tour.round). tur", value: "\(progress.covered)/\(progress.total) sayfa")
+            }
+        }
             .onChange(of: StudyRoundInputs(facts, needed: rounds), initial: true) { _, _ in
                 guard rounds else { second = nil; return }
                 let roadmap: StudyRoadmap = StudyRoadmap.make(facts, exam: TUSExam.day)

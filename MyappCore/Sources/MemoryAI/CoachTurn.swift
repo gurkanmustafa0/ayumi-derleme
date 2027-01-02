@@ -557,6 +557,10 @@ public struct CoachTurn: Sendable {
             if has("yarim kaldi", "tekrara ayirdigim sure bitti", "tekrar yetismedi", "bitiremedim") {
                 return "Tekrar yarım kalmış olabilir; yaparsan tamamlandı sayılır."
             }
+        case .setStudyStrategy:
+            if temporary && command.bool("todayOnly") != true {
+                return "Sözün geçici gibi; bu ise kalıcı TUS ayarını değiştirir."
+            }
         case .setWorkoutTarget, .setStudyGoal, .setTimeRules, .setWakeWindow, .removeRoutine, .addRoutine:
             if temporary && !(command.kind == .addRoutine && has("her gun", "her hafta") && !has("bu haftalik", "sadece bugun")) {
                 return "Sözün geçici gibi; bu ise kalıcı ayarı değiştirir."

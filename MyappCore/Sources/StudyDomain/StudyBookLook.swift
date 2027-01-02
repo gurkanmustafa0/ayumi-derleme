@@ -16,6 +16,7 @@ extension StudyBookFacts {
 
 
         let filling = StudyFillProgress.make(self)
+        let tour = StudyTourProgress.make(self, shelf: shelf, fill: filling)
         func name(_ id: RecordID) -> String { catalog.sources.first { $0.id == id.rawValue }?.title ?? "kitap" }
         func length(_ minutes: Int) -> String {
             minutes < 60 ? "\(minutes) dk" : (minutes % 60 == 0 ? "\(minutes / 60) sa" : "\(minutes / 60) sa \(minutes % 60) dk")
@@ -26,6 +27,9 @@ extension StudyBookFacts {
         }
         return shelf.books.map { b in
             var out: [String] = []
+            if let tour, let book = tour.books.first(where: { $0.id == b.id }) {
+                out.append("\(tour.round). tur: \(book.covered)/\(book.total) sayfa")
+            }
             if filling.fillingActive {
                 out.append("Doldurma aşaması sürüyor: şu an çalışılan iş doldurma olabilir; ilk tur ve tekrar satırlarından \"şu an şunu çalışıyor\" sonucu çıkmaz.")
                 if let current = filling.current, current == b.id { out.append("Doldurma sırasında şimdiki kitap") }

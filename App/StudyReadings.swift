@@ -164,7 +164,8 @@ final class StudyReadings {
         if let workspace, let facts = try? StudyBookFacts.read(workspace, on: day) {
             let shelf = StudyBookShelf.make(facts)
             let fill: StudyFillProgress = StudyFillProgress.make(facts)
-            stage = StudyTUSStage.make(shelf, catalog: facts.catalog, fill: fill)
+            stage = StudyTUSStage.make(shelf, catalog: facts.catalog, fill: fill,
+                                       laterTour: StudyTourProgress.make(facts, shelf: shelf, fill: fill))
             books = shelf.books.map { (b: StudyBookShelf.Book) -> GoalsBookChoice in
 
 
