@@ -1,0 +1,98 @@
+durum 4 · ekran (834.0, 1210.0)
+yeniden açıldı ["AYUMI_FRESH": "1", "AYUMI_SHOT": "ilerleme"]
+bakıldı
+---
+2	417,605	Ayumi
+düğme	35,57	Kenar Çubuğunu Göster
+1	788,57	Ayarlar
+düğme	788,57	Ayarlar
+yazı	83,106	İlerleme
+yazı	83,174	Takvim
+düğme	502,180	TUS
+düğme	621,180	Bateri
+düğme	740,180	Antrenman
+düğme	54,220	Önceki ay
+yazı	212,220	Ocak 2027
+düğme	371,220	Sonraki ay
+yazı	511,227	5 sa 30 dk
+düğme	660,231	Önceki hafta
+yazı	719,231	Bu hafta
+düğme	778,231	[kapalı] Sonraki hafta
+yazı	56,260	Pzt
+yazı	108,260	Sal
+yazı	160,260	Çar
+yazı	212,260	Per
+yazı	264,260	Cum
+yazı	316,260	Cmt
+yazı	368,260	Paz
+düğme	264,295	1. gün
+düğme	316,295	2. gün
+düğme	369,295	3. gün
+düğme	56,345	4. gün
+düğme	108,345	5. gün
+düğme	160,345	6. gün
+düğme	212,345	7. gün
+düğme	264,345	8. gün
+düğme	316,345	9. gün
+düğme	369,345	10. gün
+düğme	56,395	11. gün
+düğme	108,395	12. gün
+düğme	160,395	13. gün
+düğme	212,395	14. gün
+düğme	264,395	15. gün
+düğme	316,395	16. gün
+düğme	369,395	17. gün
+düğme	56,445	18. gün
+düğme	108,445	19. gün
+düğme	160,445	20. gün
+düğme	212,445	21. gün
+düğme	264,445	22. gün
+düğme	316,445	23. gün
+düğme	369,445	24. gün
+düğme	56,495	25. gün
+düğme	108,495	26. gün
+düğme	160,495	27. gün
+düğme	212,495	28. gün
+düğme	264,495	29. gün
+düğme	316,495	30. gün
+düğme	369,495	31. gün
+1	513,343	Sal = 1 sa 45 dk
+1	560,343	Çar = 1 sa 30 dk
+1	608,343	Per = 1 sa 15 dk
+1	655,343	Cum = 1 sa
+yazı	621,475	Ortalama uyku, Kayıtlı gece yok
+yazı	52,537	İyi
+yazı	97,537	Orta
+yazı	149,537	Kötü
+yazı	201,537	Planlı
+düğme	621,552	Haftalık değerlendirme
+yazı	616,552	Haftalık değerlendirme
+43	458,552	text.badge.checkmark
+yazı	616,552	Haftalık değerlendirme
+43	799,552	İleri
+yazı	86,604	1 Ocak Cuma
+yazı	76,634	Gün sürüyor
+düğme	621,616	TUS simülasyonu
+yazı	616,616	TUS simülasyonu
+43	458,616	Çizgi Grafik
+yazı	616,616	TUS simülasyonu
+43	799,616	İleri
+yazı	77,664	Neler yaptın
+yazı	122,692	TUS: kitap atanmadı · 1 sa
+düğme	621,681	Hedefler ve toplamlar
+yazı	616,681	Hedefler ve toplamlar
+43	458,681	trophy
+yazı	616,681	Hedefler ve toplamlar
+43	799,681	İleri
+yazı	78,720	Bateri: 30 dk
+yazı	178,748	Beslenme: 1 öğün · 650 kcal · 40 g protein
+düğme	621,745	İlişkiler
+yazı	616,745	İlişkiler
+43	458,745	chart.dots.scatter
+yazı	616,745	İlişkiler
+43	799,745	İleri
+düğme	212,789	Günü düzenle
+43	46,788	Oluştur
+yazı	212,789	Günü düzenle
+1	816,660	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,660	Düşey sarma çubuğu, 1 sayfa = %0
