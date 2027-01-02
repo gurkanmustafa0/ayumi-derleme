@@ -1,0 +1,25 @@
+durum 4 · ekran (834.0, 1210.0)
+dokunuldu: Ornek kitapsiz soru, Atanmamış, Diğer · tekrar 5 Ocak
+beklendi
+dokunuldu: Kitap, Atanmamış
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+1	417,605	açılır pencereyi kapat
+1	179,313	Vazgeç
+düğme	179,313	Vazgeç
+yazı	417,313	Yanlışı düzenle
+1	655,313	Kaydet
+düğme	655,313	Kaydet
+yazı	186,398	Kitap
+düğme	417,398	Kitap, Atanmamış
+yazı	608,398	Atanmamış
+alan	417,487	 = Ornek kitapsiz soru
+1	417,494	Yatay sarma çubuğu, 1 sayfa = %0
+yazı	220,576	Neden yanlış?
+düğme	417,576	Neden yanlış?, Diğer
+yazı	630,576	Diğer
+düğme	417,655	Yanlışı sil
+1	689,633	Düşey sarma çubuğu, 1 sayfa = %0
+1	689,633	Düşey sarma çubuğu, 1 sayfa = %0
