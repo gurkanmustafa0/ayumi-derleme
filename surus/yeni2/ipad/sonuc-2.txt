@@ -1,0 +1,47 @@
+durum 4 · ekran (834.0, 1210.0)
+yeniden açıldı ["AYUMI_SHOT": "tus-raf-kitap", "AYUMI_FRESH": "1"]
+beklendi
+bakıldı
+---
+2	417,605	Ayumi
+düğme	123,57	Kitaplarım
+düğme	35,57	Kenar Çubuğunu Göster
+yazı	111,106	Farmakoloji
+düğme	441,77	TUS menüsü
+43	441,77	Daha Fazla
+düğme	489,77	Ayarlar
+yazı	167,242	00:00:00, Hazır, Bugün 00:00:00
+yazı	-39,231	00:00:00
+yazı	435,277	Bugün 00:00:00
+düğme	167,325	Başlat
+43	139,325	Oynat
+yazı	168,325	Başlat
+düğme	167,426	Kartlar, Hazır deste ekle ya da Anki'den kart yükle
+yazı	13,437	Hazır deste ekle ya da Anki'den kart yükle
+43	491,426	İleri
+1	566,608	Düşey sarma çubuğu, 1 sayfa = %0
+1	566,608	Düşey sarma çubuğu, 1 sayfa = %0
+yazı	144,195	Kalan video, 13 sa 11 dk, Günde 2 saatle 8 Ocak'ta biter
+yazı	79,162	Kalan video
+yazı	133,195	13 sa 11 dk
+yazı	144,229	Günde 2 saatle 8 Ocak'ta biter
+1	417,257	İlerleme = %41
+düğme	417,301	Devam et
+43	372,301	Oynat
+yazı	417,301	Devam et
+yazı	417,382	BÖLÜMLER
+düğme	417,423	Genel farmakoloji, Dolduruldu
+yazı	105,423	Genel farmakoloji
+43	785,423	Dolduruldu
+düğme	417,467	Otonom sinir sistemi, Dolduruldu
+yazı	117,467	Otonom sinir sistemi
+43	785,467	Dolduruldu
+düğme	417,511	Kardiyovasküler, Sırada
+yazı	100,511	Kardiyovasküler
+yazı	772,511	Sırada
+düğme	417,555	Antibiyotikler
+düğme	417,599	Santral sinir sistemi
+düğme	417,678	Kitap bilgileri
+yazı	89,678	Kitap bilgileri
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
