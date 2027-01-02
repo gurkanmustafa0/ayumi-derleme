@@ -8,6 +8,7 @@ import SharedKernel
 
 extension CoachCommand {
     static let blockScopes = ["hergun", "bugun"]
+    static let fixedRemovalScopes = ["hergun", "bugun", "gun"]
 
     public static let lifeCards = ["takvim", "spor", "bateri", "beslenme", "su", "kilovebel", "hatirlaticilar", "protein",
                                    "kilografigi"]
@@ -29,9 +30,9 @@ extension CoachCommand {
     }
 
     func checkedSettings(today: LocalDay) -> CoachCommand? {
-        func make(title: String? = nil, start: String? = nil, end: String? = nil,
+        func make(title: String? = nil, start: String? = nil, end: String? = nil, date: String? = nil,
                   args: [String: JSONValue] = [:]) -> CoachCommand {
-            CoachCommand(kind: kind, title: title, start: start, end: end, args: args)
+            CoachCommand(kind: kind, title: title, start: start, end: end, date: date, args: args)
         }
         func clock(_ key: String) -> (ok: Bool, value: String?) {
             guard self.args[key] != nil else { return (true, nil) }
@@ -61,13 +62,15 @@ extension CoachCommand {
             }
             return make(title: t, start: start, end: end, args: args)
         case .removeFixedBlock:
-            guard let t = cleanTitle else { return nil }
-            var args: [String: JSONValue] = [:]
-            if self.args["scope"] != nil {
-                guard let s = choice("scope", Self.blockScopes) else { return nil }
-                args["scope"] = .string(s)
+
+
+            guard let t = cleanTitle, let scope = choice("scope", Self.fixedRemovalScopes) else { return nil }
+            if scope == "gun" {
+                guard let target = Self.day(date), target >= today, target.days(since: today) <= 365 else { return nil }
+                return make(title: t, date: target.description, args: ["scope": .string(scope)])
             }
-            return make(title: t, args: args)
+            guard date == nil else { return nil }
+            return make(title: t, args: ["scope": .string(scope)])
         case .setTimeRules:
             var args: [String: JSONValue] = [:]
             guard flag("on", into: &args) else { return nil }
@@ -137,8 +140,12 @@ extension CoachCommand {
             let when = !days.isEmpty ? "her " + days.joined(separator: ", ") : string("scope") == "hergun" ? "her gün" : "yalnız bugün"
             return "Sabit zaman ekle: \(t) \(start ?? "")–\(end ?? "") · \(when)"
         case .removeFixedBlock:
-            let scope = string("scope").map { $0 == "hergun" ? " · her gün" : " · yalnız bugün" } ?? ""
-            return "Sabit zamanı kaldır: \(t)\(scope)"
+            switch string("scope") {
+            case "hergun": return "Sabit zamanı kalıcı kaldır: \(t)"
+            case "bugun": return "Sabit zamanı kaldır: \(t) · yalnız bugün"
+            case "gun": return "Sabit zamanı kaldır: \(t) · yalnız \(date ?? "belirsiz tarih")"
+            default: return "Sabit zamanı kaldırma kapsamı belirsiz: \(t)"
+            }
         case .setTimeRules:
             var parts: [String] = []
             if let on = bool("on") { parts.append(on ? "açık" : "kapalı") }

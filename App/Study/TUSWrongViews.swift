@@ -6,11 +6,6 @@ import SharedKernel
 
 enum TUSWrongs {
 
-
-    static let quickReasons: [(PilotWrongReason, String)] = [
-        (.knowledgeGap, "Bilmiyordum"), (.confusion, "Karıştırdım"), (.attention, "Dikkatsizlik")
-    ]
-
     static func book(_ id: UUID, _ catalog: StudyCatalog) -> String {
         guard let source = catalog.sources.first(where: { $0.id == id }) else { return "Kitap bulunamadı" }
         return TUSBooks.name(source)

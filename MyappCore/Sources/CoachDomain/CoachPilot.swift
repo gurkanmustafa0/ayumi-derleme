@@ -22,6 +22,9 @@ public enum CoachPilotError: Error, Equatable, Sendable {
 
 
     case undoConflicts
+
+
+    case undoUnknownMove
 }
 
 public struct CoachPilotState: Codable, Equatable, Sendable {
@@ -86,7 +89,10 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
 
 
-    public static let schemaVersion = 14
+
+
+
+    public static let schemaVersion = 15
 
     static let operationMemory = 2000
 
@@ -114,6 +120,9 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
     public var theme: ThemeBook?
 
     public var memory: CoachMemory?
+
+
+    public var schoolStudy: SchoolStudyLedger?
 
     public init(settings: Settings = .pilotDefault) {
         self.settings = settings
@@ -421,6 +430,37 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
         public var studyWas: DayStudyParts?
 
+
+
+
+        public var factsWere: DayFactsChange?
+
+
+        public var changed: [ChangedTask]?
+
+
+        public var resized: [LateRecord]?
+
+
+
+        public var left: [LeftTask]?
+
+
+
+
+
+        public var firstWas: FirstPlanState?
+
+
+        public var studyBecame: DayStudyParts?
+
+
+
+
+
+        public var noted: Int?
+        static let notes = 1
+
         public init(revisionID: UUID, input: InputRecord, restores: UUID? = nil,
                     replaced: [UUID]? = nil, added: [UUID]? = nil, late: [LateRecord]? = nil, untimed: [TaskRecord]? = nil,
                     recalled: [LateRecord]? = nil, untimedOff: [TaskRecord]? = nil, carried: Bool? = nil) {
@@ -434,13 +474,131 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
             self.restores = restores
             self.replaced = replaced
             self.added = added
+            left = []
         }
+    }
+
+
+    public struct FixedMove: Codable, Equatable, Sendable {
+        public var from: UUID
+        public var to: UUID
+        public init(from: UUID, to: UUID) { self.from = from; self.to = to }
+    }
+
+    public struct FirstPlanState: Codable, Equatable, Sendable {
+        public var locks: [TimedRecord]
+        public var tasks: [TaskRecord]
+    }
+
+    public struct ChangedTask: Codable, Equatable, Sendable {
+
+        public var was: TaskRecord
+        public var became: TaskRecord
+    }
+
+
+
+    public struct LeftTask: Codable, Equatable, Sendable {
+        public var was: TaskRecord
+        public var lock: TimedRecord?
+        public var there: TaskRecord?
+
+        public var nextPlan: UUID?
+
+        public var skipped: Bool?
     }
 
 
     public struct LateRecord: Codable, Equatable, Sendable {
         public var task: TaskRecord
         public var lock: TimedRecord
+    }
+
+
+    public struct DayFactsChange: Codable, Equatable, Sendable {
+        public struct Facts: Codable, Equatable, Sendable {
+            var fixed: [BlockRecord]
+            var fixedMarks: [String: String]?
+            var dayType: String
+            var level: String?
+            var studyDay: String?
+            var woke: Int?
+            var outing: DayOuting?
+            var refused: [String]?
+            var form: String?
+            var until: Int?
+            init(_ r: DayRecord) {
+                fixed = r.fixed; fixedMarks = r.fixedMarks; dayType = r.dayType; level = r.level; studyDay = r.studyDay
+                woke = r.woke; outing = r.outing; refused = r.refused; form = r.form; until = r.until
+            }
+        }
+        public var was: Facts
+        public var became: Facts
+
+        public var moved: [FixedMove]?
+        init?(before: DayRecord, after: DayRecord, moved: [FixedMove] = []) {
+            was = Facts(before); became = Facts(after)
+            if was == became { return nil }
+            self.moved = moved
+        }
+
+
+
+
+
+        func putBack(in r: inout DayRecord) {
+            var marks = r.fixedMarks ?? [:]
+            let ids = Set(was.fixed.map(\.id)).union(became.fixed.map(\.id))
+            func stands(_ id: UUID) -> Bool {
+                r.fixed.first { $0.id == id } == became.fixed.first { $0.id == id } && marks[id.uuidString] == became.fixedMarks?[id.uuidString]
+            }
+
+
+            func heir(_ old: BlockRecord) -> BlockRecord? {
+                let fresh = became.fixed.filter { b in !was.fixed.contains { $0.id == b.id } && TaskShaping.matchKey(b.title) == TaskShaping.matchKey(old.title) }
+                return fresh.count == 1 ? fresh[0] : nil
+            }
+            let standing = Dictionary(uniqueKeysWithValues: ids.map { ($0, stands($0)) })
+
+
+
+
+            func markStands(_ id: UUID) -> Bool { marks[id.uuidString] == became.fixedMarks?[id.uuidString] }
+            func oldStands(_ id: UUID) -> Bool { ids.contains(id) ? standing[id] == true : markStands(id) }
+            var held = Set<UUID>()
+            for m in moved ?? [] {
+                let group = (moved ?? []).filter { $0.to == m.to }.map(\.from)
+                let newStands = ids.contains(m.to) ? standing[m.to] == true : markStands(m.to)
+                if !newStands || !group.allSatisfy(oldStands) { held.formUnion(group + [m.to]) }
+            }
+            for id in ids {
+                let key = id.uuidString
+                let old = was.fixed.first { $0.id == id }
+                guard standing[id] == true, !held.contains(id) else { continue }
+
+                if moved == nil, let old, !became.fixed.contains(where: { $0.id == id }) {
+                    guard let new = heir(old), standing[new.id] == true else { continue }
+                }
+                r.fixed.removeAll { $0.id == id }
+                if let old { r.fixed.append(old) }
+                marks[key] = was.fixedMarks?[key]
+            }
+
+            for key in Set((was.fixedMarks ?? [:]).keys).union((became.fixedMarks ?? [:]).keys) where !ids.contains(where: { $0.uuidString == key }) {
+                if held.contains(where: { $0.uuidString == key }) { continue }
+                if marks[key] == became.fixedMarks?[key] { marks[key] = was.fixedMarks?[key] }
+            }
+            r.fixedMarks = marks.isEmpty ? (was.fixedMarks == nil || r.fixedMarks == nil ? nil : [:]) : marks
+            if r.fixedMarks?.isEmpty == true, was.fixedMarks == nil { r.fixedMarks = nil }
+            if r.dayType == became.dayType { r.dayType = was.dayType }
+            if r.level == became.level { r.level = was.level }
+            if r.studyDay == became.studyDay { r.studyDay = was.studyDay }
+            if r.woke == became.woke { r.woke = was.woke }
+            if r.outing == became.outing { r.outing = was.outing }
+            if r.refused == became.refused { r.refused = was.refused }
+            if r.form == became.form { r.form = was.form }
+            if r.until == became.until { r.until = was.until }
+        }
     }
 
     public struct DayRecord: Codable, Equatable, Sendable {
@@ -483,6 +641,9 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
         public var refused: [String]?
 
+
+        public var habitLogs: [HabitLog]?
+
         public var form: String?
 
 
@@ -503,6 +664,11 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
         public var tickedBy: [String: [String: Int]]?
 
 
+
+
+        public var typedBefore: [String: Int]?
+
+
         public var until: Int?
 
         public init() {}
@@ -516,16 +682,54 @@ public struct CoachPilotState: Codable, Equatable, Sendable {
 
 
 
+
+
+
+    public func weeklyFixed(on day: LocalDay) -> [BlockRecord] {
+        let own = Set(record(for: day).fixed.map(\.id))
+        return settings.fixed(on: day).filter { !own.contains($0.id) }
+    }
+
+
+
+
+
+    mutating func keepMarkedTimes(leaving old: [BlockRecord], for new: [BlockRecord]) {
+        let gone = old.filter { !new.contains($0) }
+        guard !gone.isEmpty else { return }
+        for (key, record) in days {
+            guard let marks = record.fixedMarks, !marks.isEmpty, let day = try? Self.day(fromKey: key) else { continue }
+            let kept = gone.filter { b in
+                marks[b.id.uuidString] != nil && b.isOn(day) && !record.fixed.contains { $0.id == b.id }
+            }
+            if !kept.isEmpty { days[key]?.fixed.append(contentsOf: kept.map { $0.resolved(on: day) }) }
+        }
+    }
+
+
+
     public func fixedBlocks(on day: LocalDay) -> [BlockRecord] {
         let r = record(for: day)
         let skipped = Set((r.fixedMarks ?? [:]).filter { $0.value == FixedMark.skipped.rawValue }.keys)
-        return (settings.fixed(on: day) + r.fixed).filter { !skipped.contains($0.id.uuidString) }
+        return (weeklyFixed(on: day) + r.fixed).filter { !skipped.contains($0.id.uuidString) }
+    }
+
+
+
+
+    public func lockedOtherWork(on day: LocalDay) -> [Range<Int>] {
+        let r = record(for: day), done = Set(r.completed.map(\.taskID))
+        return r.locks.compactMap { l in
+            guard l.start < l.end, !done.contains(l.taskID),
+                  let task = r.tasks.first(where: { $0.id == l.taskID }), task.module != "study" else { return nil }
+            return l.start..<l.end
+        }
     }
 
 
     @discardableResult
     public mutating func markFixed(_ id: UUID, _ mark: FixedMark?, on day: LocalDay, operationID: OperationID) -> Bool {
-        guard (settings.fixed(on: day) + record(for: day).fixed).contains(where: { $0.id == id }),
+        guard (weeklyFixed(on: day) + record(for: day).fixed).contains(where: { $0.id == id }),
               fixedMark(id, on: day) != mark else { return false }
         return change(day, operationID) { r in
             var marks = r.fixedMarks ?? [:]
@@ -699,7 +903,7 @@ extension CoachPilotState {
         let r = record(for: day)
 
         let tasks = Set(r.tasks.map(\.id)).union(r.completed.map(\.taskID)).subtracting(r.tasks.filter { $0.untimed == true }.map(\.id))
-        let fixed = Set((settings.fixed(on: day) + r.fixed).map(\.id))
+        let fixed = Set((weeklyFixed(on: day) + r.fixed).map(\.id))
         let items = plan.items.filter { tasks.contains($0.taskID.rawValue) }
         let blocks = plan.blocks.filter {
             $0.kind == .completed || CalendarBusy.isCalendarBlock($0.id.rawValue) || fixed.contains($0.id.rawValue)
@@ -729,7 +933,7 @@ extension CoachPilotState {
         let r = record(for: day)
 
         let tasks = Set(r.tasks.map(\.id)).union(r.completed.map(\.taskID)).subtracting(r.tasks.filter { $0.untimed == true }.map(\.id))
-        let fixed = Set((settings.fixed(on: day) + r.fixed).map(\.id))
+        let fixed = Set((weeklyFixed(on: day) + r.fixed).map(\.id))
         var out = input
         out.tasks.removeAll { !tasks.contains($0.id) }
         out.locks.removeAll { !tasks.contains($0.taskID) }
@@ -820,7 +1024,8 @@ extension CoachPilotState {
         public var todayGoal: Int { placed ?? listed }
     }
 
-    public func study(on day: LocalDay) -> DayStudy? {
+
+    public func study(on day: LocalDay, runs: [StudyRun] = []) -> DayStudy? {
         let r = record(for: day)
         let tasks = r.tasks.filter { $0.module == "study" }
         let listed = tasks.reduce(0) { $0 + $1.minutes }
@@ -834,7 +1039,7 @@ extension CoachPilotState {
 
             let done = Set(r.completed.map(\.taskID))
             let open = tasks.filter { !done.contains($0.id) }
-            let doneMinutes = tasks.filter { done.contains($0.id) }.reduce(0) { $0 + $1.minutes }
+            let doneMinutes = tasks.filter { done.contains($0.id) }.reduce(0) { $0 + doneStudyMinutes($1, on: day, runs: runs) }
             let over = Set(plan.overflow.map(\.taskID))
             overflow = open.filter { over.contains(RecordID($0.id)) }.reduce(0) { $0 + $1.minutes }
             let known = Set(acceptedTasks.map(\.id))
@@ -905,7 +1110,7 @@ extension CoachPilotState {
 
 
     func calendarClashes(on day: LocalDay, calendar: CalendarBusy) -> Int {
-        guard !calendar.entries.isEmpty, let window = try? MinuteRange(start: settings.windowStart, end: settings.windowEnd),
+        guard !calendar.entries.isEmpty, let window = try? MinuteRange(start: min(settings.windowStart, MinuteRange.rolloverMinute), end: windowEnd(on: day)),
               let plan = try? acceptedPlan(for: day) else { return 0 }
         let busy = calendar.ranges(in: window)
         let done = Set(record(for: day).completed.map(\.taskID))
@@ -969,7 +1174,13 @@ extension CoachPilotState {
 
 
         let opens = min(settings.windowStart, r.locks.map(\.start).min() ?? settings.windowStart)
-        let busy = (try? MinuteRange(start: opens, end: windowEnd(on: day))).map { calendar.blocks(in: $0) } ?? []
+        let finished = Set(r.completed.map(\.taskID))
+
+
+        let kept = r.accepted.last?.input.locks ?? []
+        let standing = r.locks.filter { !finished.contains($0.taskID) && kept.contains($0) }
+            .compactMap { try? MinuteRange(start: $0.start, end: $0.end) }
+        let busy = (try? MinuteRange(start: opens, end: windowEnd(on: day))).map { calendar.blocks(in: $0, standing: standing) } ?? []
 
         let outing = r.outing?.blocks ?? []
 
@@ -1060,6 +1271,7 @@ extension CoachPilotState {
 extension CoachPilotState {
     public func validate() throws {
         try settings.validate()
+        try schoolStudy?.validate()
         try validateRoutine()
         for (key, ids) in leftoversDismissed ?? [:] {
             _ = try Self.day(fromKey: key)
@@ -1086,6 +1298,7 @@ extension CoachPilotState {
             for a in r.accepted { _ = try Self.input(a.input, day: day) }
             try r.notes?.validate()
             if let bad = r.badDay { try validateBadDay(bad) }
+            try Self.validateHabitLogs(r.habitLogs)
             if let k = r.studyDay, StudyDayKind(rawValue: k) == nil { throw CoachPilotError.invalidRecord("studyDay") }
             for (id, mark) in r.fixedMarks ?? [:] where UUID(uuidString: id) == nil || FixedMark(rawValue: mark) == nil {
                 throw CoachPilotError.invalidRecord("fixedMarks")
@@ -1146,6 +1359,25 @@ extension CoachPilotState {
 
 
 
+    public mutating func addSuggestedTasks(_ tasks: [TaskRecord], on day: LocalDay, origin: UUID) throws -> Bool {
+        guard !tasks.isEmpty, tasks.map(\.id) == WorkCode.partIDs(tasks.count, origin: origin)
+        else { throw CoachPilotError.invalidRecord("suggestion") }
+        for task in tasks { try task.validate() }
+        let ids = Set(tasks.map(\.id))
+        let existing = record(for: day).tasks.filter { ids.contains($0.id) }
+        if !existing.isEmpty || appliedOperations.contains(origin) {
+            guard existing.count == tasks.count, tasks.allSatisfy({ task in
+                existing.contains { $0.id == task.id && $0.title == task.title && $0.minutes == task.minutes
+                    && $0.module == task.module && $0.untimed == task.untimed }
+            }) else { throw CoachPilotError.invalidRecord("suggestion") }
+            return false
+        }
+        return change(day, OperationID(origin)) { $0.tasks.append(contentsOf: tasks) }
+    }
+
+
+
+
 
 
     public mutating func carryOver(_ taskIDs: Set<UUID>, to day: LocalDay, nowMinute: Int? = nil,
@@ -1194,13 +1426,24 @@ extension CoachPilotState {
     public mutating func updateSettings(_ new: Settings, operationID: OperationID) throws -> Bool {
         try new.validate()
         guard !appliedOperations.contains(operationID.rawValue) else { return false }
+        keepMarkedTimes(leaving: settings.everyDay, for: new.everyDay)
         settings = new
         remember(operationID)
         return true
     }
 
+
+
+
     public mutating func removeFixedBlock(_ id: UUID, on day: LocalDay, operationID: OperationID) -> Bool {
-        change(day, operationID) { r in r.fixed.removeAll { $0.id == id } }
+        let weekly = settings.fixed(on: day).contains { $0.id == id }
+        return change(day, operationID) { r in
+            r.fixed.removeAll { $0.id == id }
+            if !weekly, r.fixedMarks?[id.uuidString] != nil {
+                r.fixedMarks?[id.uuidString] = nil
+                if r.fixedMarks?.isEmpty == true { r.fixedMarks = nil }
+            }
+        }
     }
 
     public mutating func addFixedBlock(_ block: BlockRecord, on day: LocalDay, operationID: OperationID) throws -> Bool {
@@ -1212,6 +1455,41 @@ extension CoachPilotState {
     }
 
 
+    public enum EventUpdate: Equatable, Sendable {
+        case unchanged, changed(overflow: Int), decision(String)
+    }
+
+
+
+    public mutating func replanForEvent(on day: LocalDay, nowMinute: Int, calendar: CalendarBusy,
+                                        timerRunning: Bool = false, operationID: OperationID,
+                                        revisionID: RevisionID) throws -> EventUpdate {
+        let record = record(for: day)
+        guard !appliedOperations.contains(operationID.rawValue) else { return .unchanged }
+        let input = try previewInput(for: day, nowMinute: nowMinute, calendar: calendar)
+        let active = fixedBlocks(on: day).filter { fixedMark($0.id, on: day) == nil }
+        if let conflict = calendar.reservationConflict(in: input, fixed: active) { return .decision(conflict) }
+        let done = Set(record.completed.map(\.taskID))
+        guard hasOwnPlan(on: day),
+              input.tasks.contains(where: { !done.contains($0.id) }) else { return .unchanged }
+        let next = try preview(of: input, on: day).plan
+        guard next.conflicts.isEmpty else { return .decision("Sabit saatler çakışıyor. Hangi saati değiştirelim?") }
+        if timerRunning, let previous = try acceptedPlan(for: day),
+           previous.items.contains(where: { item in
+               !done.contains(item.taskID.rawValue) && item.range.start <= nowMinute && nowMinute < item.range.end
+                   && record.tasks.contains { $0.id == item.taskID.rawValue && $0.module == Codes.module(.study) }
+                   && !next.items.contains { $0.taskID == item.taskID && $0.range == item.range }
+           }) {
+            return .decision("Süren dersin saati değişeceği için planı korudum. Ders bitince planı güncelle.")
+        }
+        if record.accepted.last?.input == input { return .unchanged }
+        guard try accept(input, on: day, operationID: operationID, revisionID: revisionID, calendar: calendar) else {
+            return .unchanged
+        }
+        return .changed(overflow: next.overflow.count)
+    }
+
+    @discardableResult
     public mutating func acceptPreview(on day: LocalDay, nowMinute: Int, operationID: OperationID,
                                        revisionID: RevisionID, calendar: CalendarBusy = .none) throws -> Bool {
         try accept(try previewInput(for: day, nowMinute: nowMinute, calendar: calendar), on: day,
@@ -1229,9 +1507,16 @@ extension CoachPilotState {
         guard try previewInput(for: day, nowMinute: shown.notBefore, calendar: calendar) == shown else {
             throw CoachPilotError.stalePreview
         }
+        if !calendar.reservations.isEmpty {
+            let active = fixedBlocks(on: day).filter { fixedMark($0.id, on: day) == nil }
+            guard calendar.reservationConflict(in: shown, fixed: active) == nil else { throw CoachPilotError.stalePreview }
+        }
         _ = try Self.input(shown, day: day)
         return change(day, operationID) { r in
-            r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: shown))
+            var version = AcceptedRecord(revisionID: revisionID.rawValue, input: shown)
+            if r.accepted.isEmpty { version.firstWas = FirstPlanState(locks: r.locks, tasks: []) }
+            version.noted = AcceptedRecord.notes
+            r.accepted.append(version)
         }
     }
 
@@ -1242,8 +1527,17 @@ extension CoachPilotState {
         try new.validate()
         for b in todayFixed { try b.validate() }
         guard !appliedOperations.contains(operationID.rawValue) else { return false }
+        keepMarkedTimes(leaving: settings.everyDay, for: new.everyDay)
         settings = new
-        return change(day, operationID) { r in r.fixed = todayFixed }
+        let weekly = Set(new.fixed(on: day).map(\.id)), kept = Set(todayFixed.map(\.id))
+        return change(day, operationID) { r in
+
+            for gone in r.fixed.map(\.id) where !kept.contains(gone) && !weekly.contains(gone) {
+                r.fixedMarks?[gone.uuidString] = nil
+            }
+            if r.fixedMarks?.isEmpty == true { r.fixedMarks = nil }
+            r.fixed = todayFixed
+        }
     }
 
 
@@ -1271,36 +1565,157 @@ extension CoachPilotState {
                                     nowMinute: Int? = nil) throws -> Bool {
         guard !appliedOperations.contains(operationID.rawValue) else { return false }
         let r = record(for: day)
-        guard let position = Self.effectivePosition(in: r.accepted), position > 0 else {
-            throw CoachPilotError.nothingToUndo
+        guard let position = Self.effectivePosition(in: r.accepted) else { throw CoachPilotError.nothingToUndo }
+
+
+
+
+        let first = position == 0 ? r.accepted[0].firstWas : nil
+        guard position > 0 || (first != nil && r.accepted[0].carried != true) else { throw CoachPilotError.nothingToUndo }
+
+        guard r.accepted[position].undoIsKnown else { throw CoachPilotError.undoUnknownMove }
+        var target: AcceptedRecord
+        if let first {
+            var none = r.accepted[0].input
+            none.tasks = first.tasks
+
+            let plans = r.accepted[0].input.locks
+            none.locks = first.locks.filter { was in
+
+                let now = r.locks.filter { $0.taskID == was.taskID }, its = plans.filter { $0.taskID == was.taskID }
+
+                let alike = now.count == its.count && now.allSatisfy { x in now.filter { $0 == x }.count == its.filter { $0 == x }.count }
+
+                return r.tasks.contains { $0.id == was.taskID } && alike && !r.completed.contains { $0.taskID == was.taskID }
+            }
+            target = AcceptedRecord(revisionID: UUID(), input: none)
+        } else {
+            target = r.accepted[position - 1]
         }
-        let target = r.accepted[position - 1]
-        let (restored, dropped) = undoListChange(of: r.accepted[position], back: target, on: day, nowMinute: nowMinute)
+        let listChange = undoListChange(of: r.accepted[position], back: target, on: day, nowMinute: nowMinute)
+
+        guard r.accepted[position].left != nil || r.accepted[position].started != nil else { throw CoachPilotError.undoUnknownMove }
+        let left = r.accepted[position].left ?? [], dropped = listChange.dropped
+
+        let restored = listChange.restored.filter { t in !left.contains { $0.was.id == t.id } }
+
+
+        let edited = r.accepted[position].changed ?? [], finished = Set(r.completed.map(\.taskID))
+        func putBack(_ tasks: inout [TaskRecord]) {
+            for i in tasks.indices where !finished.contains(tasks[i].id) {
+                if let c = edited.first(where: { $0.became == tasks[i] }) { tasks[i] = c.was }
+            }
+        }
         var trial = self
+        putBack(&trial.days[day.description, default: DayRecord()].tasks)
+        for was in r.accepted[position].resized ?? [] where !finished.contains(was.task.id) && trial.record(for: day).tasks.contains(was.task) {
+            guard let i = target.input.tasks.firstIndex(where: { $0.id == was.task.id }) else { continue }
+            target.input.tasks[i] = was.task
+            target.input.locks.removeAll { $0.taskID == was.task.id }
+            target.input.locks.append(was.lock)
+        }
+        try trial.bringBack(left, on: day, nextCalendar: nextCalendar)
+        for l in left where trial.record(for: day).tasks.contains(l.was) {
+            guard let i = target.input.tasks.firstIndex(where: { $0.id == l.was.id }) else { continue }
+
+            if l.was.untimed == true { target.input.tasks.remove(at: i) } else { target.input.tasks[i] = l.was }
+            if l.was.untimed == true || l.lock != nil { target.input.locks.removeAll { $0.taskID == l.was.id } }
+            if l.was.untimed != true, let lock = l.lock { target.input.locks.append(lock) }
+        }
+        let back = target
         trial.days[day.description, default: DayRecord()].tasks.removeAll { dropped.contains($0.id) }
         trial.days[day.description, default: DayRecord()].tasks.append(contentsOf: restored)
 
-        try trial.undoLate(of: r.accepted[position], back: target, on: day, nextCalendar: .none)
-        try trial.checkStillFits(target.input, on: day, calendar: calendar)
+        try trial.undoLate(of: r.accepted[position], back: back, on: day, nextCalendar: .none)
         let undone = r.accepted[position]
+        undone.factsWere?.putBack(in: &trial.days[day.description, default: DayRecord()])
+        if first == nil { try trial.checkStillFits(back.input, on: day, calendar: calendar) }
+
+
+
+        let stood = fixedBlocks(on: day)
+        let after = trial.fixedBlocks(on: day).filter { trial.fixedMark($0.id, on: day) != .skipped }
+        let wholeDay = try MinuteRange(start: 0, end: MinuteRange.maxEnd)
+        let events = calendar.ranges(in: wholeDay)
 
         let carried = (try? day.adding(days: -1)).map { untouchedLate(on: $0).map(\.lock) } ?? []
         var copy = self
+        try copy.bringBack(left, on: day, nextCalendar: nextCalendar)
+        var ownTimes = left.compactMap(\.lock).filter { l in
+            copy.record(for: day).locks.contains(l) && !back.input.locks.contains { $0.taskID == l.taskID }
+        }
+        if first != nil {
+
+            let plans = r.accepted[position].input.locks
+            ownTimes += r.locks.filter { l in
+                !plans.contains(l) && !dropped.contains(l.taskID) && !back.input.locks.contains { $0.taskID == l.taskID }
+                    && !ownTimes.contains { $0.taskID == l.taskID }
+            }
+        }
+        let locksAfter = back.input.locks + carried.filter { c in !back.input.locks.contains { $0.taskID == c.taskID } } + ownTimes
+
+
+
+
+
+
+
+        let open = locksAfter.filter { !finished.contains($0.taskID) }
+        let did = r.completed.filter { $0.auto == nil && !$0.isUntimed && $0.start < $0.end }
+        func hits(_ start: Int, _ end: Int, fixed: UUID? = nil, task: UUID? = nil) -> Bool {
+            after.contains { $0.id != fixed && $0.start < end && start < $0.end }
+                || open.contains { $0.taskID != task && $0.start < end && start < $0.end }
+                || events.contains { $0.start < end && start < $0.end }
+                || did.contains { $0.taskID != task && $0.start < end && start < $0.end }
+        }
+        for b in after where !stood.contains(b) || fixedMark(b.id, on: day) == .skipped {
+            if hits(b.start, b.end, fixed: b.id) { throw CoachPilotError.undoConflicts }
+        }
+        if first != nil {
+            for l in open where !r.locks.contains(l) {
+                if hits(l.start, l.end, task: l.taskID) { throw CoachPilotError.undoConflicts }
+            }
+
+
+
+
+
+
+
+            if let next = try? day.adding(days: 1) {
+                let n = record(for: next), still = Set(untouchedLate(on: day).map(\.task.id))
+                let there = Set(n.tasks.map(\.id) + n.completed.map(\.taskID))
+                let mine = Set((r.accepted[position].late ?? []).map(\.task.id))
+                let all = Set(r.accepted.flatMap { $0.late ?? [] }.map(\.task.id))
+                if all.contains(where: { there.contains($0) && !(still.contains($0) && mine.contains($0)) }) { throw CoachPilotError.undoConflicts }
+            }
+        }
+
+
+        let history = r.accepted
         let changed = copy.change(day, operationID) { r in
             r.tasks.removeAll { dropped.contains($0.id) }
             r.tasks.append(contentsOf: restored)
+            putBack(&r.tasks)
 
-            r.locks = target.input.locks + carried.filter { c in !target.input.locks.contains { $0.taskID == c.taskID } }
+            r.locks = locksAfter
 
             if let before = undone.nightBefore, let id = undone.started, r.until == undone.input.locks.first(where: { $0.taskID == id })?.end { r.until = before == 0 ? nil : before }
-            undone.studyWas?.put(in: &r)
+
+            if undone.studyBecame == nil || undone.studyBecame == DayStudyParts(r) { undone.studyWas?.put(in: &r) }
+            undone.factsWere?.putBack(in: &r)
             if undone.startedUntimed == true, let id = undone.started, !r.completed.contains(where: { $0.taskID == id }) {
                 for i in r.tasks.indices where r.tasks[i].id == id { r.tasks[i].untimed = true }
             }
-            r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: target.input,
-                                             restores: target.revisionID, carried: target.carried))
+            if first != nil {
+
+                r.accepted = []
+            } else {
+                r.accepted.append(AcceptedRecord(revisionID: revisionID.rawValue, input: back.input,
+                                                 restores: back.revisionID, carried: back.carried))
+            }
         }
-        if changed { try copy.undoLate(of: undone, back: target, on: day, nextCalendar: nextCalendar) }
+        if changed { try copy.undoLate(of: undone, back: back, on: day, nextCalendar: nextCalendar, history: first != nil ? history : nil) }
         self = copy
         return changed
     }
@@ -1308,9 +1723,40 @@ extension CoachPilotState {
 
 
 
-    private mutating func undoLate(of undone: AcceptedRecord, back target: AcceptedRecord, on day: LocalDay, nextCalendar: CalendarBusy) throws {
+    private mutating func bringBack(_ left: [LeftTask], on day: LocalDay, nextCalendar: CalendarBusy) throws {
+        guard !left.isEmpty, let next = try? day.adding(days: 1) else { return }
+        var r = record(for: day), n = record(for: next), planned = false
+        for l in left {
+            let id = l.was.id
+            if r.tasks.contains(where: { $0.id == id }) || r.completed.contains(where: { $0.taskID == id }) { continue }
+            if let there = l.there {
+                let inPlan = Self.effectivePosition(in: n.accepted).map { n.accepted[$0].input.tasks.contains { $0.id == id } } ?? false
+                guard n.tasks.contains(there), !n.locks.contains(where: { $0.taskID == id }), !n.completed.contains(where: { $0.taskID == id }),
+                      !(n.ownerUnticked ?? []).contains(id), !inPlan || n.accepted.last?.revisionID == l.nextPlan
+                else { throw CoachPilotError.undoConflicts }
+                n.tasks.removeAll { $0.id == id }
+                planned = planned || inPlan
+            } else if idsOnOtherDays(than: day).contains(id) { throw CoachPilotError.undoConflicts }
+            r.tasks.append(l.was)
+            if let lock = l.lock {
+                r.locks.removeAll { $0.taskID == id }
+                r.locks.append(lock)
+            }
+            if l.skipped == true { unmarkSkipped(id, on: day) }
+        }
+        days[day.description] = r
+        if n != record(for: next) { days[next.description] = n }
+        if planned { try replanNext(next, calendar: nextCalendar) }
+    }
+
+
+
+
+
+    private mutating func undoLate(of undone: AcceptedRecord, back target: AcceptedRecord, on day: LocalDay, nextCalendar: CalendarBusy,
+                                   history: [AcceptedRecord]? = nil) throws {
         guard undone.late != nil || undone.recalled != nil, let next = try? day.adding(days: 1) else { return }
-        let still = untouchedLate(on: day), mine = Set((undone.late ?? []).map(\.task.id)), added = Set(undone.added ?? [])
+        let still = untouchedLate(on: day, history: history ?? record(for: day).accepted), mine = Set((undone.late ?? []).map(\.task.id)), added = Set(undone.added ?? [])
         var r = record(for: day), n = record(for: next)
         let before = n
         for l in still where mine.contains(l.task.id) {
@@ -1373,11 +1819,15 @@ extension CoachPilotState {
 
 
     public func untouchedLate(on day: LocalDay) -> [LateRecord] {
+        untouchedLate(on: day, history: record(for: day).accepted)
+    }
+
+    private func untouchedLate(on day: LocalDay, history: [AcceptedRecord]) -> [LateRecord] {
         guard let next = try? day.adding(days: 1) else { return [] }
         let n = record(for: next)
         let held = Set(n.completed.map(\.taskID) + (n.ownerUnticked ?? []) + record(for: day).tasks.map(\.id))
         var seen = Set<UUID>()
-        return record(for: day).accepted.reversed().flatMap { $0.late ?? [] }.filter { l in
+        return history.reversed().flatMap { $0.late ?? [] }.filter { l in
             !held.contains(l.task.id) && n.tasks.contains(l.task) && n.locks.filter { $0.taskID == l.task.id } == [l.lock]
                 && seen.insert(l.task.id).inserted
         }
@@ -1441,8 +1891,8 @@ extension CoachPilotState {
 
     public func isPlanInForce(_ revision: UUID, on day: LocalDay) -> Bool {
         let accepted = record(for: day).accepted
-        guard accepted.count >= 2, let last = accepted.last else { return false }
-        return last.restores == nil && last.revisionID == revision
+        guard let last = accepted.last, accepted.count >= 2 || (last.firstWas != nil && last.carried != true) else { return false }
+        return last.restores == nil && last.revisionID == revision && last.undoIsKnown
     }
 
 
@@ -1497,6 +1947,8 @@ extension CoachPilotState {
         return try undoAccept(on: expectedDay, operationID: operationID, revisionID: revisionID, calendar: calendar,
                               nextCalendar: nextCalendar, nowMinute: now)
     }
+
+
 
 
 
@@ -1693,6 +2145,8 @@ extension CoachPilotState {
             copy.days[day.description]?.accepted[last].started = id
             copy.days[day.description]?.accepted[last].nightBefore = nightBefore
             copy.days[day.description]?.accepted[last].startedUntimed = wasUntimed ? true : nil
+
+            if last == 0 { copy.days[day.description]?.accepted[last].firstWas = FirstPlanState(locks: r.locks, tasks: []) }
         }
         self = copy
         return true
@@ -1724,6 +2178,8 @@ extension CoachPilotState {
         for i in r.tasks.indices where pinned.contains(r.tasks[i].id) { r.tasks[i].untimed = nil }
         for i in r.tasks.indices { if let m = draft.resizing[r.tasks[i].id] { r.tasks[i].minutes = m } }
         for i in r.tasks.indices where draft.untiming.contains(r.tasks[i].id) { r.tasks[i].untimed = true }
+
+        r.locks.removeAll { draft.untiming.contains($0.taskID) && !pinned.contains($0.taskID) }
         let newIDs = Set(draft.tasks.map(\.id))
         r.tasks.removeAll { newIDs.contains($0.id) }
         r.tasks.append(contentsOf: draft.tasks)
@@ -1829,7 +2285,7 @@ extension CoachPilotState {
 extension CoachPilotState.DayRecord {
     private enum CodingKeys: String, CodingKey {
         case dayType, level, tasks, fixed, completed, locks, accepted, notes, badDay, ownerUnticked, studyDay, postponeReasons, fixedMarks,
-             woke, outing, refused, form, studyAsked, studyBefore, studyNight, timerLinks, tickedBy, until
+             woke, outing, refused, habitLogs, form, studyAsked, studyBefore, studyNight, timerLinks, tickedBy, typedBefore, until
     }
 
 
@@ -1849,6 +2305,13 @@ extension CoachPilotState.DayRecord {
         var nightBefore: Int?
         var startedUntimed: Bool?
         var studyWas: DayStudyParts?
+        var factsWere: CoachPilotState.DayFactsChange?
+        var changed: [CoachPilotState.ChangedTask]?
+        var resized: [CoachPilotState.LateRecord]?
+        var left: [CoachPilotState.LeftTask]?
+        var firstWas: CoachPilotState.FirstPlanState?
+        var studyBecame: DayStudyParts?
+        var noted: Int?
 
 
 
@@ -1868,6 +2331,13 @@ extension CoachPilotState.DayRecord {
             nightBefore = a.nightBefore
             startedUntimed = a.startedUntimed
             studyWas = a.studyWas
+            factsWere = a.factsWere
+            changed = a.changed
+            resized = a.resized
+            left = a.left
+            firstWas = a.firstWas
+            studyBecame = a.studyBecame
+            noted = a.noted
             carried = a.carried
             input = a.input
             var place: [UUID: Int] = [:]
@@ -1913,6 +2383,13 @@ extension CoachPilotState.DayRecord {
             a.nightBefore = nightBefore
             a.startedUntimed = startedUntimed
             a.studyWas = studyWas
+            a.factsWere = factsWere
+            a.changed = changed
+            a.resized = resized
+            a.left = left
+            a.firstWas = firstWas
+            a.studyBecame = studyBecame
+            a.noted = noted
             return a
         }
     }
@@ -1938,12 +2415,14 @@ extension CoachPilotState.DayRecord {
         woke = try c.decodeIfPresent(Int.self, forKey: .woke)
         outing = try c.decodeIfPresent(DayOuting.self, forKey: .outing)
         refused = try c.decodeIfPresent([String].self, forKey: .refused)
+        habitLogs = try c.decodeIfPresent([CoachPilotState.HabitLog].self, forKey: .habitLogs)
         form = try c.decodeIfPresent(String.self, forKey: .form)
         studyAsked = try c.decodeIfPresent(Int.self, forKey: .studyAsked)
         studyBefore = try c.decodeIfPresent(Int.self, forKey: .studyBefore)
         studyNight = try c.decodeIfPresent(Int.self, forKey: .studyNight)
         timerLinks = try c.decodeIfPresent([String: UUID].self, forKey: .timerLinks)
         tickedBy = try c.decodeIfPresent([String: [String: Int]].self, forKey: .tickedBy)
+        typedBefore = try c.decodeIfPresent([String: Int].self, forKey: .typedBefore)
         until = try c.decodeIfPresent(Int.self, forKey: .until)
     }
 
@@ -1965,12 +2444,14 @@ extension CoachPilotState.DayRecord {
         try c.encodeIfPresent(woke, forKey: .woke)
         try c.encodeIfPresent(outing, forKey: .outing)
         try c.encodeIfPresent(refused, forKey: .refused)
+        try c.encodeIfPresent(habitLogs, forKey: .habitLogs)
         try c.encodeIfPresent(form, forKey: .form)
         try c.encodeIfPresent(studyAsked, forKey: .studyAsked)
         try c.encodeIfPresent(studyBefore, forKey: .studyBefore)
         try c.encodeIfPresent(studyNight, forKey: .studyNight)
         try c.encodeIfPresent(timerLinks, forKey: .timerLinks)
         try c.encodeIfPresent(tickedBy, forKey: .tickedBy)
+        try c.encodeIfPresent(typedBefore, forKey: .typedBefore)
         try c.encodeIfPresent(until, forKey: .until)
     }
 }
@@ -2109,5 +2590,16 @@ enum Codes {
         case "memory-ai": return .memoryAI
         default: throw CoachPilotError.invalidRecord("module")
         }
+    }
+}
+
+extension CoachPilotState.AcceptedRecord {
+
+
+    var undoIsKnown: Bool {
+        if noted == Self.notes { return true }
+        let touched = replaced != nil || added != nil || changed != nil || resized != nil || late != nil || recalled != nil
+            || untimed != nil || untimedOff != nil || studyWas != nil || !(left ?? []).isEmpty
+        return !touched
     }
 }

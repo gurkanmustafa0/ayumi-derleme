@@ -38,7 +38,9 @@ enum OpenWorkNotifier {
 
 
     static func unmarkedItems() -> [NotificationCoordinator.Item] {
-        guard let today, let day = today.day else { return [] }
+
+
+        guard DailyNotifier.hereOn, let today, let day = today.day else { return [] }
         let titles = UnmarkedTasksNudge.openTitles(tasks: today.tasksByImportance,
                                                    completed: today.completedTaskIDs, board: today.board())
         guard let message = UnmarkedTasksNudge.text(openTitles: titles) else { return [] }

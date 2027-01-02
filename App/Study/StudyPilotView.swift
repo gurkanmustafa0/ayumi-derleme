@@ -79,6 +79,8 @@ struct StudyPilotView: View {
     var refresh: () async -> Void = {}
 
     @State private var contentGoalEditorOpen = false
+    @State private var promptOpen = false
+    @State private var promptDay: LocalDay?
 
     @State private var path: [StudyPilotPage] = []
     @State private var freeTimeChoice: Int?
@@ -123,6 +125,8 @@ struct StudyPilotView: View {
 
     @State private var claudeDeckPreview: ClaudeDeckInput?
     @State private var sourceKind = "Ders notu"
+
+    @State private var questionBook = false
     @Environment(\.plannedStudyMinutes) private var planned
     @Environment(\.unplacedStudyMinutes) private var unplaced
     @Environment(\.studyGoalsByDay) private var dayGoals
@@ -134,12 +138,20 @@ struct StudyPilotView: View {
 
     private func withSheets<V: View>(_ content: V) -> some View {
         content
+        .sheet(isPresented: $promptOpen, onDismiss: { promptDay = nil }) { TUSPromptSheet(workspace: workspace, day: promptDay) }
+        .task(id: study.promptDay) {
+            guard let day = study.promptDay else { return }
+            study.promptDay = nil
+            promptDay = day
+            promptOpen = true
+        }
         .sheet(item: $editing) { target in
             let notebook = try? workspace.notebook()
             let open: Set<PilotReviewSubject> = Set((notebook?.scheduled ?? []).map(\.subject))
             let done: Set<PilotReviewSubject> = Set((notebook?.completed ?? []).map(\.approval.subject))
             let count: Int? = workspace.journal.catalog.sources.first(where: { $0.id == target.record.sourceID.rawValue })?.pageCount
-            StudyRecordEditForm(record: target.record, openBlocks: open, completedBlocks: done, pageCount: count) { updated in
+            StudyRecordEditForm(record: target.record, openBlocks: open, completedBlocks: done, pageCount: count,
+                                journal: workspace.journal) { updated in
                 try saveCorrection(expected: target.record, updated: updated)
             }
         }
@@ -166,6 +178,7 @@ struct StudyPilotView: View {
             dashboard
                 .navigationTitle("TUS")
                 .toolbar(.hidden, for: .navigationBar)
+                .sidebarOpener()
                 #if AYUMI_SHOTS
                 .onAppear { ShotRoute.note("tus kök göründü, yol \(path.count)") }
                 .onDisappear { ShotRoute.note("tus kök gitti, yol \(path.count)") }
@@ -206,6 +219,9 @@ struct StudyPilotView: View {
         .onChange(of: hasUnsavedInput, initial: true) { _, open in onUnsavedInput(open) }
 
         .onChange(of: study.openTimer?.sessionID) { _, id in if id != nil { path.removeAll() } }
+        .onChange(of: study.requestedBook, initial: true) { _, id in
+            if let id { path = [.book(id)]; study.requestedBook = nil }
+        }
     }
 
 
@@ -238,7 +254,7 @@ struct StudyPilotView: View {
             Button("Tekrarlar", systemImage: "calendar.badge.clock") { path.append(.reviews) }
             Button("Yanlış defteri", systemImage: "exclamationmark.bubble") { path.append(.wrong) }
             Button("Kayıtlar", systemImage: "clock.arrow.circlepath") { path.append(.history) }
-            Button("Yol haritası", systemImage: "map") { path.append(.route) }
+            Button("TUS soru promptu", systemImage: "questionmark.bubble") { promptOpen = true }
         } label: {
             Image(systemName: "ellipsis").font(.title3.weight(.semibold)).foregroundStyle(Theme.text).frame(width: 44, height: 44)
         }
@@ -272,22 +288,9 @@ struct StudyPilotView: View {
         case .record:
             TUSManualRecordForm(workspace: workspace, commit: { commit($0) }, onDraft: { formDraft = $0 }, saved: { message = $0 })
                 .navigationTitle(page.title).toolbar { keyboardToolbar }
-        case .route:
-            routePage
         default:
             pageList(page)
         }
-    }
-
-
-    private var routePage: some View {
-        List { Group {
-            NavigationLink(value: StudyPilotPage.roadmap) { MenuRow(title: "Turlar ve hafıza haritası", symbol: "map", slot: .tus) }
-            NavigationLink(value: StudyPilotPage.contentGoal) { MenuRow(title: "İçerik hedefi", symbol: "flag", slot: .tus) }
-            NavigationLink(value: StudyPilotPage.progress) { MenuRow(title: "Sınav ve süre hedefi", symbol: "flag.checkered", slot: .tus) }
-        }.listRowBackground(Theme.card) }
-        .themedList()
-        .navigationTitle(StudyPilotPage.route.title)
     }
 
 
@@ -308,9 +311,7 @@ struct StudyPilotView: View {
             todaySummary
         case .contentGoal:
             StudyContentGoalCard(workspace: workspace, busy: sessionOpen,
-                                 editorOpen: $contentGoalEditorOpen, offerFreeTime: { minutes in
-                freeTimeChoice = minutes; path.append(.plan)
-            }) { expected, next in
+                                 editorOpen: $contentGoalEditorOpen) { expected, next in
                 guard !sessionOpen, workspace.contentGoal == expected else {
                     message = "İçerik hedefi değişti; yeniden aç."
                     return false
@@ -335,9 +336,12 @@ struct StudyPilotView: View {
             case .book(let id):
                 TUSBookDetail(workspace: workspace, source: id, commit: { commit($0) },
                               startVideo: { source, chapter in startBook(source, phase: .video, topic: chapter) },
+                              showTimer: { path = [] },
                               primary: bookAction(id))
             case .bookOrder: TUSBookOrderEditor(workspace: workspace, commit: { commit($0) })
-            case .fill: TUSFillScreen(workspace: workspace, commit: { commit($0) })
+
+
+            case .fill: TUSBookOrderEditor(workspace: workspace, commit: { commit($0) })
             case .cards: TUSCardsScreen(workspace: workspace, commit: { commit($0) })
             case .cardStudy:
                 TUSCardStudyScreen(workspace: workspace, commit: { commit($0) }, onAttemptOpen: { cardAttemptOpen = $0 })
@@ -442,7 +446,17 @@ struct StudyPilotView: View {
         .pickerStyle(.menu)
         Picker("Tür", selection: $sourceKind) { ForEach(TUSCourses.kinds, id: \.self) { Text($0).tag($0) } }
             .pickerStyle(.menu)
-            .onChange(of: sourceKind) { _, kind in if !course.isEmpty { sourceTitle = course + " · " + kind } }
+            .onChange(of: sourceKind) { _, kind in
+                if !course.isEmpty { sourceTitle = course + " · " + kind }
+                questionBook = kind == TUSCourses.questionKind
+            }
+
+
+        Picker("Kitap türü", selection: $questionBook) {
+            Text("Konu kitabı").tag(false)
+            Text("Soru kitabı").tag(true)
+        }
+        .pickerStyle(.menu)
         TextField("Kitabın adı", text: $sourceTitle)
         TextField("Toplam sayfa", text: $pageCount).keyboardType(.numberPad)
         Button("Kaydet", action: addSource).fontWeight(.semibold).disabled(course.isEmpty)
@@ -605,10 +619,6 @@ struct StudyPilotView: View {
             }
             .buttonStyle(.bordered)
         }
-        HStack {
-            Text("Klavye açılmazsa:").font(.caption).foregroundStyle(Theme.muted)
-            ScreenKeyboardButton(text: $bulkText, title: "İçindekiler")
-        }
         TextEditor(text: $bulkText).frame(minHeight: 140)
             .onChange(of: bulkText) { _, _ in bulkPreview = nil; bulkPackage = nil }
         Button("Önizle") { previewBulk() }.disabled(sourceID == nil || bulkText.isEmpty)
@@ -741,8 +751,11 @@ struct StudyPilotView: View {
         }
         do {
             let item = StudySourceDraft(id: UUID(), title: sourceTitle, course: course, group: group, pageCount: try number(pageCount))
-            let catalog = try StudyCatalog(sources: workspace.journal.catalog.sources + [item], topics: workspace.journal.catalog.topics)
-            if commit({ try $0.updateCatalog(catalog) }) { sourceID = item.id; sourceTitle = ""; course = ""; pageCount = "" }
+
+
+            _ = try StudyCatalog(sources: workspace.journal.catalog.sources + [item], topics: workspace.journal.catalog.topics)
+            let questions = questionBook
+            if commit({ try $0.addBook(item, questionBook: questions) }) { sourceID = item.id; sourceTitle = ""; course = ""; pageCount = "" }
         } catch { message = "Kaynak adı, ders ve sayfa sayısını kontrol et." }
     }
     private func addTopic() {
@@ -753,15 +766,6 @@ struct StudyPilotView: View {
             let catalog = try StudyCatalog(sources: workspace.journal.catalog.sources, topics: workspace.journal.catalog.topics + [item])
             if commit({ try $0.updateCatalog(catalog) }) { topicID = item.id; topicTitle = ""; topicFirst = ""; topicLast = "" }
         } catch { message = "Konu adını ve sayfa aralığını kontrol et." }
-    }
-
-
-
-
-
-    private func freeSessionPhase(for source: UUID) -> PilotStudyPhase? {
-        guard let day = try? LocalDay(planningDayContaining: Date(), in: .current) else { return nil }
-        return workspace.fillingPhase(for: RecordID(source), on: day)
     }
     private enum InputError: Error { case incomplete }
     private func number(_ text: String) throws -> Int? {
@@ -777,13 +781,13 @@ struct StudyPilotView: View {
 
 enum StudyPilotPage: Hashable {
 
-    case library, reviews, wrong, history, route
+    case library, reviews, wrong, history
+
 
 
     case catalog, addBook, addTopic, bulk, bookOrder, fill, plan, book(UUID)
-    case reviewAdd, record, mockExams
-
     case roadmap, contentGoal, progress
+    case reviewAdd, record, mockExams
 
     case cards, cardStudy, cardDeck(UUID), cardFree(deck: UUID?, topic: UUID?)
 
@@ -793,13 +797,12 @@ enum StudyPilotPage: Hashable {
         case .reviews: return "Tekrarlar"
         case .wrong: return "Yanlış defteri"
         case .history: return "Kayıtlar"
-        case .route: return "Yol haritası"
         case .catalog: return "Kaynaklar ve konular"
         case .addBook: return "Kitap ekle"
         case .addTopic: return "Konu ekle"
         case .bulk: return "Toplu konu ekle"
         case .bookOrder: return "Kitap sırası"
-        case .fill: return "Doldurma"
+        case .fill: return "Kitap sırası"
         case .plan: return "Çalışma önerisi"
         case .book: return "Kitap"
         case .reviewAdd: return "Tekrar ekle"
@@ -830,8 +833,10 @@ private struct StudyRecordEditForm: View {
     var completedBlocks: Set<PilotReviewSubject> = []
 
     var pageCount: Int? = nil
+    let journal: PilotStudyJournal
     let save: (StudyWorkRecord) throws -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var minutes: String
     @State private var first: String
     @State private var last: String
     @State private var correct: String
@@ -843,12 +848,14 @@ private struct StudyRecordEditForm: View {
 
     init(record: StudyWorkRecord, openBlocks: Set<PilotReviewSubject> = [],
          completedBlocks: Set<PilotReviewSubject> = [], pageCount: Int? = nil,
-         save: @escaping (StudyWorkRecord) throws -> Void) {
+         journal: PilotStudyJournal, save: @escaping (StudyWorkRecord) throws -> Void) {
         self.record = record
         self.openBlocks = openBlocks
         self.completedBlocks = completedBlocks
         self.pageCount = pageCount
+        self.journal = journal
         self.save = save
+        _minutes = State(initialValue: Self.minutes(of: record))
         _first = State(initialValue: record.pages.map { String($0.first) } ?? "")
         _last = State(initialValue: record.pages.map { String($0.last) } ?? "")
         _correct = State(initialValue: record.questions.map { String($0.correct) } ?? "")
@@ -861,8 +868,16 @@ private struct StudyRecordEditForm: View {
     var body: some View {
         NavigationStack {
             Form { Group {
-                Text("Gün, kaynak, konu ve doğrulanmış süre korunur.")
-                    .font(.caption).foregroundStyle(Theme.muted)
+                if StudyRecordCorrection.canChangeTime(record, in: journal) {
+                    LabeledContent("Süre (dakika)") {
+                        TextField("Dakika", text: $minutes).keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                    }
+                    Text("Gün, kaynak ve konu korunur. Süreyi elle girdiğin için düzeltebilirsin; 0 yazarsan toplama girmez.")
+                        .font(.caption).foregroundStyle(Theme.muted)
+                } else {
+                    Text("Gün, kaynak, konu ve doğrulanmış süre korunur.")
+                        .font(.caption).foregroundStyle(Theme.muted)
+                }
                 TextField("Gerçek ilk sayfa", text: $first).keyboardType(.numberPad)
                 TextField("Gerçek son sayfa", text: $last).keyboardType(.numberPad)
                 if let preview = pagePreview {
@@ -887,6 +902,10 @@ private struct StudyRecordEditForm: View {
                 Button("Tamam", role: .cancel) { message = nil }
             } message: { Text(message ?? "") }
         }
+    }
+
+    private static func minutes(of record: StudyWorkRecord) -> String {
+        record.totalSeconds.map { String(Int(($0 / 60).rounded())) } ?? ""
     }
 
     private enum InputError: Error { case invalid }
@@ -920,7 +939,13 @@ private struct StudyRecordEditForm: View {
             case let (a?, b?, c?): questions = try QuestionResult(correct: a, incorrect: b, blank: c)
             default: throw InputError.invalid
             }
-            let updated = try StudyRecordCorrection.updating(record, pages: pages, questions: questions,
+
+            var timed = record
+            if StudyRecordCorrection.canChangeTime(record, in: journal), minutes != Self.minutes(of: record) {
+                guard let value = try number(minutes) else { throw InputError.invalid }
+                timed = try StudyRecordCorrection.changingTime(record, minutes: value, in: journal)
+            }
+            let updated = try StudyRecordCorrection.updating(timed, pages: pages, questions: questions,
                 recall: RecallRating(rawValue: recall), note: note)
             try save(updated)
             dismiss()

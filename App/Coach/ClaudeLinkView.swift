@@ -95,7 +95,7 @@ struct ClaudeLinkView: View {
                     Toggle("TUS çalışma kayıtlarım (son 7 gün, notlarıyla)", isOn: toggle(.study))
                     Toggle("Takvimim (yaklaşan olaylar)", isOn: toggle(.calendar))
                     Toggle("Koçun öğrendiği notlarım", isOn: toggle(.notes))
-                    Button { preview = link.summary(link.share)?.text ?? "Özet hazır değil." } label: {
+                    Button { preview = link.summaryPreview() ?? "Özet hazır değil." } label: {
                         Label("Gönderilecek metni göster", systemImage: "eye")
                     }
                 } header: { Text("Claude'a ne gidecek") } footer: {
@@ -382,10 +382,12 @@ struct DayProposalSheet: View {
 
                     Section { Text("\(TodayText.dayName(p.day)) gününe kaydedilir; bugünün listesi ve planı değişmez. Günü gelince Bugün'de görünür.") }
                 }
-                if !p.draft.assumptions.isEmpty || !p.draft.notes.isEmpty {
+
+                let notes = p.draft.notes.filter { !p.draft.changes.contains($0) }
+                if !p.draft.assumptions.isEmpty || !notes.isEmpty {
                     Section("Bilmen gerekenler") {
                         ForEach(p.draft.assumptions, id: \.self) { Label($0, systemImage: "lightbulb") }
-                        ForEach(p.draft.notes, id: \.self) { Label($0, systemImage: "info.circle") }
+                        ForEach(notes, id: \.self) { Label($0, systemImage: "info.circle") }
                     }
                 }
                 let planChanges = p.diff.map(TodayText.diffSummary) ?? []

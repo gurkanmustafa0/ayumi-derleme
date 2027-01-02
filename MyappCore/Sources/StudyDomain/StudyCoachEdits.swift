@@ -110,16 +110,9 @@ extension PilotStudyWorkspace {
         guard !catalog.sources.contains(where: { StudyCoachEdit.key($0.title) == StudyCoachEdit.key(title) }) else {
             throw StudyCoachRefusal("\"\(title)\" adlı bir kitap zaten var.")
         }
-        let next = try StudyCatalog(sources: catalog.sources + [StudySourceDraft(id: id, title: title, course: course,
-                                                                                 group: group, pageCount: pages)],
-                                    topics: catalog.topics)
-        if questionBook {
-            var stage = fillStage ?? PilotFillStage()
-            stage = stage.updatingBook(id) { $0.kind = .questions }
-            try updateCatalog(next, fillStage: stage)
-        } else {
-            try updateCatalog(next)
-        }
+
+        try addBook(StudySourceDraft(id: id, title: title, course: course, group: group, pageCount: pages),
+                    questionBook: questionBook)
         return id
     }
 
@@ -164,6 +157,7 @@ extension PilotStudyWorkspace {
         let plan = bookPlan ?? PilotBookPlan(order: [])
         switch status {
         case .main:
+            guard !isQuestionBook(b.id) else { throw StudyCoachRefusal("\"\(b.title)\" soru kitabı; çalışma sırasına girmez.") }
             let shelf = StudyBookShelf.make(try StudyBookFacts.read(self, on: day))
             let done = Set(shelf.books.filter(\.isFinished).map(\.id.rawValue))
             guard !done.contains(b.id) else { throw StudyCoachRefusal("\"\(b.title)\" bitmiş görünüyor; önce bitti işaretini kaldır.") }
@@ -183,15 +177,21 @@ extension PilotStudyWorkspace {
         for n in names {
             let b = try coachBook(n)
             guard !ids.contains(b.id) else { throw StudyCoachRefusal("\"\(b.title)\" sırada iki kez var.") }
-            if fill, fillStage?.kind(b.id) == .questions {
-                throw StudyCoachRefusal("\"\(b.title)\" soru kitabı; doldurma sırasına girmez.")
+            if isQuestionBook(b.id) {
+                throw StudyCoachRefusal("\"\(b.title)\" soru kitabı; " + (fill ? "doldurma" : "çalışma") + " sırasına girmez.")
             }
             ids.append(b.id)
         }
         if fill {
-            try editFill { $0.settingOrder(ids) }
+
+
+
+            var next = self
+            try next.editFill { $0.settingOrder(ids) }
+            try next.setStudyOrder(ids + next.studyOrder.filter { !ids.contains($0) })
+            self = next
         } else {
-            try setBookPlan((bookPlan ?? PilotBookPlan(order: [])).replacingOrder(ids))
+            try setStudyOrder(ids)
         }
     }
 
@@ -375,6 +375,26 @@ extension PilotStudyWorkspace {
             if StudyCoachEdit.openSession(projection) != nil {
                 throw StudyCoachRefusal("Açık bir TUS sayacı var; süresi henüz kaydedilmedi. Önce onu bitirip kaydet ya da sil, sonra söylediğin süreyi yaz.")
             }
+
+
+
+
+
+
+
+
+
+            if let twin = projection.records.first(where: {
+                $0.day == day
+                    && ($0.sourceID.rawValue == b.id || named == nil || UnassignedStudy.isUnassigned($0.sourceID.rawValue))
+                    && Int((StudyDayShare.total($0.secondsByPhase) / 60).rounded()) == minutes
+                    && ($0.topicID == nil || t == nil || $0.topicID?.rawValue == t?.id)
+                    && ($0.pages == nil || pages == nil || $0.pages == pages)
+            }) {
+                let how = ChatStudyTime.isSaid(twin, in: projection) ? "elle söylenmiş" : "kayıtlı"
+                let of = journal.catalog.sources.first { $0.id == twin.sourceID.rawValue }?.title ?? b.title
+                throw StudyCoachRefusal("\(day.description) günü \"\(of)\" için \(minutes) dk zaten \(how); aynı çalışma olabilir diye ikinci kez yazmadım. Gerçekten ayrı bir çalışmaysa TUS ekranındaki kayıt formundan elle ekle.")
+            }
             let p = phase ?? fillingPhase(for: RecordID(b.id), on: day)
                 ?? (named == nil ? UnassignedStudy.phase : .bookFilling)
             seconds[p.domain] = TimeInterval(minutes * 60)
@@ -501,14 +521,15 @@ extension PilotStudyWorkspace {
 
 
     public mutating func coachAddWrong(book: String, topic: String?, question: String, answer: String,
-                                       reason: PilotWrongReason?, asCard: Bool, on day: LocalDay) throws {
+                                       reason: PilotWrongReason?, asCard: Bool, on day: LocalDay,
+                                       ids: WrongQuestionIDs = WrongQuestionIDs()) throws {
         let b = try coachBook(book)
         let t = try topic.map { try coachChapter(b, $0, mainOnly: false) }
         if asCard, question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             throw StudyCoachRefusal("Kart için soru metni gerekli.")
         }
         try addWrongQuestion(WrongQuestionDraft(sourceID: b.id, topicID: t?.id, day: PilotStudyDay(day), question: question,
-                                                answer: answer, reason: reason, asCard: asCard), ids: WrongQuestionIDs())
+                                                answer: answer, reason: reason, asCard: asCard), ids: ids)
     }
 
 
@@ -573,7 +594,7 @@ extension PilotStudyWorkspace {
 
     public mutating func coachSetBookKind(book: String, questions: Bool) throws {
         let b = try coachBook(book)
-        try editFill { $0.updatingBook(b.id) { $0.kind = questions ? .questions : nil } }
+        try setBookKind(b.id, questions: questions)
     }
 
 
@@ -640,8 +661,37 @@ extension PilotStudyWorkspace {
         }
     }
 
-    public mutating func coachSetFillTarget(_ day: LocalDay?) throws {
-        try editFill { $0.settingTarget(day) }
+
+
+
+
+
+    public mutating func coachSetFillTarget(_ day: LocalDay?, book: String? = nil, on today: LocalDay) throws {
+        let id = try coachFillTargetBook(book, on: today)
+        guard fillStage?.book(id)?.target != day.map(PilotStudyDay.init) else {
+            throw StudyCoachRefusal(day == nil ? "Bu kitabın hedef günü yok." : "Bu kitabın hedef günü zaten o gün.")
+        }
+        try setBookTarget(day, source: id)
+    }
+
+    private func coachFillTargetBook(_ book: String?, on today: LocalDay) throws -> UUID {
+        if let book, !book.isEmpty {
+            let b = try coachBook(book)
+            guard !isQuestionBook(b.id) else { throw StudyCoachRefusal("\"\(b.title)\" soru kitabı; hedef günü konu kitabına verilir.") }
+            return b.id
+        }
+        guard let now = try fillProgress(on: today).current else {
+            throw StudyCoachRefusal("Doldurulan bir kitap yok; hedef günü kitabın sayfasından verilir.")
+        }
+        return now.rawValue
+    }
+
+
+
+    public func coachFillTargetStamp(book: String?, on today: LocalDay) -> String? {
+        guard let id = try? coachFillTargetBook(book, on: today) else { return nil }
+        let t = fillStage?.book(id)?.target
+        return "fillTarget|\(id.uuidString)|" + (t.map { "\($0.year)-\($0.month)-\($0.day)" } ?? "-")
     }
 
 
@@ -721,10 +771,25 @@ public enum StudyCoachLines {
         out.append(head)
 
         let fill = StudyFillProgress.make(facts)
+        let shelf = StudyBookShelf.make(facts)
+
+
+        let evidence = StudyCoachEstimateEvidence.make(facts: facts, shelf: shelf, fill: fill)
+
+
+
+
+
+        var fillLine: String?
+        var books: [(rank: Int, line: String)] = []
         if fill.isTracked {
             var parts: [String] = []
-            if let left = fill.totalLeft { parts.append("toplam kalan " + short(left)) }
-            if let count = fill.totalVideoCountRemaining { parts.append("toplam kalan \(count) video") }
+
+
+            let now = fill.current.flatMap(fill.book)
+            if let now, let title = catalog.sources.first(where: { $0.id == now.id.rawValue })?.title {
+                parts.append("şimdiki kitap \(title)" + (now.left.map { ", kalan " + short($0) } ?? ", kalan süresi bilinmiyor"))
+            }
             if let count = fill.videoCountPlan {
                 parts.append("bugünkü kaydedilen adet \(count.recordedToday)/\(count.goal); dakika bütçesinden ayrı")
             }
@@ -733,15 +798,20 @@ public enum StudyCoachLines {
                 parts.append(fill.targetPassed ? "hedef \(t.description) geçti" : "hedef \(t.description)")
                 if let per = fill.perDayForTarget { parts.append("günde \(short(per)) gerekiyor") }
             }
-            if let f = fill.finish { parts.append("bu hızla \(f.description)") }
+            if let f = now?.finish { parts.append("bu hızla \(f.description)") }
             if fill.todayMinutes > 0 { parts.append("bugün \(short(fill.todayMinutes)) video") }
-            out.append("Doldurma: " + (parts.isEmpty ? "başladı" : parts.joined(separator: ", ")))
+            parts += evidence.fillParts
+            fillLine = "Doldurma: " + (parts.isEmpty ? "başladı" : parts.joined(separator: ", "))
         }
-        let shelf = StudyBookShelf.make(facts)
-        for source in catalog.sources.prefix(bookLimit) {
+
+
+
+        for source in catalog.sources {
             let id = RecordID(source.id)
             var parts: [String] = []
+            var rank = 2
             if let s = shelf.books.first(where: { $0.id == id }) {
+                if s.role == .main { rank = 0 }
                 switch s.role {
                 case .main: parts.append("ana kitap")
                 case .finished: parts.append("ilk tur bitti")
@@ -761,6 +831,7 @@ public enum StudyCoachLines {
                 } else if b.isDone {
                     parts.append("dolduruldu")
                 } else if fill.isTracked && (b.byChapter || b.watched > 0 || b.left != nil || b.videoMinutes != nil || b.videoCount != nil || b.watchedVideoCount != nil) {
+                    rank = min(rank, 1)
                     var f: [String] = []
                     if !b.chapters.isEmpty { f.append("\(b.filledChapters)/\(b.chapters.count) bölüm dolu") }
                     if let left = b.left { f.append("kalan " + (b.leftIsApproximate ? "~" : "") + short(left)) }
@@ -777,9 +848,9 @@ public enum StudyCoachLines {
                     parts.append("doldurma " + f.joined(separator: ", "))
                 }
             }
-            out.append(source.title + (parts.isEmpty ? "" : ": " + parts.joined(separator: "; ")))
+            parts += evidence.bookParts[id] ?? []
+            books.append((rank, source.title + (parts.isEmpty ? "" : ": " + parts.joined(separator: "; "))))
         }
-        if catalog.sources.count > bookLimit { out.append("(\(catalog.sources.count - bookLimit) kitap daha)") }
 
         if let plan {
             let items = plan.items.prefix(8).map { item -> String in
@@ -817,6 +888,11 @@ public enum StudyCoachLines {
         }
         if !names.isEmpty { reviews += ": " + names.joined(separator: ", ") }
         out.append(reviews)
+        if let fillLine { out.append(fillLine) }
+
+        let ranked = (0...2).flatMap { rank in books.filter { $0.rank == rank }.map(\.line) }
+        out += ranked.prefix(bookLimit)
+        if ranked.count > bookLimit { out.append("(\(ranked.count - bookLimit) kitap daha)") }
         return out
     }
 

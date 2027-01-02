@@ -98,6 +98,9 @@ enum CoachVault {
     private enum ReadStatus { case found(Data), missing, failed }
 
     private static func readStatus(_ account: String) -> ReadStatus {
+        #if AYUMI_SHOTS
+        if let file = ShotCoach.vaultFile(account) { return (try? Data(contentsOf: file)).map { .found($0) } ?? .missing }
+        #endif
         var query = base(account)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -115,6 +118,12 @@ enum CoachVault {
 
     @discardableResult
     private static func write(_ data: Data, account: String) -> Bool {
+        #if AYUMI_SHOTS
+        if let file = ShotCoach.vaultFile(account) {
+            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            return (try? data.write(to: file, options: .atomic)) != nil
+        }
+        #endif
         let query = base(account)
         let update: [String: Any] = [kSecValueData as String: data]
         let status = SecItemUpdate(query as CFDictionary, update as CFDictionary)

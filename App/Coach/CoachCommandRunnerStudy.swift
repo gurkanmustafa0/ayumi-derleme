@@ -16,7 +16,7 @@ import MemoryAI
 
 
 extension CoachCommandRunner {
-    func runStudy(_ c: CoachCommand) -> String? {
+    func runStudy(_ c: CoachCommand, pastExpected: String? = nil) -> String? {
         guard let day = try? LocalDay(planningDayContaining: Date(), in: .current) else { return "Gün okunamadı." }
         let book = c.string("book") ?? ""
         let chapter = c.string("chapter")
@@ -59,6 +59,14 @@ extension CoachCommandRunner {
                 return studyApply { try $0.coachStartTimer(book: book, topic: c.string("topic"), phase: phase, clock: clock, day: day) }
             case "duraklat": return studyApply { try $0.coachControlTimer(pause: true, clock: clock) }
             case "devam": return studyApply { try $0.coachControlTimer(pause: false, clock: clock) }
+            case "bitir" where c.string("stoppedAt") != nil:
+
+
+
+                guard let minute = CoachCommand.minute(c.string("stoppedAt")) else { return "Saat anlaşılamadı." }
+                guard let study, let timer = study.openTimer, timer.status != .finished else { return "Açık bir TUS sayacı yok." }
+                study.stopProposal = .init(session: timer.sessionID.rawValue, minute: minute)
+                return "Bitişi onaylaman için sayfayı açtım. Sen onaylayana kadar hiçbir şey yazılmadı, sayaç da durmadı."
             case "bitir":
                 return studyApply {
                     _ = try $0.coachFinishTimer(clock: clock, day: day, first: c.int("firstPage"), last: c.int("lastPage"),
@@ -89,6 +97,17 @@ extension CoachCommandRunner {
                                        correct: c.int("correct"), incorrect: c.int("incorrect"), blank: c.int("blank"),
                                        note: c.string("note"), minutes: c.minutes, chatOnly: chatOnly)
             }
+        case .attributePastReview:
+            guard !fromAfar, let expected = pastExpected, c.checked(today: day) == c,
+                  let d = CoachCommand.day(c.date), let moved = c.minutes,
+                  let operation = CoachOperation.nextID() else { return "Geçmiş süre aktarımı yalnız doğrulanmış ve onaylanmış işlem kartından yapılabilir." }
+            let recall = c.int("recall").flatMap { RecallRating(rawValue: $0) }
+            if c.args["recall"] != nil && recall == nil { return "Hatırlama puanı doğrulanamadı." }
+            return studyApply {
+                _ = try $0.coachAttributePastReview(book: book, target: Self.reviewTarget(c), on: d,
+                                                    originalMinutes: c.int("sourceMinutes"), movedMinutes: moved,
+                                                    recall: recall, expectedStamp: expected, operation: operation, planReview: next)
+            }
         case .completeReview:
             guard let recall = c.int("recall") else { return "Eksik bilgi." }
             let onlyDue = fromAfar
@@ -108,9 +127,14 @@ extension CoachCommandRunner {
             case "diger": .other
             default: nil
             }
+
+
+            let ids = WrongQuestionIDs(operation: CoachOperation.nextID() ?? UUID(),
+                                       note: CoachOperation.nextID() ?? UUID(),
+                                       deck: CoachOperation.nextID() ?? UUID())
             return studyApply {
                 try $0.coachAddWrong(book: book, topic: c.string("topic"), question: c.string("question") ?? "",
-                                     answer: c.string("answer") ?? "", reason: reason, asCard: c.bool("asCard") == true, on: day)
+                                     answer: c.string("answer") ?? "", reason: reason, asCard: c.bool("asCard") == true, on: day, ids: ids)
             }
         case .askAgain:
             guard let course = c.string("course"), let question = c.string("question"), let answer = c.string("answer") else { return "Eksik bilgi." }
@@ -184,7 +208,7 @@ extension CoachCommandRunner {
             if c.date == nil, c.bool("clear") != true { return "Eksik bilgi." }
             let target = CoachCommand.day(c.date)
             if c.date != nil, target == nil { return "Tarih anlaşılamadı." }
-            return studyApply { try $0.coachSetFillTarget(target) }
+            return studyApply { try $0.coachSetFillTarget(target, book: c.string("book"), on: day) }
         case .setQuestionCounts:
             guard let chapter else { return "Eksik bilgi." }
             return studyApply { try $0.coachSetQuestionCounts(book: book, chapter: chapter, mustKnow: c.int("mustKnow"),
@@ -231,8 +255,12 @@ extension CoachCommandRunner {
     static func studyProblem(_ error: Error) -> String {
         switch error {
         case let r as StudyCoachRefusal: return r.message
+        case PastReviewAttributionError.operationAlreadyUsed:
+            return "Bu işlem kimliği daha önce kullanılmış; bu denemede yeni kayıt yazılmadı. Kayıtlarını kontrol et."
         case PilotStudyOwnerError.staleWorkspace, PilotStudyOwnerError.changedOnDisk:
             return "TUS verisi bu arada değişti; hiçbir şey yazılmadı. Yeniden dene."
+        case UnassignedStudyError.alreadyWritten:
+            return "Bu işlerden birinin süresi bu arada yazılmış; yeni süre eklenmedi. TUS › Kayıtlar'dan bak."
         case is CardStoreError, is PilotCardError: return TUSCards.problemText(error)
         default: return "TUS'ta kaydedilemedi; hiçbir şey yazılmadı."
         }

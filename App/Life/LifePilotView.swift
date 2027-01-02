@@ -27,7 +27,6 @@ struct LifePilotView: View {
     @State private var showTargets = false
     @State private var showRecipes = false
     @State private var showWaterEdit = false
-    @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 360
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -53,6 +52,7 @@ struct LifePilotView: View {
             }
             .navigationTitle("Yaşam")
             .toolbar(model.loadProblem == nil ? .hidden : .automatic, for: .navigationBar)
+            .modifier(LifeRootOpener(on: model.loadProblem == nil))
             .sheet(isPresented: $showLayout) { LifeLayoutSheet(layout: $layout) }
             .sheet(item: $editingCard) { kind in LifeCardEditorSheet(layout: $layout, kind: kind) }
             .sheet(isPresented: $showTargets) { NutritionTargetsSheet(model: model) }
@@ -499,8 +499,6 @@ struct LifePilotView: View {
                     Label("Bugünkü kayıt tamam", systemImage: "checkmark.seal")
                 }
                 .buttonStyle(.bordered)
-                Text("İsteğe bağlı. İşaretlemezsen gün \"kısmi\" görünür; ortalamalara yalnız tamam günler girer.")
-                    .font(.caption).foregroundStyle(Theme.muted)
             }
         }
     }
@@ -543,9 +541,18 @@ struct MealDraft: Identifiable {
     var fat: Double?
     var estimate = false
 
+
+    var timed = true
+    var time = Date()
+    var openedTimed = true
+    var openedMinute: Int?
+
     init() {}
 
     init(_ meal: LifePilotState.MealRecord) {
+        timed = meal.eatenMinute != nil
+        openedTimed = timed
+        openedMinute = meal.eatenMinute
         mealID = meal.id
         title = meal.title
         protein = meal.proteinGrams
@@ -573,6 +580,11 @@ struct MealSheet: View {
     @State private var portions = 1.0
 
     @State private var selectedRecipeID: UUID?
+
+    @State private var openedNow = 0
+
+
+    @State private var mealNamesOpen = false
     @Environment(\.dismiss) private var dismiss
 
     static let meals: [String] = ["Kahvaltı", "Öğle", "Akşam", "Ara öğün", "Protein içeceği"]
@@ -597,33 +609,58 @@ struct MealSheet: View {
                         .padding(.vertical, 4)
                     } header: {
                         Text("Son yediklerin")
-                    } footer: {
-                        Text("Dokununca değerler aşağıya dolar; istersen değiştirip kaydet.")
                     }
                 }
                 if draft.mealID == nil, !model.recipes.isEmpty {
                     recipeSection
                 }
-                Section("Hangi öğün?") {
-                    ChoiceChips(options: Self.meals.map { QuickOption(title: $0) }, selected: draft.title) { draft.title = $0 }
-                    OptionalTextEntry(title: "Kendi adını yaz", prompt: "Örn. Tavuklu salata", text: $draft.title)
+                Section {
+                    Button { withAnimation { mealNamesOpen.toggle() } } label: {
+                        HStack(spacing: 8) {
+                            Text("Hangi öğün?").foregroundStyle(Theme.text)
+                            Spacer(minLength: 8)
+                            let name = draft.title.trimmingCharacters(in: .whitespaces)
+                            Text(name.isEmpty ? "Seç" : name).foregroundStyle(Theme.muted).lineLimit(1)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                                .rotationEffect(.degrees(mealNamesOpen ? 90 : 0))
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("meal-name-row")
+                    .accessibilityValue(mealNamesOpen ? "açık" : "kapalı")
+                    if mealNamesOpen {
+                        ChoiceChips(options: Self.meals.map { QuickOption(title: $0) }, selected: draft.title) {
+                            draft.title = $0
+                            withAnimation { mealNamesOpen = false }
+                        }
+                        OptionalTextEntry(title: "Kendi adını yaz", prompt: "Örn. Tavuklu salata", text: $draft.title)
+                    }
                 }
                 Section {
-                    AmountStepper(title: "Protein", unit: "g", value: $draft.protein, steps: [5, 20],
-                                  range: 0...MealLog.maximumProteinGrams, start: 20)
-                    AmountStepper(title: "Kalori", unit: "kcal", value: $draft.kcal, steps: [50, 200],
-                                  range: 0...MealLog.maximumKilocalories, start: 400)
-                    AmountStepper(title: "Karbonhidrat", unit: "g", value: $draft.carbs, steps: [5, 20],
-                                  range: 0...MealLog.maximumCarbsGrams, start: 40)
-                    AmountStepper(title: "Yağ", unit: "g", value: $draft.fat, steps: [5, 10],
-                                  range: 0...MealLog.maximumFatGrams, start: 15)
+                    AmountStepper(title: "Protein", unit: "g", value: $draft.protein,
+                                  range: 0...MealLog.maximumProteinGrams, typedOnly: true)
+                    AmountStepper(title: "Kalori", unit: "kcal", value: $draft.kcal,
+                                  range: 0...MealLog.maximumKilocalories, typedOnly: true)
+                    AmountStepper(title: "Karbonhidrat", unit: "g", value: $draft.carbs,
+                                  range: 0...MealLog.maximumCarbsGrams, typedOnly: true)
+                    AmountStepper(title: "Yağ", unit: "g", value: $draft.fat,
+                                  range: 0...MealLog.maximumFatGrams, typedOnly: true)
                     Toggle("Tahmini değer", isOn: $draft.estimate)
-                } footer: {
-                    Text("Bilmediğin değeri \"Bilinmiyor\" bırak; sıfır sayılmaz.")
+                }
+                Section {
+                    Toggle("Yeme saati belli", isOn: $draft.timed)
+                    if draft.timed {
+                        DatePicker("Saat", selection: $draft.time, displayedComponents: .hourAndMinute)
+                    }
                 }
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
             }.listRowBackground(Theme.card) }
             .themedList()
+            .onAppear {
+                draft.time = draft.openedMinute.map(model.date(atMinute:)) ?? Date()
+                openedNow = model.minute(of: draft.time)
+            }
             .navigationTitle(draft.mealID == nil ? "Öğün ekle" : "Öğünü düzenle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -655,8 +692,6 @@ struct MealSheet: View {
             .padding(.vertical, 4)
         } header: {
             Text("Tariflerim")
-        } footer: {
-            Text("Porsiyonu seç, tarife dokun: değerler aşağıya dolar. Sonra porsiyonu değiştirirsen yeniden hesaplanır.")
         }
         .onChange(of: portions) { _, _ in
             if let id = selectedRecipeID, let recipe = model.recipes.first(where: { $0.id == id }) { fill(recipe) }
@@ -676,8 +711,12 @@ struct MealSheet: View {
             problem = "Bir öğün seç ya da bir değer gir."
             return
         }
+
+        let shown = draft.timed ? model.minute(of: draft.time) : nil
+        let opened = draft.openedTimed ? (draft.openedMinute ?? openedNow) : nil
+        let ownTime: Int?? = shown == opened ? nil : .some(shown)
         if model.saveMeal(id: draft.mealID, title: draft.title, protein: draft.protein, kcal: draft.kcal,
-                          carbs: draft.carbs, fat: draft.fat, estimate: draft.estimate) {
+                          carbs: draft.carbs, fat: draft.fat, estimate: draft.estimate, byHand: true, ownTime: ownTime) {
             dismiss()
         } else {
             problem = model.message
@@ -873,12 +912,9 @@ struct LifeTextField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.subheadline.weight(.semibold))
-            HStack {
-                TextField(title, text: $text, prompt: Text(prompt))
-                    .padding(10)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.4)))
-                ScreenKeyboardButton(text: $text, title: title, multiline: false)
-            }
+            TextField(title, text: $text, prompt: Text(prompt))
+                .padding(10)
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.4)))
         }
     }
 }
@@ -1230,5 +1266,13 @@ struct LifeAmountDetail: View {
         let saved = model.saveCustomAmount(n, correction: correction, water: kind == .water,
             expectedDay: shownDay, expectedWater: shownValue, expectedPractice: shownPractice)
         if saved { dismiss() } else { problem = model.message ?? "Kaydedilemedi." }
+    }
+}
+
+
+private struct LifeRootOpener: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.sidebarOpener() } else { content }
     }
 }

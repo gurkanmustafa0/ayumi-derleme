@@ -69,8 +69,8 @@ extension CoachCommandRunner {
             return Self.stampOne("period|" + period.id.uuidString, found)
         case .habitDone:
             guard let title = c.cleanTitle else { return nil }
-            let found = today.habitsToday.filter { Self.same($0.item.task.title, title) }
-            let marks = found.map { HabitMark(item: $0.item, done: $0.done, byRecord: $0.doneByRecord) }
+            let found = (today.habitsToday + today.flexHabitsToday).filter { Self.same($0.item.task.title, title) }
+            let marks = found.map { HabitMark(item: $0.item, done: $0.done, byRecord: $0.doneByRecord, logs: $0.logs.map(\.id)) }
             return Self.stampOne("habit", marks)
         case .addVideo, .setWatched, .setRemaining, .setBookVideo, .setFilled, .setQuestionCounts:
             guard let workspace = study?.workspace else { return nil }
@@ -87,11 +87,35 @@ extension CoachCommandRunner {
     }
 
 
-    static func stampOne<T: Encodable>(_ tag: String, _ found: [T]) -> String? {
-        guard found.count == 1, let one = found.first else {
-            return found.isEmpty ? ClaudeBridge.noTarget : ClaudeBridge.manyTargets
+
+
+
+
+
+
+    func writtenStamp(_ c: CoachCommand) -> String? {
+        switch c.kind {
+        case .editEvent, .removeEvent:
+            guard let title = c.cleanTitle, let day = CoachCommand.day(c.date), let found = life.storedEvents(named: title, on: day) else { return nil }
+            return Self.stampOne("event", found)
+        case .logExercise:
+            guard life.state != nil else { return nil }
+            guard let workout = life.todayWorkout else { return ClaudeBridge.noTarget }
+            return Self.stampOne("workout", [workout])
+        case .setHabit:
+            guard let title = c.cleanTitle, today.state != nil else { return nil }
+            return Self.stampOne("habit", today.routine.items.filter { Self.same($0.task.title, title) })
+        case .closePeriod:
+            guard today.state != nil else { return nil }
+            guard let period = today.goalBook.period else { return ClaudeBridge.noTarget }
+            return Self.stampOne("period", [period])
+        default:
+            return nil
         }
-        return ClaudeBridge.fingerprint(one).map { tag + "|" + $0 }
+    }
+
+    static func stampOne<T: Encodable>(_ tag: String, _ found: [T]) -> String? {
+        ClaudeBridge.stampOne(tag, found)
     }
 }
 
@@ -106,6 +130,7 @@ private struct HabitMark: Encodable {
     let item: DailyRoutine.Item
     let done: Bool
     let byRecord: Bool
+    let logs: [UUID]
 }
 
 

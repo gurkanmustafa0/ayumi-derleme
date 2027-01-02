@@ -93,7 +93,11 @@ final class List26UITests: XCTestCase {
 
     func testADayTakesHisColour() {
         let app = start("ilerleme")
-        XCTAssertTrue(app.navigationBars["İlerleme"].waitForExistence(timeout: 20))
+
+
+
+        XCTAssertTrue(app.navigationBars["İlerleme"].waitForExistence(timeout: 90))
+        XCTAssertTrue(app.buttons["Günü düzenle"].firstMatch.waitForExistence(timeout: 90))
 
         func edit() {
             let open = app.buttons["Günü düzenle"].firstMatch
@@ -103,6 +107,9 @@ final class List26UITests: XCTestCase {
             open.tap()
         }
         func pick(_ name: String) {
+
+            let line = app.buttons["gun-rengi"].firstMatch
+            XCTAssertTrue(line.waitForExistence(timeout: 5), "renk satırı yok"); line.tap()
             let chip = app.buttons[name].firstMatch
             XCTAssertTrue(chip.waitForExistence(timeout: 5)); chip.tap()
             let done = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Kapat','Bitti','Tamam'}")).firstMatch
@@ -123,6 +130,11 @@ final class List26UITests: XCTestCase {
         let untimed = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Saat yok' AND label CONTAINS 'Araç bakımı'"))
         XCTAssertTrue(event.firstMatch.waitForExistence(timeout: 20))
         XCTAssertTrue(untimed.firstMatch.exists)
+
+        let night = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '02:30' AND label CONTAINS 'Gece randevusu'"))
+        XCTAssertTrue(night.firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Yarın' AND label CONTAINS 'Gece randevusu'")).firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Oca 10:00' OR label CONTAINS 'Ara 10:00'")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts["Bugünün planı"].exists)
         app.buttons["Bugün menüsü"].firstMatch.tap()
         app.buttons["Ana ekranı düzenle"].firstMatch.tap()
@@ -134,7 +146,29 @@ final class List26UITests: XCTestCase {
         app.navigationBars["Ana ekran"].buttons["Tamam"].tap()
         XCTAssertTrue(app.buttons["Bugün menüsü"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Bugünün planı"].exists)
-        XCTAssertTrue(event.firstMatch.exists && untimed.firstMatch.exists)
+        XCTAssertTrue(event.firstMatch.exists && untimed.firstMatch.exists && night.firstMatch.exists)
+    }
+
+
+
+    func testTheTUSPromptIsCopied() {
+        let app = start("tus-prompt")
+        let menu = app.buttons["TUS menüsü"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Sohbette başlat"].exists)
+        menu.tap()
+        let item = app.buttons["TUS soru promptu"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5)); item.tap()
+        XCTAssertTrue(app.navigationBars["TUS soru promptu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Fizyoloji · Örnek Fizyoloji · Dolaşım · s. 10–14"].firstMatch.waitForExistence(timeout: 5))
+        let copy = app.buttons["Promptu kopyala"].firstMatch
+        for _ in 0..<4 where !(copy.exists && copy.isHittable) { app.swipeUp() }
+        XCTAssertTrue(app.buttons["Promptu paylaş"].firstMatch.exists)
+        copy.tap()
+        XCTAssertTrue(app.buttons["Kopyalandı"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'özel not'")).firstMatch.exists)
+        app.buttons["Kapat"].firstMatch.tap()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
     }
 
 

@@ -127,6 +127,15 @@ final class NotificationCoordinator {
 
 
 
+    func clearDelivered(source: String) async {
+        let center = UNUserNotificationCenter.current()
+        let ids = await center.deliveredNotifications().map(\.request.identifier)
+            .filter { $0.hasPrefix(Self.prefix + source + ".") }
+        if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
+    }
+
+
+
 
 
     func updateHomeArrival(_ wish: HomeArrival?) async {

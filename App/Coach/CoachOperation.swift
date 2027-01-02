@@ -28,6 +28,16 @@ enum CoachOperation {
     }
 
 
+
+
+    static func outside<T>(_ body: () -> T) -> T {
+        let saved = (card, item, writes)
+        card = nil
+        defer { (card, item, writes) = saved }
+        return body()
+    }
+
+
     static func next() -> OperationID? {
         guard let card else { return nil }
         defer { writes += 1 }

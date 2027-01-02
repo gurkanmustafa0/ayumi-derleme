@@ -81,6 +81,17 @@ public enum SyncModules {
         return last
     }
 
+
+
+
+    public static func summaryBasis(_ state: SyncReplicaState) -> [String: String]? {
+        var out: [String: String] = [:]
+        for (key, record) in state.records where key.recordType == recordType {
+            if let id = record.confirmed?.revision.id { out[key.name] = id.rawValue.uuidString.lowercased() }
+        }
+        return out.isEmpty ? nil : out
+    }
+
     public static func key(_ module: SyncModule) -> SyncKey {
         SyncKey(recordType: recordType, name: name(module))
     }
@@ -272,7 +283,6 @@ public struct SyncRunReport: Equatable, Sendable {
 
     public var reviews: [SyncModule] = []
     public var blockedEpoch: UInt64?
-    public var changedLocally: Bool { !applied.isEmpty }
 }
 
 public enum SyncRunnerError: Error, Equatable, Sendable {

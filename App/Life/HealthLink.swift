@@ -127,6 +127,51 @@ final class HealthLink {
         UserDefaults.standard.set(on, forKey: Key.countWorkouts)
     }
 
+    struct Preview {
+        var day: LocalDay
+        var steps: Int?
+        var energy: Int?
+        var walk: Int?
+        var night: HealthImport.Night?
+        var weight: Double?
+        var workout: Bool
+        var readAt: Date
+        var partial: Bool
+    }
+
+
+    func preview(on day: LocalDay, zone: TimeZone) async throws -> Preview {
+        #if MYAPP_HEALTHKIT && canImport(HealthKit)
+        let epoch = connectionEpoch
+        let now = Date()
+        guard Self.isBuiltIn, isConnected, day <= (try LocalDay(planningDayContaining: now, in: zone)) else {
+            throw CancellationError()
+        }
+        let start = try day.start(in: zone)
+        let until = try day.adding(days: 1).start(in: zone)
+        let end = min(now, until.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60)))
+        let steps = try await optionalSum(.stepCount, unit: .count(), dayStart: start, epoch: epoch)
+        try Task.checkCancellation()
+        let energy = try await optionalSum(.activeEnergyBurned, unit: .kilocalorie(), dayStart: start, epoch: epoch)
+        try Task.checkCancellation()
+        var result = Preview(day: day, steps: steps, energy: energy, walk: nil, night: nil,
+                             weight: nil, workout: false, readAt: now, partial: false)
+        do {
+            let samples = try await read(from: start.addingTimeInterval(-36 * 3600), to: end, epoch: epoch)
+            result.walk = HealthImport.walkMinutes(samples.workouts, on: day, timeZone: zone)
+            result.night = HealthImport.displayNights(samples, now: now, timeZone: zone).first { $0.day == day }
+            result.weight = HealthImport.latestPerDay(samples.bodyMass, timeZone: zone).first { $0.day == day }?.value
+            result.workout = HealthImport.workoutDays(samples.workouts, timeZone: zone).contains(day)
+        } catch is CancellationError { throw CancellationError() }
+        catch { result.partial = true }
+        try checkReadConnection(epoch)
+        try Task.checkCancellation()
+        return result
+        #else
+        throw CancellationError()
+        #endif
+    }
+
 
     func disconnect() {
         connectionEpoch = UUID()
@@ -251,7 +296,7 @@ final class HealthLink {
                 added = []
                 status = "Yeni kayıt yok. " + found
             case .saveFailed:
-                status = "Sağlık verisi okundu ancak kayıtlar kaydedilemedi. Yeniden dene."
+                status = "Sağlık verisi okundu ancak kaydın sonucu doğrulanamadı; bir kısmı yazılmış olabilir. Yaşam'dan kontrol et, sonra yeniden dene."
                 return
             case .unavailable:
                 status = "Yaşam kayıtları şu an kullanılamıyor. Sağlık aktarımı yapılmadı."

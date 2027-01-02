@@ -11,60 +11,43 @@ import SharedKernel
 
 
 
+
 struct TUSSimulationView: View {
 
     let facts: StudySimulation.Facts?
 
-    let measured: StudySimulation.Scenario
-    let measuredNote: String
-    let examText: String
-    @State private var scenario: StudySimulation.Scenario?
-    @AppStorage("tus.simulation") private var saved = ""
+    let ward: Int?
+    let free: Int?
 
-    private var s: StudySimulation.Scenario { scenario ?? (saved.data(using: .utf8).flatMap { try? JSONDecoder().decode(StudySimulation.Scenario.self, from: $0) }) ?? measured }
-    private func set(_ change: (inout StudySimulation.Scenario) -> Void) {
-        var next = s
-        change(&next)
-        scenario = next
-        saved = (try? JSONEncoder().encode(next)).map { String(decoding: $0, as: UTF8.self) } ?? ""
-    }
+    let rhythm: (days: Int, of: Int)?
+
+    var confirmed = false
+    let examText: String
+
+    var openBook: (UUID) -> Void = { _ in }
 
     var body: some View {
         List {
             if let facts {
-                let result = StudySimulation.simulate(facts, s), now = StudySimulation.simulate(facts, measured)
-                Section { answer(result, now) } header: { Text("Sınav: " + examText) }.listRowBackground(Theme.card)
-                Section {
-                    stepper("Staj/ders gününde", TodayText.duration(s.wardMinutes), s.wardMinutes, 0...960, 30) { v in set { $0.wardMinutes = v } }
-                    stepper("Boş günde", TodayText.duration(s.freeMinutes), s.freeMinutes, 0...960, 30) { v in set { $0.freeMinutes = v } }
-                    stepper("Haftada staj/ders günü", "\(s.wardDays) gün", s.wardDays, 0...7, 1) { v in set { $0.wardDays = v } }
-                    stepper("Yılda çalışılmayan gün", "\(s.offPerYear) gün", s.offPerYear, 0...340, 5) { v in set { $0.offPerYear = v } }
-                    stepper("Tekrarlara ayrılan", "%\(s.reviewShare)", s.reviewShare, 0...60, 5) { v in set { $0.reviewShare = v } }
-                    stepper("Sonraki turların uzunluğu", "ilk turun %\(s.laterTour) kadarı", s.laterTour, 20...100, 10) { v in set { $0.laterTour = v } }
-                    if s != measured { Button("Şimdiki temponla başla") { scenario = measured; saved = "" } }
-                } header: { Text("Dene") } footer: { Text(measuredNote + " Burada değiştirdiğin hiçbir şey planını, hedefini ya da kayıtlarını değiştirmez.") }
-                    .listRowBackground(Theme.card)
-                Section("Kitaplar") {
-                    ForEach(result.books) { b in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(b.title)
-                            Text(range(b.early, b.late)).font(.footnote).foregroundStyle(Theme.muted)
-                        }.accessibilityElement(children: .combine)
-                    }
-                    if result.books.isEmpty { Text(unknown > 0 ? "Bilgisi tam olan kitap yok; eksikler aşağıda." : "Bitmemiş kitap görünmüyor.").foregroundStyle(Theme.muted) }
-                }.listRowBackground(Theme.card)
-                let gaps = facts.books.filter { !$0.assumed.isEmpty || !$0.missing.isEmpty }
-                if !gaps.isEmpty || facts.reviewShare == nil {
+                let reading = StudySimulation.reading(facts, ward: ward, free: free, rhythm: rhythm, confirmed: confirmed)
+                Section { answer(reading) } header: { Text("Sınav: " + examText) }.listRowBackground(Theme.card)
+                let missing = reading.gaps.filter { $0.book != nil }
+                if !missing.isEmpty {
                     Section {
-                        ForEach(gaps) { b in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(b.title)
-                                if !b.missing.isEmpty { Text("Hesaba katılamadı: " + b.missing.joined(separator: ", ")).font(.footnote).foregroundStyle(Theme.warning) }
-                                if !b.assumed.isEmpty { Text("Varsayım: " + b.assumed.joined(separator: ", ")).font(.footnote).foregroundStyle(Theme.muted) }
+                        ForEach(missing) { g in
+                            Button { if let id = g.book { openBook(id) } } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(g.title).foregroundStyle(Theme.text)
+                                        Text(g.text).font(.footnote).foregroundStyle(Theme.warning)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                                }
                             }
+                            .accessibilityHint("Kitabın sayfasını açar")
                         }
-                        if facts.reviewShare == nil { Text("Tekrarlara ayırdığın pay henüz ölçülemiyor; %20 varsaydım.").font(.footnote).foregroundStyle(Theme.muted) }
-                    } header: { Text("Belirsiz olanlar") } footer: { Text("Eksikler tamamlandıkça tarih aralığı daralır.") }.listRowBackground(Theme.card)
+                    } header: { Text("Eksik bilgi") }.listRowBackground(Theme.card)
                 }
             } else {
                 ContentUnavailableView("Simülasyon için veri yok", systemImage: "chart.line.uptrend.xyaxis",
@@ -72,54 +55,123 @@ struct TUSSimulationView: View {
             }
         }
         .themedList()
+
+        .onAppear { UserDefaults.standard.removeObject(forKey: "tus.simulation") }
     }
 
-    private var unknown: Int { facts?.books.filter { !$0.missing.isEmpty }.count ?? 0 }
-
-
-    private func verdict(_ r: StudySimulation.Result) -> String {
-        if r.onTrack == false { return "Bu tempoyla ilk tur sınava yetişmiyor." }
-        if unknown > 0 { return "Kesin değil: \(unknown) kitap hesaba tam katılamadı." }
-        return r.onTrack == true ? "Bu tempoyla ilk tur sınavdan önce biter." : "Sınırda: hızına göre yetişebilir de yetişmeyebilir de."
-    }
-
-    @ViewBuilder private func answer(_ r: StudySimulation.Result, _ now: StudySimulation.Result) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(verdict(r))
-                .font(.headline).foregroundStyle(r.onTrack == false ? Theme.warning : Theme.text)
-            Text((unknown > 0 ? "Bilinen kitaplarla ilk tur: " : "İlk tur: ") + range(r.firstEarly, r.firstLate)).font(.subheadline)
-        }
-        LabeledContent(unknown > 0 ? "Bilinen kitaplarla tur" : "Sınava kadar tur", value: "\(tours(r.toursLow))–\(tours(r.toursHigh))")
-        if s != measured { LabeledContent("Şimdiki temponla", value: "\(tours(now.toursLow))–\(tours(now.toursHigh)) tur").foregroundStyle(Theme.muted) }
-        LabeledContent("Çalışılacak gün", value: "\(r.studyDays)")
-        if let need = r.neededPerDay { LabeledContent("İlk tur için günde en az", value: TodayText.duration(need)) }
-        if let facts, facts.backlog >= 5 {
-            LabeledContent("Biriken \(TodayText.duration(Int(facts.backlog))) tekrar", value: r.backlogDone.map { "\(day($0)) civarı biter" } ?? "sınava kadar bitmiyor")
+    private func icon(_ tone: StudySimulation.Reading.Tone) -> (String, Color) {
+        switch tone {
+        case .good: return ("checkmark.circle.fill", Theme.completed)
+        case .edge: return ("circle.lefthalf.filled", Theme.middling)
+        case .late: return ("exclamationmark.triangle.fill", Theme.warning)
+        case .unknown: return ("hourglass", Theme.muted)
         }
     }
 
-    private func stepper(_ title: String, _ value: String, _ now: Int, _ bounds: ClosedRange<Int>, _ step: Int, _ set: @escaping (Int) -> Void) -> some View {
-        Stepper(value: Binding(get: { min(max(now, bounds.lowerBound), bounds.upperBound) }, set: set), in: bounds, step: step) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                Text(value).font(.footnote).foregroundStyle(Theme.muted).monospacedDigit()
+    private func symbol(_ kind: StudySimulation.Reading.Row.Kind) -> String {
+        switch kind {
+        case .left: return "books.vertical.fill"
+        case .need: return "timer"
+        case .finish: return "flag.checkered"
+        case .after: return "calendar"
+        case .repeats: return "arrow.triangle.2.circlepath"
+        case .share: return "chart.pie.fill"
+        case .backlog: return "tray.full.fill"
+        }
+    }
+
+
+    private func short(_ kind: StudySimulation.Reading.Row.Kind) -> String {
+        switch kind {
+        case .left: return "kalan iş (kabaca)"
+        case .need: return "günde en az"
+        case .finish: return "ilk tur biter"
+        case .after: return "tekrara kalan"
+        case .repeats: return "tekrar turu"
+        case .share: return "sınava kadar"
+        case .backlog: return "biriken tekrar"
+        }
+    }
+
+    @ViewBuilder private func answer(_ r: StudySimulation.Reading) -> some View {
+
+        let tiles = r.rows.filter { !($0.kind == .need && r.usual != nil) }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: icon(r.tone).0).foregroundStyle(icon(r.tone).1).accessibilityHidden(true)
+                Text(r.headline).font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
             }
+            if let detail = r.detail { Text(detail).font(.footnote).foregroundStyle(Theme.muted) }
+            if let from = r.firstFrom, let to = r.firstTo { timeline(from, to, r.firstLabel) }
+            if !tiles.isEmpty {
+
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: min(tiles.count, 3)), spacing: 10) {
+                    ForEach(tiles) { row in
+                        VStack(spacing: 4) {
+                            Image(systemName: symbol(row.kind)).font(.subheadline).foregroundStyle(Theme.accent).accessibilityHidden(true)
+                            Text(row.value).font(.headline).foregroundStyle(Theme.text).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                            Text(short(row.kind)).font(.caption2).foregroundStyle(Theme.muted)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12).padding(.horizontal, 6)
+                        .background(Theme.background.opacity(0.5), in: RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(row.label)
+                        .accessibilityValue(row.value)
+                    }
+                }
+            }
+            if let need = r.need, let usual = r.usual, usual > 0 { needBar(need, usual) }
         }
-        .accessibilityValue(value)
+        .padding(.vertical, 4)
     }
 
-    private func tours(_ x: Double) -> String { String(format: "%.1f", x).replacingOccurrences(of: ".", with: ",") }
-    private func day(_ d: LocalDay) -> String { TUSNames.fullDay(d, today: facts?.today) }
-    private func month(_ d: LocalDay) -> String {
-        let names = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
-        return "\(names[d.month - 1]) \(d.year)"
+
+    private func needBar(_ need: Int, _ usual: Int) -> some View {
+        let over = need > usual, whole = Double(max(need, usual))
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Günde gereken").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                Spacer()
+                Text(TodayText.duration(need) + " / " + TodayText.duration(usual)).font(.caption.weight(.semibold)).foregroundStyle(over ? Theme.warning : Theme.text).monospacedDigit()
+            }
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.separator.opacity(0.5))
+                    Capsule().fill(Theme.accent.opacity(0.3)).frame(width: max(g.size.width * Double(usual) / whole, 6))
+                    Capsule().fill(over ? Theme.warning : Theme.accent).frame(width: max(g.size.width * Double(need) / whole, 6))
+                }
+            }
+            .frame(height: 8)
+            Text("koyu: gereken · açık: ortalama günün").font(.caption2).foregroundStyle(Theme.muted)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Günde gereken")
+        .accessibilityValue(TodayText.duration(need) + ", ortalama günün " + TodayText.duration(usual))
     }
 
-    private func range(_ a: LocalDay?, _ b: LocalDay?) -> String {
-        guard let a else { return "sınavdan önce bitmiyor" }
-        guard let b else { return "en erken \(month(a)); yavaş giderse sınava yetişmiyor" }
-        if a == b { return a == facts?.today ? "bitti" : day(a) }
-        if let today = facts?.today, b.days(since: today) <= 60 { return "\(day(a)) – \(day(b))" }
-        return month(a) == month(b) ? "\(month(a)) civarı" : "\(month(a)) – \(month(b))"
+
+
+    private func timeline(_ from: Double, _ to: Double, _ label: String?) -> some View {
+        VStack(spacing: 4) {
+            if let label { Text(label).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent) }
+            GeometryReader { g in
+                let w = g.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.separator.opacity(0.5))
+                    Capsule().fill(Theme.accent.opacity(0.35)).frame(width: max(w * to, 6))
+                    Capsule().fill(Theme.accent).frame(width: max(w * from, 6))
+                }
+            }
+            .frame(height: 10)
+            HStack {
+                Text("Bugün")
+                Spacer()
+                Text("Sınav")
+            }
+            .font(.caption2).foregroundStyle(Theme.muted)
+        }
+        .padding(.top, 2)
+        .accessibilityHidden(true)
     }
 }

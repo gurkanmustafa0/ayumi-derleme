@@ -1,0 +1,372 @@
+import Foundation
+import SharedKernel
+
+
+public struct CoachTurn: Sendable {
+    private let line: String
+    private let raw: String
+
+    public init(_ text: String) {
+        raw = text
+        line = " " + CoachStance.folded(text) + " "
+    }
+
+    private func has(_ phrases: String...) -> Bool {
+        phrases.contains { line.contains(" " + $0 + " ") }
+    }
+
+
+
+    var remainingPages: ClosedRange<Int>? {
+        guard !raw.contains("?"), has("tekrara ayirdigim sure", "tekrar yarim kaldi", "tekrar yetismedi"),
+              !has("bitirmedim", "degil", "sanirim", "galiba") else { return nil }
+        let parts = line.split(separator: " ")
+        let numbers = parts.indices.filter { parts[$0].allSatisfy(\.isNumber) }
+        guard numbers.count == 3, numbers[1] == numbers[0] + 1, numbers[2] == numbers[1] + 2,
+              parts[numbers[1] + 1] == "arasinda",
+              let first = Int(parts[numbers[0]]), let last = Int(parts[numbers[1]]),
+              let done = Int(parts[numbers[2]]), 0 < first, first <= done, done < last, last <= 9999 else { return nil }
+        let suffix = parts.dropFirst(numbers[2] + 1).map(String.init)
+        guard suffix == ["bitirdim"] || (suffix.count == 2 && ["yi","yu","i","u"].contains(suffix[0]) && suffix[1] == "bitirdim") else { return nil }
+        return (done + 1)...last
+    }
+
+
+
+
+    var arithmeticNote: String? {
+        var facts: [String] = []
+        if let pages = remainingPages {
+            facts.append("Son biten sayfa gerçekten belirtilen sayfaysa kalan aralık \(pages.lowerBound)–\(pages.upperBound) (iki uç dahil).")
+        }
+        if has("her gun", "gunluk") && has("ingilizce", "konusalim") && !raw.contains("?") {
+            let words = line.split(separator: " ")
+            let durations = words.indices.compactMap { i -> Int? in
+                guard i > 0, ["dakika", "dk"].contains(words[i]), let n = Int(words[i - 1]), (1...1440).contains(n),
+                      i < 2 || Int(words[i - 2]) == nil else { return nil }
+                return n
+            }
+            if words.filter({ Int($0) != nil }).count == 1, durations.count == 1,
+               let minutes = durations.first, !has("saat", "degil", "haric") {
+                facts.append("Verilen süre gerçekten günlükse \(minutes) × 7 = haftalık \(7 * minutes) dakika.")
+            }
+        }
+        guard !facts.isEmpty else { return nil }
+        return "Aritmetik kontrol (yalnız bağlam doğruluyorsa geçerli; kayıt ya da plan onayı değildir): " + facts.joined(separator: " ")
+    }
+
+    private var temporary: Bool {
+        has("bugun", "bugunluk", "bu haftalik", "bu hafta", "bu gece", "bu sefer", "bu aksam", "yarin", "sadece bu", "yalniz bu")
+            && !has("kalici", "bundan sonra", "her zaman", "tum haftalar", "her hafta olsun", "her gun olsun")
+    }
+
+    private var reassignment: Bool {
+        has("kaydetmistim", "kaydettigim", "sureye dahil", "o tekrardi", "zaten kayitli", "tekrar sayma", "ikinci kez ekleme")
+    }
+
+    private var uncertain: Bool {
+        has("belki", "kesin degil", "net degil", "belli degil", "olabilir", "muhtemelen")
+    }
+
+    private var clinical: Bool {
+        line.split(separator: " ").contains { w in
+            ["hastane", "klinikt", "klinige", "poliklinik", "intorn", "staj", "nobet", "vizit", "acilde", "serviste"].contains { w.hasPrefix($0) }
+        }
+    }
+
+    var reportsPastStop: Bool {
+        if has("kapatmayi unuttum", "acik kalmis") { return true }
+        guard has("biraktim", "birakmistim") else { return false }
+
+        return line.range(of: #"\b(?:sayaci|sayac|kronometreyi|kronometre|dersi|calismayi|tusu|tus u|[0-9]{1,2}(?: [0-9]{2})?(?: ?(?:de|da|te|ta))?) (?:artik |erken |coktan )?birak(?:tim|mistim)\b"#,
+                          options: .regularExpression) != nil
+    }
+
+
+
+    private var changeRequest: Bool {
+        guard !has("sadece soruyorum", "bir sey yapma", "degisiklik yapma", "degistirme", "ekleme", "guncelleme", "koyma",
+                   "ornek cumle", "diye sordu", "diye sorarsam", "diyen", "demedim") else { return false }
+        return line.range(of: #"\b(?:(?:ekle|guncelle|duzenle)(?:yelim|sene|r misin|yebilir misin)?|koy(?:alim|sana|ar misin|abilir misin)?|planla(?:yalim|sana|r misin)?|(?:plani|plan) (?:yapalim|yap|degistirelim))\b"#,
+                          options: .regularExpression) != nil
+    }
+
+    public var asksForPlanAlongsideQuestion: Bool {
+        guard has("ne durumdayiz", "ne kadar kaldi", "bugun ne yaptik", "nasil gidiyorum",
+                  "kac saat calistim", "kac dakika calistim", "ne kadar calistim", "ne onerirsin",
+                  "boslugum var", "ne yapabilirim", "yetisir miyim", "yetisecek mi"),
+              has("tus", "plani", "plan", "planimi", "plana", "ders", "calisma", "saat", "dakika", "dk",
+                  "bateri", "spor", "antrenman", "aksama", "planlayalim"),
+              !has("kaydet", "isle", "hatirla", "unutma", "isaretle", "tamamla") else { return false }
+        return changeRequest
+    }
+
+
+    public var refusesChanges: Bool {
+        has("sadece soruyorum", "bir sey yapma", "degisiklik yapma")
+    }
+
+
+
+    public var refusesPlan: Bool {
+        has("plan yapma", "plani degistirme", "plana ekleme")
+    }
+
+
+
+    public var conversationOnly: Bool {
+        if asksForPlanAlongsideQuestion { return false }
+        if refusesChanges || refusesPlan { return true }
+        if has("kaydet", "ekle", "unutma", "hatirla", "kaldir", "iptal et", "guncelle", "isaretle", "tamamla", "plan yap", "duzenle", "planla", "degistir", "cikar", "sil", "baslat", "durdur", "yaz", "isle") { return false }
+        if has("ne kadar calistim", "kac saat calistim", "kac dakika calistim", "ne kadar su ictim",
+               "ne kadar yedim", "bugun ne yaptim", "bugun gitmesem", "bugun atlasam") { return true }
+        if has("kaydettim", "calistim", "yedim", "ictim", "yaptim", "uyandim", "bitti", "aldim", "gittim", "tamamladim", "bitirdim") { return false }
+        if has("moralim cok bozuk", "dertleselim", "icimi dokmek istiyorum", "gozumde buyuyor") { return true }
+        if has("ne durumdayiz", "ne kadar kaldi", "nasil gidiyorum", "bugun ne yaptik", "ne kadar calistim",
+               "neden sporu", "yetisecek mi", "yetisir miyim", "gitmesem", "atlasam", "gecelim mi",
+               "ne onerirsin", "boslugum var", "tekrar edeyim mi", "ne yapabilirim") { return true }
+        return false
+    }
+
+    public var transient: Bool {
+        temporary && has("daha onemli", "oncelikli", "onceligim", "bu haftalik", "bugunluk", "bu sefer",
+                         "erisimim var", "gidebilirim", "daha onem veriyorum")
+            && !has("hatirla", "unutma", "aklinda tut")
+    }
+
+    public var mealSuggestion: Bool {
+        let food = line.split(separator: " ").contains { token in
+            ["yemek", "yemeg", "pilav", "tavuk", "makarna", "balik", "et", "omlet", "corba", "salata",
+             "kahvalti", "ogun", "smoothie", "yogurt", "yumurta", "sandvic", "tost"].contains(String(token))
+        }
+        return has("yesem mi", "yiyeyim mi", "yesek mi", "pisireyim mi", "pisirsem mi", "ne yesem")
+            || (food && has("yapayim mi", "yapsam mi", "yapsak mi", "yapsam nasil olur", "yapalim mi", "olur mu", "ne yapayim"))
+    }
+
+    public var futureMeal: Bool {
+        has("yemek yiyecegim", "yemege cikacagim", "yemege gidecegim", "yemek yiyecegiz", "aksam yiyecegim", "disarida yiyecegim")
+            && !has("yedim", "ictim", "tukettim")
+    }
+
+    public var needsReview: Bool {
+        asksForPlanAlongsideQuestion || uncertain || has("sayac acmamisim", "sayaci acmamisim", "sayaci unuttum", "sayac acmayi unuttum",
+                         "acik kalmis", "hatirlayamadim", "kaydetmis miydim", "yanlis defterime ekle")
+    }
+
+
+
+    private static let studyTokens = try! NSRegularExpression(
+        pattern: #"\p{L}+|[0-9]+(?:[.,:][0-9]+)*|[,.;!?\n]"#
+    )
+
+    private struct Duration {
+        let span: Range<Int>
+        let minutes: Int
+    }
+
+    private static func durations(_ words: [String]) -> [Duration] {
+        let names = ["bir": 1, "iki": 2, "uc": 3, "dort": 4, "bes": 5, "alti": 6,
+                     "yedi": 7, "sekiz": 8, "dokuz": 9, "on": 10]
+        let pieces: [Duration] = words.indices.compactMap { unit in
+            let hours = ["saat", "sa"].contains(words[unit])
+            guard unit > 0, hours || ["dakika", "dk"].contains(words[unit]) else { return nil }
+            let half = words[unit - 1] == "bucuk"
+            let start = unit - (half ? 2 : 1)
+            guard start >= 0, !half || hours else { return nil }
+
+
+            if start > 0 {
+                let prior = words[start - 1]
+                if prior.first?.isNumber == true || names[prior] != nil { return nil }
+            }
+            let amount = words[start]
+            let minutes: Int
+            if let n = names[amount] ?? Int(amount), (1...720).contains(n) {
+                minutes = hours ? n * 60 + (half ? 30 : 0) : n
+            } else {
+
+
+                let parts = amount.split(whereSeparator: { $0 == "," || $0 == "." })
+                guard hours, !half, parts.count == 2, parts[1].count <= 2,
+                      amount.contains(",") || parts[1].count == 1,
+                      let h = Int(parts[0]), (0...12).contains(h), let f = Int(parts[1]) else { return nil }
+                let divisor = parts[1].count == 1 ? 10 : 100
+                guard f * 60 % divisor == 0 else { return nil }
+                minutes = h * 60 + f * 60 / divisor
+            }
+            guard (1...720).contains(minutes) else { return nil }
+            return Duration(span: start..<(unit + 1), minutes: minutes)
+        }
+
+
+        var combined: [Duration] = []
+        for part in pieces {
+            if let prev = combined.last, prev.span.upperBound == part.span.lowerBound {
+                guard ["saat", "sa"].contains(words[prev.span.upperBound - 1]),
+                      ["dakika", "dk"].contains(words[part.span.upperBound - 1]),
+                      prev.minutes % 60 == 0, part.minutes < 60, prev.minutes + part.minutes <= 720 else { return [] }
+                combined.removeLast()
+                combined.append(Duration(span: prev.span.lowerBound..<part.span.upperBound, minutes: prev.minutes + part.minutes))
+            } else { combined.append(part) }
+        }
+        return combined
+    }
+
+
+
+    private var namedTUS: Int? {
+        guard !has("calismadim", "calisamadim", "calismayacagim", "calisacagim", "calisacagiz", "yarin", "saatim var"),
+              !raw.contains("?") else { return nil }
+        let tokens = Self.studyTokens.matches(in: raw, range: NSRange(raw.startIndex..., in: raw)).compactMap { m -> String? in
+            guard let range = Range(m.range, in: raw) else { return nil }
+            let word = String(raw[range])
+            return word.first?.isLetter == true ? CoachStance.folded(word) : word
+        }
+        let explicit = tokens.contains("tus")
+        let label = explicit ? "tus" : "ders"
+        guard tokens.filter({ $0 == label }).count == 1 else { return nil }
+        let clauses = tokens.split { [",", ".", ";", "!", "\n"].contains($0) }
+        guard let clause = clauses.first(where: { $0.contains(label) }) else { return nil }
+        let words = Array(clause)
+        guard let i = words.firstIndex(of: label),
+              !words.contains(where: { ["demedim", "degil", "planliyorum", "planladim", "calismamistim",
+                                        "calismadim", "calismayi", "calissam", "calismak"].contains($0) }) else { return nil }
+        let durations = Self.durations(words)
+        if !explicit {
+            guard durations.count == 1, words.dropFirst(i + 1).first == "calistim",
+                  !words.contains(where: { $0.hasPrefix("sinav") || $0.hasPrefix("teorik") || $0.hasPrefix("vizit") }) else { return nil }
+
+
+            if CoachTurn(words.joined(separator: " ")).clinical {
+                let before = words.prefix(min(i, durations[0].span.lowerBound))
+                guard before.contains(where: { ["sonra", "sonrasi", "sonrasinda", "ardindan", "arasinda", "molasinda", "bitince", "cikinca"].contains($0) }) else { return nil }
+            }
+        }
+        let suffix = words.dropFirst(i + 1).first.map { ["a", "u", "ta", "icin"].contains($0) } ?? false
+        let matches = durations.filter { $0.span.upperBound == i || $0.span.lowerBound == i + (suffix ? 2 : 1) }
+        guard let match = matches.first, matches.count == 1 else { return nil }
+        if match.span.upperBound == i {
+
+            let before = words.prefix(match.span.lowerBound).last
+            if before?.hasPrefix("sinav") == true || before == "staja" || before == "nobete" { return nil }
+            if suffix && words.dropFirst(i + 2).first == "da" { return nil }
+        }
+
+
+        let after = words.dropFirst(max(i + 1, match.span.upperBound))
+        let completion = after.prefix { !["sonra", "ardindan", "ama", "fakat"].contains($0) }
+        let finished = completion.contains { ["calistim", "bitirdim", "tamamladim", "cozdum", "doldurdum"].contains($0) }
+        guard finished || words.contains("kaydet") || words.contains("ekle") else { return nil }
+        return match.minutes
+    }
+
+
+
+
+
+
+    private func doubt(_ command: CoachCommand, today: LocalDay? = nil) -> String? {
+        switch command.kind {
+        case .logStudy:
+            if reassignment || (has("hedeften duselim", "hedeften dus", "hedeften cikar") && !has("kaydet", "ekle")) {
+                return "Bu süre zaten kayıtlı olabilir; yaparsan toplama bir daha eklenir."
+            }
+            if clinical {
+                guard let confirmed = namedTUS, command.minutes == confirmed else {
+                    return "Bu sürenin ne kadarı TUS, ne kadarı staj, sözünden kesin değil."
+                }
+            }
+            if has("calismadim", "calisamadim", "calisacagim", "calisirim", "video kaldi", "videom kaldi", "calismayi planliyorum"),
+               !has("calistim", "tamamladim", "doldurdum", "cozdum") {
+                return "Bu çalışmayı henüz yapmamış olabilirsin."
+            }
+        case .completeReview:
+            if has("yarim kaldi", "tekrara ayirdigim sure bitti", "tekrar yetismedi", "bitiremedim") {
+                return "Tekrar yarım kalmış olabilir; yaparsan tamamlandı sayılır."
+            }
+        case .setWorkoutTarget, .setStudyGoal, .setTimeRules, .setWakeWindow, .removeRoutine, .addRoutine:
+            if temporary && !(command.kind == .addRoutine && has("her gun", "her hafta") && !has("bu haftalik", "sadece bugun")) {
+                return "Sözün geçici gibi; bu ise kalıcı ayarı değiştirir."
+            }
+        case .practice:
+            if has("her gun", "konusalim", "yapalim") && !has("yaptim", "calistim", "konustum", "kaydet", "ekle") {
+                return "Bu pratiği henüz yapmamış olabilirsin."
+            }
+        case .editStudyRecord:
+            if reassignment { return "Yalnız dağılımı anlatmış olabilirsin; bu, kaydın toplam süresini değiştirir." }
+        case .addFixedBlock:
+            if temporary && (command.string("scope") == "hergun" || command.args["days"] != nil) {
+                return "Sözün tek günlük gibi; bu ise her haftaya eklenir."
+            }
+        case .removeFixedBlock:
+
+
+
+            if temporary {
+                let no = "Sözün tek günlük gibi; bu, söylediğinden fazlasını kaldırabilir."
+                let todays = has("bugun", "bugunluk", "bu aksam")
+                switch command.string("scope") {
+                case "bugun":
+                    if !todays || has("yarin") { return no }
+                case "gun":
+                    guard let today, let target = CoachCommand.day(command.date) else { return no }
+                    let ahead = target.days(since: today)
+                    let reach: ClosedRange<Int> = has("yarin") ? (todays ? 0...1 : 1...1) : todays || has("bu gece") ? 0...0 : 0...6
+                    if !reach.contains(ahead) { return no }
+                default:
+                    return no
+                }
+            }
+        case .studyTimer:
+
+
+
+
+
+
+            if command.string("action") == "bitir", command.string("stoppedAt") != nil { return nil }
+            if reportsPastStop || has("biraktim", "birakmistim") {
+                return "Daha önce bıraktığını yazdın; bu, sayacı şu anki saatle kapatır."
+            }
+        case .addMeal, .addRecipeMeal:
+            if futureMeal { return "Bu öğünü henüz yememiş olabilirsin." }
+        case .addEvent:
+            if uncertain, let title = command.cleanTitle {
+                let terms = CoachStance.folded(title).split(separator: " ").filter { $0.count >= 4 }
+                let clauses = raw.split(whereSeparator: { ",.!?\n;".contains($0) }).map { CoachTurn(String($0)) }
+                let matches = clauses.filter { clause in terms.contains { clause.line.contains(" " + $0.prefix(4)) } }
+                if matches.count != 1 || matches[0].uncertain { return "Bu etkinlik kesin olmayabilir." }
+            }
+        default: break
+        }
+        return nil
+    }
+
+
+
+
+
+    public func checked(_ review: CoachCommand.Review, today: LocalDay? = nil) -> CoachCommand.Review {
+        var dropped = review.dropped
+        var kept: [CoachCommand] = []
+        var doubts: [Int: String] = [:]
+        for original in review.kept {
+            var item = original
+            if item.kind == .removeFixedBlock, let title = item.cleanTitle, temporary,
+               has("bugun", "bugunluk", "bu aksam"), !has("yarin") {
+                item = CoachCommand(kind: .removeFixedBlock, title: title, args: ["scope": .string("bugun")])
+            }
+            if item.kind == .removeFixedBlock, let today, let target = CoachCommand.day(item.date), target < today {
+                dropped.append("Günü geçmiş sabit zaman kaldırılmadı")
+                continue
+            }
+            if clinical, item.kind == .logStudy, kept.contains(item) {
+                dropped.append("Aynı TUS süresi ikinci kez eklenmedi")
+                continue
+            }
+            if let why = doubt(item, today: today) { doubts[kept.count] = why }
+            kept.append(item)
+        }
+        return .init(kept: kept, dropped: dropped, doubts: doubts)
+    }
+}

@@ -213,8 +213,19 @@ public struct AIBudgetLedger: Codable, Equatable, Sendable {
 
 
     public mutating func observeServerMonth(_ month: String) {
+        guard Self.isValidMonth(month) else { return }
         if trustedMonth.map({ month > $0 }) ?? true { trustedMonth = month }
         if latestMonth.map({ month > $0 }) ?? true { latestMonth = month }
+    }
+
+
+
+    private static func isValidMonth(_ key: String) -> Bool {
+        let p = key.split(separator: "-", omittingEmptySubsequences: false)
+        guard p.count == 2, p[0].count == 4, p[1].count == 2,
+              p.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }),
+              let year = Int(p[0]), year > 0, let m = Int(p[1]) else { return false }
+        return (1...12).contains(m)
     }
 
     public static func month(of date: Date, timeZone: TimeZone) -> String {
@@ -226,7 +237,8 @@ public struct AIBudgetLedger: Codable, Equatable, Sendable {
 
 
     public var operatingLimit: Money {
-        Money(kurus: max(0, monthlyLimit.kurus - Self.tolerance.kurus))
+        guard monthlyLimit > Self.tolerance else { return .zero }
+        return Money(kurus: monthlyLimit.kurus - Self.tolerance.kurus)
     }
 
     mutating func setLimitUnchecked(_ limit: Money) { monthlyLimitKurus = limit.kurus }
@@ -248,17 +260,23 @@ public struct AIBudgetLedger: Codable, Equatable, Sendable {
         let month = effectiveMonth(month)
         var total: Int64 = 0
         for entry in entries {
+            let amount: Int64
             switch entry.state {
-            case .pending, .unknown: total += entry.reserved.kurus
-            case .settled where entry.month == month: total += (entry.actual ?? entry.reserved).kurus
-            case .settled, .released: break
+            case .pending, .unknown: amount = entry.reserved.kurus
+            case .settled where entry.month == month: amount = (entry.actual ?? entry.reserved).kurus
+            case .settled, .released: continue
             }
+
+            let (sum, overflow) = total.addingReportingOverflow(amount)
+            guard amount >= 0, !overflow else { return Money(kurus: .max) }
+            total = sum
         }
         return Money(kurus: total)
     }
 
     public func remaining(month: String) -> Money {
-        Money(kurus: max(0, operatingLimit.kurus - used(month: month).kurus))
+        guard Self.isValidMonth(month), Self.isValidMonth(effectiveMonth(month)) else { return .zero }
+        return Money(kurus: max(0, operatingLimit.kurus - used(month: month).kurus))
     }
 
     public var hasOpenRequest: Bool {
@@ -275,7 +293,11 @@ public struct AIBudgetLedger: Codable, Equatable, Sendable {
 
     public mutating func reserve(operationID: UUID, worstCase: Money, month: String) throws {
         guard !hasOpenRequest else { throw AIBudgetError.busy }
+        guard !entries.contains(where: { $0.operationID == operationID }) else { throw AIBudgetError.alreadyClosed }
+        guard worstCase.kurus >= 0 else { throw AIBudgetError.invalidLimit }
+        guard Self.isValidMonth(month) else { throw AIBudgetError.invalidMonth }
         let month = effectiveMonth(month)
+        guard Self.isValidMonth(month) else { throw AIBudgetError.invalidMonth }
         let left = remaining(month: month)
         guard worstCase <= left else { throw AIBudgetError.overBudget(remaining: left, needed: worstCase) }
         latestMonth = month
@@ -286,6 +308,7 @@ public struct AIBudgetLedger: Codable, Equatable, Sendable {
 
     public mutating func settle(operationID: UUID, actual: Money) throws {
         let index = try openIndex(operationID)
+        guard actual.kurus >= 0 else { throw AIBudgetError.invalidLimit }
         entries[index].actualKurus = actual.kurus
         entries[index].state = .settled
     }
@@ -324,9 +347,10 @@ public struct AIBudgetLedger: Codable, Equatable, Sendable {
             throw AIBudgetError.unknownOperation
         }
         guard entries[index].state == .unknown else { throw AIBudgetError.alreadyClosed }
-        let p = billedMonth.split(separator: "-")
-        guard p.count == 2, p[0].count == 4, p[1].count == 2, let m = Int(p[1]), (1...12).contains(m),
-              billedMonth >= entries[index].month else { throw AIBudgetError.invalidMonth }
+        guard actual.kurus >= 0 else { throw AIBudgetError.invalidLimit }
+
+
+        guard Self.isValidMonth(billedMonth), billedMonth >= entries[index].month else { throw AIBudgetError.invalidMonth }
         entries[index].month = billedMonth
         entries[index].actualKurus = actual.kurus
         entries[index].state = .settled

@@ -215,7 +215,7 @@ struct AheadItemSheet: View {
 
     private var footer: String {
         if kind == .tus {
-            return "Öneri, hedef değil: o gün planı onaylarsan günün TUS hedefi olur. Süre kendiliğinden konmaz."
+            return "Bu süre şimdilik öneri. O günün planını onayladığında günün TUS hedefi olur; onaylamazsan hedef konmaz."
         }
         if kind == .internship || kind == .appointment {
             return "Saati belli staj ve randevu o günün sabit zamanı olur."

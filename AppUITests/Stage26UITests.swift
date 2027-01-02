@@ -29,6 +29,32 @@ final class Stage26UITests: XCTestCase {
     }
 
 
+
+    func testAnOldNoteFormAsksBeforeANewRecord() {
+        let app = start("aklima-eski-form")
+        let turn = app.buttons["Dönüştür"].firstMatch
+        XCTAssertTrue(turn.waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1)
+        turn.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let work = app.buttons["Görev yap"].firstMatch
+        XCTAssertTrue(work.waitForExistence(timeout: 5)); work.tap()
+        let form = app.navigationBars["Görev yap"], ask = app.alerts["Yeni kayıt oluşturulsun mu?"]
+        XCTAssertTrue(form.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 4)
+
+        form.buttons["Kaydet"].doubleTap()
+        XCTAssertTrue(ask.waitForExistence(timeout: 5))
+        ask.buttons["Vazgeç"].tap()
+        XCTAssertTrue(form.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Bugünün işlerine eklendi."].exists)
+        form.buttons["Kaydet"].tap()
+        XCTAssertTrue(ask.waitForExistence(timeout: 5))
+        ask.buttons["Yeni kayıt oluştur"].tap()
+        XCTAssertTrue(app.staticTexts["Bugünün işlerine eklendi."].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Dönüştür"].exists)
+    }
+
+
     func testATempoIsKept() {
         let app = start("sayfa-parca")
         let again = app.buttons["Yine 95 BPM"].firstMatch
@@ -50,6 +76,8 @@ final class Stage26UITests: XCTestCase {
 
     func testTheSimulationAnswers() {
         let app = start("sayfa-simulasyon")
-        XCTAssertTrue(app.staticTexts["Boş günde"].waitForExistence(timeout: 20) || app.steppers.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Sınav'")).firstMatch.waitForExistence(timeout: 20))
+
+        XCTAssertFalse(app.steppers.firstMatch.exists)
     }
 }

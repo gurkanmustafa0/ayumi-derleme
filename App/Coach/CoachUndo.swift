@@ -40,6 +40,12 @@ final class CoachUndo {
 
     private var live: [String: @MainActor (JSONValue?) -> Bool] = [:]
     private var journal = CoachUndoJournal()
+    private var savedJournal: Data?
+
+    private static weak var running: CoachUndo?
+
+
+    private static var busy: Bool { running != nil }
 
     private(set) var loadProblem: String?
 
@@ -49,10 +55,12 @@ final class CoachUndo {
 
     enum Failure: Error {
         case notSaved
+        case unavailable
         case unreadable(String)
 
         var text: String {
             switch self {
+            case .unavailable: return "Başka bir kart çalışıyor veya geri alma kaydı değişti. İşlem bitince pencereyi yeniden aç."
             case .notSaved: return "Geri alma kaydı bu cihaza yazılamadı; kart yapılmadı. Yer açıp tekrar dene."
             case .unreadable(let what): return "\(what) okunamadı; kart yapılmadı."
             }
@@ -67,8 +75,17 @@ final class CoachUndo {
         self.defaults = defaults
         let file = store.directory.appendingPathComponent("coach-undo.json")
         guard FileManager.default.fileExists(atPath: file.path) else { return }
-        if let data = try? Data(contentsOf: file), let read = try? JSONDecoder().decode(CoachUndoJournal.self, from: data) {
+        guard let data = try? Data(contentsOf: file) else {
+            broken = true
+            loadProblem = "Geri alma kaydı okunamadı. Kartları kullanmak için uygulamayı yeniden aç."
+            return
+        }
+        if let read = try? JSONDecoder().decode(CoachUndoJournal.self, from: data) {
             journal = read
+            savedJournal = data
+            if read.entries.contains(where: { $0.restoring == true }) {
+                loadProblem = Self.interruptedRestore
+            }
             return
         }
 
@@ -129,6 +146,7 @@ final class CoachUndo {
 
     func begin(_ commands: [CoachCommand], card: UUID) throws -> UUID {
         guard !broken else { throw Failure.notSaved }
+        guard !Self.busy, journal.interrupted.isEmpty, isCurrent() else { throw Failure.unavailable }
         let names = Set(commands.flatMap { $0.spec.modules })
         let keys = Set(commands.flatMap { $0.spec.defaults })
         var docs: [CoachUndoJournal.Document] = []
@@ -150,22 +168,39 @@ final class CoachUndo {
             journal = previous
             throw Failure.notSaved
         }
+        Self.running = self
         return entry.id
     }
 
 
 
+    func releaseInterrupted(_ id: UUID) {
+        guard Self.running === self, journal.entry(id)?.inFlight != nil else { return }
+        Self.running = nil
+    }
 
-    func finish(_ id: UUID) throws -> UUID? {
-        let kept = journal.close(id, current: currentOrNil, setting: settingOrNil)
-        try persist()
+    var canRestore: Bool { !Self.busy && journal.interrupted.isEmpty && isCurrent() }
+
+
+
+
+    func finish(_ id: UUID, card: CoachActionCard? = nil) throws -> UUID? {
+        guard Self.running === self, journal.entry(id)?.inFlight != nil else { throw Failure.unavailable }
+        defer { Self.running = nil }
+        let previous = journal
+        let kept = journal.close(id, card: card, current: currentOrNil, setting: settingOrNil)
+        do { try persist() } catch {
+            journal = previous
+            throw Failure.notSaved
+        }
         return kept
     }
 
 
 
     func interruptedRuns() -> [(card: UUID, journal: UUID?)] {
-        journal.interrupted.compactMap { (e: CoachUndoJournal.Entry) -> (card: UUID, journal: UUID?)? in
+        guard !Self.busy, isCurrent() else { return [] }
+        return journal.interrupted.compactMap { (e: CoachUndoJournal.Entry) -> (card: UUID, journal: UUID?)? in
             guard let card = e.inFlight else { return nil }
             let closed = CoachUndoJournal.closing(e, current: currentOrNil, setting: settingOrNil)
             return (card, closed?.id)
@@ -175,6 +210,7 @@ final class CoachUndo {
 
 
     func settleInterrupted() throws {
+        guard !Self.busy else { throw Failure.unavailable }
         let previous = journal
         for e in journal.interrupted { _ = journal.close(e.id, current: currentOrNil, setting: settingOrNil) }
         do { try persist() } catch {
@@ -183,81 +219,129 @@ final class CoachUndo {
         }
     }
 
-    func has(_ id: UUID) -> Bool { journal.entry(id) != nil }
+    func localEntryID(for card: CoachActionCard) -> UUID? { journal.localEntryID(for: card) }
+
+    private static let interruptedRestore = "Bir geri alma işleminin sonucu doğrulanamadı. Tekrar uygulanmayacak. İlgili kayıtları kontrol et."
+    func has(_ id: UUID) -> Bool {
+        guard let entry = journal.entry(id) else { return false }
+        return entry.restoring != true
+    }
 
 
 
 
 
     func undo(_ id: UUID) -> String? {
+        guard canRestore else {
+            return Failure.unavailable.text
+        }
         guard let entry = journal.entry(id) else {
             return "Bu işlemin geri alma kaydı bu cihazda yok (en son \(CoachUndoJournal.keep) işlem tutulur); elle düzelt."
         }
         guard entry.inFlight == nil else { return "Bu kart hâlâ yapılıyor; bitince yeniden dene." }
+        guard entry.restoring != true else { return Self.interruptedRestore }
+
+        Self.running = self
+        defer { Self.running = nil }
 
         for d in entry.documents {
             if let why = holds[d.name]?() { return "Şimdi geri alınamadı: \(why) Sonra yeniden dene." }
         }
+        let ready = journal
+        guard journal.startRestore(id) else { return Failure.unavailable.text }
+        do { try persist() } catch {
+            journal = ready
+            return "Geri alma başlatılamadı. Hiçbir kayıt değiştirilmedi. Tekrar deneyebilirsin."
+        }
         var left: [String] = []
+        var skipped = entry.skippedParts == true
+        if skipped { left.append("önceki denemede korunmuş değişiklikler var") }
 
         var retryDocuments: Set<String> = []
         var retrySettings: Set<String> = []
 
-        var readable: [String: Data?] = [:]
+
         for d in entry.documents {
-            do {
-                let now = try current(d.name)
-                readable[d.name] = .some(now)
-            } catch {
-                left.append("\(Self.title(d.name)) okunamadı; dokunulmadı")
+            if let why = holds[d.name]?() {
+                left.append(why)
                 retryDocuments.insert(d.name)
+                continue
             }
-        }
-        let plan = CoachUndoJournal.plan(entry, current: { readable[$0] ?? nil })
-        for d in entry.documents where readable[d.name] != nil {
-            guard let doc = documents[d.name] else { continue }
+            let payload: Data?
+            do { payload = try current(d.name) } catch {
+                left.append("\(Self.title(d.name)) okunamadı, dokunulmadı")
+                retryDocuments.insert(d.name)
+                continue
+            }
+            var part = entry
+            part.documents = [d]
+            let plan = CoachUndoJournal.plan(part, current: { _ in payload })
+            guard let doc = documents[d.name] else {
+                skipped = true
+                left.append("bir kaydın bölümü bulunamadı")
+                continue
+            }
             switch plan[d.name] {
             case .restorable(let data)?:
+                var restoredData = data
+                if d.name == CoachCommand.coachDocument {
 
 
-                guard let schema = CoachUndoJournal.restoreSchema(payload: data, savedAt: d.schemaVersion,
+                    do {
+                        guard let payload else { throw SchoolStudyError.conflictingEdits }
+                        let before = try CoachPilotSession.decode(data), after = try CoachPilotSession.decode(payload)
+                        if before.schoolStudy != after.schoolStudy {
+                            restoredData = try JSONEncoder().encode(before.preservingSchoolStudyUndo(after: after))
+                        }
+                    } catch {
+                        skipped = true
+                        left.append("Okul çalışmasının önceki hâli güvenle geri getirilemedi; dokunulmadı")
+                        break
+                    }
+                }
+
+
+                guard let schema = CoachUndoJournal.restoreSchema(payload: restoredData, savedAt: d.schemaVersion,
                                                                   supported: doc.schema,
                                                                   validate: PilotDocumentRules.validators[doc.module])
                 else {
+                    skipped = true
                     left.append("\(Self.title(d.name)) eski hâli bu sürümde açılamadı; dokunulmadı")
                     break
                 }
                 do {
-                    try store.save(data, module: doc.module, schemaVersion: schema)
+                    try store.save(restoredData, module: doc.module, schemaVersion: schema)
                     doc.reload()
                 } catch {
                     left.append("\(Self.title(d.name)) yazılamadı")
                     retryDocuments.insert(d.name)
                 }
             case .changedSince?:
+                skipped = true
                 left.append("\(Self.title(d.name)) o zamandan beri değişti; üzerine yazılmadı")
             case .noEarlierCopy?:
+                skipped = true
                 left.append("\(Self.title(d.name)) öncesinde boştu; elle sil")
             case .unchanged?, nil:
                 break
             }
         }
 
-
-        var now: [String: JSONValue?] = [:]
         var unreadable = false
-        for s in entry.settings where s.before != s.after {
-            if case .value(let v) = setting(s.key) { now[s.key] = .some(v) } else {
-                unreadable = true
-                retrySettings.insert(s.key)
-            }
-        }
-        let read: (String) -> JSONValue? = { now[$0] ?? nil }
-        let changed = CoachUndoJournal.changedSettings(entry, current: read).filter { now[$0.key] != nil }
-        let restorable = CoachUndoJournal.restorableSettings(entry, current: read).filter { now[$0.key] != nil }
+        var changed = false
         var restored: [String] = []
         var failed = false
-        for s in restorable {
+        for s in entry.settings where s.before != s.after {
+            guard case .value(let value) = setting(s.key) else {
+                unreadable = true
+                retrySettings.insert(s.key)
+                continue
+            }
+            if value == s.before { continue }
+            guard value == s.after else {
+                changed = true
+                continue
+            }
             if put(s.key, s.before) { restored.append(s.key) } else {
                 failed = true
                 retrySettings.insert(s.key)
@@ -266,11 +350,16 @@ final class CoachUndo {
         if !restored.isEmpty {
             NotificationCenter.default.post(name: .coachSettingsChanged, object: nil, userInfo: ["keys": restored])
         }
-        if !changed.isEmpty { left.append("bazı ayarlar o zamandan beri değişti; üzerine yazılmadı") }
+        if changed { left.append("bazı ayarlar o zamandan beri değişti; üzerine yazılmadı") }
         if unreadable { left.append("bir ayar okunamadı; dokunulmadı") }
         if failed { left.append("bir ayar geri yazılamadı") }
-        let kept = journal.keepOnly(id, documents: retryDocuments, settings: retrySettings)
-        do { try persist() } catch { left.append("geri alma kaydı güncellenemedi") }
+        let previous = journal
+        let kept = journal.keepOnly(id, documents: retryDocuments, settings: retrySettings,
+                                    skippedParts: skipped || changed)
+        do { try persist() } catch {
+            journal = previous
+            return Self.interruptedRestore
+        }
         guard !left.isEmpty else { return nil }
         let again = kept ? " Kalanı için sonra Geri al'a yeniden bas." : ""
         return "Tamamı geri alınamadı: " + left.joined(separator: "; ") + "." + again
@@ -321,13 +410,24 @@ final class CoachUndo {
         return true
     }
 
+
+
+    private func isCurrent() -> Bool {
+        guard !broken else { return false }
+        do { return try Data(contentsOf: url) == savedJournal }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile { return savedJournal == nil }
+        catch { return false }
+    }
+
     private func persist() throws {
+        guard isCurrent(), CoachDisk.allows("geri-alma") else { throw Failure.unavailable }
         let data = try JSONEncoder().encode(journal)
         #if os(iOS)
         try data.write(to: url, options: [.atomic, .completeFileProtection])
         #else
         try data.write(to: url, options: [.atomic])
         #endif
+        savedJournal = data
     }
 
     private static func title(_ name: String) -> String {

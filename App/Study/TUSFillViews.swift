@@ -70,7 +70,6 @@ enum TUSFill {
 
 
     static let maxHours = 400
-    static let hourChoices = Array(0...maxHours)
     static let minuteChoices = Array(0...59)
 }
 
@@ -109,12 +108,9 @@ struct TUSFillSection: View {
 
     var startVideo: ((UUID, UUID?) -> Void)? = nil
 
+    var showTimer: (() -> Void)? = nil
+
     @State private var editing: TUSChapterRef?
-    @State private var bookVideo = 0
-    @State private var watchedBefore = 0
-    @State private var remaining = 0
-    @State private var loaded = false
-    @State private var unmarkingBook = false
 
     var body: some View {
         if let day = TUSFill.day(), let progress = TUSFill.progress(workspace, on: day),
@@ -125,87 +121,16 @@ struct TUSFillSection: View {
 
     @ViewBuilder
     private func content(_ book: StudyFillProgress.Book, progress: StudyFillProgress, day: LocalDay) -> some View {
-        let entry = bookEntry
-        Section {
-            Picker("Kitap türü", selection: Binding(get: { book.kind }, set: { kind in
-                _ = commit { try $0.editFill { $0.updatingBook(self.source) { $0.kind = kind == .subject ? nil : kind } } }
-            })) {
-                Text("Konu kitabı").tag(PilotFillStage.BookKind.subject)
-                Text("Soru kitabı").tag(PilotFillStage.BookKind.questions)
-            }
-            Text(TUSFill.summary(book, today: day)).font(.subheadline.weight(.medium))
-            if book.kind == .questions && !book.parts.contains(where: { $0.questions != nil }) {
-                Label("Soru sayılarını gir: bölüme dokunup Bilmeden Olmaz ve Çözmeden Olmaz soru sayısını yaz. Sayılar olmadan bu kitaptan plan çıkmaz.",
-                      systemImage: "exclamationmark.circle")
-                    .font(.caption).foregroundStyle(Theme.warning)
-            }
-            if book.kind == .subject, let start = startVideo, !book.isDone {
-                Button { start(source, progress.next(limit: 50).first { $0.source.rawValue == source }?.chapter?.rawValue) } label: {
-                    Label("Video / Doldurma başlat", systemImage: "play.rectangle")
-                }
-            }
-        } header: { Text("Doldurma") } footer: {
-            Text(book.kind == .questions
-                 ? "Soru kitabında her bölümün Bilmeden Olmaz ve Çözmeden Olmaz kısmı vardır; çözdüğün soruları doğru/yanlış/boş olarak kaydedince ilerleme artar."
-                 : "Doldurma: videoyu izleyip kitaba not alma. Sayaçta \"Video / Doldurma\" ile kaydettiğin süre çalışma süresine sayılır ve bölümü ilerletir.")
-        }
 
-        if book.kind == .subject {
+
+
+
+
+        if book.kind == .questions && !book.parts.contains(where: { $0.questions != nil }) {
             Section {
-                if entry?.filled != nil {
-
-
-                    Button { unmarkingBook = true } label: { Label("Kitabın Dolduruldu işaretini kaldır", systemImage: "arrow.uturn.backward") }
-                } else if book.isDone {
-                    Text("Bütün bölümler tek tek işaretli. Bir bölümün işaretini o bölümden kaldırabilirsin.")
-                        .font(.caption).foregroundStyle(Theme.muted)
-                } else {
-                    Button { _ = commit { try $0.setBookFilled(true, source: self.source, beforeApp: true, on: day) } } label: {
-                        Label("Kitabın tamamı dolduruldu", systemImage: "checkmark.seal")
-                    }
-                }
-                TUSDurationPicker(title: "Kitabın toplam video süresi", minutes: $bookVideo)
-                TUSDurationPicker(title: "Uygulamadan önce izlediğim", minutes: $watchedBefore)
-                Button("Bu iki süreyi kaydet") {
-                    let v = bookVideo, w = watchedBefore
-                    _ = commit { try $0.editFill { $0.updatingBook(self.source) { b in
-                        b.videoMinutes = v > 0 ? v : nil
-                        b.watchedBefore = w > 0 ? w : nil
-                    } } }
-                }
-                TUSDurationPicker(title: "Kalan süre", minutes: $remaining)
-                HStack {
-                    Button("Kalanı kaydet") {
-                        let r = remaining
-                        _ = commit { try $0.setRemaining(r, source: self.source, chapter: nil, on: day) }
-                    }
-                    .buttonStyle(.bordered)
-                    if entry?.remaining != nil {
-                        Button("Kalanı sil", role: .destructive) {
-                            _ = commit { try $0.setRemaining(nil, source: self.source, chapter: nil, on: day) }
-                        }
-                        .buttonStyle(.borderless)
-                    }
-                }
-            } header: { Text("Uygulamadan önce") } footer: {
-                Text("Bunlar günlük ve haftalık çalışma süresine, grafiklere ve seriye sayılmaz; yalnız doldurma ilerlemesini ve tahmini değiştirir. Bölüm bölüm bilgi için aşağıdan bölüme dokun.")
+                Label("Bölümlere dokunup soru sayılarını gir.", systemImage: "exclamationmark.circle")
+                    .font(.subheadline).foregroundStyle(Theme.warning)
             }
-            .onAppear {
-                guard !loaded else { return }
-                loaded = true
-                load(bookEntry)
-            }
-
-
-            .onChange(of: bookEntry) { _, now in load(now) }
-            .confirmationDialog("Kitabın Dolduruldu işareti kaldırılsın mı?", isPresented: $unmarkingBook, titleVisibility: .visible) {
-                Button("Kaldır", role: .destructive) {
-                    _ = commit { try $0.setBookFilled(false, source: self.source, beforeApp: true, on: day) }
-                }
-                Button("Vazgeç", role: .cancel) {}
-            } message: { Text("Bu tuşla işaretlenen bölümlerin tikleri de kalkar; bölüme tek tek koyduğun tikler kalır.") }
-            TUSVideoCountEditor(workspace: workspace, source: source, day: day, commit: commit)
-            TUSFillForecastSection(progress: progress, book: book.id, commit: nil)
         }
 
         if !book.chapters.isEmpty {
@@ -228,12 +153,10 @@ struct TUSFillSection: View {
                         }
                     }
                 }
-            } header: { Text(book.kind == .questions ? "Bölümler ve sorular" : "Bölümler") } footer: {
-                Text("Bölüme dokun: videolarını ekle ya da sil, Dolduruldu işaretle, izlediğini ya da kalan süreyi yaz.")
-            }
+            } header: { Text(book.kind == .questions ? "Bölümler ve sorular" : "Bölümler") }
             .sheet(item: $editing) { ref in
                 TUSChapterFillEditor(workspace: workspace, source: source, chapter: ref.id, commit: commit,
-                                     startVideo: startVideo)
+                                     startVideo: startVideo, showTimer: showTimer)
             }
         }
     }
@@ -244,14 +167,6 @@ struct TUSFillSection: View {
         case .inProgress: return ("circle.lefthalf.filled", Theme.currentAccent)
         case .notStarted: return ("circle", Theme.muted)
         }
-    }
-
-    private var bookEntry: PilotFillStage.Book? { workspace.fillStage?.book(source) }
-
-    private func load(_ entry: PilotFillStage.Book?) {
-        bookVideo = entry?.videoMinutes ?? 0
-        watchedBefore = entry?.watchedBefore ?? 0
-        remaining = entry?.remaining?.minutes ?? 0
     }
 
     private func partsLine(_ book: StudyFillProgress.Book, chapter: RecordID) -> String {
@@ -274,6 +189,7 @@ struct TUSChapterFillEditor: View {
     let chapter: UUID
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
     var startVideo: ((UUID, UUID?) -> Void)? = nil
+    var showTimer: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -385,8 +301,12 @@ struct TUSChapterFillEditor: View {
         }
         if let startVideo, entry?.filled == nil, !bookMarked {
             Section {
-                Button { dismiss(); startVideo(source, chapter) } label: {
-                    Label("Bu bölüm için Video / Doldurma başlat", systemImage: "play.rectangle")
+                if TUSFill.timerIsOpen(workspace) {
+                    TUSOpenTimerRow(showTimer: showTimer.map { go in { dismiss(); go() } })
+                } else {
+                    Button { dismiss(); startVideo(source, chapter) } label: {
+                        Label("Bu bölüm için Video / Doldurma başlat", systemImage: "play.rectangle")
+                    }
                 }
             }
         }
@@ -406,8 +326,6 @@ struct TUSChapterFillEditor: View {
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                         .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 90)
-                    ScreenKeyboardButton(text: Binding(get: { counts[p] ?? "" }, set: { counts[p] = $0 }),
-                                         title: p.title, multiline: false)
                 }
             }
             Button("Soru sayılarını kaydet") { saveCounts() }
@@ -453,143 +371,6 @@ struct TUSChapterFillEditor: View {
                 stage = stage.updatingTopic(id) { $0.part = p; $0.questions = value }
             }
             try ws.updateCatalog(catalog, fillStage: stage)
-        }
-    }
-}
-
-
-
-struct TUSFillScreen: View {
-    let workspace: PilotStudyWorkspace
-    let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var targetDate = StudyPilotView.planningNoon(Date().addingTimeInterval(60 * 86_400))
-
-    private var catalog: StudyCatalog { workspace.journal.catalog }
-
-    var body: some View {
-        if let day = TUSFill.day(), let progress = TUSFill.progress(workspace, on: day) {
-            Section {
-                if let total = progress.totalLeft {
-                    LabeledContent("Kalan doldurma", value: StudyBookDelivery.short(total))
-                } else if progress.isTracked {
-                    Text("Bazı kitapların video süresi ya da kalan süresi yok; toplam hesaplanamıyor.")
-                        .font(.caption).foregroundStyle(Theme.muted)
-                }
-                if let count = progress.totalVideoCountRemaining {
-                    LabeledContent("Kalan video adedi", value: String(count))
-                }
-                if let pace = progress.pace {
-                    LabeledContent("Son günlerin hızı", value: StudyBookDelivery.short(Int(pace.rounded())) + " / gün")
-                    if let finish = progress.finish {
-                        Text("Doldurma bu hızla " + TUSBooks.day(finish, today: day) + " günü biter (tahmin).")
-                            .font(.subheadline.weight(.medium))
-                    }
-                } else {
-                    Text("Tahmin için en az birkaç gün sayaçla Video / Doldurma kaydı gerekiyor.")
-                        .font(.caption).foregroundStyle(Theme.muted)
-                }
-            } header: { Text("Doldurma") } footer: {
-                Text("Hız yalnız sayaçla kaydettiğin video süresinden hesaplanır; uygulamadan önce izlediklerin hıza ve çalışma süresine sayılmaz.")
-            }
-
-            Section {
-                if let target = progress.target, progress.targetPassed {
-                    LabeledContent("Hedef gün", value: TUSBooks.day(target, today: day))
-                    Label("Hedef tarihi geçti — yeni tarih seç", systemImage: "calendar.badge.exclamationmark")
-                        .font(.subheadline.weight(.medium)).foregroundStyle(Theme.warning)
-                    Text(progress.targetUsesVideoCount ? "Geçmiş bir adet hedefinden günlük adet çıkarılmaz." : "Geçmiş bir hedef için günlük süre istenmez; plan her gün bir video bloğu ayırır.")
-                        .font(.caption).foregroundStyle(Theme.muted)
-                    DatePicker("Yeni hedef gün", selection: $targetDate, in: Date()..., displayedComponents: .date)
-                    Button("Yeni hedefi kaydet") {
-                        guard let d = try? LocalDay(containing: targetDate, in: .current) else { return }
-                        _ = commit { try $0.editFill { stage in
-                            stage.targetUsesVideoCount == true ? stage.settingVideoCountTarget(d) : stage.settingTarget(d)
-                        } }
-                    }
-                    Button("Hedefi kaldır", role: .destructive) { _ = commit { try $0.editFill { $0.settingTarget(nil) } } }
-                } else if let target = progress.target {
-                    LabeledContent("Hedef gün", value: TUSBooks.day(target, today: day))
-                    if progress.targetUsesVideoCount {
-                        if let perDay = progress.perDayVideoCountForTarget {
-                            Text("Hedefe yetişmek için günde \(perDay) video gerekiyor (bugün dahil).")
-                                .font(.caption).foregroundStyle(Theme.muted)
-                        } else {
-                            Text("Gerekli adet için bütün açık kitapların toplam ve izlenen video sayıları gerekir.")
-                                .font(.caption).foregroundStyle(Theme.muted)
-                        }
-                    } else if let perDay = progress.perDayForTarget {
-                        Text("Hedefe yetişmek için günde " + StudyBookDelivery.short(perDay) + " video/doldurma gerekiyor (bugün dahil, günün başından sayılır). Günün planı bundan bugün izlediğini düşer (günlük hedefini aşmadan).")
-                            .font(.caption).foregroundStyle(Theme.muted)
-                    } else if let gap = progress.targetGap {
-
-                        Text(gapText(gap))
-                            .font(.caption).foregroundStyle(Theme.warning)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Button("Hedefi kaldır", role: .destructive) { _ = commit { try $0.editFill { $0.settingTarget(nil) } } }
-                } else {
-                    DatePicker("Hedef gün", selection: $targetDate, in: Date()..., displayedComponents: .date)
-                    Button("Hedefi kaydet") {
-                        guard let d = try? LocalDay(containing: targetDate, in: .current) else { return }
-                        _ = commit { try $0.editFill { $0.settingTarget(d) } }
-                    }
-                }
-            } header: { Text("Bitirme hedefi · tüm doldurma sırası") }
-            TUSDailyVideoCountGoalEditor(workspace: workspace, commit: commit)
-            TUSFillForecastSection(progress: progress, book: nil, commit: commit)
-
-            Section {
-                let order = progress.order.map(\.rawValue)
-                ForEach(order, id: \.self) { id in
-                    let layout = typeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                        : AnyLayout(HStackLayout(spacing: 8))
-                    layout {
-                        Text(name(id)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
-                        if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
-                        if let b = progress.book(RecordID(id)) {
-                            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                if b.isDone { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.completed) }
-                                Text(TUSFill.summary(b, today: day)).font(.caption).foregroundStyle(Theme.muted)
-                                    .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
-                            }
-                        }
-                    }
-                }
-                .onMove { from, to in
-                    var next = order
-                    next.move(fromOffsets: from, toOffset: to)
-                    _ = commit { try $0.editFill { $0.settingOrder(next) } }
-                }
-                let rest = catalog.sources.filter { s in !order.contains(s.id) && workspace.fillStage?.kind(s.id) != .questions }
-                ForEach(rest, id: \.id) { s in
-                    Button { _ = commit { try $0.editFill { $0.settingOrder(order + [s.id]) } } } label: {
-                        Label(TUSBooks.name(s), systemImage: "plus.circle")
-                    }
-                }
-            } header: { Text("Doldurma sırası") } footer: {
-                Text("Planın video bloğu bu sıradaki ilk doldurulmamış bölümden gelir. Sırayı tutamaçtan sürükle. Soru kitapları burada yok.")
-            }
-        } else {
-            Section { Label("Kayıtlar doğrulanamadı.", systemImage: "exclamationmark.triangle").foregroundStyle(Theme.warning) }
-        }
-    }
-
-    private func name(_ id: UUID) -> String {
-        catalog.sources.first { $0.id == id }.map(TUSBooks.name) ?? "Kitap"
-    }
-
-    private func gapText(_ gap: StudyFillProgress.TargetGap) -> String {
-        switch gap {
-        case .noVideoTime(let books):
-            return "Günlük süre hesaplanamıyor: şu kitapların video süresi yok: "
-                + books.map { name($0.rawValue) }.joined(separator: ", ")
-                + ". Kitabın sayfasında Doldurma'dan toplam video süresini ya da kalan süreyi gir."
-        case .nothingLeft:
-            return "Sıradaki kitaplarda izlenecek video kalmadı; günlük süre gerekmiyor. Bitirdiğin kitabı Dolduruldu olarak işaretle."
-        case .allFilled:
-            return "Sıradaki bütün kitaplar doldu; günlük süre gerekmiyor."
         }
     }
 }
@@ -759,6 +540,7 @@ struct TUSBookPackageRows: View {
 
 
 
+
 private struct TUSVideoCountEditor: View {
     let workspace: PilotStudyWorkspace
     let source: UUID
@@ -787,7 +569,7 @@ private struct TUSVideoCountEditor: View {
     }
 
     var body: some View {
-        Section {
+        Group {
             TextField("Toplam video adedi", text: $total).keyboardType(.numberPad)
             TextField("Toplam izlediğim video adedi", text: $watched).keyboardType(.numberPad)
             TextField("Bugün izlediğim (isteğe bağlı)", text: $watchedToday).keyboardType(.numberPad)
@@ -801,8 +583,6 @@ private struct TUSVideoCountEditor: View {
                     try ws.setVideoCounts(source: source, total: t, watched: w, watchedToday: d, on: day)
                 }
             }.disabled(!valid)
-        } header: { Text("Video adedi") } footer: {
-            Text("Ör. 70 toplam, 7 izledim. Bugünkü adedi ayrıca yaz; genel sayıyı güncellemek geçmişten süre ya da bugünkü ilerleme üretmez. Boş bırakırsan o sayı bilinmiyor. Süre ve adet birlikte biliniyorsa doldurma yüzdesi süreden gelir.")
         }
         .onAppear(perform: load)
         .onChange(of: stored) { _, _ in load() }
@@ -810,91 +590,203 @@ private struct TUSVideoCountEditor: View {
     }
 }
 
-private struct TUSDailyVideoCountGoalEditor: View {
+
+
+private struct TUSDailyVideoCountGoalRemoval: View {
     let workspace: PilotStudyWorkspace
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
-    @State private var draft = ""
-    private var stored: Int? { workspace.fillStage?.dailyVideoCountGoal }
-    private var candidate: Int? {
-        guard let n = Int(draft), (1...PilotFillStage.videoCountLimit).contains(n) else { return nil }
-        return n
-    }
-    private func save(_ goal: Int?) {
-        let expected = stored
-        _ = commit { ws in
-            guard ws.fillStage?.dailyVideoCountGoal == expected else { throw PilotFillStage.Problem.invalidValue }
-            try ws.editFill { $0.settingDailyVideoCountGoal(goal) }
-        }
-    }
+
     var body: some View {
-        Section {
-            TextField("Günde kaç video?", text: $draft).keyboardType(.numberPad)
-            Button("Günlük adet hedefini kaydet") { if let candidate { save(candidate) } }
-                .disabled(candidate == nil)
-            if stored != nil { Button("Günlük adet hedefini kaldır", role: .destructive) { save(nil) } }
-        } header: { Text("Günlük video adedi hedefi") } footer: {
-            Text("Bu hedef toplam doldurma sırasına uygulanır. Bugünkü adet kaydın hedefi ilerletir. Süreye dönüşmez; saat planı ve sayaç ayrı çalışır. Sabit adet hedefi varsa tarihten hesaplanan adet yalnız öneridir.")
+        if let goal = workspace.fillStage?.dailyVideoCountGoal {
+            Button("Günde \(goal) video hedefini kaldır", role: .destructive) {
+                _ = commit { ws in
+                    guard ws.fillStage?.dailyVideoCountGoal == goal else { throw PilotFillStage.Problem.invalidValue }
+                    try ws.editFill { $0.settingDailyVideoCountGoal(nil) }
+                }
+            }
         }
-        .onAppear { draft = stored.map { String($0) } ?? "" }
-        .onChange(of: stored) { _, value in draft = value.map { String($0) } ?? "" }
     }
 }
 
-private struct TUSFillForecastSection: View {
-    let progress: StudyFillProgress
-    let book: RecordID?
 
-    let commit: (@MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool)?
-    @State private var unit = StudyFillForecast.Unit.minutes
-    @State private var hours = "2"
-    @State private var count = "5"
-    private var rate: Int {
-        switch unit {
-        case .minutes: return StudyBookDelivery.minutes(hours + " saat") ?? 0
-        case .videos: return Int(count) ?? 0
+
+
+
+
+struct TUSBookFillFacts: View {
+    let workspace: PilotStudyWorkspace
+    let source: UUID
+    let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
+
+    private var entry: PilotFillStage.Book? { workspace.fillStage?.book(source) }
+
+    var body: some View {
+        if let day = TUSFill.day(), let book = TUSFill.progress(workspace, on: day)?.book(RecordID(source)), book.kind == .subject {
+            if book.byChapter, let total = book.videoMinutes {
+
+                LabeledContent("Toplam video", value: StudyBookDelivery.short(total))
+            } else {
+                TUSDurationPicker(title: "Toplam video", minutes: Binding(get: { entry?.videoMinutes ?? 0 }, set: { v in
+                    _ = commit { try $0.editFill { $0.updatingBook(self.source) { $0.videoMinutes = v > 0 ? v : nil } } }
+                }))
+                TUSDurationPicker(title: "Önceden izlenen", minutes: Binding(get: { entry?.watchedBefore ?? 0 }, set: { w in
+                    _ = commit { try $0.editFill { $0.updatingBook(self.source) { $0.watchedBefore = w > 0 ? w : nil } } }
+                }))
+            }
+            if !book.isDone {
+
+
+
+                TUSDurationPicker(title: "Kalan", minutes: Binding(get: { entry?.remaining?.minutes ?? book.left ?? 0 }, set: { r in
+                    _ = commit { try $0.setRemaining(r > 0 ? r : nil, source: self.source, chapter: nil, on: day) }
+                }))
+            }
         }
     }
-    private var remaining: Int? { progress.forecastRemaining(unit: unit, book: book) }
-    private var outcome: StudyFillForecast.Outcome {
-        StudyFillForecast.estimate(remaining: remaining, rate: rate, unit: unit, today: progress.today)
+}
+
+
+
+
+struct TUSBookTargetRows: View {
+    let workspace: PilotStudyWorkspace
+    let source: UUID
+    let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
+    @State private var picking = false
+
+    @State private var halfHours = 4
+
+    private static func date(_ day: LocalDay) -> Date {
+        ((try? day.start(in: .current)) ?? Date()).addingTimeInterval(12 * 3600)
     }
+
     var body: some View {
-        Section {
-            Picker("Günlük birim", selection: $unit) {
-                Text("Saat").tag(StudyFillForecast.Unit.minutes)
-                Text("Video adedi").tag(StudyFillForecast.Unit.videos)
-            }.pickerStyle(.segmented)
-            if unit == .minutes {
-                TextField("Günde kaç saat? Ör. 2,5", text: $hours).keyboardType(.decimalPad)
+        if let day = TUSFill.day(), let progress = TUSFill.progress(workspace, on: day),
+           let book = progress.book(RecordID(source)), book.kind == .subject, !book.isDone {
+            let target: StudyFillProgress.BookTarget? = progress.bookTargets[RecordID(source)]
+            if target != nil || picking {
+                DatePicker("Hedef gün", selection: Binding(get: {
+                    target.map { Self.date($0.day) } ?? Self.date(day)
+                }, set: { picked in
+                    guard let d = try? LocalDay(containing: picked, in: .current) else { return }
+                    _ = commit { try $0.setBookTarget(d, source: self.source) }
+                }), displayedComponents: .date)
+                .accessibilityIdentifier("book-target-day")
             } else {
-                TextField("Günde kaç video?", text: $count).keyboardType(.numberPad)
+                Button { picking = true } label: {
+                    HStack {
+                        Text("Hedef gün").foregroundStyle(Theme.text)
+                        Spacer(minLength: 8)
+                        Text("Seç").foregroundStyle(Theme.muted)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    }
+                }
+                .accessibilityIdentifier("book-target-day")
             }
-            switch outcome {
-            case .invalidRate: Text("Geçerli ve sıfırdan büyük bir günlük hedef gir.").font(.caption).foregroundStyle(Theme.muted)
-            case .unknownRemaining: Text("Veri yetersiz; kalan süre ya da toplam/izlenen video adetlerini tamamla.").font(.caption).foregroundStyle(Theme.muted)
-            case .noRemaining: Text("Bu birimde kalan yok; gerekiyorsa Dolduruldu işaretini sen koy.").font(.caption)
-            case .outOfRange: Text("Bitiş tarihi hesaplama aralığının dışında.").font(.caption)
-            case let .finish(date, days):
-                Text("Tahmini bitiş: " + TUSBooks.day(date, today: progress.today) + " · \(days) gün")
-                    .font(.subheadline.weight(.semibold))
-                if book == nil, let commit {
-                    Button("Bu tarihi tüm sıra için hedef yap") {
-                        let u = unit, expected = remaining
-                        _ = commit { ws in
-                            guard TUSFill.day() == progress.today else { throw PilotFillStage.Problem.invalidDay }
-                            let current = try ws.fillProgress(on: progress.today)
-                            guard current.order == progress.order, current.target == progress.target,
-                                  current.targetUsesVideoCount == progress.targetUsesVideoCount,
-                                  current.forecastRemaining(unit: u) == expected else { throw PilotFillStage.Problem.invalidValue }
-                            try ws.editFill { stage in
-                                u == .minutes ? stage.settingTarget(date) : stage.settingVideoCountTarget(date)
-                            }
-                        }
+            if let target {
+                if target.day < day {
+                    Text("Hedef günü geçti").font(.subheadline).foregroundStyle(Theme.warning)
+                } else if let per = target.perDay {
+                    LabeledContent("Yetişmek için günde", value: StudyBookDelivery.short(per))
+                }
+            }
+            if let left = progress.forecastRemaining(unit: .minutes, book: RecordID(source)), left > 0 {
+                DisclosureGroup {
+                    Stepper(Self.hours(halfHours) + " / gün", value: $halfHours, in: 1...32)
+                } label: {
+                    HStack {
+                        Text("Günde " + Self.hours(halfHours) + " ile")
+                        Spacer(minLength: 8)
+                        Text(paceResult(left, today: day)).foregroundStyle(Theme.muted)
                     }
                 }
             }
-        } header: { Text(book == nil ? "Günde X yaparsam? · tüm sıra" : "Günde X yaparsam? · bu kitap") } footer: {
-            Text(book == nil ? "Bugün dahil, kalan işten itibaren her gün bu hızla devam varsayılır. Sayı süreye çevrilmez. Girilen hız kaydolmaz; yalnız düğmeye basarsan tüm sıra için hedef tarih değişir." : "Yalnız bu kitabın tahminidir; tüm sıra hedefini değiştirmez. Bugün dahil, kalan işe göre hesaplanır.")
+        }
+    }
+
+    private static func hours(_ halves: Int) -> String { StudyBookDelivery.short(halves * 30) }
+
+    private func paceResult(_ left: Int, today: LocalDay) -> String {
+        switch StudyFillForecast.estimate(remaining: left, rate: halfHours * 30, unit: .minutes, today: today) {
+        case let .finish(date, _): return TUSBooks.day(date, today: today)
+        default: return ""
+        }
+    }
+}
+
+
+
+struct TUSBookFillOther: View {
+    let workspace: PilotStudyWorkspace
+    let source: UUID
+    let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
+    @State private var unmarkingBook = false
+
+    private var entry: PilotFillStage.Book? { workspace.fillStage?.book(source) }
+
+    var body: some View {
+        if let day = TUSFill.day() {
+
+
+            Picker("Kitap türü", selection: Binding(get: { workspace.isQuestionBook(source) }, set: { questions in
+                _ = commit { try $0.setBookKind(self.source, questions: questions) }
+            })) {
+                Text("Konu kitabı").tag(false)
+                Text("Soru kitabı").tag(true)
+            }
+            .accessibilityIdentifier("book-kind")
+            if !workspace.isQuestionBook(source) {
+                if entry?.filled != nil {
+
+
+                    Button { unmarkingBook = true } label: { Label("Kitabın Dolduruldu işaretini kaldır", systemImage: "arrow.uturn.backward") }
+                        .confirmationDialog("Kitabın Dolduruldu işareti kaldırılsın mı?", isPresented: $unmarkingBook, titleVisibility: .visible) {
+                            Button("Kaldır", role: .destructive) {
+                                _ = commit { try $0.setBookFilled(false, source: self.source, beforeApp: true, on: day) }
+                            }
+                            Button("Vazgeç", role: .cancel) {}
+                        } message: { Text("Bu tuşla işaretlenen bölümlerin tikleri de kalkar; bölüme tek tek koyduğun tikler kalır.") }
+                } else if TUSFill.progress(workspace, on: day)?.book(RecordID(source))?.isDone != true {
+                    Button { _ = commit { try $0.setBookFilled(true, source: self.source, beforeApp: true, on: day) } } label: {
+                        Label("Kitabın tamamı dolduruldu", systemImage: "checkmark.seal")
+                    }
+                }
+                if entry?.target != nil {
+                    Button("Hedef günü kaldır", role: .destructive) {
+                        _ = commit { try $0.setBookTarget(nil, source: self.source) }
+                    }
+                }
+                TUSVideoCountEditor(workspace: workspace, source: source, day: day, commit: commit)
+                TUSDailyVideoCountGoalRemoval(workspace: workspace, commit: commit)
+            }
+        }
+    }
+}
+
+extension TUSFill {
+
+
+    static func timerIsOpen(_ workspace: PilotStudyWorkspace) -> Bool {
+        (try? workspace.journal.projection()).flatMap { StudyCoachEdit.openSession($0) } != nil
+    }
+}
+
+
+struct TUSOpenTimerRow: View {
+    var showTimer: (() -> Void)?
+
+    var body: some View {
+        if let showTimer {
+            Button(action: showTimer) {
+                HStack {
+                    Label("Sayaç açık. Yenisi için önce onu bitir", systemImage: "timer")
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                }
+            }
+            .accessibilityIdentifier("tus-open-timer-row")
+        } else {
+            Label("Sayaç açık. Yenisi için önce onu bitir", systemImage: "timer").foregroundStyle(Theme.muted)
         }
     }
 }

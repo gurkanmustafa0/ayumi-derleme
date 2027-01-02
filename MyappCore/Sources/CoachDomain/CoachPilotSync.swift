@@ -21,20 +21,30 @@ extension CoachPilotState {
 
 
             let plain = Settings.pilotDefault.everyDay
-            if plainSettings.everyDay == plain + Self.wednesdayDrumsBlocks { plainSettings.everyDay = plain }
-            else if plainSettings.everyDay == plain { return true }
+            let takenOut = (ownerDefaults ?? []).contains(Self.wednesdayDrumsRemovedDefault)
+
+
+            if plainSettings.everyDay == plain + Self.wednesdayDrumsBlocks {
+                if takenOut { return true }
+                plainSettings.everyDay = plain
+            } else if plainSettings.everyDay == plain, !takenOut { return true }
         }
         if plainSettings != Settings.pilotDefault { return true }
         if let rules = settings.timeRules, rules != .ownerDefault { return true }
         if let theme, theme != ThemeBook() { return true }
         if let goals, goals != GoalBook() { return true }
         if let memory, !memory.isEmpty { return true }
+        if let schoolStudy, !schoolStudy.isEmpty { return true }
         if !(routineSkipped ?? [:]).isEmpty || !(leftoversDismissed ?? [:]).isEmpty { return true }
         let drums = Self.defaultDrumsItem
         let items = routine?.items ?? []
         if !items.allSatisfy({ $0 == drums }) { return true }
 
-        if (ownerDefaults ?? []).contains(Self.drumsDefault), !items.contains(drums) { return true }
+        if (ownerDefaults ?? []).contains(Self.drumsRemovedDefault), !items.isEmpty { return true }
+
+
+        if (ownerDefaults ?? []).contains(Self.drumsDefault), !(ownerDefaults ?? []).contains(Self.drumsRemovedDefault),
+           !items.contains(drums) { return true }
         let made = DailyRoutine(items: [drums])
         for (key, record) in days {
             var bare = DayRecord()
@@ -87,13 +97,24 @@ extension CoachPilotState {
         out.goals = goals
         out.ownerDefaults = defaults
         out.away = away
+        do {
+            let school = try SchoolStudyLedger.joined(base: b.schoolStudy, local: l.schoolStudy, remote: r.schoolStudy)
+            out.schoolStudy = school.isEmpty ? nil : school
+        } catch { return nil }
         guard !oneNoteTwice(b, l, r) else { return nil }
         out.memory = CoachMemory.merged(base: b.memory, l.memory, r.memory)
         out.theme = ThemeBook.merged(base: b.theme, l.theme, r.theme)
         var days: [String: DayRecord] = [:]
         for key in Set(b.days.keys).union(l.days.keys).union(r.days.keys) {
-            guard let day = pick(b.days[key], l.days[key], r.days[key]) else { return nil }
-            if let day { days[key] = day }
+            if let day = pick(b.days[key], l.days[key], r.days[key]) {
+                if let day { days[key] = day }
+            } else {
+                let common = Set(l.appliedOperations).intersection(r.appliedOperations).subtracting(b.appliedOperations)
+                guard let left = l.days[key], let right = r.days[key],
+                      let day = joinedSuggestion(base: b.days[key] ?? DayRecord(), left, right, common: common)
+                else { return nil }
+                days[key] = day
+            }
         }
         out.days = days
         out.appliedOperations = joinedOperations(base: b.appliedOperations, local: l.appliedOperations,
@@ -102,6 +123,45 @@ extension CoachPilotState {
         encoder.outputFormatting = [.sortedKeys]
         guard let data = try? encoder.encode(out), (try? CoachPilotSession.decode(data)) != nil else { return nil }
         return data
+    }
+
+
+
+
+
+    private static func joinedSuggestion(base: DayRecord, _ left: DayRecord, _ right: DayRecord,
+                                         common: Set<UUID>) -> DayRecord? {
+        let start = base.tasks.count
+        let count = left.tasks.count - start
+        guard !common.isEmpty, count > 0, count <= TaskShaping.blocks(for: 1440).count,
+              left.tasks.count == right.tasks.count,
+              let first = left.tasks.last?.createdAt, let second = right.tasks.last?.createdAt,
+
+              first != second, (first >= 24 * 60) == (second >= 24 * 60) else { return nil }
+        let ids = left.tasks.dropFirst(start).map(\.id)
+        guard Set(ids).isDisjoint(with: base.tasks.map(\.id)),
+              common.contains(where: { WorkCode.partIDs(count, origin: $0) == ids }) else { return nil }
+        var stripped = left
+        stripped.tasks.removeLast(count)
+
+        stripped.typedBefore = base.typedBefore
+        guard stripped == base else { return nil }
+        var adjusted = right
+        for i in start..<left.tasks.count {
+            guard left.tasks[i].createdAt == first, right.tasks[i].createdAt == second else { return nil }
+            adjusted.tasks[i].createdAt = first
+        }
+        adjusted.typedBefore = left.typedBefore
+        guard adjusted == left else { return nil }
+        var out = first < second ? left : right
+
+
+
+        let earliest = max(min(first, second) - 1, 0)
+        for (id, minute) in (left.typedBefore ?? [:]).merging(right.typedBefore ?? [:], uniquingKeysWith: min) {
+            out.typedBefore = (out.typedBefore ?? [:]).merging([id: base.typedBefore?[id] ?? min(minute, earliest)]) { _, new in new }
+        }
+        return out
     }
 
 

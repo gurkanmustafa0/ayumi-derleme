@@ -83,6 +83,8 @@ struct TUSRecordsPage: View {
         if let topic = r.topicID, let name = workspace.journal.catalog.topics.first(where: { $0.id == topic.rawValue })?.title { parts.append(name) }
         if let p = r.pages { parts.append("s. \(p.first)–\(p.last)") }
         if let q = r.questions { parts.append("D \(q.correct) Y \(q.incorrect) B \(q.blank)") }
+
+        if UnassignedStudy.isUnassigned(r.sourceID.rawValue), !r.note.isEmpty { parts.append(r.note) }
         return parts.joined(separator: " · ")
     }
 }
@@ -227,9 +229,15 @@ struct TUSLibraryPage: View {
                     Divider().padding(.leading, 66)
                     link(.bookOrder, "Kitap sırası", "arrow.up.arrow.down", nil)
                     Divider().padding(.leading, 66)
-                    link(.fill, "Doldurma", "play.rectangle", "Videolar ve bitiş tahmini")
+
+
+
+
+                    link(.roadmap, "TUS yol haritası", "map", nil)
                     Divider().padding(.leading, 66)
-                    link(.plan, "Çalışma önerisi", "lightbulb", "Boş vakit ve sayfa önerisi")
+                    link(.contentGoal, "İçerik hedefi", "flag", nil)
+                    Divider().padding(.leading, 66)
+                    link(.progress, "Sınav ve süre hedefi", "flag.checkered", "Son 14 gün")
                 }
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
                 if workspace.journal.catalog.sources.isEmpty {

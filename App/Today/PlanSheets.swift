@@ -19,8 +19,18 @@ struct PlanPreviewView: View {
 
         let m = model.nowMinute % 1440
         let clock = String(format: "%02d:%02d", m / 60, m % 60)
+        if nothingToAccept(p) { return "Saat \(clock). Bugün için zaman kalmadı." }
         if p.plan.items.isEmpty && !p.plan.overflow.isEmpty { return "Saat \(clock) — bugün için zaman kalmadı. Kabul edersen:" }
         return "Saat \(clock) — günün kalanı şöyle olur. Kabul edersen:"
+    }
+
+
+
+
+
+
+    private func nothingToAccept(_ p: TodayScreenModel.ShownPreview) -> Bool {
+        DayPlanOffer.isEmpty(placed: p.plan.items.count, replacesAcceptedPlan: p.diff != nil)
     }
 
 
@@ -117,18 +127,20 @@ struct PlanPreviewView: View {
                                 }
                             }
                         }
-                        Section {
-                            Button(action: acceptShown) {
-                                Label("Kabul et", systemImage: "checkmark.circle.fill")
-                                    .font(.headline)
-                                    .frame(maxWidth: .infinity, minHeight: 44)
-                            }
-                            .buttonStyle(ThemePrimaryButtonStyle())
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets())
-                        } footer: {
-                            if !preview.plan.items.isEmpty && notificationsOn {
-                                Text("İşin saati gelince bildirim gelir.")
+                        if !nothingToAccept(preview) {
+                            Section {
+                                Button(action: acceptShown) {
+                                    Label("Kabul et", systemImage: "checkmark.circle.fill")
+                                        .font(.headline)
+                                        .frame(maxWidth: .infinity, minHeight: 44)
+                                }
+                                .buttonStyle(ThemePrimaryButtonStyle())
+                                .listRowBackground(Color.clear)
+                                .listRowInsets(EdgeInsets())
+                            } footer: {
+                                if !preview.plan.items.isEmpty && notificationsOn {
+                                    Text("İşin saati gelince bildirim gelir.")
+                                }
                             }
                         }
                     }.listRowBackground(Theme.card) }
@@ -148,10 +160,14 @@ struct PlanPreviewView: View {
             .navigationTitle("Yeni plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Kabul et", action: acceptShown)
-                        .disabled(shown == nil)
+                if let shown, nothingToAccept(shown) {
+                    ToolbarItem(placement: .confirmationAction) { Button("Kapat") { dismiss() } }
+                } else {
+                    ToolbarItem(placement: .cancellationAction) { Button("Vazgeç") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Kabul et", action: acceptShown)
+                            .disabled(shown == nil)
+                    }
                 }
             }
         }
