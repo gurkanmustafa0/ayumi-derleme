@@ -1,0 +1,68 @@
+durum 4 · ekran (834.0, 1210.0)
+kaydırıldı [280.0, 790.0, 280.0, 660.0]
+beklendi
+dokunuldu: Kaydet
+beklendi
+dokunuldu: Diğer
+beklendi
+kaydırıldı [600.0, 1000.0, 600.0, 500.0]
+beklendi
+---
+2	417,605	Ayumi
+düğme	123,57	Kitaplarım
+düğme	35,57	Kenar Çubuğunu Göster
+yazı	417,57	Örnek Fizyoloji
+yazı	70,133	Fİ
+yazı	146,122	Fizyoloji
+yazı	189,145	%0 doldu · kalan 11 sa
+35	417,207	Doldurma ilerlemesi = %0
+35	417,207	 = %0
+düğme	417,265	Video / Doldurma başlat
+43	314,265	Slayt Sunusu
+yazı	417,265	Video / Doldurma başlat
+düğme	417,358	Toplam video, 11 sa
+yazı	90,358	Toplam video
+yazı	757,358	11 sa
+43	789,358	İleri
+düğme	417,402	Önceden izlenen, Seç
+yazı	104,402	Önceden izlenen
+yazı	761,402	Seç
+43	789,402	İleri
+düğme	417,446	Kalan, 11 sa
+yazı	61,446	Kalan
+yazı	757,446	11 sa
+43	789,446	İleri
+yazı	84,490	Sayfa sayısı
+alan	739,490	 = 420
+düğme	417,569	Hedef gün, Seç
+yazı	80,569	Hedef gün
+yazı	761,569	Seç
+43	789,569	İleri
+düğme	417,613	Günde 2 sa ile, 7 Ocak
+yazı	94,613	Günde 2 sa ile
+yazı	748,613	7 Ocak
+yazı	417,672	BÖLÜMLER
+düğme	417,721	Dolaşım, Başlanmadı
+43	50,713	circle
+yazı	98,712	Dolaşım
+yazı	72,732	Başlanmadı
+düğme	417,807	Konular
+yazı	69,807	Konular
+düğme	417,851	Geçmiş
+yazı	68,851	Geçmiş
+düğme	417,895	Diğer
+yazı	60,895	Diğer
+yazı	97,939	Kitap türü
+düğme	427,939	Kitap türü, Konu kitabı
+yazı	735,939	Konu kitabı
+düğme	417,983	Kitabın tamamı dolduruldu
+43	74,983	Doğrulandı
+yazı	182,983	Kitabın tamamı dolduruldu
+düğme	417,1027	Video adedi
+yazı	105,1027	Video adedi
+düğme	417,1071	İstatistik
+yazı	91,1071	İstatistik
+düğme	417,1115	Başka işlemler
+yazı	114,1115	Başka işlemler
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
