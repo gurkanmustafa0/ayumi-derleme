@@ -116,7 +116,10 @@ public struct CoachTurn: Sendable {
 
     public var conversationOnly: Bool {
         if asksForPlanAlongsideQuestion { return false }
-        if refusesChanges || refusesPlan { return true }
+        return refusesChanges || refusesPlan || readsAsTalk
+    }
+
+    private var readsAsTalk: Bool {
         if has("kaydet", "ekle", "unutma", "hatirla", "kaldir", "iptal et", "guncelle", "isaretle", "tamamla", "plan yap", "duzenle", "planla", "degistir", "cikar", "sil", "baslat", "durdur", "yaz", "isle") { return false }
         if has("ne kadar calistim", "kac saat calistim", "kac dakika calistim", "ne kadar su ictim",
                "ne kadar yedim", "bugun ne yaptim", "bugun gitmesem", "bugun atlasam") { return true }
@@ -144,7 +147,7 @@ public struct CoachTurn: Sendable {
     }
 
     public var futureMeal: Bool {
-        has("yemek yiyecegim", "yemege cikacagim", "yemege gidecegim", "yemek yiyecegiz", "aksam yiyecegim", "disarida yiyecegim")
+        has("yiyecegim", "yiyecegiz", "icecegim", "yemege cikacagim", "yemege gidecegim")
             && !has("yedim", "ictim", "tukettim")
     }
 
@@ -364,7 +367,19 @@ public struct CoachTurn: Sendable {
                 dropped.append("Aynı TUS süresi ikinci kez eklenmedi")
                 continue
             }
+
+
+
+            if refusesPlan, item.changesPlan {
+                dropped.append("Planı değiştirmememi istedin; yapılmadı: \(item.line())")
+                continue
+            }
             if let why = doubt(item, today: today) { doubts[kept.count] = why }
+
+
+            else if item.isRecord, readsAsTalk, !asksForPlanAlongsideQuestion {
+                doubts[kept.count] = "Bunu yaptığını yazmadın, bir şey sordun; gerçekten yaptıysan işaretle."
+            }
             kept.append(item)
         }
         return .init(kept: kept, dropped: dropped, doubts: doubts)

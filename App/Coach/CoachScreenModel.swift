@@ -78,6 +78,10 @@ final class CoachScreenModel {
 
 
 
+        var mealsNeedHisWord: Bool { !meals.isEmpty && !ownerText.isEmpty && !CoachPrompt.reportsIntake(ownerText) }
+
+
+
         func cameToday(at now: Date) -> Bool {
             guard let today = try? LocalDay(planningDayContaining: now, in: .current) else { return false }
             return (try? LocalDay(planningDayContaining: receivedAt, in: .current)) == today
@@ -2439,7 +2443,12 @@ final class CoachScreenModel {
             && (isRehearsal || turn.chat != nil)
             && !CoachPrompt.refusesWeb(turn.ownerWords)
         let webQuery: String? = canResearch && (decision == .search || decision == .mixed) ? answered.answer.webSearch : nil
-        if !policy.autoSendsWeb, let webQuery { bubble.webOffer = webQuery }
+
+        let carriesPrivate = webQuery.map { q in
+            let known = lastContext
+            return CoachPrompt.searchCarriesPrivate(q, notes: (known?.profileLines ?? []) + (currentProfile?() ?? []), records: known?.rendered ?? "", said: turn.ownerWords)
+        } ?? false
+        if !policy.autoSendsWeb || carriesPrivate, let webQuery { bubble.webOffer = webQuery }
         let mayRunMeal = !call.answer.commands.contains { $0.kind == .addMeal || $0.kind == .addRecipeMeal }
             || CoachPrompt.reportsIntake(turn.ownerWords)
 
@@ -2553,7 +2562,7 @@ final class CoachScreenModel {
 
 
 
-        if policy.autoSendsWeb, let query = webQuery, let context = lastContext {
+        if policy.autoSendsWeb, !carriesPrivate, let query = webQuery, let context = lastContext {
 
 
             guard isRehearsal || queuePath == .available else {
@@ -3049,12 +3058,19 @@ final class CoachScreenModel {
 
 
     @discardableResult
+
+
+
     func acceptMeal(_ bubbleID: UUID, index: Int, edited meal: CoachMeal, expectedID: UUID? = nil,
-                    expected: CoachMeal? = nil, add: (CoachMeal, UUID) -> Bool) -> Bool {
+                    expected: CoachMeal? = nil, eaten: Bool = false, add: (CoachMeal, UUID) -> Bool) -> Bool {
         guard runningCards.isEmpty, chatSnapshotIsCurrent() else { return false }
         guard let b = bubbles.firstIndex(where: { $0.id == bubbleID }),
               bubbles[b].meals.indices.contains(index), bubbles[b].mealIDs.indices.contains(index),
               !bubbles[b].mealsAdded.contains(index), permitsCurrentEntry(bubbles[b], meal: true) else { return false }
+        guard eaten || !bubbles[b].mealsNeedHisWord else {
+            suggestionMessage = "Yediğini yazmadın; yediysen “Yedim, bugüne ekle”ye dokun."
+            return false
+        }
 
 
         guard CoachMeal.kcalRange.contains(meal.kcal), CoachMeal.proteinRange.contains(meal.protein) else {

@@ -1226,7 +1226,26 @@ extension DayIntent {
                 }
             }
         }
-        let wantsMore = TaskShaping.words(ownerText ?? "").contains { ["daha", "tekrar", "yine", "ikinci"].contains($0) }
+
+
+
+        let spoken = Array(Set(r.tasks.map(\.title) + tasks.map(\.title)))
+        var again: Set<String> = []
+        do {
+            var last: Set<String> = []
+            for c in Self.clauses(ownerText ?? "") {
+                let cut = Self.parts(c.words, titles: spoken)
+                for part in cut.isEmpty ? [(titles: last, words: c.words)] : cut {
+                    last = part.titles
+                    let w = part.words
+                    if w.indices.contains(where: { i in
+                        ["tekrar", "yine", "ikinci"].contains(w[i])
+                            || w[i] == "daha" && !(i + 1 < w.count && ["sonra", "once", "erken", "gec", "az", "iyi", "kisa"].contains(w[i + 1]))
+                    }) { again.formUnion(part.titles) }
+                }
+            }
+        }
+        func wantsMore(_ title: String) -> Bool { again.contains { TaskShaping.matchKey($0) == TaskShaping.matchKey(title) } }
         let tired = energy == "yorgun" || energy == "hasta" || (energy == nil && r.dayType == Codes.dayType(.lowEnergy))
         var timed = try tasks.map { ($0, try $0.start.map(Self.minute)) }
 
@@ -1294,7 +1313,7 @@ extension DayIntent {
 
 
 
-                    guard writtenByCoach, wantsMore || (t.start != nil && (start ?? 0) >= nowMinute && !saysDone(title)) else {
+                    guard writtenByCoach, (start ?? 0) >= nowMinute, wantsMore(title) || (t.start != nil && !saysDone(title)) else {
                         notes.append("\(title) bugün yapılmış; bir daha eklemedim.")
                         continue
                     }
@@ -1302,7 +1321,7 @@ extension DayIntent {
                 }
             } else if doneStudy.contains(key), !isListed {
 
-                if saysDone(title), !(writtenByCoach && wantsMore) { notes.append("\(title) tamamlandı; bir daha eklemedim."); continue }
+                if saysDone(title), !(writtenByCoach && wantsMore(title)) { notes.append("\(title) tamamlandı; bir daha eklemedim."); continue }
                 notes.append("\(title) bugün bir kez tamamlandı; bu ikinci tur.")
             }
             let own = module == study ? DayRefusal.study : Self.activityKind(title) == .workout ? .workout : Self.activityKind(title) == .drums ? .drums : nil

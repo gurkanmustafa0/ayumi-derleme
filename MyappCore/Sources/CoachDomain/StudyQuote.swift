@@ -53,7 +53,8 @@ public enum StudyQuote {
                 }
             }
 
-            if numbers.count > 1, text[range].hasPrefix("bir ") { numbers.removeFirst() }
+
+            if numbers.count > 1, numbers[1] != 2, text[range].hasPrefix("bir ") { numbers.removeFirst() }
             out.replaceSubrange(here, with: numbers.map(String.init).joined(separator: "-"))
         }
         return out

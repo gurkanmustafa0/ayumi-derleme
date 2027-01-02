@@ -695,6 +695,28 @@ public enum CoachPrompt {
     }
 
 
+
+
+
+
+    public static func searchCarriesPrivate(_ query: String, notes: [String], records: String, said: String) -> Bool {
+        func words(_ s: String) -> [String] { CoachStance.folded(s).split(separator: " ").map(String.init) }
+        func codes(_ s: String) -> Set<String> {
+            Set(s.lowercased().split(whereSeparator: { $0.isWhitespace || ",;()\"“”".contains($0) }).map(String.init)
+                .filter { $0.count >= 5 && $0.contains(where: \.isNumber) })
+        }
+        let own = codes(said), asked = codes(query).subtracting(own)
+        if !asked.isEmpty, !asked.isDisjoint(with: codes((notes + [records]).joined(separator: "\n"))) { return true }
+        let q = words(query), mine = " " + words(said).joined(separator: " ") + " "
+        guard q.count >= 4 else { return false }
+        let lines = notes.map { " " + words($0).joined(separator: " ") + " " }
+        return (0...(q.count - 4)).contains { i in
+            let run = " " + q[i..<(i + 4)].joined(separator: " ") + " "
+            return !mine.contains(run) && lines.contains { $0.contains(run) }
+        }
+    }
+
+
     public static func refusesWeb(_ text: String) -> Bool {
         let line = " " + CoachStance.folded(text) + " "
         return ["internetten bakma", "internette bakma", "internette arama", "internetten arama",

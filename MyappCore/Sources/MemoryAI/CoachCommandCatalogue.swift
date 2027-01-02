@@ -643,6 +643,15 @@ extension CoachCommand {
     public var standsBesideAnotherDaysPlan: Bool { Self.recordKinds.contains(kind) || date != nil }
 
 
+    private static let planKinds: Set<Kind> = [
+        .addTask, .removeTask, .morningPlan, .dayPlan, .aheadTask, .lockTask, .setDayType, .setStudyDay, .postponePassed,
+        .addRoutine, .removeRoutine, .badDay, .reorderTasks, .carryOver, .dismissLeftovers, .replan, .undoPlan,
+        .addFixedBlock, .removeFixedBlock
+    ]
+    var changesPlan: Bool { Self.planKinds.contains(kind) || (kind == .editReminder && args["planDate"] != nil) }
+    var isRecord: Bool { Self.recordKinds.contains(kind) }
+
+
 
 
     public static let strongFromWebOrPhoto =

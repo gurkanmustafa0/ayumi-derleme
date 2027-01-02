@@ -597,7 +597,7 @@ struct CoachView: View {
             }
             if let query = bubble.webOffer {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Deneme olduğu için kendiliğinden aramadım; bu arama da bir şey kaydetmez.")
+                    Text("Kendiliğinden aramadım. Dokunursan bu sözlerle arar; bir şey kaydetmez.")
                         .font(.caption).foregroundStyle(Theme.muted)
                     Button {
                         let started = Date()
@@ -654,10 +654,11 @@ struct CoachView: View {
 
 
 
-                        Button("Tamam, ekle") {
+                        let asks = bubble.mealsNeedHisWord
+                        Button(asks ? "Yedim, bugüne ekle" : "Tamam, ekle") {
                             guard bubble.mealIDs.indices.contains(index) else { return }
                             model.acceptMeal(bubble.id, index: index, edited: meal,
-                                             expectedID: bubble.mealIDs[index], expected: meal, add: addMeal)
+                                             expectedID: bubble.mealIDs[index], expected: meal, eaten: asks, add: addMeal)
                         }
                             .buttonStyle(ThemePrimaryButtonStyle()).controlSize(.small)
                             .disabled(!model.runningCards.isEmpty)
