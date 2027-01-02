@@ -440,13 +440,32 @@ public struct CoachTurn: Sendable {
 
     private var meals: [(line: String, eaten: Bool, ahead: Bool, other: Bool)] {
         var out: [(line: String, eaten: Bool, ahead: Bool, other: Bool)] = [], open = 0
-        for p in pieces {
+
+
+        let verb = #"^(?!(?:kendi|yard|ad)[iu]?m$).+(?:d[iu][mk]|t[iu][mk]|[^ ][iu]p|ken|m[iu]s(?:[iu]m|t[iu]m)?)$"#
+        let parts = pieces.flatMap { p -> [(line: String, asks: Bool, did: Bool)] in
+            var out: [(line: String, asks: Bool, did: Bool)] = [], words: [Substring] = []
+            func close() {
+                let last = words.last.map(String.init) ?? ""
+                let did = last.range(of: verb, options: .regularExpression) != nil || words.contains { ["var", "yok", "vardi", "kaldi", "bitti"].contains($0) }
+                if !words.isEmpty { out.append((" " + words.joined(separator: " ") + " ", p.asks, did)) }
+                words = []
+            }
+            for w in p.line.split(separator: " ") {
+                words.append(w)
+                if ["var", "yok"].contains(w) || String(w).range(of: verb, options: .regularExpression) != nil { close() }
+            }
+            close()
+            if out.count == 1, p.did { out[0].did = true }
+            return out
+        }
+        for p in parts {
             let words = p.line.split(separator: " ").map(String.init)
             let ahead = p.asks || words.contains { w in
                 w != "aksam" && w.range(of: #"[ae]ca[gk]|ece[gk]|(?:[ae]y[iu]m|s[ae]m)$"#, options: .regularExpression) != nil
                     || ["planla", "koy", "ekle", "yaz", "oner", "hazirla", "hatirlat", "ayarla", "yerim", "icerim", "istiyorum", "lazim"].contains(w)
             }
-            let eaten = !ahead && (words.contains { ["yedim", "ictim", "tukettim", "yedik", "ictik"].contains($0) }
+            let eaten = !ahead && (words.contains { ["yedim", "ictim", "tukettim", "yedik", "ictik", "yiyip", "icip", "yerken", "icerken", "yemistim", "icmistim"].contains($0) }
                 || words.contains { $0.hasPrefix("kahvalti") } && words.contains { ["yaptim", "ettim", "yaptik", "ettik"].contains($0) })
 
             if eaten, let last = out.indices.last, words.allSatisfy({ $0.count < 3 || ["yedim", "yedik", "sonra", "onu", "hepsini", "bunu"].contains($0) }) {
@@ -524,8 +543,12 @@ public struct CoachTurn: Sendable {
         let known = c.kind == .addRecipeMeal ? names.isEmpty || !named.isEmpty : named.count == names.count
         guard known else { return no }
 
-        let told = meals.filter { p in named.contains { p.line.contains(" " + $0) } }
-        if !told.isEmpty, told.allSatisfy(\.other) { return no }
+
+
+
+        let said = meals, short = !said.contains(where: \.other)
+        let foods = named.isEmpty ? [""] : Array(named)
+        guard foods.allSatisfy({ food in short || said.contains { $0.eaten && (food.isEmpty || $0.line.contains(" " + food)) } }) else { return no }
         if !meals.contains(where: \.ahead) {
             return outnumbers(title, of: titles) ? "Bir öğün yazdın ama burada birden çok kayıt var; doğru olanı işaretle." : nil
         }

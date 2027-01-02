@@ -1474,6 +1474,9 @@ public enum CoachCallError: Error, Equatable, Sendable {
     case nothingToShow(cost: Money, cut: Bool, outputTokens: Int)
 
 
+    case tooLong
+
+
 
     public var leavesReadWords: Bool {
         switch self {
@@ -1650,8 +1653,8 @@ public enum CoachCall {
 
 
 
-    private static func likelyWeb(_ r: ClaudeRequest, _ model: CoachModel, _ web: ClaudeRequest.WebTools) -> Int64 {
-        let base = r.likelyTokens, rounds = web.searchLimit + web.fetchLimit + 1
+    private static func likelyWeb(_ r: ClaudeRequest, _ model: CoachModel, _ web: ClaudeRequest.WebTools, base: Int) -> Int64 {
+        let rounds = web.searchLimit + web.fetchLimit + 1
         var read = 0, sofar = 0
         for i in 1..<rounds {
             sofar += i <= web.searchLimit ? ClaudeRequest.WebTools.searchResultTokenBound : web.fetchResultTokenBound
@@ -1671,17 +1674,16 @@ public enum CoachCall {
 
     static func fitted(_ r: ClaudeRequest, fits: (Int64) -> Bool) -> ClaudeRequest? {
         guard let model = r.coachModel else { return r }
-        let sizes = [r.maxTokens] + answerSizes.filter { $0 < r.maxTokens }
+        let sizes = [r.maxTokens] + answerSizes.filter { $0 < r.maxTokens }, tokens = r.likelyTokens
         if r.web != nil {
             for (searches, pages) in webSizes {
                 for out in sizes where out == r.maxTokens || out >= 6_000 || searches == 1 {
                     let next = r.limited(searches: searches, pages: pages).limited(output: out)
-                    if let web = next.web, fits(likelyWeb(next, model, web)) { return next }
+                    if let web = next.web, fits(likelyWeb(next, model, web, base: tokens)) { return next }
                 }
             }
             return nil
         }
-        let tokens = r.likelyTokens
         if r.lookTools != nil {
 
             if let out = sizes.first(where: { fits(likely(model, cached: 0, fresh: tokens, output: $0) + closing(model, after: tokens, output: $0, isCached: true)) }) {
@@ -1729,8 +1731,7 @@ public enum CoachCall {
             return add(spent, whole) <= most && given.map { whole <= $0 } ?? true
         }
 
-        let request = fitted(request, fits: fits)
-            ?? request.withoutLooking().limited(searches: 1, pages: 1).limited(output: shortestAnswer)
+        guard let request = fitted(request, fits: fits) else { return .failure(.tooLong) }
         var current = request
         var texts: [String] = []
         var sources: [ClaudeReply.WebUse.Source] = []

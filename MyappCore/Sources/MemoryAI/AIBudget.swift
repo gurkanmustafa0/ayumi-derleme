@@ -224,8 +224,14 @@ public struct AIBudgetLedger: Codable, Equatable, Sendable {
         for i in entries.indices where entries[i].state == .pending { entries[i].state = .unknown }
     }
 
-    mutating func takeEarlier(_ earlier: [Entry], latest: String?, trusted: String?) {
-        entries = earlier + entries
+    mutating func take(_ others: [Entry], latest: String?, trusted: String?) {
+        func step(_ s: State) -> Int { switch s { case .pending: 0; case .unknown: 1; case .settled, .released: 2 } }
+        var missing: [Entry] = []
+        for other in others {
+            guard let i = entries.firstIndex(where: { $0.operationID == other.operationID }) else { missing.append(other); continue }
+            if step(other.state) > step(entries[i].state) { entries[i] = other }
+        }
+        entries = missing + entries
         latestMonth = [latestMonth, latest].compactMap { $0 }.max()
         trustedMonth = [trustedMonth, trusted].compactMap { $0 }.max()
     }

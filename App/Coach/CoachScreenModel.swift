@@ -3399,6 +3399,7 @@ final class CoachScreenModel {
         case .uncertain(let status):
             return "Claude'un sunucusu meşgul ya da hata verdi (\(status)). Biraz sonra yeniden dene."
         case .unreadable, .costAboveReservation: return "Cevap geldi ama okunamadı. Yeniden dene."
+        case .tooLong: return "Bu istek tek seferde çok uzun; gönderilmedi. Yeni bir sohbette ya da daha kısa yaz."
         case .nothingToShow(_, _, 0):
             return "Koç baktı ama cevabını yazamadan durdu. Yeniden sorabilirsin."
         case .nothingToShow(_, let cut, _):
