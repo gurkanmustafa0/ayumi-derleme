@@ -1,0 +1,16 @@
+durum 4 · ekran (440.0, 956.0)
+bakıldı
+---
+2	220,478	Ayumi
+7	220,492	Kronometre
+yazı	220,443	Kronometre
+yazı	220,481	“Odak aç” kestirmesi çalışmadı. Kestirmeler'de adının tam böyle olduğuna bak. Kronometre etkilenmedi.
+1	337,470	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,508	Yatay sarma çubuğu, 1 sayfa = %0
+1	337,470	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,508	Yatay sarma çubuğu, 1 sayfa = %0
+düğme	220,548	Tamam
+1	337,548	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,556	Yatay sarma çubuğu, 1 sayfa = %0
+1	337,548	Düşey sarma çubuğu, 1 sayfa = %0
+1	220,556	Yatay sarma çubuğu, 1 sayfa = %0
