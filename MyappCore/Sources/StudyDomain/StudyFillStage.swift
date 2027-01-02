@@ -407,13 +407,8 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
 extension PilotStudyWorkspace {
 
     public func fillProgress(on day: LocalDay) throws -> StudyFillProgress {
-        var progress = StudyFillProgress.make(catalog: journal.catalog, records: try journal.projection().records, stage: fillStage,
-                                               plan: bookPlan, today: day)
-        if let strategy = studyStrategy, strategy.enabled, let start = try? strategy.activatedOn.value(), start <= day {
-            progress.maintenanceDuringFill = strategy.effective(on: day).fillReviewPercent > 0
-            progress.expectedSubjectBooks = strategy.expectedBooks
-        }
-        return progress
+        StudyFillProgress.make(catalog: journal.catalog, records: try journal.projection().records, stage: fillStage,
+                               plan: bookPlan, today: day)
     }
 
 

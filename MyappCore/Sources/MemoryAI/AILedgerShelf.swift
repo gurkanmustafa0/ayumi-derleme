@@ -29,7 +29,7 @@ public struct AILedgerShelf {
     }
 
 
-    public var isPartial: Bool { load(main) == .unavailable }
+    public var isPartial: Bool { load(main) == .unavailable || load(side) == .unavailable }
 
     public func load() -> Load {
         let first = load(main), second = load(side)
@@ -43,16 +43,17 @@ public struct AILedgerShelf {
     }
 
 
+
+
+
     public func save(_ ledger: AIBudgetLedger) -> Bool {
-        guard let data = try? JSONEncoder().encode(ledger) else { return false }
-        if load(main) == .unavailable {
-            return load(side) == .unavailable ? false : write(data, side)
-        }
+        let first = load(main), second = load(side)
         var whole = ledger
-        let second = load(side)
-        if case .loaded(let later) = second { whole = later.joined(with: ledger) }
-        guard let all = try? JSONEncoder().encode(whole), write(all, main) else { return false }
-        if case .loaded = second { remove(side) }
+        for case .loaded(let kept) in [second, first] { whole = kept.joined(with: whole) }
+        let place = first == .unavailable ? side : main
+        guard !(first == .unavailable && second == .unavailable),
+              let data = try? JSONEncoder().encode(whole), write(data, place) else { return false }
+        if place == main, case .loaded = second { remove(side) }
         return true
     }
 }
@@ -62,8 +63,7 @@ extension AIBudgetLedger {
 
     func joined(with later: AIBudgetLedger) -> AIBudgetLedger {
         var whole = later
-        let known = Set(later.entries.map(\.operationID))
-        whole.takeEarlier(entries.filter { !known.contains($0.operationID) }, latest: latestMonth, trusted: trustedMonth)
+        whole.take(entries, latest: latestMonth, trusted: trustedMonth)
         return whole
     }
 }

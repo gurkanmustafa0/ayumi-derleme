@@ -197,7 +197,7 @@ struct TUSReviewsPage: View {
         let done = UUID(), planned = UUID()
         let saved = commit { ws in
             try ws.appendNotebook(.init(operation: done, mutation: .complete(expected: approval, evidence: evidence)))
-            next = TUSReview.next(for: approval.subject, notebook: try ws.notebook(), from: today, workspace: ws, initialRecall: recall)
+            next = TUSReview.next(for: approval.subject, notebook: try ws.notebook(), from: today)
             if let next { try ws.appendNotebook(.init(operation: planned, mutation: .approve(next))) }
         }
         guard saved else { return }

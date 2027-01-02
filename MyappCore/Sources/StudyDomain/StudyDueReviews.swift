@@ -37,7 +37,7 @@ public struct StudyDueReviews: Equatable, Sendable {
 
     public static func make(_ facts: StudyBookFacts) -> StudyDueReviews {
         let queue = facts.queue
-        guard facts.strategy != nil || couldHold(queue, stage: facts.fill) else {
+        guard couldHold(queue, stage: facts.fill) else {
             return StudyDueReviews(overdue: queue.overdue, today: queue.today, held: [])
         }
         return split(queue, facts: facts, progress: StudyFillProgress.make(facts))
@@ -48,7 +48,7 @@ public struct StudyDueReviews: Equatable, Sendable {
     public static func read(_ workspace: PilotStudyWorkspace, on day: LocalDay,
                             queue known: ReviewQueueSnapshot? = nil) throws -> StudyDueReviews {
         let queue = try known ?? workspace.notebook().queue(on: day)
-        guard workspace.studyStrategy?.enabled == true || couldHold(queue, stage: workspace.fillStage) else {
+        guard couldHold(queue, stage: workspace.fillStage) else {
             return StudyDueReviews(overdue: queue.overdue, today: queue.today, held: [])
         }
         return make(try StudyBookFacts.read(workspace, on: day))

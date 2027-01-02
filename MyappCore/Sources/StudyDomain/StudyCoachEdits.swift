@@ -300,7 +300,7 @@ extension PilotStudyWorkspace {
         let subject: PilotReviewSubject = record.pages.map { .pages(source: source, first: $0.first, last: $0.last) }
             ?? record.topicID.map { .topic($0.rawValue) } ?? .source(source)
         let notebook = try notebook()
-        guard !notebook.scheduled.contains(where: { $0.subject == subject || (studyStrategy?.enabled == true && overlapsHybridReview(subject, $0.subject)) }),
+        guard !notebook.scheduled.contains(where: { $0.subject == subject }),
               let next = planReview(subject, notebook, record.day) else { return }
         try appendNotebook(PilotNotebookEvent(operation: UUID(), mutation: .approve(next)))
     }
@@ -801,30 +801,9 @@ public enum StudyCoachLines {
             head += " (bazı kayıtların süresi yok: bu yalnız alt sınır; hedefe kalan süre bilinmiyor)"
         }
         out.append(head)
-        if let strategy = facts.strategy {
-            out.append(strategy.summary)
-            if let base = workspace.studyStrategy, let daily = base.daily, (try? daily.day.value()) == day {
-                out.append("Bugünkü geçici ayar etkin; yarından itibaren kalıcı paylar: doldurma %\(base.fillReviewPercent), tur %\(base.tourReviewPercent), soru %\(base.questionPercent), kitap \(base.booksPerDay).")
-            }
-            for (id, gaps) in strategy.bookGaps.sorted(by: { $0.key.uuidString < $1.key.uuidString }) {
-                if let book = catalog.sources.first(where: { $0.id == id }) {
-                    out.append("Özel tekrar aralığı: " + book.title + " · " + gaps.map(String.init).joined(separator: "/") + " gün")
-                }
-            }
-        }
 
         let fill = StudyFillProgress.make(facts)
         let shelf = StudyBookShelf.make(facts)
-        if facts.strategy != nil, fill.fillingActive {
-            let count = fill.filledBooks
-            out.append("Doldurma kapsamı: \(count.done)/\(count.total) konu kitabı doldu; henüz eklenmeyen kitaplar tamamlanmış sayılmaz.")
-        }
-        if let tour = StudyTourProgress.make(facts, shelf: shelf, fill: fill) {
-            out.append(tour.line)
-            if let next = tour.books.first(where: { !$0.finished }) {
-                out.append("Turda sıradaki: " + title(next.id) + " · \(next.covered)/\(next.total) sayfa")
-            }
-        }
 
 
         let evidence = StudyCoachEstimateEvidence.make(facts: facts, shelf: shelf, fill: fill)
@@ -945,7 +924,7 @@ public enum StudyCoachLines {
             let held = plan?.heldReviews ?? (facts.queue.overdue + facts.queue.today).filter { e in
                 StudyDayPlan.isHeldWhileFilling(e, facts: facts, progress: fill)
             }.count
-            reviews = (facts.strategy == nil ? "Tekrarlar bekliyor: doldurma sürüyor" : "Doldurma öncelikli, kısa bakım açık") + " (\(held) tekrar tutuluyor); " + counts
+            reviews = "Tekrarlar bekliyor: doldurma sürüyor (\(held) tekrar tutuluyor); " + counts
         }
         let names = (facts.queue.overdue + facts.queue.today + soon).prefix(5).map { e -> String in
             let name: String
@@ -983,8 +962,6 @@ public enum StudyCoachLines {
         switch kind {
         case .review(let n, let late): return "Tekrar \(n)" + (late > 0 ? " (\(late) gün gecikmiş)" : "")
         case .newPages: return "Yeni sayfa"
-        case .tour(let number): return "\(number). tur okuma"
-        case .maintenance: return "Kısa aktif hatırlama"
         case .wrongQuestions(let count, _): return "Yanlış sorular (\(count))"
         case .video: return "Video / Doldurma"
         case let .questions(part, count): return part.title + " \(count) soru"

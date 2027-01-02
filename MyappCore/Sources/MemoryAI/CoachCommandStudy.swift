@@ -13,7 +13,7 @@ import SharedKernel
 extension CoachCommand {
     public static let studyKinds: Set<Kind> = [
         .addBook, .addTopic, .setBookPages, .setBookStatus, .setBookOrder, .studyTimer, .logStudy, .editStudyRecord, .attributePastReview,
-        .completeReview, .scheduleReview, .addWrongQuestion, .askAgain, .setStudyGoal, .setExamSettings, .setStudyStrategy, .archiveDeck, .deleteDeck,
+        .completeReview, .scheduleReview, .addWrongQuestion, .askAgain, .setStudyGoal, .setExamSettings, .archiveDeck, .deleteDeck,
         .editCard, .archiveCard, .deleteCard, .addStarterDeck, .setBookKind, .addVideo, .setChapterVideos, .setWatched,
         .setRemaining, .setBookVideo, .setFilled, .setFillOrder, .setFillTarget, .setQuestionCounts, .queueBook,
         .reloadStudy,
@@ -302,34 +302,6 @@ extension CoachCommand {
         case .setStudyGoal:
             guard let m = minutes, Self.studyGoalChoices.contains(m) else { return nil }
             return make(minutes: m)
-        case .setStudyStrategy:
-            let gaps = (1...5).map { "gap\($0)" }
-            let dailyKeys = ["fillReviewPercent", "tourReviewPercent", "questionPercent", "booksPerDay"]
-            let rangeKeys: [(String, ClosedRange<Int>)] = [
-                ("fillReviewPercent", 0...100), ("tourReviewPercent", 0...100), ("questionPercent", 0...100),
-                ("fillRecallEvery", 1...365), ("fillRecallMinutes", 1...120), ("unratedGap", 1...365),
-                ("targetTours", 1...99), ("expectedBooks", 0...99), ("booksPerDay", 1...99)
-            ] + gaps.map { ($0, 1...365) }
-            let allowed = Set(rangeKeys.map { $0.0 } + ["enabled", "todayOnly", "book", "resetBookGaps"])
-            guard Set(args.keys).isSubset(of: allowed), flag("enabled"), flag("todayOnly"),
-                  flag("resetBookGaps"), optional("book") else { return nil }
-            for (key, range) in rangeKeys {
-                let v = count(key, range)
-                guard v.ok else { return nil }
-                if let n = v.value { a[key] = .number(Double(n)) }
-            }
-            if let review = int("tourReviewPercent"), let questions = int("questionPercent"), review + questions > 100 { return nil }
-            if a["todayOnly"] == .bool(true) {
-                guard Set(a.keys).isSubset(of: Set(dailyKeys + ["todayOnly"])),
-                      dailyKeys.contains(where: { a[$0] != nil }) else { return nil }
-            } else if a["book"] != nil {
-                guard Set(a.keys).isSubset(of: Set(gaps + ["book", "resetBookGaps", "todayOnly"])),
-                      (a["resetBookGaps"] == .bool(true)) != gaps.contains(where: { a[$0] != nil }) else { return nil }
-            } else {
-                guard a["resetBookGaps"] == nil,
-                      a.keys.contains(where: { $0 != "todayOnly" }) else { return nil }
-            }
-            return make()
         case .setExamSettings:
             guard flag("exact"), flag("autoReviews") else { return nil }
             var d: String?
@@ -515,19 +487,6 @@ extension CoachCommand {
         case .setStudyGoal:
             let m = minutes ?? 0
             return m == 0 ? "Günlük TUS hedefini kaldır" : "Günlük TUS hedefi: " + Self.duration(m)
-        case .setStudyStrategy:
-            var parts: [String] = []
-            if let book = string("book") { parts.append(book) }
-            if let enabled = bool("enabled") { parts.append(enabled ? "tur + kısa tekrar" : "eski düzen") }
-            if bool("todayOnly") == true { parts.append("yalnız bugün") }
-            if bool("resetBookGaps") == true { parts.append("kitap özel aralığını kaldır") }
-            let labels = [("fillReviewPercent", "doldurma tekrar %"), ("tourReviewPercent", "tur tekrar %"),
-                          ("questionPercent", "soru %"), ("fillRecallEvery", "bakım gün"),
-                          ("fillRecallMinutes", "bakım dk"), ("unratedGap", "puansız gün"),
-                          ("targetTours", "tur hedefi"), ("expectedBooks", "konu kitabı sayısı"), ("booksPerDay", "paralel kitap")]
-            for (key, label) in labels { if let n = int(key) { parts.append(label + " " + String(n)) } }
-            for score in 1...5 { if let n = int("gap\(score)") { parts.append("\(score) puan: \(n) gün") } }
-            return "TUS stratejisi: " + parts.joined(separator: " · ") + " (açık tarihler değişmez)"
         case .setExamSettings:
             var parts: [String] = []
             if let d = date { parts.append("sınav günü \(d)") }

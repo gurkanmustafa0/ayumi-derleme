@@ -554,17 +554,6 @@ extension CoachCommand {
         case .setStudyGoal:
             return Spec(kind, .study, "Günlük TUS hedefi (0: yok)", [.init("minutes", "60-720, 30'un katı", required: true)],
                         defaults: [studyGoalKey])
-        case .setStudyStrategy:
-            return Spec(kind, .study, "TUS tur + kısa tekrar stratejisi (yalnız açık istekte; açık tekrar tarihleri değişmez)",
-                        [.init("enabled", "true|false"), .init("todayOnly", "yalnız yüzde/booksPerDay"),
-                         .init("fillReviewPercent", "0-100"), .init("tourReviewPercent", "0-100"),
-                         .init("questionPercent", "0-100; tur tekrar + soru en çok 100"),
-                         .init("fillRecallEvery", "1-365 gün"), .init("fillRecallMinutes", "1-120 dk"),
-                         .init("gap1", "1-365 gün"), .init("gap2", "1-365 gün"), .init("gap3", "1-365 gün"),
-                         .init("gap4", "1-365 gün"), .init("gap5", "1-365 gün"),
-                         .init("unratedGap", "1-365 gün"), .init("targetTours", "1-99"), .init("expectedBooks", "0-99; 0: kayıtlılar"), .init("booksPerDay", "1-99"),
-                         .init("book", "yalnız gap1-5 ile"), .init("resetBookGaps", "true: book aralığını kaldır")],
-                        modules: study)
         case .setExamSettings:
             return Spec(kind, .study, "TUS sınav günü ve otomatik tekrar",
                         [.init("date", "sınav günü"), .init("exact", "kesin tarih"), .init("autoReviews", "true|false")],

@@ -65,7 +65,7 @@ public struct CoachCommand: Codable, Equatable, Sendable {
              resetSync, syncRecovery, syncResolve, syncFirstStart, restorePreviousCopy
 
         case addBook, addTopic, setBookPages, setBookStatus, setBookOrder, studyTimer, logStudy, editStudyRecord, attributePastReview,
-             completeReview, scheduleReview, addWrongQuestion, askAgain, setStudyGoal, setExamSettings, setStudyStrategy, archiveDeck, deleteDeck,
+             completeReview, scheduleReview, addWrongQuestion, askAgain, setStudyGoal, setExamSettings, archiveDeck, deleteDeck,
              editCard, archiveCard, deleteCard, addStarterDeck, setBookKind, addVideo, setChapterVideos, setWatched,
              setRemaining, setBookVideo, setFilled, setFillOrder, setFillTarget, setQuestionCounts, queueBook, reloadStudy
 

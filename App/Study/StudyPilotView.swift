@@ -320,7 +320,7 @@ struct StudyPilotView: View {
             TUSDayPlanCard(workspace: workspace, busy: sessionOpen, activeItemID: activePlannedItemID,
                            freeMinutes: $freeTimeChoice, start: { startPlanned($0) })
         case .progress:
-            StudyProgressCard(workspace: workspace, saveStrategy: { value in commit { try $0.setStudyStrategy(value) } })
+            StudyProgressCard(workspace: workspace)
             todaySummary
         case .contentGoal:
             StudyContentGoalCard(workspace: workspace, busy: sessionOpen,
@@ -402,12 +402,6 @@ struct StudyPilotView: View {
             return TUSBookAction(title: "", systemImage: "", note: "Açık oturum: " + title + ". Önce onu bitir.", action: nil)
         }
         let day = try? LocalDay(planningDayContaining: Date(), in: .current)
-        if let day, let read = TUSBooks.read(workspace, on: day),
-           let tour = StudyTourProgress.make(read.facts, shelf: read.shelf, fill: StudyFillProgress.make(read.facts)),
-           tour.ready, tour.books.contains(where: { $0.id.rawValue == id }) {
-            return TUSBookAction(title: "\(tour.round). tur · Başla", systemImage: "play.fill",
-                                 action: { startBook(id, phase: .firstLearning, topic: nil, fillFirst: false) })
-        }
         let video = day.flatMap { workspace.fillingPhase(for: RecordID(id), on: $0) } == .video
         let begun = day.flatMap { TUSBooks.read(workspace, on: $0) }?.facts.records.contains { $0.sourceID.rawValue == id } == true
             || video && (day.flatMap { TUSFill.progress(workspace, on: $0) }?.book(RecordID(id))?.fillPercent ?? 0) > 0
