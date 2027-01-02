@@ -36,19 +36,14 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
         public var expected: String?
 
-
-
-        public var doubt: String?
-
         public init(command: CoachCommand, tier: CoachCommand.Tier, selected: Bool, done: Bool? = nil, reason: String? = nil,
-                    expected: String? = nil, doubt: String? = nil) {
+                    expected: String? = nil) {
             self.command = command
             self.tier = tier
             self.selected = selected
             self.done = done
             self.reason = reason
             self.expected = expected
-            self.doubt = doubt
         }
     }
 
@@ -112,18 +107,18 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
 
 
-    public static func cards(for kept: [CoachCommand], dropped: [String], doubts: [Int: String] = [:], day: LocalDay) -> [CoachActionCard] {
+    public static func cards(for kept: [CoachCommand], dropped: [String], day: LocalDay) -> [CoachActionCard] {
         let d = day.description
-        let normal = kept.enumerated().filter { $0.element.tier == .a || $0.element.tier == .b }
-        let strong = kept.enumerated().filter { $0.element.tier == .bPlus }
+        let normal = kept.filter { $0.tier == .a || $0.tier == .b }
+        let strong = kept.filter { $0.tier == .bPlus }
         var out: [CoachActionCard] = []
         if !normal.isEmpty {
-            out.append(CoachActionCard(items: normal.map { i, c in
-                Item(command: c, tier: c.tier, selected: startsTicked(c) && doubts[i] == nil, doubt: doubts[i])
+            out.append(CoachActionCard(items: normal.map { c in
+                Item(command: c, tier: c.tier, selected: startsTicked(c))
             }, day: d))
         }
-        for (i, c) in strong {
-            out.append(CoachActionCard(items: [Item(command: c, tier: .bPlus, selected: false, doubt: doubts[i])], day: d))
+        for c in strong {
+            out.append(CoachActionCard(items: [Item(command: c, tier: .bPlus, selected: false)], day: d))
         }
         if !dropped.isEmpty {
             if out.isEmpty { out.append(CoachActionCard(items: [], day: d, dropped: dropped, state: .ran)) }
@@ -134,8 +129,11 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
 
 
+
+
     private static func needsLocalTick(_ c: CoachCommand) -> Bool {
         c.kind == .setDefaultModel || c.kind == .rememberNote || c.kind == .attributePastReview || CoachCommand.schoolStudyKinds.contains(c.kind)
+            || c.kind == .removeFixedBlock && !["bugun", "gun"].contains(c.string("scope"))
     }
 
     static func startsTicked(_ c: CoachCommand) -> Bool {
@@ -195,7 +193,7 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
     public var runsWithoutTap: Bool {
         isPending && !isStrong && items.allSatisfy { item in
             let spec = item.command.spec
-            return item.doubt == nil && !Self.needsLocalTick(item.command)
+            return !Self.needsLocalTick(item.command)
                 && item.command.tier != .c && item.command.manualOnlyReason == nil
                 && (!spec.modules.isEmpty || !spec.defaults.isEmpty)
         }
@@ -418,7 +416,7 @@ public struct CoachActionCard: Codable, Equatable, Sendable, Identifiable {
 
     public mutating func untickBigSteps() {
         guard state == .pending else { return }
-        for i in items.indices where !Self.startsTicked(items[i].command) || items[i].doubt != nil { items[i].selected = false }
+        for i in items.indices where !Self.startsTicked(items[i].command) { items[i].selected = false }
     }
 
 

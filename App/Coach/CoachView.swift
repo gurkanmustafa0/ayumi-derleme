@@ -654,11 +654,10 @@ struct CoachView: View {
 
 
 
-                        let asks = bubble.mealNeedsHisWord(index)
-                        Button(asks ? "Yedim, bugüne ekle" : "Tamam, ekle") {
+                        Button("Tamam, ekle") {
                             guard bubble.mealIDs.indices.contains(index) else { return }
                             model.acceptMeal(bubble.id, index: index, edited: meal,
-                                             expectedID: bubble.mealIDs[index], expected: meal, eaten: asks, add: addMeal)
+                                             expectedID: bubble.mealIDs[index], expected: meal, add: addMeal)
                         }
                             .buttonStyle(ThemePrimaryButtonStyle()).controlSize(.small)
                             .disabled(!model.runningCards.isEmpty)
@@ -756,9 +755,6 @@ struct CoachView: View {
                             Text(item.tier == .b ? "Büyük değişiklik: yapınca \"Geri al\" ile dönebilirsin."
                                                  : "Önemli adım: yalnız sen onaylarsan.")
                                 .font(.caption).foregroundStyle(Theme.warning)
-                        }
-                        if pending, let doubt = item.doubt {
-                            Text(doubt).font(.caption).foregroundStyle(Theme.warning)
                         }
                         if let why = item.reason, item.done == false {
                             Text(why).font(.caption).foregroundStyle(item.selected ? Theme.warning : Theme.muted)

@@ -78,14 +78,6 @@ final class CoachScreenModel {
 
 
 
-
-
-        func mealNeedsHisWord(_ index: Int) -> Bool {
-            meals.indices.contains(index) && !ownerText.isEmpty && !CoachTurn(ownerText).saysEaten(meals[index].title, of: meals.map(\.title))
-        }
-
-
-
         func cameToday(at now: Date) -> Bool {
             guard let today = try? LocalDay(planningDayContaining: now, in: .current) else { return false }
             return (try? LocalDay(planningDayContaining: receivedAt, in: .current)) == today
@@ -284,9 +276,6 @@ final class CoachScreenModel {
         var requiresApproval = false
         var hasPhoto = false
         var profileAtPreparation: [String] = []
-
-
-        var safetyHold = false
 
         var importOnly = false
         var sourceDraftID: UUID?
@@ -590,12 +579,10 @@ final class CoachScreenModel {
         let own = selfStart
         let trial = own ? protected : CoachReadOnlySession.next(current: protected, ownerText: text)
         let delivery: CoachOutbox.Delivery = planDay == nil && !own ? queuedDelivery(for: text.trimmingCharacters(in: .whitespacesAndNewlines)) : .chat
-        let saidBefore: [String] = bubbles.filter { !$0.fromCoach && $0.note == nil }.map(\.text)
-            + outbox.items.filter { $0.chat == chats.currentID }.map(\.text)
         guard outbox.add(text, id: id, chat: chats.currentID, readOnly: trial, delivery: delivery,
                          exitsTrial: protected && !trial && delivery != .webLesson,
                          learningPaused: planDay != nil || own || (!isRehearsal && !chatLearningAllowed()), planDay: planDay?.description,
-                         safetyHold: !own && !CoachStance.read(text, after: saidBefore).allowsPlan, selfStart: own) else {
+                         selfStart: own) else {
             if own { return false }
             if outbox.items.count >= CoachOutbox.limit { notice("Sırada \(CoachOutbox.limit) mesaj var; biri gidince yaz.") }
             return false
@@ -1664,22 +1651,9 @@ final class CoachScreenModel {
         let selected = CoachRouting.select(task: task, text: text, automatic: routesDefault && queuedPlanDay == nil,
                                            fallback: coachModel, override: chatModelOverride,
                                            hasDraft: turnContext.lastPreview != nil, hasImage: image != nil, web: web)
-
-
-        let said: [String] = bubbles.filter { !$0.fromCoach && $0.note == nil }.map(\.text)
-
-
-        let row = leavingID.flatMap { id in outbox.items.first { $0.id == id } }
-        let hold: Bool = row?.isHeld == true || (CoachPrompt.ownerWords(task: task, text: text, hasImage: image != nil)
-            .map { !CoachStance.read($0, after: said).allowsPlan } ?? false)
-        if hold, let id = leavingID {
-            outbox.hold(id)
-
-            guard outboxSaved else { notice("Mesaj kaydedilemedi, gönderilmedi. Kuyruğu kontrol et."); return }
-        }
         guard let words = CoachPrompt.ownerWords(task: task, text: text, hasImage: image != nil),
               var request = CoachPrompt.request(task: task, text: text, history: history, context: turnContext,
-                                                model: selected, image: image, appNote: note, web: web, roomy: true, safetyHold: hold) else {
+                                                model: selected, image: image, appNote: note, web: web, roomy: true) else {
             if image != nil { notice("Fotoğraf gönderilemedi (çok büyük ya da okunamadı).") }
             return
         }
@@ -1726,7 +1700,6 @@ final class CoachScreenModel {
            preparingAt >= queued { item.queueSeconds = preparingAt.timeIntervalSince(queued) }
         item.requiresApproval = needsPreview
         item.spent = spent
-        item.safetyHold = hold
         item.hasPhoto = image != nil
         item.importOnly = importOnly && image != nil
         item.profileAtPreparation = context.profileLines
@@ -1892,7 +1865,7 @@ final class CoachScreenModel {
                                        photo: item.request.messages.contains { !$0.images.isEmpty }, startedAt: started,
                                        profileLines: item.profileAtPreparation,
                                        learningPaused: item.learningPaused || (!isRehearsal && !chatLearningAllowed()), planOnly: queuedPlanDay != nil,
-                                       safetyHold: item.safetyHold, selfStart: selfStart, learnedMark: item.withdrawnAtPreparation)
+                                       selfStart: selfStart, learnedMark: item.withdrawnAtPreparation)
         if item.importOnly { turn.importOnly = true; turn.learningPaused = true }
         let replyID = UUID(), keeps = !isRehearsal
         let live = LiveReply(isPlain: item.request.outputConfig.format == nil) { [weak self] text, _ in
@@ -2075,16 +2048,10 @@ final class CoachScreenModel {
 
 
         let decision = answered.answer.decision
-        let stance = CoachStance.read(turn.ownerWords)
-
-
-
 
 
         let chatOnly = turn.planOnly != true && !turn.web && !turn.photo && meaning.refusesChanges
-        let asksFirst = meaning.needsReview || meaning.conversationOnly || CoachPrompt.mealAdviceOnly(turn.ownerWords)
         let wordsOnly = decision?.textOnly != false || chatOnly || (!isRehearsal && turn.chat == nil) || answered.truncated || answered.answer.hasIncompleteWarning
-            || !stance.allowsPlan || turn.isHeld
 
             || turn.selfStart == true
         let now = Date()
@@ -2228,7 +2195,7 @@ final class CoachScreenModel {
 
 
         if isFresh, !isRehearsal, !turn.web, !answered.usedWeb, !turn.readOnly, !answered.truncated, turn.chat == chats.currentID,
-           !answered.answer.hasIncompleteWarning, stance.allowsPlan, !turn.isHeld, turn.selfStart != true {
+           !answered.answer.hasIncompleteWarning, turn.selfStart != true {
             bubble.charts = CoachVisual.snapshot(of: display) { [chartRecords] in chartRecords?($0) }
         }
         bubble.meals = call.answer.meals
@@ -2249,12 +2216,12 @@ final class CoachScreenModel {
            let today = receivedDay {
 
 
-            let keepRefusal = stance.allowsPlan && (decision == .chat || decision == .clarify)
+            let keepRefusal = decision == .chat || decision == .clarify
             let textOnly = (!suppressActions || keepRefusal) && call.answer.day == nil && call.answer.commands.isEmpty
                 && call.answer.unreadableCommands.isEmpty && call.answer.remember.isEmpty
                 && call.answer.appIssues.isEmpty && call.answer.webSearch == nil
                 && bubble.suggestions.isEmpty && bubble.meals.isEmpty
-            if stance.allowsPlan, bubble.day == nil && (call.truncated || call.answer.hasIncompleteWarning || textOnly),
+            if bubble.day == nil && (call.truncated || call.answer.hasIncompleteWarning || textOnly),
                turn.startedAt <= bubble.receivedAt, bubble.receivedAt.timeIntervalSince(turn.startedAt) <= 1800 {
                 if let (scope, origin) = ownerExclusions(turn, on: today, at: bubble.receivedAt) {
                     bubble.storeExclusions(scope)
@@ -2302,8 +2269,8 @@ final class CoachScreenModel {
         if permitsToday || !entries.isEmpty, let day = turn.planningDay {
 
             let review = meaning.checked(CoachCommand.review(entries, unreadable: call.answer.unreadableCommands,
-                                             today: day, fromWebOrPhoto: call.usedWeb || turn.photo), today: day)
-            let made = CoachActionCard.cards(for: review.kept, dropped: review.dropped, doubts: review.doubts, day: day)
+                                             today: day, fromWebOrPhoto: call.usedWeb || turn.photo))
+            let made = CoachActionCard.cards(for: review.kept, dropped: review.dropped, day: day)
             bubble.cards = made.map { (card: CoachActionCard) -> CoachActionCard in stamped(card) }
         }
         if !planOnly, !call.answer.appIssues.isEmpty, policy.storesAppIssues { bubble.appIssues = call.answer.appIssues }
@@ -2315,7 +2282,7 @@ final class CoachScreenModel {
 
 
         let canResearch = !turn.web && !answered.usedWeb && !planOnly && turn.importOnly != true
-            && turn.selfStart != true && !turn.isHeld && stance.allowsPlan
+            && turn.selfStart != true
             && !answered.truncated && !answered.answer.hasIncompleteWarning
             && !conflictingDay && !malformedPlan
             && (isRehearsal || turn.chat != nil)
@@ -2328,10 +2295,8 @@ final class CoachScreenModel {
             CoachCall.leavesRoomToSearch(spent: call.cost, exchange: exchange) ? CoachPrompt.searchInHisWords(q, said: turn.ownerWords) : nil
         }
         if !policy.autoSendsWeb || ownSearch == nil, let webQuery { bubble.webOffer = webQuery }
-        let mayRunMeal = !call.answer.commands.contains { $0.kind == .addMeal || $0.kind == .addRecipeMeal }
-            || CoachPrompt.reportsIntake(turn.ownerWords)
 
-        let automatic = mayRunMeal && !asksFirst && !besideOther && webQuery == nil
+        let automatic = !besideOther && webQuery == nil
         if isFresh, automatic, policy.mayAutoRun, bubble.cards.count == 1, bubble.cards[0].runsWithoutTap {
 
             for i in bubble.cards[0].items.indices { bubble.cards[0].items[i].selected = true }
@@ -2361,7 +2326,7 @@ final class CoachScreenModel {
 
 
         var unsaved: [String] = [], known = 0
-        let pauseNotes = planOnly || meaning.transient || turn.web || call.usedWeb || turn.learningPaused == true ||
+        let pauseNotes = planOnly || turn.web || call.usedWeb || turn.learningPaused == true ||
             (!isRehearsal && (!call.answer.remember.isEmpty || policy.asksToRemember) && !chatLearningAllowed())
         if isNew || !isFresh, bubbles.contains(where: { $0.id == id }) {
             if policy.learnsNotes && !pauseNotes {
@@ -2926,19 +2891,12 @@ final class CoachScreenModel {
 
 
     @discardableResult
-
-
-
     func acceptMeal(_ bubbleID: UUID, index: Int, edited meal: CoachMeal, expectedID: UUID? = nil,
-                    expected: CoachMeal? = nil, eaten: Bool = false, add: (CoachMeal, UUID) -> Bool) -> Bool {
+                    expected: CoachMeal? = nil, add: (CoachMeal, UUID) -> Bool) -> Bool {
         guard runningCards.isEmpty, chatSnapshotIsCurrent() else { return false }
         guard let b = bubbles.firstIndex(where: { $0.id == bubbleID }),
               bubbles[b].meals.indices.contains(index), bubbles[b].mealIDs.indices.contains(index),
               !bubbles[b].mealsAdded.contains(index), permitsCurrentEntry(bubbles[b], meal: true) else { return false }
-        guard eaten || !bubbles[b].mealNeedsHisWord(index) else {
-            suggestionMessage = "Yediğini yazmadın; yediysen “Yedim, bugüne ekle”ye dokun."
-            return false
-        }
 
 
         guard CoachMeal.kcalRange.contains(meal.kcal), CoachMeal.proteinRange.contains(meal.protein) else {
