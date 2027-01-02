@@ -134,7 +134,9 @@ struct TUSManualRecordForm: View {
                 Section("Ayrıntı") {
                     fields("Sayfa", [("İlk", $first), ("Son", $last)])
                     fields("Soru", [("Doğru", $correct), ("Yanlış", $incorrect), ("Boş", $blank)])
-                    Toggle("Deneme sınavı", isOn: $isExam)
+                    if [correct, incorrect, blank].contains(where: { !$0.isEmpty }) {
+                        Toggle("Deneme sınavı", isOn: $isExam)
+                    }
                     Picker("Nasıldı?", selection: $recall) {
                         Text("Seçilmedi").tag(0)
                         ForEach(1...5, id: \.self) { Text(RecallWords.short($0)).tag($0) }

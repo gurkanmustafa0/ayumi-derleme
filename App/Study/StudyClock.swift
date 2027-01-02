@@ -450,10 +450,15 @@ struct StudyFinishSheet: View {
                 Toggle("Kayıt gününü ben seçeyim", isOn: $chooseDay)
                 if chooseDay { DatePicker("Gün", selection: $dayChoice, displayedComponents: .date) }
             } footer: {
-                Text(chooseDay ? "Sürenin tamamı seçtiğin güne yazılır." : "05.00'i aşan çalışma, geçtiği günlere bölünür.")
+                if chooseDay { Text("Sürenin tamamı seçtiğin güne yazılır.") }
+                else if crossesNight(timer) { Text("Çalışma 05.00'i geçti; süre geçtiği günlere bölünür.") }
             }
             Section { Button("Kaydetmeden kapat", role: .destructive) { askDiscard = true } }
         }
+    }
+
+    private func crossesNight(_ timer: StudyTimer) -> Bool {
+        ((try? StudyDayShare.shares(timer.closedIntervals, in: .current)) ?? [:]).count > 1
     }
 
     private var details: some View {
@@ -463,7 +468,10 @@ struct StudyFinishSheet: View {
                 Text("Soru"); Spacer(minLength: 8)
                 small("Doğru", $draft.correct); small("Yanlış", $draft.incorrect); small("Boş", $draft.blank)
             }
-            Toggle("Deneme sınavı", isOn: $draft.isExam)
+
+            if [draft.correct, draft.incorrect, draft.blank].contains(where: { !$0.isEmpty }) {
+                Toggle("Deneme sınavı", isOn: $draft.isExam)
+            }
             Picker("Nasıldı?", selection: $draft.recall) {
                 Text("Seçilmedi").tag(0)
                 ForEach(1...5, id: \.self) { Text(RecallWords.short($0)).tag($0) }
