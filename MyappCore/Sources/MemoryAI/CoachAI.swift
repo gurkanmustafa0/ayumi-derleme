@@ -718,11 +718,61 @@ public enum CoachPrompt {
             let short = min(a.count, b.count), shared = zip(a, b).prefix { $0 == $1 }.count
             return shared >= 3 && (shared == short || shared >= 4 && shared * 5 >= short * 3)
         }
-        let asked = tokens(query).map(fold).filter { !$0.isEmpty }, his = tokens(said)
+        let asked = tokens(query).map(fold).filter { !$0.isEmpty }
         let about = asked.filter(subject)
-        let found = about.filter { q in his.contains { same(q, fold($0)) } }
-        guard !found.isEmpty, found.count * 2 >= about.count else { return nil }
-        return his.filter { w in asked.contains { same($0, fold(w)) } }.joined(separator: " ")
+        func inQuery(_ w: Substring) -> Bool { asked.contains { same($0, fold(w)) } }
+        let clauses = searchClauses(said).map { text -> (words: [Substring], wants: Bool, asks: Bool, whole: Bool, listed: Bool) in
+            let joined = text.hasSuffix(" ve")
+            let text = joined ? String(text.dropLast(3)) : text
+            let words = tokens(text), folded = words.map(fold), own = words.filter { subject(fold($0)) }
+            return (words, folded.contains { w in ["ara", "bak", "bul"].contains(w) || ["arastir", "internet", "google", "baksana", "bakar", "bulur"].contains { w.hasPrefix($0) } },
+                    text.contains("?") || folded.contains { ["ne", "nedir", "neler", "nasil", "neden", "hangi", "mi", "mu", "kac"].contains($0) },
+                    !own.isEmpty && own.allSatisfy(inQuery),
+
+
+
+                    joined && words.count <= 3 && !text.contains(where: \.isNumber)
+                        && !folded.contains { $0.range(of: #"(?:[iu]m|[iu]m[iu]n?|annem|babam|esim)$"#, options: .regularExpression) != nil }
+                        && folded.last?.range(of: #"[^l][iu]$"#, options: .regularExpression) != nil)
+        }
+
+
+
+
+        func words(from chosen: [Int]) -> String? {
+            var kept = Set(chosen)
+
+            for i in chosen { var j = i - 1; while j >= 0, clauses[j].whole, clauses[j].listed { kept.insert(j); j -= 1 } }
+            let his = kept.sorted().flatMap { clauses[$0].words }
+            let found = about.filter { q in his.contains { same(q, fold($0)) } }
+            guard !found.isEmpty, found.count * 2 >= about.count,
+
+
+                  !clauses.indices.contains(where: { !kept.contains($0) && clauses[$0].whole }) else { return nil }
+            return his.filter(inQuery).joined(separator: " ")
+        }
+        let wants = clauses.indices.filter { clauses[$0].wants }
+        if wants.contains(where: { i in clauses[i].words.contains { subject(fold($0)) } }) { return words(from: wants) }
+        let asks = clauses.indices.filter { i in
+            clauses[i].asks && !clauses[i].wants && clauses[i].words.contains { subject(fold($0)) && inQuery($0) }
+        }
+        if asks.count > 1 { return nil }
+        if !asks.isEmpty { return words(from: asks) }
+
+        let counts = clauses.map { c in about.filter { q in c.words.contains { same(q, fold($0)) } }.count }
+        guard let most = counts.max(), counts.filter({ $0 == most }).count == 1, let best = counts.firstIndex(of: most) else { return nil }
+        return words(from: [best])
+    }
+
+
+
+
+    private static func searchClauses(_ said: String) -> [String] {
+        said.replacingOccurrences(of: "?", with: "?\n")
+            .replacingOccurrences(of: #"(?i)\s+ve\s+"#, with: " ve\n", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\s+(?:ama|fakat|sonra)\s+|[,;:!()—–]|\s-\s|\.(?=\s|$|\p{Lu})"#, with: "\n", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)(\p{L}{3,}(?<!ken|şim|sim)d[ıiuü][mk]?)\s+(?!ve\n)"#, with: "$1\n", options: .regularExpression)
+            .split(separator: "\n").map(String.init).filter { $0.contains { $0.isLetter || $0.isNumber } }
     }
 
 
@@ -1264,13 +1314,17 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
     }
 
 
-    static let restLost = "(Cevabın devamı gelmedi. Bu cevaptaki plan ve işlemlerin hiçbiri yapılmadı; istersen yeniden yaz. Yeniden yazmak yeni bir ücretli istek olur.)"
+    static let restLost = "(Cevabın devamı gelmedi. Bu cevaptaki plan ve işlemlerin hiçbiri yapılmadı; istersen yeniden yaz.)"
 
     static let wordsAlone = "(Bu cevap yalnız yazı olarak geldi; plan ya da kayıt içermiyor.)"
-    static let restDamaged = "(Cevabın bir parçası yolda kayboldu; sayılara güvenme. Bu cevaptaki plan ve işlemlerin hiçbiri yapılmadı. Yeniden yazmak yeni bir ücretli istek olur.)"
+    static let restDamaged = "(Cevabın bir parçası yolda kayboldu; sayılara güvenme. Bu cevaptaki plan ve işlemlerin hiçbiri yapılmadı.)"
+
+
+    private static let earlierRests = [" Yeniden yazmak yeni bir ücretli istek olur.)"]
+        .flatMap { tail in [restLost, restDamaged].map { String($0.dropLast()) + tail } }
 
     public var hasIncompleteWarning: Bool {
-        reply.hasSuffix(Self.restLost) || reply.hasSuffix(Self.restDamaged)
+        ([Self.restLost, Self.restDamaged] + Self.earlierRests).contains { reply.hasSuffix($0) }
     }
 
     private static func withWarnings(_ reply: String, _ warnings: [String]) -> String {
@@ -1546,20 +1600,9 @@ public enum CoachCall {
 
     public static func turnCeiling(_ request: ClaudeRequest, exchange: AIExchange, room: Money? = nil) -> Money? {
         guard let first = request.worstCaseNanoDollars else { return nil }
+
+
         let single = exchange.money(nanoDollars: first)
-        if request.lookTools != nil {
-
-
-
-            var total = single
-            for round in 1...lookRounds {
-                guard let next = request.lookContinuationWorstCaseNanoDollars(rounds: round),
-                      let sum = try? total.adding(exchange.money(nanoDollars: next)) else { return single }
-                total = sum
-            }
-            if let room, total > room { return single }
-            return total
-        }
         guard request.web != nil else { return single }
         var total = single
         for part in stride(from: 1, through: pauseContinueLimit, by: 1) {
@@ -1582,26 +1625,20 @@ public enum CoachCall {
 
 
 
-    public static let lookRounds = 2
 
 
 
+    public static let lookTokens = 150_000
+    public static let lookNanoDollars: Int64 = 1_000_000_000
 
-    public static func offeringLook(_ request: ClaudeRequest, from source: CoachLook.Source, exchange: AIExchange, ledger: AIBudgetLedger, now: Date) -> ClaudeRequest {
+
+    public static func offeringLook(_ request: ClaudeRequest, from source: CoachLook.Source) -> ClaudeRequest {
         guard !source.topics.isEmpty else { return request }
-        let looking = request.looking(with: [CoachLook.tool(topics: source.topics)])
-        guard looking.lookTools != nil, let first = looking.worstCaseNanoDollars,
-              let whole = turnCeiling(looking, exchange: exchange, ledger: ledger, now: now),
-              whole > exchange.money(nanoDollars: first) else { return request }
-        return looking
+        return request.looking(with: [CoachLook.tool(topics: source.topics)])
     }
 
 
-    public static func fits(_ request: ClaudeRequest, exchange: AIExchange, ledger: AIBudgetLedger, now: Date) -> Bool {
-        guard let nano = request.worstCaseNanoDollars else { return false }
-        let month = AIBudgetLedger.month(of: now, timeZone: TimeZone(identifier: "UTC") ?? .current)
-        return exchange.money(nanoDollars: nano) <= ledger.remaining(month: month)
-    }
+
 
 
 
@@ -1609,6 +1646,7 @@ public enum CoachCall {
 
 
     public static func run(request: ClaudeRequest, gate: AIGate, apiKey: String?,
+                           spending: AISpending = .capped,
                            ledger: inout AIBudgetLedger, exchange: AIExchange,
                            now: Date, timeZone: TimeZone,
                            operationID: UUID = UUID(),
@@ -1627,9 +1665,10 @@ public enum CoachCall {
         var bills: [CoachBill] = []
         var usedWeb = false
         var part = 0
-        var looks = 0
+        var reading = CoachLook.Reading()
 
-        let ceiling = given ?? turnCeiling(request, exchange: exchange, ledger: ledger, now: now)
+        let ceiling = given ?? (spending == .capped ? turnCeiling(request, exchange: exchange, ledger: ledger, now: now)
+                                                    : turnCeiling(request, exchange: exchange))
 
         func cutOff(_ texts: [String], _ sources: [ClaudeReply.WebUse.Source], _ cost: Money, _ usedWeb: Bool) -> CoachCallResult? {
             CoachAnswer.plain(withSources(texts.joined(), sources))
@@ -1648,7 +1687,7 @@ public enum CoachCall {
         }
         while true {
             let operation = part == 0 ? operationID : UUID()
-            let step = await runOnce(request: current, gate: gate, apiKey: apiKey, ledger: &ledger, exchange: exchange,
+            let step = await runOnce(request: current, gate: gate, apiKey: apiKey, spending: spending, ledger: &ledger, exchange: exchange,
                                      now: now, timeZone: timeZone,
                                      operationID: operation,
                                      reserveAtLeast: part == 0 ? ceiling : nil,
@@ -1707,12 +1746,13 @@ public enum CoachCall {
 
 
                 onLook()
-                guard let look, current.lookTools != nil, looks < lookRounds else { return stop() }
-                let next = current.adding(CoachLook.continuation(of: round, from: look, closed: false))
-                guard let ceiling, let nextNano = next.worstCaseNanoDollars,
-                      add(cost, exchange.money(nanoDollars: nextNano)) <= ceiling else { return stop() }
-                current = next
-                looks += 1
+                guard let look, current.lookTools != nil, !current.mustAnswer else { return stop() }
+                let u = round.usage
+                let full = u.input + u.cacheWrite + u.cacheRead + u.output >= lookTokens
+                    || cost >= exchange.money(nanoDollars: lookNanoDollars)
+                let more = reading.continuation(of: round, from: look, last: full)
+                current = current.addingRound(more.messages)
+                if more.ends { current = current.answeringNow() }
                 part += 1
             }
         }
@@ -1739,6 +1779,7 @@ public enum CoachCall {
     }
 
     private static func runOnce(request: ClaudeRequest, gate: AIGate, apiKey: String?,
+                                spending: AISpending,
                                 ledger: inout AIBudgetLedger, exchange: AIExchange,
                                 now: Date, timeZone: TimeZone,
                                 operationID: UUID,
@@ -1770,18 +1811,21 @@ public enum CoachCall {
             }
         }
 
-        guard let month = candidate.trustedMonth else { return .failure(.notSent) }
+        guard let month = candidate.trustedMonth ?? (spending == .recorded ? deviceMonth : nil) else { return .failure(.notSent) }
 
 
         guard await maySend() else { return .failure(.notSent) }
-        do { try candidate.reserve(operationID: operationID, worstCase: worst, month: month) }
+        do {
+            if spending == .recorded { try candidate.record(operationID: operationID, worstCase: worst, month: month) }
+            else { try candidate.reserve(operationID: operationID, worstCase: worst, month: month) }
+        }
         catch let error as AIBudgetError { return .failure(.budget(error)) }
         catch { return .failure(.unreadable) }
-        guard saveLedger(candidate) else { return .failure(.ledgerUnavailable) }
+        guard saveLedger(candidate) || spending == .recorded else { return .failure(.ledgerUnavailable) }
         ledger = candidate
 
         let outcome = await transport.send(body: body, headers: headers, mayRetry: maySend, onText: onText)
-        let result = settle(outcome, operationID: operationID, reservedMonth: month, model: model,
+        let result = settle(outcome, spending: spending, operationID: operationID, reservedMonth: month, model: model,
                             maxInputTokens: request.maxInputTokens, maxOutputTokens: request.maxTokens,
                             web: request.web, plainText: request.outputConfig.format == nil,
                             looks: request.lookTools != nil,
@@ -1789,11 +1833,11 @@ public enum CoachCall {
         if case .success(let step) = result { beforeSaving(step) }
 
 
-        guard saveLedger(ledger) else { return .failure(.ledgerUnsavedAfterSend) }
+        guard saveLedger(ledger) || spending == .recorded else { return .failure(.ledgerUnsavedAfterSend) }
         return result
     }
 
-    private static func settle(_ outcome: AITransportResult, operationID: UUID, reservedMonth: String,
+    private static func settle(_ outcome: AITransportResult, spending: AISpending, operationID: UUID, reservedMonth: String,
                                model: CoachModel, maxInputTokens: Int, maxOutputTokens: Int,
                                web: ClaudeRequest.WebTools?, plainText: Bool = false, looks: Bool = false,
                                ledger: inout AIBudgetLedger, exchange: AIExchange,
@@ -1819,8 +1863,11 @@ public enum CoachCall {
             guard reply.model == model.rawValue, let usage = reply.usage, ClaudeReply.isCacheCounted(data) else { return unknown(.unreadable) }
 
 
-            guard let serverDate, AIBudgetLedger.month(of: serverDate, timeZone: utc) == reservedMonth else {
-                return unknown(.unreadable)
+
+            if spending == .capped {
+                guard let serverDate, AIBudgetLedger.month(of: serverDate, timeZone: utc) == reservedMonth else {
+                    return unknown(.unreadable)
+                }
             }
 
 
@@ -1842,8 +1889,10 @@ public enum CoachCall {
 
 
 
-            guard cost <= reserved, usage.output <= maxOutputTokens, inputTokens <= maxInputTokens,
-                  webUse.searches <= (web?.searchLimit ?? 0), webUse.fetches <= (web?.fetchLimit ?? 0) else {
+
+
+            guard spending == .recorded || cost <= reserved && usage.output <= maxOutputTokens && inputTokens <= maxInputTokens &&
+                  webUse.searches <= (web?.searchLimit ?? 0) && webUse.fetches <= (web?.fetchLimit ?? 0) else {
                 try? ledger.markOverrun(operationID: operationID, reported: cost)
                 return .failure(.costAboveReservation(cost))
             }

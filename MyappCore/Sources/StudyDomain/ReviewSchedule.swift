@@ -19,6 +19,8 @@ public struct ReviewSchedule: Equatable, Sendable {
 
     public static let standard = ReviewSchedule(intervals: [1, 3, 7, 14, 30, 60], finalStretch: 60, finalGap: 14)
 
+    public static let wrongQuestions = ReviewSchedule(intervals: [3, 10, 30, 60], finalStretch: 60, finalGap: 14)
+
     public init(intervals: [Int], finalStretch: Int, finalGap: Int) {
         precondition(!intervals.isEmpty && intervals.allSatisfy { $0 > 0 } && finalGap > 0)
         self.intervals = intervals
@@ -160,7 +162,7 @@ public struct ReviewProgress: Equatable, Sendable {
 
 
     public func decision(after history: [(day: LocalDay, recall: Int?)], onOrBefore day: LocalDay,
-                         intervals: [Int], plannedLimit: Int? = nil) -> Decision {
+                         intervals: [Int], plannedLimit: Int? = nil, weakGap: Int = 1) -> Decision {
         let ordered = history.enumerated()
             .filter { $0.element.day <= day }
             .sorted { ($0.element.day, $0.offset) < ($1.element.day, $1.offset) }
@@ -174,7 +176,7 @@ public struct ReviewProgress: Equatable, Sendable {
             guard let recall = item.recall else { sawUnrated = true; continue }
             sawUnrated = false
             if recall <= weakAtOrBelow {
-                step = 0; maxGap = 1; reason = .weak
+                step = 0; maxGap = max(1, weakGap); reason = .weak
             } else if recall <= holdAtOrBelow {
                 maxGap = 3; reason = .partial
             } else {

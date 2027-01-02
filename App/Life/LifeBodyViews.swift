@@ -98,7 +98,7 @@ struct LifeMetricPage: View {
         }.listRowBackground(Theme.card) }
         .themedList()
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityLabel("Ölçüm ekle") } }
-        .sheet(isPresented: $adding) { MeasurementSheet(model: model, starting: metric) }
+        .sheet(isPresented: $adding) { MeasurementSheet(model: model) }
         .confirmationDialog("Ölçüm silinsin mi?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible, presenting: removing) { m in
             Button("Sil", role: .destructive) { model.removeMeasurement(m.id) }
@@ -119,18 +119,18 @@ struct LifeDrumsPage: View {
     @State private var problem: String?
 
     var body: some View {
-        let minutes = model.practice(.drums)?.minutes ?? 0
+        let minutes = model.shownPractice(.drums)?.minutes ?? 0
         List { Group {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(minutes > 0 ? TodayText.duration(minutes) : model.practice(.drums)?.done == true ? "Yapıldı" : "Bugün kayıt yok")
+                    Text(minutes > 0 ? TodayText.duration(minutes) : model.shownPractice(.drums)?.done == true ? "Yapıldı" : model.words("Bugün kayıt yok", past: "Kayıt yok"))
                         .font(.system(.largeTitle, design: .rounded).weight(.bold)).monospacedDigit().contentTransition(.numericText())
                     if let goal { ProgressView(value: min(Double(minutes) / Double(max(goal, 1)), 1)).tint(Theme.area(.drums)) }
-                    Button { withAnimation(Theme.spring) { _ = model.quickTap(.drums) } } label: { Text("+15 dk").frame(maxWidth: .infinity) }
+                    Button { withAnimation(Theme.spring) { _ = model.quickTap(.drums, on: model.screenDay) } } label: { Text("+15 dk").frame(maxWidth: .infinity) }
                         .buttonStyle(ThemePrimaryButtonStyle())
                 }
                 .padding(.vertical, 6)
-            } footer: { if let week = model.practiceWeek(.drums) { Text("Bu hafta \(week.activeDays) gün, \(TodayText.duration(week.minutes)).") } }
+            } footer: { if let week = model.shownPracticeWeek(.drums) { Text(model.words("Bu", past: "O") + " hafta \(week.activeDays) gün, \(TodayText.duration(week.minutes)).") } }
             DrumPiecesSection(model: model)
             Section {
                 Button("Süreyi düzelt") { editing = true }

@@ -30,22 +30,22 @@ struct PracticeCard: View {
     static func icon(_ a: LifePilotState.Activity) -> String { a == .drums ? "music.quarternote.3" : "character.book.closed" }
 
     private func row(_ activity: LifePilotState.Activity) -> some View {
-        let today = model.practice(activity)
-        let week = model.practiceWeek(activity)
+        let today = model.shownPractice(activity)
+        let week = model.shownPracticeWeek(activity)
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 LifeSectionTitle(Self.name(activity), systemImage: Self.icon(activity))
                 Spacer()
                 if today != nil {
                     Menu {
-                        Button(role: .destructive) { model.clearPractice(activity) } label: {
-                            Label("Bugünü temizle", systemImage: "arrow.uturn.backward")
+                        Button(role: .destructive) { model.clearPractice(activity, on: model.screenDay) } label: {
+                            Label(model.words("Bugünü temizle", past: "O günü temizle"), systemImage: "arrow.uturn.backward")
                         }
                     } label: { Image(systemName: "ellipsis.circle").font(.title3) }
                     .accessibilityLabel("\(Self.name(activity)) seçenekleri")
                 }
             }
-            Text(Self.summary(today: today, week: week)).font(.subheadline).foregroundStyle(Theme.muted)
+            Text(Self.summary(today: today, week: week, past: model.isPast)).font(.subheadline).foregroundStyle(Theme.muted)
             ViewThatFits(in: .horizontal) {
                 HStack { buttons(activity, today: today) }
                 VStack(alignment: .leading) { buttons(activity, today: today) }
@@ -55,16 +55,16 @@ struct PracticeCard: View {
     }
 
     @ViewBuilder private func buttons(_ activity: LifePilotState.Activity, today: LifePilotState.PracticeRecord?) -> some View {
-        Button("+15 dk") { model.addPractice(15, activity) }.buttonStyle(.bordered)
-        Button("+30 dk") { model.addPractice(30, activity) }.buttonStyle(.bordered)
+        Button("+15 dk") { model.addPractice(15, activity, on: model.screenDay) }.buttonStyle(.bordered)
+        Button("+30 dk") { model.addPractice(30, activity, on: model.screenDay) }.buttonStyle(.bordered)
     }
 
-    static func summary(today: LifePilotState.PracticeRecord?, week: LifePilotState.PracticeWeek?) -> String {
+    static func summary(today: LifePilotState.PracticeRecord?, week: LifePilotState.PracticeWeek?, past: Bool = false) -> String {
         var parts: [String] = []
-        if let today, today.minutes > 0 { parts.append("Bugün \(today.minutes) dk") }
-        else if today?.done == true { parts.append("Bugün yapıldı") }
-        else { parts.append("Bugün henüz yok") }
-        if let week { parts.append("bu hafta \(week.activeDays) gün" + (week.minutes > 0 ? ", \(week.minutes) dk" : "")) }
+        if let today, today.minutes > 0 { parts.append((past ? "" : "Bugün ") + "\(today.minutes) dk") }
+        else if today?.done == true { parts.append(past ? "Yapıldı" : "Bugün yapıldı") }
+        else { parts.append(past ? "Kayıt yok" : "Bugün henüz yok") }
+        if let week { parts.append((past ? "o" : "bu") + " hafta \(week.activeDays) gün" + (week.minutes > 0 ? ", \(week.minutes) dk" : "")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -344,11 +344,9 @@ struct ReminderSheet: View {
 
     private var customRepeat: some View {
         let unit = draft.repeatUnit ?? .week
-        let every = draft.repeatEvery ?? 1
         return VStack(alignment: .leading, spacing: 8) {
-            Stepper(value: Binding(get: { draft.repeatEvery ?? 1 }, set: { draft.repeatEvery = $0 }), in: unit.allowedEvery) {
-                Text("Sıklık: " + RemindersCard.unitPhrase(every, unit)).font(.headline)
-            }
+            NumberField(title: "Her", unit: RemindersCard.unitName(unit),
+                        value: Binding(get: { draft.repeatEvery ?? 1 }, set: { draft.repeatEvery = $0 }), range: unit.allowedEvery)
             Picker("Birim", selection: Binding(get: { draft.repeatUnit ?? .week }, set: { newUnit in
                 draft.repeatUnit = newUnit
                 let range = newUnit.allowedEvery
@@ -425,8 +423,8 @@ struct ReminderSheet: View {
                             DatePicker("Son tarih", selection: $draft.end, in: draft.due..., displayedComponents: .date)
                         }
                     }
-                    AmountStepper(title: "Tutar (isteğe bağlı)", unit: "TL", value: $draft.amount, steps: [100],
-                                  range: 0...LifePilotState.maximumAmount, start: 0)
+                    AmountField(title: "Tutar (isteğe bağlı)", unit: "TL", value: $draft.amount,
+                                range: 0...LifePilotState.maximumAmount)
                 } header: {
                     Text("Ne zaman?")
                 } footer: {
@@ -444,7 +442,7 @@ struct ReminderSheet: View {
                         }
                         Toggle("Süresi belli", isOn: $draft.hasMinutes)
                         if draft.hasMinutes {
-                            Stepper("Süre: \(draft.minutes) dk", value: $draft.minutes, in: LifePilotState.reminderMinutes, step: 15)
+                            DurationField(title: "Süre", minutes: $draft.minutes, range: LifePilotState.reminderMinutes)
                         }
                         Picker("Öncelik", selection: $draft.priority) {
                             Text("Önemli").tag(1); Text("Normal").tag(2); Text("Düşük").tag(3)

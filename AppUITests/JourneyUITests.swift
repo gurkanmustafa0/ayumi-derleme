@@ -408,10 +408,12 @@ final class JourneyUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5)); name.tap(); name.typeText("Doğum günü\n")
         setClock("Başlangıç", hour: "20")
         setClock("Bitiş", hour: "22")
-        let travel = app.steppers.matching(NSPredicate(format: "label BEGINSWITH 'Gidiş süresi'")).firstMatch
-        show(travel, "Gidiş süresi")
-        for _ in 0..<6 { travel.buttons.element(boundBy: 1).tap() }
-        XCTAssertTrue(any("Gidiş süresi · 30 dk").waitForExistence(timeout: 5), "yol 30 dk olmadı")
+
+        let travel = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Gidiş süresi'")).firstMatch
+        show(travel, "Gidiş süresi"); travel.tap()
+        let minutes = app.pickerWheels.element(boundBy: 1)
+        show(minutes, "Gidiş süresi çarkı"); minutes.adjust(toPickerWheelValue: "30 dk")
+        XCTAssertTrue(travel.waitForExistence(timeout: 5)); XCTAssertEqual(travel.value as? String, "30 dk", "yol 30 dk olmadı")
         let add = app.navigationBars["Yeni etkinlik"].buttons["Ekle"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5), "Ekle yok"); add.tap()
 
@@ -663,7 +665,16 @@ final class JourneyUITests: XCTestCase {
     func testPastDaysAndEveryPageOpen() {
         app.buttons["Önceki gün"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Bugüne dön"].firstMatch.waitForExistence(timeout: 5))
-        app.buttons["Bugüne dön"].firstMatch.tap()
+
+        tab("Yaşam")
+        let bar = app.descendants(matching: .any)["past-day-bar"].firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 10), "Yaşam dünü göstermiyor")
+        app.buttons["15 dakika bateri ekle"].firstMatch.tap()
+        XCTAssertTrue(any("Bateri +15 dk eklendi · ").waitForExistence(timeout: 5), "dünün kaydı denmedi")
+        bar.buttons["Bugüne dön"].firstMatch.tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bateri' AND label CONTAINS '15 dk'")).firstMatch.exists, "dünün kaydı bugüne yazıldı")
+        tab("Bugün")
         XCTAssertTrue(app.staticTexts["Bugünün planı"].waitForExistence(timeout: 5))
         tab("Yaşam")
         XCTAssertTrue(app.staticTexts["Vücut ölçümleri"].firstMatch.waitForExistence(timeout: 10))

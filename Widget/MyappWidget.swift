@@ -11,6 +11,8 @@ import WidgetKit
 struct MyappWidgets: WidgetBundle {
     var body: some Widget {
         MyappTodayWidget()
+        TUSLiveActivityWidget()
+        PlanCountdownWidget()
     }
 }
 

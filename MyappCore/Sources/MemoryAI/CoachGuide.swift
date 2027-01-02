@@ -9,7 +9,7 @@ public enum CoachGuide {
 
 
     public static let manualOnly: [String] = [
-        "Aylık harcama sınırı, dolar kuru ve vergi — neden elle: para senin kararın; koç kendi bütçesini değiştirmez.",
+        "Anthropic hesabına bakiye yüklemek — neden elle: para senin kararın.",
         "Claude API anahtarı — neden elle: anahtar gizlidir, sohbete ve modele hiç girmez.",
         "Claude bağlantısının eşleme satırı (gizli kod) — neden elle: gizli kod sohbetten geçmez.",
         "Kart tekrarında kendini puanlama — neden elle: puan senin bilgini ölçer; koç sohbette sorar, puanı sen verirsin.",
@@ -19,15 +19,6 @@ public enum CoachGuide {
     ]
 
     public static let text: String = """
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
-    metin
     metin
     metin
     metin

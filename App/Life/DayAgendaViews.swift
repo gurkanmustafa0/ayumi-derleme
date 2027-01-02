@@ -417,7 +417,7 @@ struct DayAgendaSheet: View {
         #if canImport(EventKit)
         guard let link else { return [] }
         var result: [DayAgenda.Entry] = []
-        for (index, event) in link.busyEvents(on: day).enumerated() {
+        for (index, event) in link.busyEvents(on: day, withFree: true).enumerated() {
             let title: String = event.title.trimmingCharacters(in: .whitespacesAndNewlines)
             if let entry = DayAgenda.calendarEntry(id: "apple-\(index)", title: title.isEmpty ? "Takvim" : title, start: event.start,
                                                    end: event.end, isAllDay: event.isAllDay, on: day, in: life.timeZone) {

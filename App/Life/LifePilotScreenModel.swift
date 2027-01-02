@@ -51,6 +51,51 @@ final class LifePilotScreenModel {
 
     var day: LocalDay? { try? LocalDay(planningDayContaining: now, in: timeZone) }
 
+
+
+
+
+    var browsedDay: LocalDay?
+
+    @ObservationIgnored var showToday: () -> Void = {}
+
+    var screenDay: LocalDay? {
+        guard let day else { return nil }
+        guard let browsedDay, browsedDay < day else { return day }
+        return browsedDay
+    }
+    var isPast: Bool { screenDay != day }
+
+    func words(_ today: String, past: String) -> String { isPast ? past : today }
+
+    var pastDayName: String? { isPast ? screenDay.flatMap { Self.dayName($0, "d MMMM EEEE") } : nil }
+
+    static func dayName(_ day: LocalDay, _ format: String) -> String? {
+        guard let date = try? day.start(in: .current) else { return nil }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "tr_TR"); f.dateFormat = format
+        return f.string(from: date)
+    }
+
+
+    var shownWorkout: LifePilotState.WorkoutRecord? { screenDay.flatMap { state?.workout(on: $0) } }
+    var shownMeals: [LifePilotState.MealRecord] { screenDay.map { meals(on: $0) } ?? [] }
+    var shownNutrition: DailyNutrition? { screenDay.flatMap { nutrition(on: $0) } }
+    var shownProgress: NutritionProgress? { nutritionProgress(on: screenDay) }
+    var shownWater: Int { screenDay.map { water(on: $0) } ?? 0 }
+    var shownWeek: WeeklyWorkoutCount? { screenDay.flatMap { try? state?.weeklyWorkouts(containing: $0) } }
+    func shownPractice(_ activity: LifePilotState.Activity) -> LifePilotState.PracticeRecord? { screenDay.flatMap { state?.practice(activity, on: $0) } }
+    func shownPracticeWeek(_ activity: LifePilotState.Activity) -> LifePilotState.PracticeWeek? {
+        screenDay.flatMap { try? state?.practiceWeek(activity, containing: $0) }
+    }
+
+    var shownSleep: LifePilotState.SleepRecord? { isPast ? screenDay.flatMap { state?.sleep(on: $0) } : sleepToday }
+    var shownWeighed: Bool {
+        guard isPast, let screenDay else { return weighedToday }
+        return measurements(.weight).contains { (try? LocalDay(containing: $0.takenAt, in: timeZone)) == screenDay }
+    }
+
+
     var dayDate: Date { day.flatMap { try? $0.start(in: timeZone) } ?? now }
 
 
@@ -124,10 +169,10 @@ final class LifePilotScreenModel {
 
 
     var trainingCalendar: [TrainingCell] {
-        guard let today = day, let state, let start = try? today.startOfISOWeek.adding(days: -7) else { return [] }
+        guard let today = day, let shown = screenDay, let state, let start = try? shown.startOfISOWeek.adding(days: -7) else { return [] }
         return (0..<14).compactMap { offset in
             guard let d = try? start.adding(days: offset) else { return nil }
-            return TrainingCell(day: d, done: state.workout(on: d) != nil, isToday: d == today, isFuture: d > today)
+            return TrainingCell(day: d, done: state.workout(on: d) != nil, isToday: d == shown, isFuture: d > today)
         }
     }
 
@@ -230,6 +275,24 @@ final class LifePilotScreenModel {
     }
 
 
+    @discardableResult
+    private func perform(on target: LocalDay?, _ change: (inout LifePilotState, LocalDay) throws -> Bool) -> Bool {
+        perform { s, today in
+            let d = target ?? today
+            guard d <= today else { throw LifePilotError.invalidInput("futureDay") }
+            return try change(&s, d)
+        }
+    }
+
+    private func isPast(_ target: LocalDay?) -> Bool { target.map { t in day.map { t < $0 } ?? false } ?? false }
+
+
+    private func pastMark(_ target: LocalDay?) -> String {
+        guard isPast(target), let target, let name = Self.dayName(target, "d MMMM") else { return "" }
+        return " · " + name
+    }
+
+
 
 
     func failedSave(before: LifePilotState?) {
@@ -255,7 +318,7 @@ final class LifePilotScreenModel {
 
     enum CustomAmountError: Error { case stale }
     @discardableResult
-    func saveCustomAmount(_ amount: Int, correction: Bool, water: Bool,
+    func saveCustomAmount(_ amount: Int, correction: Bool, water: Bool, on target: LocalDay? = nil,
                           expectedDay: LocalDay, expectedWater: Int,
                           expectedPractice: LifePilotState.PracticeRecord?) -> Bool {
         guard amount >= (correction ? 0 : 1), amount <= (water ? 10000 : 1440) else {
@@ -263,7 +326,7 @@ final class LifePilotScreenModel {
             return false
         }
         var stale = false
-        let saved = perform { state, day in
+        let saved = perform(on: target) { state, day in
             guard day == expectedDay,
                   (water ? state.water(on: day) == expectedWater :
                     state.practice(.drums, on: day) == expectedPractice) else {
@@ -281,15 +344,15 @@ final class LifePilotScreenModel {
             return try state.addPracticeMinutes(amount, .drums, on: day, operationID: Self.newOperation())
         }
         if stale { message = "Gün veya kayıt değişti. Formu kapatıp yeniden aç." }
-        if saved, correction, !water, amount < (expectedPractice?.minutes ?? 0) { workTakenBack &+= 1 }
+        if saved, !isPast(target), correction, !water, amount < (expectedPractice?.minutes ?? 0) { workTakenBack &+= 1 }
         return saved
     }
 
     @discardableResult
-    func markWorkoutDone() -> Bool {
-        let saved = perform { s, day in try s.markWorkoutDone(on: day, operationID: Self.newOperation()) }
+    func markWorkoutDone(on target: LocalDay? = nil) -> Bool {
+        let saved = perform(on: target) { s, day in try s.markWorkoutDone(on: day, operationID: Self.newOperation()) }
 
-        if saved, let day, todayWorkout != nil { workoutMarked(day) }
+        if saved, !isPast(target), let day, todayWorkout != nil { workoutMarked(day) }
         return saved
     }
 
@@ -313,8 +376,8 @@ final class LifePilotScreenModel {
         }
     }
 
-    func undoWorkout() {
-        if perform({ s, day in try s.undoWorkout(on: day, operationID: Self.newOperation()) }) { workTakenBack &+= 1 }
+    func undoWorkout(on target: LocalDay? = nil) {
+        if perform(on: target, { s, day in try s.undoWorkout(on: day, operationID: Self.newOperation()) }) { if !isPast(target) { workTakenBack &+= 1 } }
     }
 
 
@@ -405,8 +468,8 @@ final class LifePilotScreenModel {
     }
 
     @discardableResult
-    func changeWater(by delta: Int) -> Bool {
-        perform { s, day in try s.changeWater(by: delta, on: day, operationID: Self.newOperation()) }
+    func changeWater(by delta: Int, on target: LocalDay? = nil) -> Bool {
+        perform(on: target) { s, day in try s.changeWater(by: delta, on: day, operationID: Self.newOperation()) }
     }
 
     func setWaterTarget(_ target: Int) {
@@ -440,8 +503,8 @@ final class LifePilotScreenModel {
     }
 
     @discardableResult
-    func setExercises(_ exercises: [LifePilotState.ExerciseRecord]) -> Bool {
-        perform { s, day in try s.setExercises(exercises, on: day, operationID: Self.newOperation()) }
+    func setExercises(_ exercises: [LifePilotState.ExerciseRecord], on target: LocalDay? = nil) -> Bool {
+        perform(on: target) { s, day in try s.setExercises(exercises, on: day, operationID: Self.newOperation()) }
     }
 
     @discardableResult
@@ -454,7 +517,7 @@ final class LifePilotScreenModel {
                                                  kilocalories: kcal, carbsGrams: carbs, fatGrams: fat, isEstimate: estimate)
 
             if let ownTime { meal.eatenMinute = ownTime; meal.timeByOwner = true }
-            return try s.saveMeal(meal, operationID: Self.newOperation(), loggedAt: byHand ? nowMinute : nil)
+            return try s.saveMeal(meal, operationID: Self.newOperation(), loggedAt: byHand && !isPast(past) ? nowMinute : nil)
         }
     }
 
@@ -491,7 +554,10 @@ final class LifePilotScreenModel {
 
 
     var nutritionProgress: NutritionProgress? {
-        guard let day, let state, let p = try? state.nutritionProgress(on: day), !p.items.isEmpty else { return nil }
+        nutritionProgress(on: day)
+    }
+    func nutritionProgress(on d: LocalDay?) -> NutritionProgress? {
+        guard let d, let state, let p = try? state.nutritionProgress(on: d), !p.items.isEmpty else { return nil }
         return p
     }
 
@@ -522,24 +588,24 @@ final class LifePilotScreenModel {
 
 
     @discardableResult
-    func addRecipeMeal(_ recipe: LifePilotState.RecipeRecord, portions: Double) -> Bool {
+    func addRecipeMeal(_ recipe: LifePilotState.RecipeRecord, portions: Double, on target: LocalDay? = nil) -> Bool {
         let id = UUID()
         guard let d = day,
-              perform({ s, day in try s.addMeal(fromRecipe: recipe.id, portions: portions, on: day, mealID: id,
-                                                operationID: Self.newOperation(), loggedAt: nowMinute) })
+              perform(on: target, { s, day in try s.addMeal(fromRecipe: recipe.id, portions: portions, on: day, mealID: id,
+                                                operationID: Self.newOperation(), loggedAt: isPast(target) ? nil : nowMinute) })
         else { return false }
         let title = (try? LifePilotState.recipeMeal(recipe, portions: portions, day: d).title) ?? recipe.name
-        return remember("\(title) eklendi", d) { $0.removeMeal(id) }
+        return remember("\(title) eklendi" + pastMark(target), d) { $0.removeMeal(id) }
     }
 
 
     @discardableResult
-    func addRecipeMeal(_ recipe: LifePilotState.RecipeRecord, grams: Double) -> Bool {
+    func addRecipeMeal(_ recipe: LifePilotState.RecipeRecord, grams: Double, on target: LocalDay? = nil) -> Bool {
         let id = UUID()
         guard let d = day,
-              perform({ s, day in try s.addMeal(fromRecipe: recipe.id, grams: grams, on: day, mealID: id, operationID: Self.newOperation(), loggedAt: nowMinute) })
+              perform(on: target, { s, day in try s.addMeal(fromRecipe: recipe.id, grams: grams, on: day, mealID: id, operationID: Self.newOperation(), loggedAt: isPast(target) ? nil : nowMinute) })
         else { return false }
-        return remember("\(recipe.name) \(Int(grams.rounded())) g eklendi", d) { $0.removeMeal(id) }
+        return remember("\(recipe.name) \(Int(grams.rounded())) g eklendi" + pastMark(target), d) { $0.removeMeal(id) }
     }
 
 
@@ -550,8 +616,8 @@ final class LifePilotScreenModel {
     }
 
     @discardableResult
-    func markPiece(_ id: UUID, bpm: Int) -> Bool {
-        perform { s, day in try s.markPiece(id, bpm: bpm, on: day, operationID: Self.newOperation()) }
+    func markPiece(_ id: UUID, bpm: Int, on target: LocalDay? = nil) -> Bool {
+        perform(on: target) { s, day in try s.markPiece(id, bpm: bpm, on: day, operationID: Self.newOperation()) }
     }
 
     func removePieceMark(_ mark: UUID, of id: UUID) { perform { s, _ in try s.removePieceMark(mark, of: id, operationID: Self.newOperation()) } }
@@ -561,12 +627,12 @@ final class LifePilotScreenModel {
         perform { s, _ in try s.removeMeal(id, operationID: Self.newOperation()) }
     }
 
-    func markNutritionComplete() {
-        perform { s, day in try s.markNutritionComplete(day, operationID: Self.newOperation()) }
+    func markNutritionComplete(on target: LocalDay? = nil) {
+        perform(on: target) { s, day in try s.markNutritionComplete(day, operationID: Self.newOperation()) }
     }
 
-    func clearNutritionMark() {
-        perform { s, day in try s.clearNutritionMark(day, operationID: Self.newOperation()) }
+    func clearNutritionMark(on target: LocalDay? = nil) {
+        perform(on: target) { s, day in try s.clearNutritionMark(day, operationID: Self.newOperation()) }
     }
 
     enum MeasurementResult { case saved, needsConfirmation, failed }
@@ -575,6 +641,14 @@ final class LifePilotScreenModel {
     func addMeasurement(_ metric: LifePilotState.Metric, value: Double, condition: LifePilotState.Condition?,
                         confirmed: Bool, takenAt chosen: Date? = nil, fat: Double? = nil,
                         fatUnit: LifePilotState.FatUnit = .percent) -> MeasurementResult {
+        addMeasurements([.init(metric, value)], condition: condition, confirmed: confirmed, takenAt: chosen,
+                        fat: metric == .weight ? fat : nil, fatUnit: fatUnit)
+    }
+
+
+    func addMeasurements(_ entries: [LifePilotState.MeasurementEntry], condition: LifePilotState.Condition?,
+                         confirmed: Bool, takenAt chosen: Date? = nil, fat: Double? = nil,
+                         fatUnit: LifePilotState.FatUnit = .percent) -> MeasurementResult {
         refreshClock()
 
         if writeGate.isClosed, !self.confirmed() { message = WriteTally.blockedText; writes.unavailable += 1; return .failed }
@@ -595,9 +669,8 @@ final class LifePilotScreenModel {
         }
         do {
             try session.apply {
-                try $0.addMeasurement(metric, value: value, takenAt: takenAt, timeZone: zone, condition: condition,
-                                      confirmedOutOfRange: confirmed, fat: metric == .weight ? fat : nil,
-                                      fatUnit: fatUnit, operationID: Self.newOperation())
+                try $0.addMeasurements(entries, takenAt: takenAt, timeZone: zone, condition: condition,
+                                       confirmedOutOfRange: confirmed, fat: fat, fatUnit: fatUnit, operationID: Self.newOperation())
             }
             self.session = session
             message = nil
@@ -627,12 +700,12 @@ final class LifePilotScreenModel {
 
 
     func practiceCalendar(_ activity: LifePilotState.Activity) -> [TrainingCell] {
-        guard let today = day, let state, let start = try? today.startOfISOWeek.adding(days: -7) else { return [] }
+        guard let today = day, let shown = screenDay, let state, let start = try? shown.startOfISOWeek.adding(days: -7) else { return [] }
         return (0..<14).compactMap { offset in
             guard let d = try? start.adding(days: offset) else { return nil }
             let record = state.practice(activity, on: d)
             return TrainingCell(day: d, done: record.map { $0.minutes > 0 || $0.done } ?? false,
-                                isToday: d == today, isFuture: d > today, minutes: record?.minutes ?? 0)
+                                isToday: d == shown, isFuture: d > today, minutes: record?.minutes ?? 0)
         }
     }
 
@@ -642,15 +715,15 @@ final class LifePilotScreenModel {
     }
 
     @discardableResult
-    func addPractice(_ minutes: Int, _ activity: LifePilotState.Activity) -> Bool {
-        perform { s, day in try s.addPracticeMinutes(minutes, activity, on: day, operationID: Self.newOperation()) }
+    func addPractice(_ minutes: Int, _ activity: LifePilotState.Activity, on target: LocalDay? = nil) -> Bool {
+        perform(on: target) { s, day in try s.addPracticeMinutes(minutes, activity, on: day, operationID: Self.newOperation()) }
     }
 
     @discardableResult
-    func setPracticeMinutes(_ minutes: Int, _ activity: LifePilotState.Activity) -> Bool {
-        let before = practice(activity)?.minutes ?? 0
-        let saved = perform { s, day in try s.setPracticeMinutes(minutes, activity, on: day, operationID: Self.newOperation()) }
-        if saved, minutes < before { workTakenBack &+= 1 }
+    func setPracticeMinutes(_ minutes: Int, _ activity: LifePilotState.Activity, on target: LocalDay? = nil) -> Bool {
+        let before = (target ?? day).flatMap { state?.practice(activity, on: $0) }?.minutes ?? 0
+        let saved = perform(on: target) { s, day in try s.setPracticeMinutes(minutes, activity, on: day, operationID: Self.newOperation()) }
+        if saved, !isPast(target), minutes < before { workTakenBack &+= 1 }
         return saved
     }
 
@@ -757,38 +830,40 @@ final class LifePilotScreenModel {
     }
 
     @discardableResult
-    func quickMeal(_ t: MealTemplate) -> Bool {
+    func quickMeal(_ t: MealTemplate, on target: LocalDay? = nil) -> Bool {
         let id = UUID()
         guard let d = day, saveMeal(id: id, title: t.title, protein: t.protein, kcal: t.kcal, carbs: t.carbs, fat: t.fat,
-                                    estimate: t.estimate, byHand: true)
+                                    estimate: t.estimate, byHand: true, on: target)
         else { return false }
-        return remember("\(t.title) eklendi", d) { $0.removeMeal(id) }
+        return remember("\(t.title) eklendi" + pastMark(target), d) { $0.removeMeal(id) }
     }
 
     @discardableResult
-    func quickWorkout() -> Bool {
-        guard todayWorkout == nil, let d = day, markWorkoutDone() else { return false }
-        return remember("Antrenman kaydedildi", d) { m in
+    func quickWorkout(on target: LocalDay? = nil) -> Bool {
+        guard let d = day, state?.workout(on: target ?? d) == nil, markWorkoutDone(on: target) else { return false }
+        return remember("Antrenman kaydedildi" + pastMark(target), d) { m in
 
-            guard let w = m.todayWorkout, w.exercises.isEmpty else {
+            guard let w = m.state?.workout(on: target ?? d), w.exercises.isEmpty else {
                 m.message = "Antrenmana hareket eklenmiş; geri almayı Spor kartından yap."
                 return
             }
-            m.undoWorkout()
+            m.undoWorkout(on: target)
         }
     }
 
     @discardableResult
-    func quickPractice(_ minutes: Int, _ activity: LifePilotState.Activity) -> Bool {
-        let before = practice(activity)?.minutes ?? 0
-        guard let d = day, addPractice(minutes, activity) else { return false }
+    func quickPractice(_ minutes: Int, _ activity: LifePilotState.Activity, on target: LocalDay? = nil) -> Bool {
+        guard let d = day else { return false }
+        let at = target ?? d
+        let before = state?.practice(activity, on: at)?.minutes ?? 0
+        guard addPractice(minutes, activity, on: target) else { return false }
         let name = activity == .drums ? "Bateri" : "İngilizce"
-        return remember("\(name) +\(minutes) dk eklendi", d) { m in
-            guard m.practice(activity)?.minutes == before + minutes else {
+        return remember("\(name) +\(minutes) dk eklendi" + pastMark(target), d) { m in
+            guard m.state?.practice(activity, on: at)?.minutes == before + minutes else {
                 m.message = "\(name) dakikası bu arada değişti; düzeltmeyi kartından yap."
                 return
             }
-            m.setPracticeMinutes(before, activity)
+            m.setPracticeMinutes(before, activity, on: target)
         }
     }
 
@@ -796,13 +871,14 @@ final class LifePilotScreenModel {
 
 
     @discardableResult
-    func quickTap(_ tap: QuickTap) -> Bool {
+    func quickTap(_ tap: QuickTap, on target: LocalDay? = nil) -> Bool {
         refreshClock()
-        guard let d = day else { message = "Tarih okunamadı."; return false }
-        guard perform({ s, _ in try s.recordQuickTap(tap, on: d, operationID: Self.newOperation()) }) else { return false }
+        guard let today = day else { message = "Tarih okunamadı."; return false }
+        let d = target ?? today
+        guard perform(on: target, { s, _ in try s.recordQuickTap(tap, on: d, operationID: Self.newOperation()) }) else { return false }
         let after: Int = tap == .water ? water(on: d) : (state?.practice(.drums, on: d)?.minutes ?? 0)
         let text: String = tap == .water ? "+\(tap.amount) ml su eklendi" : "Bateri +\(tap.amount) dk eklendi"
-        return remember(text, d) { $0.undoTap(tap, on: d, totalAfterTap: after) }
+        return remember(text + pastMark(target), today) { $0.undoTap(tap, on: d, totalAfterTap: after) }
     }
 
 
@@ -815,7 +891,7 @@ final class LifePilotScreenModel {
         let saved = perform { s, _ in
             try s.undoQuickTap(tap, on: d, totalAfterTap: totalAfterTap, operationID: Self.newOperation())
         }
-        if saved, tap == .drums { workTakenBack &+= 1 }
+        if saved, tap == .drums, !isPast(d) { workTakenBack &+= 1 }
     }
 
 
@@ -823,9 +899,9 @@ final class LifePilotScreenModel {
 
     func quickOrder(_ available: [QuickRecordKind]) -> [QuickRecordKind] {
         var done = Set<QuickRecordKind>()
-        if todayWorkout != nil { done.insert(.workout) }
-        if sleepToday != nil { done.insert(.sleep) }
-        if weighedToday { done.insert(.weight) }
+        if shownWorkout != nil { done.insert(.workout) }
+        if shownSleep != nil { done.insert(.sleep) }
+        if shownWeighed { done.insert(.weight) }
         guard let d = day, let state else { return QuickRecordOrder.ordered(available, usageDays: [:], doneToday: done) }
         let usage = state.quickUsageDays(endingOn: d, timeZone: timeZone)
         return QuickRecordOrder.ordered(available, usageDays: usage, doneToday: done)
@@ -855,13 +931,16 @@ final class LifePilotScreenModel {
 
 
     func quickWeight(_ value: Double, confirmed: Bool, fat: Double? = nil,
-                     fatUnit: LifePilotState.FatUnit = .percent) -> MeasurementResult {
+                     fatUnit: LifePilotState.FatUnit = .percent, on target: LocalDay? = nil) -> MeasurementResult {
         let before = Set(measurements(.weight).map(\.id))
         guard let d = day else { return .failed }
-        let result = addMeasurement(.weight, value: value, condition: Self.quickWeightCondition(), confirmed: confirmed,
+
+        let past: Date? = isPast(target) ? target.flatMap { try? $0.start(in: timeZone) } : nil
+        let result = addMeasurement(.weight, value: value, condition: past == nil ? Self.quickWeightCondition() : .morning,
+                                    confirmed: confirmed, takenAt: past,
                                     fat: fat, fatUnit: fatUnit)
         if result == .saved, let added = measurements(.weight).first(where: { !before.contains($0.id) }) {
-            _ = remember("Kilo \(LifeNumber.format(value)) kg kaydedildi", d) { $0.removeMeasurement(added.id) }
+            _ = remember("Kilo \(LifeNumber.format(value)) kg kaydedildi" + pastMark(target), d) { $0.removeMeasurement(added.id) }
         }
         return result
     }
@@ -938,9 +1017,9 @@ final class LifePilotScreenModel {
     }
 
     @discardableResult
-    func setSleep(bed: Int, wake: Int) -> Bool {
+    func setSleep(bed: Int, wake: Int, on target: LocalDay? = nil) -> Bool {
         refreshClock()
-        guard let night = sleepDay(wake: wake, at: now) else { message = "Tarih okunamadı."; return false }
+        guard let night = isPast(target) ? target : sleepDay(wake: wake, at: now) else { message = "Tarih okunamadı."; return false }
         return perform { s, _ in try s.setSleep(bed: bed, wake: wake, on: night, operationID: Self.newOperation()) }
     }
 
@@ -982,12 +1061,12 @@ final class LifePilotScreenModel {
         if saved, !done { workTakenBack &+= 1 }
     }
 
-    func clearPractice(_ activity: LifePilotState.Activity) {
-        let saved = perform { s, day in
+    func clearPractice(_ activity: LifePilotState.Activity, on target: LocalDay? = nil) {
+        let saved = perform(on: target) { s, day in
             _ = try s.setPracticeDone(false, activity, on: day, operationID: Self.newOperation())
             return try s.setPracticeMinutes(0, activity, on: day, operationID: Self.newOperation())
         }
-        if saved { workTakenBack &+= 1 }
+        if saved, !isPast(target) { workTakenBack &+= 1 }
     }
 
     var openReminders: [LifePilotState.ReminderRecord] { state?.openReminders ?? [] }

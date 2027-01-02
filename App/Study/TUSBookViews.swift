@@ -47,65 +47,6 @@ enum TUSBooks {
     }
 
 
-    static func subject(_ e: StudyReviewEntry, _ facts: StudyBookFacts) -> String {
-        switch e.subject {
-        case let .pages(_, span): return String(span.first) + "–" + String(span.last) + ". sayfalar"
-        case .topic(let id): return topic(id, facts.catalog) ?? "konu"
-        case .source: return "kitabın tamamı"
-        case .wrongQuestion: return "yanlış sorular"
-        }
-    }
-
-
-    static func progressLine(_ book: StudyBookShelf.Book, _ facts: StudyBookFacts) -> String {
-        let percent = book.percent.map { "%" + String($0) + " · " } ?? ""
-        switch book.place {
-        case .start(let page): return "Başla: sayfa " + String(page)
-        case .continueAt(let page): return percent + "sayfa " + StudyTurkish.ablative(page) + " devam"
-        case .noPageLeft: return "Kayıtlı sayfalar kitabın sonuna geldi; ilk tur bittiyse işaretle"
-        case .firstPassDone:
-            var parts: [String] = []
-            if let end = book.finishedOn { parts.append("Bitiş " + day(end, today: facts.today)) }
-            if let next = book.upcoming.first {
-                parts.append("sonraki tekrar " + day(next.dueDay, today: facts.today))
-            } else if book.overdue.isEmpty && book.dueToday.isEmpty {
-                parts.append("açık tekrar yok")
-            }
-            return parts.isEmpty ? "Tekrarlarla sürüyor" : parts.joined(separator: " · ")
-        case .waiting(let after):
-            let state = book.lastDay == nil ? "Başlanmadı" : (book.percent.map { "%" + String($0) } ?? "Başlandı")
-            return state + " · " + title(after, facts.catalog) + " bitince"
-        case .notStarted: return "Başlanmadı"
-        }
-    }
-
-
-
-
-
-    static func reviewLine(_ book: StudyBookShelf.Book, _ facts: StudyBookFacts, held: Bool = false) -> String? {
-        var parts: [String] = []
-        let due = book.overdue.count + book.dueToday.count
-        if held {
-            if due > 0 { parts.append(String(due) + " tekrar bekliyor · doldurma bitince başlar") }
-        } else if let e = book.overdue.first {
-            let days = max(1, facts.today.days(since: e.dueDay))
-            parts.append("Tekrar " + String(days) + " gün gecikti · " + subject(e, facts))
-        } else if let e = book.dueToday.first {
-            parts.append("Bugün tekrar · " + subject(e, facts))
-        }
-        if !held && due > 1 { parts.append(String(due - 1) + " tekrar daha") }
-        if book.wrongQuestionsDue > 0 { parts.append(String(book.wrongQuestionsDue) + " yanlış soru bekliyor") }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-
-    static func reviewTint(_ book: StudyBookShelf.Book, held: Bool) -> Color {
-        if held { return book.wrongQuestionsDue > 0 ? Theme.accent : Theme.muted }
-        return book.overdue.isEmpty ? Theme.accent : Theme.warning
-    }
-
-
 
     static func recordedStage(_ book: StudyBookShelf.Book, _ facts: StudyBookFacts) -> String? {
         let records = facts.records.filter { $0.sourceID == book.id && $0.day <= facts.today }
@@ -133,21 +74,6 @@ enum TUSBooks {
 
 
 
-    static func role(_ role: StudyBookShelf.Role, guessed: Bool = false, filling: Bool = false) -> (String, Color)? {
-        if filling {
-            if case .finished = role {} else { return ("Şimdi dolduruluyor", Theme.currentAccent) }
-        }
-        switch role {
-        case .main: return (guessed ? "Ana kitap (tahminî)" : "Ana kitap", Theme.currentAccent)
-        case .queued: return ("Sırada", Theme.muted)
-        case .finished: return ("İlk tur bitti", Theme.completed)
-        case .unplanned: return nil
-        }
-    }
-
-
-
-
     static func read(_ workspace: PilotStudyWorkspace, on day: LocalDay) -> (facts: StudyBookFacts, shelf: StudyBookShelf)? {
         guard let facts = try? StudyBookFacts.read(workspace, on: day) else { return nil }
         return (facts, StudyBookShelf.make(facts))
@@ -162,27 +88,6 @@ enum TUSBooks {
 
 
     static let fillingLine = "Doldurma sürüyor; okuma ve tekrarlar bütün kitaplar dolunca 1. sayfadan başlar."
-
-    static let fillingBookLine = "Doldurma sürüyor; okuma ve tekrarlar bütün kitaplar dolunca başlar."
-
-    static let fillingShelfNote = "Doldurma sürüyor: konu kitaplarında doldurma gösterilir; videoyla doldurulan sayfalar okuma sayılmaz, okuma bütün kitaplar dolunca başlar."
-
-
-
-    static func fillingRowLine(_ b: StudyFillProgress.Book?) -> String {
-        guard let b else { return "Doldurma sürüyor" }
-        if b.isDone { return "Dolduruldu · okuma bütün kitaplar dolunca başlar" }
-        var parts: [String] = []
-        if let count = TUSFill.countLine(b) { parts.append(count) }
-        if let p = b.fillPercent { parts.append("%\(p)") }
-        if !b.chapters.isEmpty {
-            parts.append(String(b.filledChapters) + "/" + String(b.chapters.count) + " bölüm doldu")
-        }
-        if let left = b.left {
-            parts.append((b.leftIsApproximate ? "~" : "") + StudyBookDelivery.short(left) + " video kaldı")
-        }
-        return parts.isEmpty ? "Doldurma sürüyor" : "Doldurma · " + parts.joined(separator: " · ")
-    }
 }
 
 
@@ -567,7 +472,10 @@ struct TUSDayPlanCard: View {
 
     static func titleText(_ item: StudyDayPlan.Item, facts: StudyBookFacts) -> String {
         let book = TUSBooks.title(item.source, facts.catalog)
-        if case let .wrongQuestions(count, _) = item.kind { return book + " · " + String(count) + " yanlış soru" }
+        if case let .wrongQuestions(count, _) = item.kind {
+            let name = item.source.map { TUSWrongs.book($0.rawValue, facts.catalog) } ?? "Atanmamış"
+            return name + " · " + String(count) + " yanlış soru"
+        }
 
         if case let .questions(_, count) = item.kind {
             let path = item.topic.flatMap { facts.catalog.topicPath($0.rawValue) } ?? []
@@ -649,163 +557,187 @@ struct TUSDayPlanCard: View {
 }
 
 
+
 struct TUSShelfCard: View {
     let workspace: PilotStudyWorkspace
+    let action: @MainActor (UUID) -> TUSBookAction
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var roadmap: StudyRoadmap?
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             if let day = try? LocalDay(planningDayContaining: context.date, in: .current),
-               let read = TUSBooks.read(workspace, on: day), !read.shelf.books.isEmpty {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        Label("Kitaplarım", systemImage: "books.vertical").font(.headline)
-                        Spacer()
-                        NavigationLink(value: StudyPilotPage.bookOrder) {
-                            Label("Sıra", systemImage: "arrow.up.arrow.down").font(.subheadline)
+               let read = TUSBooks.read(workspace, on: day) {
+                let fill = StudyFillProgress.make(read.facts)
+                let library = StudyLibrary.make(read.shelf, facts: read.facts, fill: fill)
+
+                let rounds = !fill.fillingActive && library.current == nil && !library.finished.isEmpty
+                let second = rounds && roadmap?.secondStartsAfter != nil
+                VStack(alignment: .leading, spacing: 22) {
+                    if let id = library.current { now(id, read: read, fill: fill) }
+                    group("Sıradakiler", library.next, read: read, fill: fill)
+                    group(fill.fillingActive ? "Dolanlar" : (second ? "2. tur" : "1. turu bitenler"), library.finished,
+                          read: read, fill: fill, second: second)
+                    group("Soru kitapları", library.questionBooks, read: read, fill: fill)
+                }
+                .onChange(of: StudyRoundInputs(read.facts, needed: rounds), initial: true) { _, _ in
+                    roadmap = rounds ? StudyRoadmap.make(read.facts, exam: TUSExam.day) : nil
+                }
+            } else {
+                Label("Kayıtlar doğrulanamadı.", systemImage: "exclamationmark.triangle").foregroundStyle(Theme.warning)
+            }
+        }
+    }
+
+    private func glance(_ id: RecordID, read: (facts: StudyBookFacts, shelf: StudyBookShelf), fill: StudyFillProgress,
+                        second: Bool = false) -> StudyBookGlance? {
+        read.shelf.books.first { $0.id == id }.map {
+            StudyBookGlance.make($0, facts: read.facts, fill: fill, second: second ? roadmap?.books.first { $0.id == id }?.second : nil)
+        }
+    }
+
+    @ViewBuilder
+    private func now(_ id: RecordID, read: (facts: StudyBookFacts, shelf: StudyBookShelf), fill: StudyFillProgress) -> some View {
+        if let glance = glance(id, read: read, fill: fill) {
+            VStack(alignment: .leading, spacing: 10) {
+                TUSGroupTitle("Şimdi")
+                VStack(alignment: .leading, spacing: 16) {
+                    NavigationLink(value: StudyPilotPage.book(id.rawValue)) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(TUSBooks.title(id, read.facts.catalog)).font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 8)
+                                TUSChevron()
+                            }
+                            if let percent = glance.percent { TUSThinBar(percent: percent) }
+                            Text(glance.line).font(.subheadline).foregroundStyle(Theme.muted)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("library-now")
+                    TUSBookStart(action: action(id.rawValue))
+                }
+                .padding(20)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+        }
+    }
 
-
-                    let fill = StudyFillProgress.make(read.facts)
-                    ForEach(read.shelf.books) { book in
-                        NavigationLink(value: StudyPilotPage.book(book.id.rawValue)) {
-                            row(book, facts: read.facts, guessed: read.shelf.mainIsGuess,
-                                held: fill.holdsReviews(of: book.id), filling: fill.book(book.id))
+    @ViewBuilder
+    private func group(_ title: String, _ ids: [RecordID], read: (facts: StudyBookFacts, shelf: StudyBookShelf),
+                       fill: StudyFillProgress, second: Bool = false) -> some View {
+        if !ids.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                TUSGroupTitle(title)
+                VStack(spacing: 0) {
+                    ForEach(ids, id: \.self) { id in
+                        if id != ids.first { Divider().padding(.leading, 20) }
+                        NavigationLink(value: StudyPilotPage.book(id.rawValue)) {
+                            row(TUSBooks.title(id, read.facts.catalog), glance(id, read: read, fill: fill, second: second))
                         }
                         .buttonStyle(.plain)
                     }
-                    if fill.fillingActive {
-                        Text(TUSBooks.fillingShelfNote)
-                            .font(.caption2).foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if !read.shelf.planIsSet, read.shelf.main == nil {
-                        Text("Ana kitap yok. Yeni sayfalar için kitap sırasını belirle.")
-                            .font(.caption2).foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if read.shelf.books.contains(where: { $0.pageCount == nil && ($0.role == .main || $0.lastDay != nil) }) {
-                        Text(TUSBooks.noPageCount + " Kitaba dokun.")
-                            .font(.caption2).foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
         }
     }
 
-
-
-
-    private func row(_ book: StudyBookShelf.Book, facts: StudyBookFacts, guessed: Bool, held: Bool,
-                     filling: StudyFillProgress.Book?) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            TUSBookCover(source: facts.catalog.sources.first { $0.id == book.id.rawValue })
-            rowText(book, facts: facts, guessed: guessed, held: held, filling: filling)
+    private func row(_ title: String, _ glance: StudyBookGlance?) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 10))
+        return HStack(spacing: 10) {
+            layout {
+                Text(title).foregroundStyle(Theme.text).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                if glance?.isDone == true {
+                    Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.completed)
+                        .accessibilityLabel("Bitti")
+                } else if let glance {
+                    Text(glance.row).font(.subheadline).foregroundStyle(Theme.muted).monospacedDigit().lineLimit(1).layoutPriority(1)
+                }
+            }
+            if typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+            TUSChevron()
         }
-        .padding(12)
-        .background(book.role == .main ? Theme.current : Theme.background, in: RoundedRectangle(cornerRadius: Theme.tileRadius))
-        .overlay(RoundedRectangle(cornerRadius: Theme.tileRadius).strokeBorder(Theme.separator, lineWidth: 0.5))
+        .padding(.horizontal, 20).frame(minHeight: 54)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
+}
 
-    private func rowText(_ book: StudyBookShelf.Book, facts: StudyBookFacts, guessed: Bool, held: Bool,
-                         filling: StudyFillProgress.Book?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                : AnyLayout(HStackLayout(spacing: 8))
-            layout {
-                Text(TUSBooks.title(book.id, facts.catalog)).font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .layoutPriority(1)
-                if let badge = TUSBooks.role(book.role, guessed: guessed,
-                                                 filling: held && filling.map { !$0.isDone && $0.kind != .questions } == true) {
-                    HStack(spacing: 4) {
-                        if book.isFinished { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.completed) }
-                        Text(badge.0).foregroundStyle(book.isFinished ? Theme.text : badge.1)
-                    }
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 7).padding(.vertical, 4)
-                    .background(book.role == .main ? Theme.current : (book.isFinished ? Theme.completedSurface : Theme.background), in: RoundedRectangle(cornerRadius: 8))
-                    .fixedSize(horizontal: false, vertical: true)
+
+struct TUSGroupTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted).padding(.leading, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct TUSChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true)
+    }
+}
+
+
+struct TUSThinBar: View {
+    let percent: Int
+    var body: some View {
+        GeometryReader { box in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.separator)
+                Capsule().fill(percent >= 100 ? Theme.completed : Theme.currentAccent)
+                    .frame(width: box.size.width * CGFloat(min(max(percent, 0), 100)) / 100)
+            }
+        }
+        .frame(height: 6)
+        .accessibilityElement()
+        .accessibilityLabel("İlerleme")
+        .accessibilityValue("%" + String(percent))
+    }
+}
+
+
+struct TUSBookStart: View {
+    let action: TUSBookAction
+    var body: some View {
+        if let go = action.action {
+            Button(action: go) {
+
+                HStack(spacing: 8) {
+                    Image(systemName: action.systemImage).accessibilityHidden(true)
+                    Text(action.title)
                 }
-                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.muted)
-                    .accessibilityHidden(true)
+                .frame(maxWidth: .infinity)
             }
-            if held {
-                if let p = filling?.fillPercent {
-                    HStack {
-                        ProgressView(value: Double(p), total: 100)
-                            .tint(Theme.currentAccent)
-                            .accessibilityLabel("Doldurma ilerlemesi")
-                        Text("Doldurma %\(p)").font(.caption.weight(.semibold)).monospacedDigit()
-                    }
-                }
-            } else if let p = book.percent, !book.isFinished {
-                HStack {
-                    ProgressView(value: Double(p), total: 100)
-                        .tint(book.role == .main ? Theme.currentAccent : Theme.accent)
-                    Text("%\(p)").font(.caption.weight(.semibold)).monospacedDigit()
-                }
-            }
-            if let stage = TUSBooks.recordedStage(book, facts) {
-                Text(stage).font(.caption.weight(.medium)).foregroundStyle(Theme.muted)
-            }
-            Text(held ? TUSBooks.fillingRowLine(filling) : TUSBooks.progressLine(book, facts))
-                .font(.caption).foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-            if let review = TUSBooks.reviewLine(book, facts, held: held) {
-                Text(review)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(TUSBooks.reviewTint(book, held: held))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if !held, book.role == .main, let finish = book.estimatedFinish {
-                Text("Tahmini bitiş: " + StudyTurkish.date(finish))
-                    .font(.caption2).foregroundStyle(Theme.muted)
-            }
+            .buttonStyle(TUSOutlineButtonStyle())
+            .accessibilityIdentifier("book-start")
+        }
+        if let note = action.note {
+            Text(note).font(.footnote).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
-
-
-struct TUSBookCover: View {
-    let source: StudySourceDraft?
-    var large = false
-    @ScaledMetric(relativeTo: .body) private var width: CGFloat = 40
-
-    var body: some View {
-        let w: CGFloat = large ? width * 1.5 : width
-        Text(Self.initials(source))
-            .font((large ? Font.title3 : Font.subheadline).weight(.bold))
-            .foregroundStyle(Theme.currentAccent)
-            .minimumScaleFactor(0.6).lineLimit(1)
-            .frame(width: w, height: w * 1.35)
-            .background(Theme.current, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.5))
-            .accessibilityHidden(true)
-    }
-
-
-    static func initials(_ source: StudySourceDraft?) -> String {
-        guard let source else { return "·" }
-        let base: String = source.course.trimmingCharacters(in: .whitespaces).isEmpty ? source.title : source.course
-        let words: [Substring] = base.split(whereSeparator: { !$0.isLetter })
-        let letters: [Character] = words.prefix(2).compactMap { $0.first }
-        if letters.count >= 2 { return String(letters).uppercased(with: Locale(identifier: "tr_TR")) }
-        let single: String = String(words.first?.prefix(2) ?? "")
-        return single.isEmpty ? "·" : single.uppercased(with: Locale(identifier: "tr_TR"))
+struct TUSOutlineButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold)).foregroundStyle(Theme.accent)
+            .frame(minHeight: 50)
+            .contentShape(Rectangle())
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.accent.opacity(0.45), lineWidth: 1))
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
+
 
 
 struct TUSBookDetail: View {
@@ -813,29 +745,117 @@ struct TUSBookDetail: View {
     let source: UUID
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
 
-    var startVideo: ((UUID, UUID?) -> Void)? = nil
+    let openChapter: @MainActor (TUSChapterRef) -> Void
+    let primary: TUSBookAction
 
-    var showTimer: (() -> Void)? = nil
 
-    var primary: TUSBookAction? = nil
+    @State private var second: StudyRoadmap.Coverage?
+
+    var body: some View {
+        if let day = try? LocalDay(planningDayContaining: Date(), in: .current),
+           let read = TUSBooks.read(workspace, on: day),
+           let book = read.shelf.books.first(where: { $0.id.rawValue == source }) {
+            sections(book, facts: read.facts, fill: StudyFillProgress.make(read.facts), day: day)
+        } else {
+            Section { Label("Kitap ya da kayıtlar doğrulanamadı.", systemImage: "exclamationmark.triangle").foregroundStyle(Theme.warning) }
+        }
+    }
+
+    @ViewBuilder
+    private func sections(_ book: StudyBookShelf.Book, facts: StudyBookFacts, fill: StudyFillProgress, day: LocalDay) -> some View {
+        let held = fill.holdsReviews(of: book.id)
+        let rounds = book.isFinished && !held && !workspace.isQuestionBook(source)
+        let glance = StudyBookGlance.make(book, facts: facts, fill: fill, second: rounds ? second : nil)
+        Section { summary(glance) }
+            .onChange(of: StudyRoundInputs(facts, needed: rounds), initial: true) { _, _ in
+                guard rounds else { second = nil; return }
+                let roadmap: StudyRoadmap = StudyRoadmap.make(facts, exam: TUSExam.day)
+                second = roadmap.secondStartsAfter == nil ? nil : roadmap.books.first { $0.id == book.id }?.second
+            }
+        if glance.asksVideoLength {
+            Section { TUSBookFillFacts(workspace: workspace, source: source, onlyTotal: true, commit: commit) }
+        }
+        switch glance.ask {
+        case .filled?: Section { TUSBookFillMark(workspace: workspace, source: source, commit: commit) }
+        case .firstRound?: Section { TUSFirstRoundMark(workspace: workspace, source: source, isFinished: book.isFinished, day: day, commit: commit) }
+        case nil: EmptyView()
+        }
+        TUSFillSection(workspace: workspace, source: source, held: held,
+                       recalls: held ? [:] : Self.recalls(StudyBookHistory.make(facts, source: book.id)),
+                       open: openChapter)
+        Section {
+            NavigationLink("Kitap bilgileri", value: StudyPilotPage.bookInfo(source))
+                .accessibilityIdentifier("book-info")
+        }
+    }
+
+
+    private static func recalls(_ history: StudyBookHistory) -> [RecordID: RecallRating] {
+        var map: [RecordID: RecallRating] = [:]
+        for t in history.topics { if let r = t.lastRecall { map[t.id] = r } }
+        return map
+    }
+
+    private func summary(_ glance: StudyBookGlance) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(glance.label).font(.subheadline).foregroundStyle(Theme.muted)
+                Text(glance.value).font(.largeTitle.weight(.bold)).foregroundStyle(Theme.text).monospacedDigit()
+                    .minimumScaleFactor(0.6).lineLimit(1)
+                if let note = glance.note {
+                    Text(note).font(.subheadline).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("book-summary")
+            if let percent = glance.percent { TUSThinBar(percent: percent) }
+            TUSBookStart(action: primary)
+        }
+        .padding(.vertical, 8)
+    }
+}
+
+
+struct TUSFirstRoundMark: View {
+    let workspace: PilotStudyWorkspace
+    let source: UUID
+    let isFinished: Bool
+    let day: LocalDay
+    let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
+
+    var body: some View {
+        if workspace.bookPlan?.finishedDay(source) != nil {
+            Button { set { $0.unmarking(source) } } label: {
+                Label("İlk tur bitti işaretini kaldır", systemImage: "arrow.uturn.backward")
+            }
+        } else if !isFinished {
+            Button { set { $0.marking(source, finishedOn: day) } } label: {
+                Label("İlk tur bitti", systemImage: "checkmark.seal")
+            }
+        }
+    }
+
+    private func set(_ edit: (PilotBookPlan) -> PilotBookPlan) {
+        let next = edit(workspace.bookPlan ?? PilotBookPlan(order: []))
+        _ = commit { try $0.setBookPlan(next) }
+    }
+}
+
+
+
+struct TUSBookInfo: View {
+    let workspace: PilotStudyWorkspace
+    let source: UUID
+    let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
+
+    let removed: @MainActor (_ title: String) -> Void
+    @State private var askRemove = false
     @State private var pageText = ""
     @State private var pageMessage: String?
     @FocusState private var pagesFocused: Bool
 
-
-    @State private var second: StudyRoadmap.Coverage?
-    @State private var secondOpen = false
-
-
-    private struct RoundKey: Equatable {
-        let day: LocalDay
-        let records: Int
-        let finished: Bool
-        let held: Bool
-    }
-
-
     static let maximumPages = 20_000
+    private var bookTitle: String { workspace.journal.catalog.sources.first { $0.id == source }?.title ?? "Kitap" }
 
     var body: some View {
         if let day = try? LocalDay(planningDayContaining: Date(), in: .current),
@@ -854,21 +874,7 @@ struct TUSBookDetail: View {
 
 
         let held = fill.holdsReviews(of: book.id)
-        let filling: StudyFillProgress.Book? = fill.book(book.id)
         let questions = workspace.isQuestionBook(source)
-
-
-
-
-
-
-        bookHeader(book, facts: facts, filling: filling, held: held)
-            .task(id: RoundKey(day: day, records: facts.records.count, finished: book.isFinished, held: held)) {
-                guard book.isFinished, !held, !questions else { second = nil; secondOpen = false; return }
-                let roadmap: StudyRoadmap = StudyRoadmap.make(facts, exam: TUSExam.day)
-                second = roadmap.books.first { $0.id == book.id }?.second
-                secondOpen = roadmap.secondStartsAfter != nil
-            }
         Section {
             if !questions {
                 TUSBookFillFacts(workspace: workspace, source: source, commit: commit)
@@ -887,6 +893,7 @@ struct TUSBookDetail: View {
             if let pageMessage {
                 Text(pageMessage).font(.caption).foregroundStyle(Theme.warning)
             }
+            TUSBookKindRow(workspace: workspace, source: source, commit: commit)
         }
         .onAppear { if pageText.isEmpty, let count = book.pageCount { pageText = String(count) } }
 
@@ -895,8 +902,6 @@ struct TUSBookDetail: View {
         if !questions {
             Section { TUSBookTargetRows(workspace: workspace, source: source, commit: commit) }
         }
-
-        TUSFillSection(workspace: workspace, source: source, commit: commit, startVideo: startVideo, showTimer: showTimer)
 
         Section {
             if !history.topics.isEmpty {
@@ -933,113 +938,100 @@ struct TUSBookDetail: View {
                 }
             }
             .accessibilityIdentifier("book-history")
-            DisclosureGroup("Diğer") {
-                otherRows(book, facts: facts, shelf: shelf, fill: fill, held: held, questions: questions, day: day)
+            statistics(book, facts: facts, fill: fill, held: held, questions: questions, day: day)
+            if !questions {
+                TUSBookVideoCounts(workspace: workspace, source: source, commit: commit)
             }
-            .accessibilityIdentifier("book-other")
         }
+        Section { marks(book, shelf: shelf, fill: fill, held: held, questions: questions, day: day) }
+        Section {
+            Button("Kitabı sil", role: .destructive) { askRemove = true }
+                .accessibilityIdentifier("book-remove")
+                .confirmationDialog("“" + bookTitle + "” silinsin mi?", isPresented: $askRemove, titleVisibility: .visible) {
+                    Button("Kitabı sil", role: .destructive) {
+                        let id = source, title = bookTitle
+                        if commit({ try $0.removeBook(id) }) { removed(title) }
+                    }
+                    Button("Vazgeç", role: .cancel) {}
+                } message: {
+                    Text("Bölümleri ve video bilgileri de gider.")
+                }
+        }
+    }
+
+    @ViewBuilder
+    private func statistics(_ book: StudyBookShelf.Book, facts: StudyBookFacts, fill: StudyFillProgress, held: Bool,
+                            questions: Bool, day: LocalDay) -> some View {
+        DisclosureGroup("İstatistik") {
+            if let b = fill.book(book.id), !b.chapters.isEmpty, !questions {
+                LabeledContent("Dolan bölüm", value: String(b.filledChapters) + " / " + String(b.chapters.count))
+            }
+            if let count = fill.book(book.id).flatMap(TUSFill.countLine) { Text(count) }
+            if !held, let count = book.pageCount {
+                LabeledContent("Okunan", value: String(book.pagesRead) + " / " + String(count) + " sayfa")
+            } else if !held && book.pagesRead > 0 {
+                LabeledContent("Okunan", value: String(book.pagesRead) + " sayfa")
+            }
+            if let end = book.finishedOn {
+                LabeledContent("İlk tur bitişi", value: StudyTurkish.date(end))
+            }
+            if let first = book.firstDay, let last = book.lastDay {
+                LabeledContent("Çalışma", value: first == last ? TUSBooks.day(first, today: day)
+                               : TUSBooks.day(first, today: day) + " – " + TUSBooks.day(last, today: day))
+            }
+            if book.minutes > 0 { LabeledContent("Toplam süre", value: TUSBooks.minutes(book.minutes)) }
+            if let pace = StudyMeasuredPace.make(records: facts.records, source: book.id, on: day, unit: .answeredQuestions),
+               (1...1200).contains(pace.minutesPerTen) {
+                LabeledContent("10 soru (tahmin)", value: TodayText.duration(Int(pace.minutesPerTen.rounded())))
+            }
+            if !book.overdue.isEmpty || !book.dueToday.isEmpty || !book.upcoming.isEmpty {
+                LabeledContent("Tekrarlar", value: reviewSummary(book, held: held))
+            }
+            if let stage = TUSBooks.recordedStage(book, facts) { Text(stage) }
+        }
+        .accessibilityIdentifier("book-statistics")
     }
 
 
 
     @ViewBuilder
-    private func otherRows(_ book: StudyBookShelf.Book, facts: StudyBookFacts, shelf: StudyBookShelf,
-                           fill: StudyFillProgress, held: Bool, questions: Bool, day: LocalDay) -> some View {
-        TUSBookFillOther(workspace: workspace, source: source, commit: commit)
+    private func marks(_ book: StudyBookShelf.Book, shelf: StudyBookShelf, fill: StudyFillProgress, held: Bool,
+                       questions: Bool, day: LocalDay) -> some View {
+        let showFirstMark = !questions && !held && workspace.bookPlan?.finishedDay(source) == nil && !book.isFinished
+        if held { TUSBookFillMark(workspace: workspace, source: source, commit: commit) }
+        if showFirstMark { firstRoundMark(book, day: day) }
+        let canMakeMain = !questions && book.role != .main && !book.isFinished
+        let otherFirstMark = !showFirstMark && (workspace.bookPlan?.finishedDay(source) != nil || !book.isFinished)
+        let otherFillMark = !held && TUSBookFillMark.applies(workspace, source)
+        let hasTarget = !questions && (workspace.fillStage?.book(source).map { $0.target != nil || $0.dailyMinutes != nil } ?? false)
+        let hasNote = !questions && workspace.fillStage?.book(source)?.remaining != nil && fill.book(book.id)?.isDone == false
+        if canMakeMain || otherFirstMark || otherFillMark || hasTarget || hasNote {
+            DisclosureGroup("Başka işlemler") {
 
-        if !questions && book.role != .main && !book.isFinished {
-            Button { setPlan { $0.makingMain(source, done: TUSBooks.done(shelf)) } } label: {
-                Label("Ana kitap yap", systemImage: "star")
-            }
-        }
-        if workspace.bookPlan?.finishedDay(source) != nil {
-            Button { setPlan { $0.unmarking(source) } } label: {
-                Label("İlk tur bitti işaretini kaldır", systemImage: "arrow.uturn.backward")
-            }
-        } else if !book.isFinished {
-            Button { setPlan { $0.marking(source, finishedOn: day) } } label: {
-                Label("İlk tur bitti olarak işaretle", systemImage: "checkmark.seal")
-            }
-        }
-        if let badge = TUSBooks.role(book.role, guessed: shelf.mainIsGuess,
-                                     filling: fill.order.contains(book.id)
-                                         && fill.book(book.id).map { !$0.isDone && $0.kind != .questions } == true) {
-            LabeledContent("Durum", value: badge.0)
-        }
-        if let b = fill.book(book.id), !b.chapters.isEmpty, !questions {
-            LabeledContent("Dolan bölüm", value: String(b.filledChapters) + " / " + String(b.chapters.count))
-        }
-        if !held, let count = book.pageCount {
-            LabeledContent("Okunan", value: String(book.pagesRead) + " / " + String(count) + " sayfa")
-        } else if !held && book.pagesRead > 0 {
-            LabeledContent("Okunan", value: String(book.pagesRead) + " sayfa")
-        }
-        if let end = book.finishedOn {
-            LabeledContent("İlk tur bitişi", value: StudyTurkish.date(end))
-        }
-        if let first = book.firstDay, let last = book.lastDay {
-
-            LabeledContent("Çalışma", value: first == last ? TUSBooks.day(first, today: day)
-                           : TUSBooks.day(first, today: day) + " – " + TUSBooks.day(last, today: day))
-        }
-        if book.minutes > 0 { LabeledContent("Toplam süre", value: TUSBooks.minutes(book.minutes)) }
-        if !held, let pace = StudyMeasuredPace.make(records: facts.records, source: book.id, on: day, unit: .pages),
-           (1...1200).contains(pace.minutesPerTen) {
-            LabeledContent("10 sayfa (tahmin)", value: TodayText.duration(Int(pace.minutesPerTen.rounded())))
-        }
-        if let pace = StudyMeasuredPace.make(records: facts.records, source: book.id, on: day, unit: .answeredQuestions),
-           (1...1200).contains(pace.minutesPerTen) {
-            LabeledContent("10 soru (tahmin)", value: TodayText.duration(Int(pace.minutesPerTen.rounded())))
-        }
-        if !book.overdue.isEmpty || !book.dueToday.isEmpty || !book.upcoming.isEmpty {
-            LabeledContent("Tekrarlar", value: reviewSummary(book, held: held))
-        }
-    }
-
-
-
-
-
-    private func bookHeader(_ book: StudyBookShelf.Book, facts: StudyBookFacts, filling: StudyFillProgress.Book?,
-                            held: Bool) -> some View {
-        let draft: StudySourceDraft? = workspace.journal.catalog.sources.first { $0.id == source }
-        let course: String = draft?.course.trimmingCharacters(in: .whitespaces) ?? ""
-        let fillPercent: Int? = held ? filling?.fillPercent : nil
-        let inSecond: Bool = !held && book.isFinished && secondOpen && second != nil
-        let percent: Int? = held ? fillPercent : (inSecond ? second?.percent : (book.isFinished ? nil : book.percent))
-        let line: String = inSecond
-            ? "2. tur · " + String(second?.done ?? 0) + " / " + String(second?.total ?? 0) + " sayfa"
-            : Self.progressText(book, facts: facts, filling: filling, held: held)
-
-        var behind: [String] = []
-        if !held, filling?.kind == .subject, filling?.isDone == true { behind.append("Doldurma bitti") }
-        if !held, book.isFinished, inSecond { behind.append("1. tur bitti") }
-        return Section {
-            HStack(alignment: .center, spacing: 14) {
-                TUSBookCover(source: draft, large: true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(course.isEmpty ? "Ders belirtilmedi" : course)
-                        .font(.headline).foregroundStyle(course.isEmpty ? Theme.muted : Theme.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !line.isEmpty {
-                        Text(line).font(.subheadline).foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("book-progress-line")
+                if canMakeMain {
+                    Button { setPlan { $0.makingMain(source, done: TUSBooks.done(shelf)) } } label: {
+                        Label("Ana kitap yap", systemImage: "star")
                     }
-                    if !behind.isEmpty {
-                        Text(behind.joined(separator: " · ")).font(.caption).foregroundStyle(Theme.completed)
+                }
+                if otherFillMark { TUSBookFillMark(workspace: workspace, source: source, commit: commit) }
+                if otherFirstMark { firstRoundMark(book, day: day) }
+                if hasNote {
+                    Button("Kalanı sil", role: .destructive) {
+                        _ = commit { try $0.setRemaining(nil, source: self.source, chapter: nil, on: day) }
+                    }
+                }
+                if hasTarget {
+                    Button("Hedefi kaldır", role: .destructive) {
+                        _ = commit { try $0.setBookTarget(nil, source: self.source) }
                     }
                 }
             }
-            .listRowSeparator(.hidden)
-            if let percent {
-                ProgressView(value: Double(percent), total: 100)
-                    .tint(Theme.currentAccent)
-                    .accessibilityLabel(held ? "Doldurma ilerlemesi" : "Kaydedilmiş sayfa ilerlemesi")
-                    .listRowSeparator(.hidden)
-            }
-            if let primary { primaryRow(primary) }
+            .accessibilityIdentifier("book-more-actions")
         }
+    }
+
+    private func firstRoundMark(_ book: StudyBookShelf.Book, day: LocalDay) -> some View {
+        TUSFirstRoundMark(workspace: workspace, source: source, isFinished: book.isFinished, day: day, commit: commit)
     }
 
 
@@ -1049,34 +1041,6 @@ struct TUSBookDetail: View {
         case .three?: return (Theme.text, "Orta")
         case .four?, .five?: return (Theme.completed, "Güçlü")
         case nil: return nil
-        }
-    }
-
-
-
-    static func progressText(_ book: StudyBookShelf.Book, facts: StudyBookFacts, filling: StudyFillProgress.Book?,
-                             held: Bool) -> String {
-        if let filling, filling.kind == .questions, let day = TUSFill.day() { return TUSFill.summary(filling, today: day) }
-        guard held, let filling else { return TUSBooks.progressLine(book, facts) }
-        if filling.isDone { return "Dolduruldu" }
-        var parts: [String] = []
-        if let p = filling.fillPercent { parts.append("%" + String(p) + " doldu") }
-        if let left = filling.left { parts.append("kalan " + (filling.leftIsApproximate ? "~" : "") + StudyBookDelivery.short(left)) }
-        return parts.joined(separator: " · ")
-    }
-
-    @ViewBuilder
-    private func primaryRow(_ primary: TUSBookAction) -> some View {
-        if let action = primary.action {
-            Button(action: action) {
-                Label(primary.title, systemImage: primary.systemImage)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(ThemePrimaryButtonStyle())
-        }
-        if let note = primary.note {
-            Text(note).font(.footnote).foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

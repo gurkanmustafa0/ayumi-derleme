@@ -10,7 +10,7 @@ import SharedKernel
 struct TUSMockExamSection: View {
     let workspace: PilotStudyWorkspace
 
-    private var entries: [MockExams.Entry]? {
+    var entries: [MockExams.Entry]? {
         guard let projection = try? workspace.journal.projection() else { return nil }
         let wrongs = (try? workspace.notebook())?.wrongNotes ?? []
         return MockExams.list(records: projection.records, catalog: workspace.journal.catalog, wrongNotes: wrongs)
@@ -20,7 +20,7 @@ struct TUSMockExamSection: View {
         Section {
             if let entries {
                 if entries.isEmpty {
-                    Text("Henüz deneme yok. Kaydederken \"Deneme sınavı\"nı aç ya da \"Deneme\" türünde kaynak seç.")
+                    Text("Henüz deneme yok. Çalışmayı kaydederken kitap yerine \"Deneme\"yi seç, doğru ve yanlış sayını yaz.")
                         .foregroundStyle(Theme.muted)
                 }
                 ForEach(entries) { entry in
@@ -33,7 +33,7 @@ struct TUSMockExamSection: View {
             } else {
                 Text("Kayıtlar doğrulanamadı.")
             }
-        } header: { Text("Denemeler") } footer: {
+        } footer: {
             Text("Net = doğru − yanlış/4. Bir denemeye dokununca o günün yanlışları açılır.")
         }
     }

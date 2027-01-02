@@ -14,11 +14,12 @@ public enum UnassignedStudy {
 
     public static let phase = PilotStudyPhase.firstLearning
 
-    public static func isUnassigned(_ source: UUID) -> Bool { source == sourceID }
+
+    public static func isUnassigned(_ source: UUID) -> Bool { source == sourceID || source == MockExams.sourceID }
 
 
-    static func draft() throws -> StudySourceDraft {
-        StudySourceDraft(id: sourceID, title: title, course: "TUS", group: .basic, pageCount: nil)
+    static func draft(exam: Bool = false) throws -> StudySourceDraft {
+        StudySourceDraft(id: exam ? MockExams.sourceID : sourceID, title: exam ? MockExams.noteMark : title, course: "TUS", group: .basic, pageCount: nil)
     }
 
 
@@ -38,11 +39,42 @@ public enum UnassignedStudy {
 }
 
 
+
 public enum StudyDayShare {
+
+
+    static let longestPause: TimeInterval = 3600
+
+
+    static func days(_ intervals: [StudyInterval], in zone: TimeZone) throws -> [LocalDay] {
+        var out: [LocalDay] = [], end: Date?
+        for i in intervals {
+            if let day = out.last, let end, i.start.timeIntervalSince(end) <= longestPause { out.append(day) }
+            else { out.append(try LocalDay(planningDayContaining: i.start, in: zone)) }
+            end = i.end
+        }
+        return out
+    }
+
+
+    static func day(_ intervals: [StudyInterval], at now: Date, in zone: TimeZone) throws -> LocalDay {
+        try days(intervals + [StudyInterval(phase: .firstLearning, start: now, end: now, seconds: 0)], in: zone).last!
+    }
+
 
 
 
     public static func shares(_ intervals: [StudyInterval], in zone: TimeZone) throws -> [LocalDay: [StudyPhase: TimeInterval]] {
+        var result: [LocalDay: [StudyPhase: TimeInterval]] = [:]
+        for (day, i) in zip(try days(intervals, in: zone), intervals) {
+            result[day, default: [:]][i.phase, default: 0] += i.seconds
+        }
+        return result.values.contains { total($0) > StudyTimeReading.maximumSecondsPerDay } ? try divided(intervals, in: zone) : result
+    }
+
+
+
+    static func divided(_ intervals: [StudyInterval], in zone: TimeZone) throws -> [LocalDay: [StudyPhase: TimeInterval]] {
         var result: [LocalDay: [StudyPhase: TimeInterval]] = [:]
         for interval in intervals {
             let first = try LocalDay(planningDayContaining: interval.start, in: zone)
@@ -98,12 +130,14 @@ public struct StudyLiveTime: Equatable, Sendable {
                             in zone: TimeZone) -> StudyLiveTime {
         let timer = StudyOpenSession.timer(in: projection)
         let session = timer.flatMap { try? $0.snapshot(at: now, evidence: evidence).totalSeconds }
-        guard let day = try? LocalDay(planningDayContaining: now, in: zone) else {
+
+        let intervals = timer?.intervals(at: now, evidence: evidence) ?? []
+        guard let day = try? StudyDayShare.day(intervals, at: now, in: zone) else {
             return StudyLiveTime(session: session, dayTotal: nil, isLowerBound: false)
         }
         let records = projection.records.filter { $0.day == day }
         var total = records.compactMap(\.totalSeconds).reduce(0, +)
-        if let timer, let shares = try? StudyDayShare.shares(timer.intervals(at: now, evidence: evidence), in: zone) {
+        if let shares = try? StudyDayShare.shares(intervals, in: zone) {
             total += shares[day].map(StudyDayShare.total) ?? 0
         }
         guard total.isFinite, total >= 0, total <= StudyTimeReading.maximumSecondsPerDay else {
@@ -129,6 +163,7 @@ public struct StudyFinishDraft: Codable, Equatable, Sendable {
     public var blank = ""
 
     public var recall = 0
+
     public var isExam = false
 
     public var day: PilotStudyDay?

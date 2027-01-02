@@ -52,7 +52,7 @@ struct ProgressScreen: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var shownDay: LocalDay? { picked ?? life.day }
+    private var shownDay: LocalDay? { picked ?? life.screenDay }
 
     var body: some View {
         NavigationStack {
@@ -68,6 +68,7 @@ struct ProgressScreen: View {
                     .frame(maxWidth: .infinity)
             }
             .refreshable { await refresh() }
+            .onChange(of: life.browsedDay) { _, _ in picked = nil }
             .background(Theme.background)
             .navigationTitle("İlerleme")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { AppSettingsButton() } }
@@ -191,7 +192,7 @@ struct ProgressDayCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(DaySheet.title(day)).font(.headline).foregroundStyle(Theme.text)
-            Text(colourLine).font(.subheadline).foregroundStyle(Theme.text)
+            if let colourLine { Text(colourLine).font(.subheadline).foregroundStyle(Theme.text) }
             if let why { Text(why).font(.footnote).foregroundStyle(Theme.muted) }
 
             if let away {
@@ -228,11 +229,12 @@ struct ProgressDayCard: View {
         return ahead >= 1 && ahead <= AheadPlan.maxDaysAhead
     }
 
-    private var colourLine: String {
+    private var colourLine: String? {
         if let manual = life.state?.manualColor(on: day) {
             return "Renk: " + LifeCalendarCard.name(manual) + " (elle seçildi)"
         }
-        guard isClosed else { return "Gün sürüyor" }
+
+        guard isClosed else { return day == life.day ? "Gün sürüyor" : nil }
         if life.studyTimeUnavailable(on: day) { return "TUS süresi doğrulanamadı; otomatik renk hesaplanmadı." }
         if let c = life.color(on: day) { return "Renk: " + LifeCalendarCard.name(c) }
         return "Kayıt yok; renk verilmedi. Kayıt olmaması kötü gün sayılmaz."
@@ -246,6 +248,7 @@ struct ProgressDayCard: View {
     }
 
     private var recordLines: [String] {
+        if isFuture, studyLines.isEmpty { return [] }
 
         var lines: [String] = studyLines.count == 1 && studyLines[0].contains(tus) ? ["TUS: " + studyLines[0]]
             : ["TUS: " + tus] + studyLines.map { "   " + $0 }

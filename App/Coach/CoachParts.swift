@@ -366,20 +366,16 @@ struct CoachOutboxRows: View {
                         .font(.footnote).foregroundStyle(Theme.warning)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                } else if model.unknownEntries.isEmpty {
+                } else {
                     Text(model.queuePath == .offline ? "Bağlantı bekleniyor. 15 dk geçerse tekrar soracağım." : "Sırada")
                         .font(.footnote).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 HStack(alignment: .center, spacing: 14) {
-                    if item.phase == .failed, item.selfStart == true {
 
-                        if !model.unknownEntries.isEmpty {
-                            Button("Ücreti kontrol et") { model.showSettingsRequested = true }.frame(minHeight: 44)
-                        }
-                    } else if item.phase == .failed {
-                        Button(model.unknownEntries.isEmpty ? "Tekrar dene" : "Ücreti kontrol et") {
+                    if item.phase == .failed, item.selfStart != true {
+                        Button("Tekrar dene") {
                             model.retryQueued(item.id) { asking = item.id }
                         }
                             .frame(minHeight: 44)
@@ -388,11 +384,8 @@ struct CoachOutboxRows: View {
                                 Button("Yine de gönder") { model.retryQueued(item.id, knowing: true) }
                                 Button("Vazgeç", role: .cancel) {}
                             } message: {
-                                Text("Cevabı gelmedi ama ücreti yazılmış olabilir. Yeniden gönderirsen ikinci kez ücretlenebilir. İlk gönderimden hiçbir kayıt yapılmadı.")
+                                Text("Cevabı gelmedi ama Koç mesajını almış olabilir. Yeniden gönderirsen aynı mesaj ikinci kez gider. İlk gönderimden hiçbir kayıt yapılmadı.")
                             }
-                    } else if !model.unknownEntries.isEmpty {
-                        Button("Ücreti kontrol et") { model.showSettingsRequested = true }
-                            .frame(minHeight: 44)
                     }
                     Button(item.selfStart == true ? "Kapat" : "İptal") { model.cancelQueued(item.id) }.frame(minHeight: 44)
                         .fixedSize()
@@ -506,9 +499,8 @@ struct CoachTimingSection: View {
                 LabeledContent("Cevap süresi (ortanca)", value: Self.seconds(CoachTiming.median(timings.map(\.answerSeconds))))
                 LabeledContent("Cihaza kaydetme", value: Self.seconds(CoachTiming.median(timings.map(\.writeSeconds))))
                 LabeledContent("Ortalama giren / çıkan belirteç", value: "\(timings.map(\.inputTokens).reduce(0, +) / timings.count) / \(timings.map(\.outputTokens).reduce(0, +) / timings.count)")
-                LabeledContent("Yanıt başına ortalama", value: Money(kurus: timings.map(\.costKurus).reduce(0, +) / Int64(timings.count)).description)
             }
-        } header: { Text("Hız ve maliyet") } footer: {
+        } header: { Text("Hız") } footer: {
             Text("Bu cihazda en fazla son \(CoachTiming.kept) yanıtın ortanca süreleri gösterilir. Kuyruk ve hazırlık ayrıdır. Onay bekleme süresi sayılmaz. İlk metin ve yanıt süreleri çağrı başladığında ölçülür. Akış sürelerinin yanında ölçülen yanıt sayısı ve toplam sayı yer alır. İlk parça biçimlendirme içerebilir. İlk parçadan okunabilir metne kadar geçen süre aynı yanıt içinde ölçülür. Bu fark yalnızca iki zamanı da ölçülen yanıtlardan hesaplanır. Model satırları bilinen eksik yanıtları dışlar. Bağlantı hataları dahil değildir.")
         }
     }

@@ -50,7 +50,7 @@ struct FixTimeSheet: View {
                     }
                     if prayerShown {
                         LabeledContent("Başlangıç", value: "Öğle ezanı · bugün " + TodayText.clock(todayDhuhr))
-                        Stepper("Süre: \(TodayText.duration(prayerLength))", value: $prayerLength, in: 5...240, step: 5)
+                        DurationField(title: "Süre", minutes: $prayerLength, range: 5...240)
                     } else {
                         MinutePicker(title: "Başlangıç", minute: $start, range: 0...(25 * 60 - length), startsOpen: true)
                     }
@@ -93,7 +93,7 @@ struct FixTimeSheet: View {
                         }
                     }
                     Section {
-                        Toggle("Başlangıçta bildirim", isOn: $nudgeOn)
+                        Toggle("Başlamadan bildirim", isOn: $nudgeOn)
                             .onChange(of: nudgeOn) { _, on in model.setFixedNudge(b.id, on: on) }
                     } footer: {
                         Text(everyDay ? "Bu cihazda; tekrarlandığı her gün için geçerli."

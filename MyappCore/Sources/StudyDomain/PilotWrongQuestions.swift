@@ -34,6 +34,32 @@ public struct WrongQuestionDraft: Equatable, Sendable {
     }
     public static let placeholder = "Yanlış soru"
 
+
+
+    public static func mayLackQuestion(_ note: String) -> Bool {
+        note == placeholder || note.hasPrefix("Doğru cevap: ")
+    }
+
+
+
+
+
+
+    public static func needsQuestion(_ text: String, editing stored: String, bookless: Bool) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if bookless && t == stored { return false }
+        return mayLackQuestion(t) || !bookless && mayLackQuestion(stored)
+    }
+
+
+
+    public static func noteText(_ note: String, withQuestion question: String) -> String? {
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines), n = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, q != placeholder else { return nil }
+        if n.isEmpty || n == placeholder { return q }
+        return n == q || n.hasPrefix(q + "\n") ? n : q + "\n" + n
+    }
+
     public static let answerInNotebook = "Cevabı defterde"
 }
 
@@ -176,6 +202,10 @@ extension PilotStudyWorkspace {
 
     @discardableResult
     public mutating func addWrongQuestion(_ draft: WrongQuestionDraft, ids: WrongQuestionIDs) throws -> Bool {
+        if UnassignedStudy.isUnassigned(draft.sourceID) {
+            guard draft.topicID == nil else { throw PilotNotebookError.invalidReference }
+            guard !draft.question.isEmpty else { throw PilotNotebookError.emptyNote }
+        }
         let note = PilotWrongNote(id: ids.note, sourceID: draft.sourceID, topicID: draft.topicID, day: draft.day,
                                   reason: draft.reason ?? .other, note: draft.noteText)
         let event = PilotNotebookEvent(operation: ids.operation, mutation: .addWrong(note))

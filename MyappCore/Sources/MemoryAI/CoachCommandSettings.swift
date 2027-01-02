@@ -7,6 +7,8 @@ import SharedKernel
 
 
 extension CoachCommand {
+
+    public static let planLeads = [0, 5, 10, 15, 30]
     static let blockScopes = ["hergun", "bugun"]
     static let fixedRemovalScopes = ["hergun", "bugun", "gun"]
 
@@ -16,7 +18,7 @@ extension CoachCommand {
 
     public static let notificationKeys = ["notifications.enabled", "notifications.dailyLimit", "notifications.quietStart",
                                           "notifications.quietEnd", "notify.eveningDetails", "notify.motivation",
-                                          "notify.nightQuiz"]
+                                          "notify.nightQuiz", "notifications.planLead"]
     public static let lifeLayoutKey = "life.layout"
 
     public static let settingsKinds: Set<Kind> = [.setWakeWindow, .addFixedBlock, .removeFixedBlock, .setTimeRules,
@@ -95,6 +97,10 @@ extension CoachCommand {
                     args["limit"] = .number(Double(n))
                 }
             }
+            if self.args["planLead"] != nil {
+                guard let n = int("planLead"), Self.planLeads.contains(n) else { return nil }
+                args["planLead"] = .number(Double(n))
+            }
 
             for key in ["quietStart", "quietEnd"] {
                 let c = clock(key)
@@ -155,6 +161,7 @@ extension CoachCommand {
             var parts = [onOff("on", "bildirimler"), onOff("motivation", "motivasyon sözü"), onOff("nightQuiz", "gece soruları"),
                          onOff("eveningDetails", "akşam rakamları")].compactMap { $0 }
             if let n = int("limit") { parts.append(n < 0 ? "günde sınırsız" : "günde en fazla \(n)") }
+            if let n = int("planLead") { parts.append(n == 0 ? "işler başlayınca" : "işlerden \(n) dk önce") }
             if let s = string("quietStart") { parts.append("sessiz saat başlangıcı \(s)") }
             if let e = string("quietEnd") { parts.append("sessiz saat bitişi \(e)") }
             return "Bildirimler: " + parts.joined(separator: ", ")

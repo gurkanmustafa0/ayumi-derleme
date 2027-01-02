@@ -677,47 +677,57 @@ private struct Parser {
 
 
 
-
-
-
     static func merged(_ videos: [PilotFillStage.Video], _ written: [D.VideoNote],
                        makeID: () -> UUID) -> [PilotFillStage.Video] {
-        var result = videos
-        var used = Set<Int>()
-        for w in written { _ = mergeOne(&result, &used, w, makeID: makeID) }
-        return result
+        merge(videos, written, makeID: makeID).videos
     }
 
     enum VideoMerge: Equatable { case added, same, changed(from: Int) }
 
 
 
-    static func mergeOne(_ result: inout [PilotFillStage.Video], _ used: inout Set<Int>, _ w: D.VideoNote,
-                         makeID: () -> UUID) -> VideoMerge {
-        if let title = w.title, let i = result.firstIndex(where: { $0.title.map(D.key) == D.key(title) }) {
-            used.insert(i)
-            let old = result[i].minutes
-            result[i] = PilotFillStage.Video(id: result[i].id, title: result[i].title, minutes: w.minutes)
-            return old == w.minutes ? .same : .changed(from: old)
+
+
+
+
+    static func merge(_ videos: [PilotFillStage.Video], _ written: [D.VideoNote],
+                      makeID: () -> UUID) -> (videos: [PilotFillStage.Video], did: [VideoMerge]) {
+        func name(_ title: String?) -> String? { title.map(D.key) }
+        var result = videos
+        var did = [VideoMerge](repeating: .added, count: written.count)
+        var free = Array(videos.indices), open: [Int] = []
+        for (n, w) in written.enumerated() {
+            if let at = free.firstIndex(where: { videos[$0].minutes == w.minutes && name(videos[$0].title) == name(w.title) }) {
+                free.remove(at: at); did[n] = .same
+            } else { open.append(n) }
         }
-        if w.title == nil,
-           let i = result.indices.first(where: { !used.contains($0) && result[$0].title == nil && result[$0].minutes == w.minutes }) {
-            used.insert(i)
-            return .same
+        for key in Set(open.compactMap { name(written[$0].title) }) {
+            let lines = open.filter { name(written[$0].title) == key }
+            let there = free.filter { name(videos[$0].title) == key }
+            let watched = there.filter { videos[$0].watched != nil }.count
+            guard lines.count == there.count, there.count == 1 || watched == 0,
+
+
+                  there.allSatisfy({ videos[$0].isAlone(in: videos) }) else { continue }
+            for (n, i) in zip(lines, there) {
+                let old = videos[i]
+                result[i] = PilotFillStage.Video(id: old.id, title: old.title, minutes: written[n].minutes, watched: old.watched)
+                did[n] = .changed(from: old.minutes)
+            }
         }
-        result.append(PilotFillStage.Video(id: makeID(), title: w.title, minutes: w.minutes))
-        used.insert(result.count - 1)
-        return .added
+        for n in written.indices where did[n] == .added {
+            result.append(PilotFillStage.Video(id: makeID(), title: written[n].title, minutes: written[n].minutes))
+        }
+        return (result, did)
     }
 
 
     func videoChange(_ old: [PilotFillStage.Video], _ written: [D.VideoNote]) -> String {
         var added: [String] = [], changed: [String] = []
-        var current = old
-        var used = Set<Int>()
-        for w in written {
+        let (current, did) = Self.merge(old, written, makeID: { UUID() })
+        for (w, did) in zip(written, did) {
             let named = w.title.map { $0 + " " } ?? ""
-            switch Self.mergeOne(&current, &used, w, makeID: { UUID() }) {
+            switch did {
             case .added: added.append(named + D.short(w.minutes))
             case .changed(let from): changed.append(named + D.short(from) + " → " + D.short(w.minutes))
             case .same: break
@@ -806,7 +816,7 @@ private struct Parser {
             if !n.videos.isEmpty || n.watched != nil || n.remaining != nil || n.filled {
                 stage = stage.updatingTopic(id) { t in
 
-                    if !n.videos.isEmpty { t.videos = Self.merged(mode == .update ? t.videos : [], n.videos, makeID: makeID) }
+                    if !n.videos.isEmpty { t.replaceVideos(Self.merged(mode == .update ? t.videos : [], n.videos, makeID: makeID)) }
                     if let w = n.watched { t.watchedBefore = w }
                     if let r = n.remaining, t.remaining?.minutes != r { t.remaining = note(r, app: chapterApp, chapter: id) }
 
@@ -838,6 +848,11 @@ private struct Parser {
 }
 
 extension StudyBookDelivery {
+
+    static func merged(_ videos: [PilotFillStage.Video], _ written: [VideoNote], makeID: () -> UUID) -> [PilotFillStage.Video] {
+        Parser.merged(videos, written, makeID: makeID)
+    }
+
 
     public static func text(applying error: Error) -> String {
         switch error {

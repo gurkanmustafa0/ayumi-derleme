@@ -107,7 +107,7 @@ extension StudyPilotScreenModel {
 
 
     var openBinding: (source: UUID, topic: UUID?)? {
-        guard let timer = openTimer, let b = workspace?.journal.timerBinding(timer.sessionID.rawValue), b.source != UnassignedStudy.sourceID else { return nil }
+        guard let timer = openTimer, let b = workspace?.journal.timerBinding(timer.sessionID.rawValue), !UnassignedStudy.isUnassigned(b.source) else { return nil }
         return (b.source, b.topic)
     }
 
@@ -338,15 +338,30 @@ struct StudyFocusView: View {
 }
 
 
+
 struct StudyBookPicker: View {
     let catalog: StudyCatalog
     @Binding var source: UUID?
     @Binding var topic: UUID?
 
+    var exam: Binding<Bool>?
+
+    private enum Choice: Hashable { case none, exam, book(UUID) }
+
+    private var choice: Binding<Choice> {
+        Binding {
+            source.map(Choice.book) ?? (exam?.wrappedValue == true ? .exam : .none)
+        } set: { next in
+            if case let .book(id) = next { source = id } else { source = nil }
+            exam?.wrappedValue = next == .exam
+        }
+    }
+
     var body: some View {
-        Picker("Kitap", selection: $source) {
-            Text("Atanmamış").tag(UUID?.none)
-            ForEach(catalog.sources, id: \.id) { Text(TUSBooks.name($0)).tag(Optional($0.id)) }
+        Picker("Kitap", selection: choice) {
+            Text("Atanmamış").tag(Choice.none)
+            if exam != nil { Text(MockExams.noteMark).tag(Choice.exam) }
+            ForEach(catalog.sources, id: \.id) { Text(TUSBooks.name($0)).tag(Choice.book($0.id)) }
         }
         .pickerStyle(.menu)
         .onChange(of: source) { _, next in
@@ -379,8 +394,6 @@ struct StudyFinishSheet: View {
     @State private var askFill: TUSFillAsk?
     @State private var askDiscard = false
     @State private var pendingMinutes = 0
-    @State private var chooseDay = false
-    @State private var dayChoice = Date()
 
     @State private var operation = UUID()
     @State private var assignOperation = UUID()
@@ -432,7 +445,7 @@ struct StudyFinishSheet: View {
         if timer.pendingSegment != nil { pending } else {
             if let catalog {
                 Section {
-                    StudyBookPicker(catalog: catalog, source: $draft.source, topic: $draft.topic)
+                    StudyBookPicker(catalog: catalog, source: $draft.source, topic: $draft.topic, exam: $draft.isExam)
                     if draft.source != nil {
                         Picker("Ne yaptın", selection: $draft.phase) {
                             ForEach(PilotStudyPhase.allCases, id: \.self) { Text(StudyPhaseText.name($0)).tag(Optional($0)) }
@@ -440,17 +453,13 @@ struct StudyFinishSheet: View {
                         .pickerStyle(.menu)
                     }
                 } footer: {
-                    Text(draft.source == nil ? "Kitap seçmeden de kaydedebilirsin; süre günün toplamına yazılır, kitabı sonra seçersin." : "")
+                    Text(draft.source == nil && !draft.isExam ? "Kitap seçmeden de kaydedebilirsin; süre günün toplamına yazılır, kitabı sonra seçersin." : "")
                 }
             }
             if let plan = plan(timer) { Section { Text(planLine(plan)).foregroundStyle(Theme.muted) } }
-            if draft.source != nil { details }
+            if draft.source != nil { details } else if draft.isExam { Section { counts } }
             Section {
                 TextField("Not", text: $draft.note, axis: .vertical)
-                Toggle("Kayıt gününü ben seçeyim", isOn: $chooseDay)
-                if chooseDay { DatePicker("Gün", selection: $dayChoice, displayedComponents: .date) }
-            } footer: {
-                Text(chooseDay ? "Sürenin tamamı seçtiğin güne yazılır." : "05.00'i aşan çalışma, geçtiği günlere bölünür.")
             }
             Section { Button("Kaydetmeden kapat", role: .destructive) { askDiscard = true } }
         }
@@ -459,16 +468,19 @@ struct StudyFinishSheet: View {
     private var details: some View {
         Section("Ayrıntı") {
             pair("Sayfa", ("İlk", $draft.firstPage), ("Son", $draft.lastPage))
-            HStack {
-                Text("Soru"); Spacer(minLength: 8)
-                small("Doğru", $draft.correct); small("Yanlış", $draft.incorrect); small("Boş", $draft.blank)
-            }
-            Toggle("Deneme sınavı", isOn: $draft.isExam)
+            counts
             Picker("Nasıldı?", selection: $draft.recall) {
                 Text("Seçilmedi").tag(0)
                 ForEach(1...5, id: \.self) { Text(RecallWords.short($0)).tag($0) }
             }
             .pickerStyle(.menu)
+        }
+    }
+
+    private var counts: some View {
+        HStack {
+            Text("Soru"); Spacer(minLength: 8)
+            small("Doğru", $draft.correct); small("Yanlış", $draft.incorrect); small("Boş", $draft.blank)
         }
     }
 
@@ -541,7 +553,6 @@ struct StudyFinishSheet: View {
                 if p.isReview { draft.lastPage = p.last.map(String.init) ?? "" }
             }
         }
-        dayChoice = StudyPilotView.planningNoon(timer.startedAt)
         pendingMinutes = 0
         loaded = true
     }
@@ -563,7 +574,7 @@ struct StudyFinishSheet: View {
             }
         }
         var questions: QuestionResult?
-        if draft.source != nil {
+        if draft.source != nil || draft.isExam {
             let texts = [draft.correct, draft.incorrect, draft.blank]
             let filled = texts.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
             if !filled.isEmpty {
@@ -576,9 +587,8 @@ struct StudyFinishSheet: View {
             }
         }
         var final = draft
-        if final.isExam, questions != nil { final.note = MockExams.markedNote(final.note) }
-        final.day = chooseDay ? (try? LocalDay(containing: dayChoice, in: .current)).map { PilotStudyDay($0) } : nil
-        let recall = RecallRating(rawValue: draft.recall)
+        final.day = nil
+        let recall = draft.source == nil ? nil : RecallRating(rawValue: draft.recall)
         let link: StudyPlanLink? = fromPlan.map { StudyPlanLink(review: $0.reviewID) }
         var outcome = StudyReviewOutcome()
         var records: [StudyWorkRecord] = []

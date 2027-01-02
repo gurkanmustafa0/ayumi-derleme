@@ -292,8 +292,8 @@ struct HabitEditView: View {
         Section {
             HabitLineField(title: "Alt sınır", prompt: "Örn. Bagetleri alıp 2 dk çal", text: $minimum)
             if !minimum.trimmingCharacters(in: .whitespaces).isEmpty {
-                Stepper("Süresi: \(minimumMinutes) dk", value: $minimumMinutes,
-                        in: DailyRoutine.Habit.minimumMinutesRange)
+                NumberField(title: "Süresi", unit: "dk", value: $minimumMinutes,
+                            range: DailyRoutine.Habit.minimumMinutesRange)
             }
         } header: {
             Text("Alt sınır (iki dakika kuralı)")

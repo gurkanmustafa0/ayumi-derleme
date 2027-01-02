@@ -191,7 +191,7 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
 
         public let fetchContentTokens: Int
 
-        public init(searchLimit: Int = WebTools.defaultSearchLimit, fetchLimit: Int = 1, fetchContentTokens: Int = 5_000) {
+        public init(searchLimit: Int = WebTools.defaultSearchLimit, fetchLimit: Int = 3, fetchContentTokens: Int = 5_000) {
             self.searchLimit = max(1, searchLimit)
             self.fetchLimit = max(1, fetchLimit)
             self.fetchContentTokens = max(1, fetchContentTokens)
@@ -221,13 +221,7 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
         var fee: Int64 { Int64(searchLimit) * Self.searchFeeNanoDollars }
 
 
-
-
-        public func previewLine(_ exchange: AIExchange) -> String {
-            let fees: Money = exchange.money(nanoDollars: fee)
-            return "açık: en fazla \(searchLimit) arama (arama başına 0,01 $, toplam \(fees)) ve \(fetchLimit) sayfa "
-                + "(sayfa başına en fazla \(fetchContentTokens) token); hepsi en fazla tutara dahil."
-        }
+        public var previewLine: String { "açık: en fazla \(searchLimit) arama ve \(fetchLimit) sayfa." }
     }
 
 
@@ -292,6 +286,32 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
     }
 
 
+
+
+
+    func addingRound(_ more: [Message]) -> ClaudeRequest {
+        func marked(_ m: Message, _ on: Bool) -> Message {
+            guard var blocks = m.blocks, case .object(var last)? = blocks.last else { return m }
+            last["cache_control"] = on ? .object(["type": .string("ephemeral")]) : nil
+            blocks[blocks.count - 1] = .object(last)
+            return Message(role: m.role, blocks: blocks, text: m.content)
+        }
+        var next = self
+        next.messages = messages.map { $0.role == "user" ? marked($0, false) : $0 } + more
+        if let end = next.messages.indices.last { next.messages[end] = marked(next.messages[end], true) }
+        return next
+    }
+
+
+
+    public private(set) var mustAnswer = false
+    func answeringNow() -> ClaudeRequest {
+        var next = self
+        next.mustAnswer = next.lookTools != nil
+        return next
+    }
+
+
     public var tools: [Tool]? {
         guard let web else { return nil }
         return [Tool(type: "web_search_20260318", name: "web_search", maxUses: web.searchLimit,
@@ -311,6 +331,7 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
         case model, system, messages, tools, container, stream
         case maxTokens = "max_tokens"
         case outputConfig = "output_config"
+        case toolChoice = "tool_choice"
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -321,6 +342,7 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
         try c.encode(messages, forKey: .messages)
         try c.encode(outputConfig, forKey: .outputConfig)
         if let lookTools { try c.encode(lookTools, forKey: .tools) } else { try c.encodeIfPresent(tools, forKey: .tools) }
+        if mustAnswer { try c.encode(["type": "none"], forKey: .toolChoice) }
         try c.encodeIfPresent(container, forKey: .container)
         try c.encode(true, forKey: .stream)
     }
@@ -422,19 +444,6 @@ public struct ClaudeRequest: Encodable, Equatable, Sendable {
         let tokens = Self.webTokens(request: request + parts * Self.pausedBytesPerToken * maxTokens,
                                     earlier: earlier + blocks * other, maxTokens: maxTokens, web: web)
         return worstCase(inputTokens: tokens)
-    }
-
-
-
-
-
-
-
-    public func lookContinuationWorstCaseNanoDollars(rounds: Int) -> Int64? {
-        guard lookTools != nil, web == nil, rounds > 0 else { return nil }
-        let (request, _) = counts
-        let round = Self.pausedBytesPerToken * maxTokens + CoachLook.roundByteBound
-        return worstCase(inputTokens: request + rounds * round)
     }
 
     private var forCounting: ClaudeRequest {

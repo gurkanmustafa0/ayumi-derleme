@@ -28,6 +28,8 @@ final class StudyPilotScreenModel {
 
     var requestedBook: UUID?
 
+    var requestedRecord = false
+
 
     var focusOpen = false
     var finishOpen = false
@@ -129,6 +131,7 @@ final class StudyPilotScreenModel {
             session = nil
             loadProblem = "TUS verisi okunamadı. Hiçbir boş kayıt oluşturulmadı. Veri bölümünden geçerli bir kopyayı geri yükleyebilir veya yeniden okumayı deneyebilirsin."
         }
+        TUSLiveActivityBridge.refresh(openTimer)
     }
 
     func save(expected: PilotStudyWorkspace, candidate: PilotStudyWorkspace,
@@ -195,11 +198,18 @@ final class StudyPilotScreenModel {
         guard shownGeneration == generation, var current = session else {
             throw PilotStudyOwnerError.staleWorkspace
         }
+        let priorJournal = current.workspace.journal
         do {
             let result = try body(&current, { try self.read() }, { payload in
                 try self.store.save(payload.data, module: .study, schemaVersion: payload.schema)
             })
             session = current
+            if priorJournal != current.workspace.journal {
+                let timer = openTimer
+                TUSLiveActivityBridge.refresh(timer)
+                let before = (try? priorJournal.projection()).flatMap { StudyOpenSession.timer(in: $0) }
+                StudyFocusRunner.shared.stopwatchChanged(wasRunning: before?.status == .running, isRunning: timer?.status == .running)
+            }
             return result
         } catch PilotStudyOwnerError.staleWorkspace {
 
@@ -217,6 +227,7 @@ final class StudyPilotScreenModel {
             session = nil
             generation = UUID()
             loadProblem = "TUS kaydının sonucu doğrulanamadı. Üzerine yeni kayıt yazmıyor; önce diskteki kopyayı yeniden oku."
+            TUSLiveActivityBridge.refresh(nil)
             throw error
         }
     }

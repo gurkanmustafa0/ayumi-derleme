@@ -98,18 +98,18 @@ struct NutritionTargetsSheet: View {
                     Text("Dokununca değerler aşağıya dolar; \"Kaydet\" ile onaylarsın.")
                 }
                 Section {
-                    AmountStepper(title: "Kalori", unit: "kcal", value: $kcal, steps: [50, 100],
-                                  range: Self.range(LifePilotState.kcalTargetRange), start: 1900)
-                    AmountStepper(title: "Protein", unit: "g", value: $protein, steps: [5, 10],
-                                  range: Self.range(LifePilotState.proteinTargetRange), start: 150)
-                    AmountStepper(title: "Karbonhidrat", unit: "g", value: $carbs, steps: [5, 10],
-                                  range: Self.range(LifePilotState.carbsTargetRange), start: 150)
-                    AmountStepper(title: "Yağ", unit: "g", value: $fat, steps: [5],
-                                  range: Self.range(LifePilotState.fatTargetRange), start: 60)
+                    AmountField(title: "Kalori", unit: "kcal", value: $kcal,
+                                range: Self.range(LifePilotState.kcalTargetRange))
+                    AmountField(title: "Protein", unit: "g", value: $protein,
+                                range: Self.range(LifePilotState.proteinTargetRange))
+                    AmountField(title: "Karbonhidrat", unit: "g", value: $carbs,
+                                range: Self.range(LifePilotState.carbsTargetRange))
+                    AmountField(title: "Yağ", unit: "g", value: $fat,
+                                range: Self.range(LifePilotState.fatTargetRange))
                 } header: {
                     Text("Günlük hedefler")
                 } footer: {
-                    Text("\"Bilinmiyor\" bıraktığın besin için hedef olmaz ve kartta gösterilmez.")
+                    Text("Boş bıraktığın besin için hedef olmaz ve kartta gösterilmez.")
                 }
                 if let problem { Section { Text(problem).foregroundStyle(Theme.warning) } }
             }.listRowBackground(Theme.card) }
@@ -169,7 +169,7 @@ struct RecipesSheet: View {
                             .foregroundStyle(Theme.muted)
                     }
                     ForEach(model.recipes) { recipe in
-                        RecipeRow(recipe: recipe, addGrams: { _ = model.addRecipeMeal(recipe, grams: $0) }) { portions in _ = model.addRecipeMeal(recipe, portions: portions) }
+                        RecipeRow(recipe: recipe, addGrams: { _ = model.addRecipeMeal(recipe, grams: $0, on: model.screenDay) }) { portions in _ = model.addRecipeMeal(recipe, portions: portions, on: model.screenDay) }
                             .swipeActions(edge: .trailing) {
                                 Button(role: .destructive) { removing = recipe } label: { Label("Sil", systemImage: "trash") }
                                 Button { editing = RecipeDraft(recipe) } label: { Label("Düzenle", systemImage: "pencil") }
@@ -180,7 +180,7 @@ struct RecipesSheet: View {
                             }
                     }
                 } footer: {
-                    Text("Değerler 1 porsiyon içindir; ×0,5 / ×1 / ×1,5 / ×2 bugüne öğün ekler; ağırlığını yazdığın tarif \"g\" ile gramla eklenir. Koç da tariflerini bilir: \"2 porsiyon bizim köfte yedim\" tariften hesaplanır. \(model.recipes.count)/\(LifePilotState.maximumRecipes) tarif.")
+                    Text("Değerler 1 porsiyon içindir; ×0,5 / ×1 / ×1,5 / ×2 \(model.words("bugüne", past: "o güne")) öğün ekler; ağırlığını yazdığın tarif \"g\" ile gramla eklenir. Koç da tariflerini bilir: \"2 porsiyon bizim köfte yedim\" tariften hesaplanır. \(model.recipes.count)/\(LifePilotState.maximumRecipes) tarif.")
                 }
             }.listRowBackground(Theme.card) }
             .themedList()
@@ -231,7 +231,7 @@ struct RecipeRow: View {
                 }
             }
             if weighing, let addGrams, let one = recipe.portionGrams {
-                AmountStepper(title: "Yediğin", unit: "g", value: $grams, steps: [10, 50], range: 1...one * 10, start: one, allowsUnknown: false)
+                AmountField(title: "Yediğin", unit: "g", value: $grams, range: 1...one * 10, allowsUnknown: false)
                 Button("Ekle") { if let grams { addGrams(grams); weighing = false } }.buttonStyle(ThemePrimaryButtonStyle())
             }
         }
@@ -284,6 +284,8 @@ struct RecipeEditSheet: View {
     @State private var wholePot = false
     @State private var potPortions = 4
     @State private var potShown: LifePilotState.RecipeRecord?
+
+    @State private var potOne: LifePilotState.RecipeRecord?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -301,23 +303,23 @@ struct RecipeEditSheet: View {
                     if wholePot, let one = LifePilotState.perPortion(record, portions: Double(potPortions)) {
                         Text("Kaydedilecek: " + RecipeRow.detail(one)).font(.footnote).foregroundStyle(Theme.muted)
                     }
-                    if wholePot { Stepper("\(potPortions) porsiyon çıkıyor", value: $potPortions, in: 1...40)
+                    if wholePot { NumberField(title: "Kaç porsiyon çıkıyor", unit: "", value: $potPortions, range: 1...40)
 
-                        .onChange(of: potPortions) { was, now in if draft.recipeID != nil, potUntouchedNow() { scaleDraft(Double(now) / Double(was)) } } }
-                    AmountStepper(title: "Kalori", unit: "kcal", value: $draft.kcal, steps: [10, 50],
-                                  range: 0...potScale(MealLog.maximumKilocalories), start: 400)
-                    AmountStepper(title: "Protein", unit: "g", value: $draft.protein, steps: [1, 5],
-                                  range: 0...potScale(MealLog.maximumProteinGrams), start: 25)
-                    AmountStepper(title: "Karbonhidrat", unit: "g", value: $draft.carbs, steps: [1, 5],
-                                  range: 0...potScale(MealLog.maximumCarbsGrams), start: 30)
-                    AmountStepper(title: "Yağ", unit: "g", value: $draft.fat, steps: [1, 5],
-                                  range: 0...potScale(MealLog.maximumFatGrams), start: 15)
-                    AmountStepper(title: "Ağırlık (pişmiş)", unit: "g", value: $draft.grams, steps: [10, 50],
-                                  range: 1...potScale(LifePilotState.portionGramsRange.upperBound), start: 150)
+                        .onChange(of: potPortions) { was, now in if draft.recipeID != nil, potUntouchedNow() { scalePot(from: was, to: now) } } }
+                    AmountField(title: "Kalori", unit: "kcal", value: $draft.kcal,
+                                range: 0...potScale(MealLog.maximumKilocalories))
+                    AmountField(title: "Protein", unit: "g", value: $draft.protein,
+                                range: 0...potScale(MealLog.maximumProteinGrams))
+                    AmountField(title: "Karbonhidrat", unit: "g", value: $draft.carbs,
+                                range: 0...potScale(MealLog.maximumCarbsGrams))
+                    AmountField(title: "Yağ", unit: "g", value: $draft.fat,
+                                range: 0...potScale(MealLog.maximumFatGrams))
+                    AmountField(title: "Ağırlık (pişmiş)", unit: "g", value: $draft.grams,
+                                range: 1...potScale(LifePilotState.portionGramsRange.upperBound))
                 } header: {
                     Text("Değerler")
                 } footer: {
-                    Text("Ağırlığı yazarsan yemeği gramla da ekleyebilirsin. Bilmediğin değeri \"Bilinmiyor\" bırak; sıfır sayılmaz.")
+                    Text("Ağırlığı yazarsan yemeği gramla da ekleyebilirsin. Bilmediğin değeri boş bırak; sıfır sayılmaz.")
                 }
                 Section {
                     LifeTextField(title: "Not (isteğe bağlı)", prompt: "Örn. 4 porsiyon çıkar", text: $draft.note)
@@ -342,6 +344,7 @@ struct RecipeEditSheet: View {
 
     private func potChosen(_ whole: Bool) {
         guard draft.recipeID != nil else { return }
+        if whole { potOne = record }
         scaleDraft(whole ? Double(potPortions) : 1 / Double(potPortions))
         potShown = whole ? record : nil
     }
@@ -350,6 +353,14 @@ struct RecipeEditSheet: View {
     private func potUntouchedNow() -> Bool {
         guard let p = potShown else { return false }
         return p.kilocalories == draft.kcal && p.proteinGrams == draft.protein && p.carbsGrams == draft.carbs && p.fatGrams == draft.fat && p.portionGrams == draft.grams
+    }
+
+
+
+    private func scalePot(from was: Int, to now: Int) {
+        guard let one = potOne else { return scaleDraft(Double(now) / Double(was)) }
+        draft.kcal = one.kilocalories; draft.protein = one.proteinGrams; draft.carbs = one.carbsGrams; draft.fat = one.fatGrams; draft.grams = one.portionGrams
+        scaleDraft(Double(now))
     }
 
     private func scaleDraft(_ by: Double) {
@@ -394,7 +405,7 @@ struct ProteinGoalCard: View {
     var body: some View {
         LifeCard {
             LifeSectionTitle("Protein hedefi", systemImage: "bolt.heart")
-            if let p = model.nutritionProgress?.item(.protein), model.todayNutrition?.protein.recorded != nil {
+            if let p = model.shownProgress?.item(.protein), model.shownNutrition?.protein.recorded != nil {
                 HStack(spacing: 16) {
                     LifeRing(fraction: p.fraction, reached: p.reached, size: 84)
                     VStack(alignment: .leading, spacing: 4) {
@@ -403,7 +414,7 @@ struct ProteinGoalCard: View {
                         Text(p.mealsMissingValue > 0 ? "Eksik öğün değerleri var; toplam en az bu kadar." : Self.left(p)).font(.subheadline).foregroundStyle(Theme.muted)
                     }
                 }
-            } else if model.nutritionProgress?.item(.protein) != nil {
+            } else if model.shownProgress?.item(.protein) != nil {
                 Text("Protein kaydı yok.").foregroundStyle(Theme.muted)
             } else {
                 Text("Protein hedefi yok.").foregroundStyle(Theme.muted)

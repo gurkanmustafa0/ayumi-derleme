@@ -100,6 +100,8 @@ struct StudyPilotView: View {
 
     @State private var bulkPackage: StudyBookDelivery?
 
+    @State private var chapterOpen: TUSChapterRef?
+
     @State private var bookPackage: TUSBookPackageRef?
 
 
@@ -133,7 +135,15 @@ struct StudyPilotView: View {
 
 
     var body: some View {
-        withSheets(withChanges(screen))
+        withChapterSheet(withSheets(withChanges(screen)))
+    }
+
+    private func withChapterSheet<V: View>(_ content: V) -> some View {
+        content.sheet(item: $chapterOpen) { ref in
+            TUSChapterFillEditor(workspace: workspace, source: ref.source, chapter: ref.id, commit: { commit($0) },
+                                 startVideo: { source, chapter in startBook(source, phase: .video, topic: chapter) },
+                                 showTimer: { path = [] })
+        }
     }
 
     private func withSheets<V: View>(_ content: V) -> some View {
@@ -222,6 +232,9 @@ struct StudyPilotView: View {
         .onChange(of: study.requestedBook, initial: true) { _, id in
             if let id { path = [.book(id)]; study.requestedBook = nil }
         }
+        .onChange(of: study.requestedRecord, initial: true) { _, wanted in
+            if wanted { path = [.history, .record]; study.requestedRecord = false }
+        }
     }
 
 
@@ -272,7 +285,7 @@ struct StudyPilotView: View {
         case .roadmap:
             roadmapPage
         case .library:
-            TUSLibraryPage(workspace: workspace).navigationTitle(page.title)
+            TUSLibraryPage(workspace: workspace, action: { bookAction($0) }, go: { path.append($0) }).navigationTitle(page.title)
         case .catalog:
             TUSCatalogPage(workspace: workspace, go: { path.append($0) }).navigationTitle(page.title)
         case .reviews:
@@ -335,9 +348,12 @@ struct StudyPilotView: View {
             case .mockExams: TUSMockExamSection(workspace: workspace)
             case .book(let id):
                 TUSBookDetail(workspace: workspace, source: id, commit: { commit($0) },
-                              startVideo: { source, chapter in startBook(source, phase: .video, topic: chapter) },
-                              showTimer: { path = [] },
+                              openChapter: { chapterOpen = $0 },
                               primary: bookAction(id))
+            case .bookInfo(let id):
+                TUSBookInfo(workspace: workspace, source: id, commit: { commit($0) }, removed: { title in
+                    path = [.library]; message = "“" + title + "” silindi."
+                })
             case .bookOrder: TUSBookOrderEditor(workspace: workspace, commit: { commit($0) })
 
 
@@ -387,8 +403,9 @@ struct StudyPilotView: View {
         }
         let day = try? LocalDay(planningDayContaining: Date(), in: .current)
         let video = day.flatMap { workspace.fillingPhase(for: RecordID(id), on: $0) } == .video
-        return TUSBookAction(title: video ? "Video / Doldurma başlat" : "Çalışmaya başla",
-                             systemImage: video ? "play.rectangle.fill" : "play.fill",
+        let begun = day.flatMap { TUSBooks.read(workspace, on: $0) }?.facts.records.contains { $0.sourceID.rawValue == id } == true
+            || video && (day.flatMap { TUSFill.progress(workspace, on: $0) }?.book(RecordID(id))?.fillPercent ?? 0) > 0
+        return TUSBookAction(title: begun ? "Devam et" : "Başla", systemImage: "play.fill",
                              action: { startBook(id, phase: nil, topic: nil) })
     }
 
@@ -620,8 +637,12 @@ struct StudyPilotView: View {
             .buttonStyle(.bordered)
         }
         TextEditor(text: $bulkText).frame(minHeight: 140)
-            .onChange(of: bulkText) { _, _ in bulkPreview = nil; bulkPackage = nil }
-        Button("Önizle") { previewBulk() }.disabled(sourceID == nil || bulkText.isEmpty)
+            .onChange(of: bulkText) { old, new in
+                bulkPreview = nil; bulkPackage = nil
+
+                if new.count > old.count + 20 { previewBulk() }
+            }
+        Button("Önizle") { previewBulk() }.disabled(bulkText.isEmpty || sourceID == nil && !StudyBookDelivery.namesBook(bulkText))
         if let draft = bulkPreview {
             Text("Hedef: " + bulkTargetName(draft)).font(.caption.weight(.semibold))
             ForEach(draft.rows, id: \.line) { row in
@@ -680,7 +701,6 @@ struct StudyPilotView: View {
         return displaySource(draft.sourceID) + " › ana konular"
     }
     private func previewBulk() {
-        guard let sourceID else { return }
 
         if StudyBookDelivery.hasExtras(bulkText), let day = try? LocalDay(planningDayContaining: Date(), in: .current) {
             bulkPreview = nil
@@ -689,18 +709,21 @@ struct StudyPilotView: View {
             return
         }
         bulkPackage = nil
+        guard let sourceID else { return }
         bulkPreview = StudyContentsDraft.parse(bulkText, sourceID: sourceID, parentID: bulkParentID, in: workspace.journal.catalog)
     }
 
     private func applyBulkPackage(_ package: StudyBookDelivery) {
-        let text = bulkText
-        guard let day = try? LocalDay(planningDayContaining: Date(), in: .current), let source = sourceID else { return }
+        let text = bulkText, name = package.targetTitle(in: workspace.journal.catalog)
+        guard let day = try? LocalDay(planningDayContaining: Date(), in: .current) else { return }
         if commit({ try package.apply(to: &$0, today: day, groupOf: TUSCourses.group(of:)) }) {
             bulkText = ""; bulkPackage = nil
-            if let link = bulkLink, link.releases(addedText: text, source: source, parent: bulkParentID),
+            if let link = bulkLink, let source = sourceID, link.releases(addedText: text, source: source, parent: bulkParentID),
                !onIncomingHandled(link.id) {
                 cleanupRetry = link.id
                 message = "Eklendi. Gelen kutusu temizlenemedi; aşağıdan tekrar dene."
+            } else {
+                message = (package.mode == .update ? "Güncellendi: " : "Eklendi: ") + name
             }
             bulkLink = nil
         } else {
@@ -745,8 +768,8 @@ struct StudyPilotView: View {
     }
     private func addSource() {
         if sourceTitle.trimmingCharacters(in: .whitespaces).isEmpty, !course.isEmpty { sourceTitle = course + " · " + sourceKind }
-        if let count = try? number(pageCount), count < 1 || count > TUSBookDetail.maximumPages {
-            message = "Toplam sayfa 1 ile " + String(TUSBookDetail.maximumPages) + " arasında olmalı; bilmiyorsan boş bırak."
+        if let count = try? number(pageCount), count < 1 || count > TUSBookInfo.maximumPages {
+            message = "Toplam sayfa 1 ile " + String(TUSBookInfo.maximumPages) + " arasında olmalı; bilmiyorsan boş bırak."
             return
         }
         do {
@@ -755,7 +778,11 @@ struct StudyPilotView: View {
 
             _ = try StudyCatalog(sources: workspace.journal.catalog.sources + [item], topics: workspace.journal.catalog.topics)
             let questions = questionBook
-            if commit({ try $0.addBook(item, questionBook: questions) }) { sourceID = item.id; sourceTitle = ""; course = ""; pageCount = "" }
+            if commit({ try $0.addBook(item, questionBook: questions) }) {
+                sourceID = item.id; sourceTitle = ""; course = ""; pageCount = ""
+
+                message = "“" + item.title + "” eklendi."
+            }
         } catch { message = "Kaynak adı, ders ve sayfa sayısını kontrol et." }
     }
     private func addTopic() {
@@ -785,7 +812,7 @@ enum StudyPilotPage: Hashable {
 
 
 
-    case catalog, addBook, addTopic, bulk, bookOrder, fill, plan, book(UUID)
+    case catalog, addBook, addTopic, bulk, bookOrder, fill, plan, book(UUID), bookInfo(UUID)
     case roadmap, contentGoal, progress
     case reviewAdd, record, mockExams
 
@@ -805,6 +832,7 @@ enum StudyPilotPage: Hashable {
         case .fill: return "Kitap sırası"
         case .plan: return "Çalışma önerisi"
         case .book: return "Kitap"
+        case .bookInfo: return "Kitap bilgileri"
         case .reviewAdd: return "Tekrar ekle"
         case .record: return "Çalışma kaydı"
         case .mockExams: return "Denemeler"
@@ -1026,6 +1054,11 @@ extension StudyPilotView {
             return "Tekrar listesi bu değişikliği kabul etmedi; tekrar zaten tamamlanmış ya da değişmiş olabilir."
         case is StudyCatalogError:
             return "Kitap ya da konu bilgileri geçerli değil. Ad, ders ve sayfa aralıklarını kontrol et."
+        case let e as StudyBookRemovalError:
+            switch e {
+            case .inUse: return "Bu kitapta kaydın var (çalışma, izlenen video, tekrar ya da yanlış), o yüzden silinmez."
+            case .unknownBook: return "Kitap bulunamadı; zaten silinmiş olabilir."
+            }
         case is PilotBookPlan.Problem:
             return "Kitap sırası kaydedilemedi: bir kitap bulunamadı ya da iki kez yazılmış."
         default:

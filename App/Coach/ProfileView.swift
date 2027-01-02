@@ -24,7 +24,7 @@ struct ProfileView: View {
                         Text("\(state.answeredCount) / \(MemoryPilotState.questions.count) soru cevaplandı")
                             .font(.headline)
                         ProgressView(value: Double(state.answeredCount), total: Double(MemoryPilotState.questions.count))
-                        Text("İstediğin soruyu atlayabilir, cevabını sonra değiştirebilirsin. Koç yalnız cevapladıklarını ve onayladığın notları görür. Bu ekran ücretsiz; yapay zekâ kullanmaz.")
+                        Text("İstediğin soruyu atlayabilir, cevabını sonra değiştirebilirsin. Koç yalnız cevapladıklarını ve onayladığın notları görür. Bu ekran yapay zekâ kullanmaz.")
                             .font(.footnote).foregroundStyle(Theme.muted)
                     }
                     .padding(.vertical, 4)

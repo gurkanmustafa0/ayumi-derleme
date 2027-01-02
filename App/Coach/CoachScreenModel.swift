@@ -130,7 +130,9 @@ final class CoachScreenModel {
 
 
 
-        private static let interruption = "\n\n(Cevabın alınabilen kısmı. Ücret doğrulanamadı; hiçbir plan veya işlem uygulanmadı. Yeniden yazmak yeni bir ücretli istek olur.)"
+        private static let interruption = "\n\n(Cevabın alınabilen kısmı; gerisi gelmedi. Hiçbir plan veya işlem uygulanmadı.)"
+
+        private static let earlierInterruption = "\n\n(Cevabın alınabilen kısmı. Ücret doğrulanamadı; hiçbir plan veya işlem uygulanmadı. Yeniden yazmak yeni bir ücretli istek olur.)"
 
         static func interruptedText(_ words: String) -> String {
             var kept = String(words.prefix(CoachChatLog.maxTextLength - interruption.count))
@@ -139,8 +141,8 @@ final class CoachScreenModel {
         }
 
         var interruptedWords: String? {
-            guard fromCoach, note != nil, text.hasSuffix(Self.interruption) else { return nil }
-            return String(text.dropLast(Self.interruption.count))
+            guard fromCoach, note != nil, let end = [Self.interruption, Self.earlierInterruption].first(where: text.hasSuffix) else { return nil }
+            return String(text.dropLast(end.count))
         }
     }
 
@@ -269,7 +271,6 @@ final class CoachScreenModel {
 
         let dataShown: String
 
-        let maxCost: Money
 
         let webLine: String?
 
@@ -432,12 +433,11 @@ final class CoachScreenModel {
         return now.topics == was.topics
     }
 
-    private func permitsTurn(_ reading: CoachLook.Source?, _ item: PendingSend, generation: Int, day: LocalDay, key: String?, replyID: UUID,
-                             expectedLedger: AIBudgetLedger) -> Bool {
-        lookStands(reading) && permitsTransport(item, generation: generation, day: day, key: key, replyID: replyID, expectedLedger: expectedLedger)
+    private func permitsTurn(_ reading: CoachLook.Source?, _ item: PendingSend, generation: Int, day: LocalDay, key: String?, replyID: UUID) -> Bool {
+        lookStands(reading) && permitsTransport(item, generation: generation, day: day, key: key, replyID: replyID)
     }
 
-    private func permitsTransport(_ item: PendingSend, generation: Int, day: LocalDay, key: String?, replyID: UUID, expectedLedger: AIBudgetLedger) -> Bool {
+    private func permitsTransport(_ item: PendingSend, generation: Int, day: LocalDay, key: String?, replyID: UUID) -> Bool {
         guard chatSnapshotIsCurrent() else { return false }
         guard isRehearsal || (hasKey && key != nil && CoachVault.apiKey() == key) else { return false }
         if !isRehearsal {
@@ -455,8 +455,7 @@ final class CoachScreenModel {
             }
         }
         if !isRehearsal, !CoachReplyStore.owns(replyID) {
-            guard !CoachReplyStore.busy, case .loaded(let saved) = CoachVault.ledger(),
-                  saved == expectedLedger else { return false }
+            guard !CoachReplyStore.busy else { return false }
         }
         guard gate.isOpen && generation == notesGeneration &&
             (try? LocalDay(planningDayContaining: Date(), in: .current)) == day &&
@@ -561,8 +560,8 @@ final class CoachScreenModel {
     func startCheckIn(typing: Bool) {
         dropWaitingSelfStarts()
         ownerIsTyping = typing
-        guard !isRehearsal, !typing, !askBeforeSend, queuePath == .available, !awaitingProfile, unknownEntries.isEmpty,
-              draftHandoff.waitingFor == nil, gate.isOpen, ledger != nil, liveContext != nil, !isSending, pending == nil,
+        guard !isRehearsal, !typing, !askBeforeSend, queuePath == .available, !awaitingProfile,
+              draftHandoff.waitingFor == nil, gate.isOpen, liveContext != nil, !isSending, pending == nil,
               !lessonMode, !readOnlySession, !unreadableOutbox, !peerIsSending, outbox.items.isEmpty, visibleDraft == nil,
               bubbles.last.map({ Date().timeIntervalSince($0.receivedAt) >= 30 * 60 }) ?? true,
               let due = checkIn?() else { return }
@@ -572,7 +571,7 @@ final class CoachScreenModel {
 
     func submit(_ text: String, id: UUID, planDay: LocalDay? = nil, selfStart: Bool = false) -> Bool {
         guard chatSnapshotIsCurrent() else { return false }
-        guard gate.isOpen, ledger != nil else { notice(Self.describe(gate.isOpen ? .ledgerUnavailable : .gateClosed(gate.missing))); return false }
+        guard gate.isOpen else { notice(Self.describe(.gateClosed(gate.missing))); return false }
         guard !unreadableOutbox else { return false }
         guard !peerIsSending else {
             outboxProblem = "Başka bir pencerede mesaj gönderiliyor. Sırayı o pencereden yönet."
@@ -627,39 +626,18 @@ final class CoachScreenModel {
     }
     private static let recoveryWarning = "Kayıtlı yanıtlar okunamadı. Mesajlar korundu. Cihazın kilidini açıp tekrar kontrol et."
 
-    private static let receiptWarning = "Kayıtlı yanıtın bütçe kaydı doğrulanamadı. Yanıt korundu. Yeniden göndermeden kayıtları kontrol et."
 
 
 
 
-    struct ReceiptDifference: Equatable {
-        let bill: CoachBill
-        let recorded: AIBudgetLedger.Entry
-    }
-    private(set) var receiptDifferences: [ReceiptDifference] = []
-
-    private func reconcileRecoveredBills(_ kept: [CoachKeptReply], reviewed: [ReceiptDifference]) -> Bool {
-        receiptDifferences = []
-        guard !kept.isEmpty else { return true }
-        guard case .loaded(let latest) = CoachVault.ledger() else { return false }
+    private func settleRecoveredBills(_ kept: [CoachKeptReply]) {
+        guard !kept.isEmpty else { return }
+        let latest = Self.savedLedger(.live) ?? ledger
         var copy = latest
         copy.recoverAfterRestart()
         for reply in kept { copy.settle(kept: reply.bills) }
-
-
-        let differences = kept.flatMap(\.bills).compactMap { bill -> ReceiptDifference? in
-            guard let entry = copy.entries.first(where: { $0.operationID == bill.operationID }),
-                  entry.state == .settled, entry.actual?.kurus != bill.kurus else { return nil }
-            return ReceiptDifference(bill: bill, recorded: entry)
-        }
-        if !differences.isEmpty && differences != reviewed {
-            receiptDifferences = differences
-            return false
-        }
-        if copy != latest && !CoachVault.saveLedger(copy, .live) { return false }
+        if copy != latest { _ = CoachVault.saveLedger(copy, .live) }
         ledger = copy
-        ledgerStart = .open(copy)
-        return true
     }
 
     private func checkedRecovery() -> CoachReplyBox? {
@@ -680,12 +658,9 @@ final class CoachScreenModel {
     }
 
 
+
     @discardableResult
-    func retryQueued(_ id: UUID, knowing: Bool = false, confirmCharge: () -> Void = {}) -> Bool {
-        guard ledger != nil, unknownEntries.isEmpty else {
-            showSettingsRequested = true
-            return false
-        }
+    func retryQueued(_ id: UUID, knowing: Bool = false, confirm: () -> Void = {}) -> Bool {
 
 
         guard let item = outbox.items.first(where: { $0.id == id }), item.phase == .failed, item.selfStart != true,
@@ -695,7 +670,7 @@ final class CoachScreenModel {
 
         guard !hasQueuedAnswer(item), !hasKeptReply(for: id) else { return false }
         if !knowing, item.mayHaveArrived == true {
-            confirmCharge()
+            confirm()
             return false
         }
         if let attempt = item.attemptID, bubbles.contains(where: { $0.id == attempt }) {
@@ -727,12 +702,11 @@ final class CoachScreenModel {
     }
 
     func sendNextQueued() {
-        guard !awaitingProfile, queuePath == .available, unknownEntries.isEmpty else { return }
+        guard !awaitingProfile, queuePath == .available else { return }
 
 
 
-
-        if ledger != nil, !peerIsSending, !isSending, pending == nil {
+        if !peerIsSending, !isSending, pending == nil {
 
             var closed = outbox
             if closed.closeFailedSelfStart(aheadOf: chats.currentID) {
@@ -756,14 +730,14 @@ final class CoachScreenModel {
                 return
             }
         }
-        guard draftHandoff.waitingFor == nil, gate.isOpen, ledger != nil, liveContext != nil, chatSnapshotIsCurrent() else { return }
+        guard draftHandoff.waitingFor == nil, gate.isOpen, liveContext != nil, chatSnapshotIsCurrent() else { return }
         if !isSending, pending == nil, !isRehearsal, !readOnlySession, first.selfStart != true,
            let current = recentCard(at: Date()), visibleDraft?.id != current.id, unavailableDraftID != current.id {
             awaitCardIfQueued(current.id)
             if draftHandoff.waitingFor != nil { return }
         }
 
-        guard !isSending, pending == nil, gate.isOpen, ledger != nil, let liveContext, let next = outbox.takeNext(chat: chats.currentID, awaitingApproval: askBeforeSend) else { return }
+        guard !isSending, pending == nil, gate.isOpen, let liveContext, let next = outbox.takeNext(chat: chats.currentID, awaitingApproval: askBeforeSend) else { return }
         guard outboxSaved else {
             outbox.fail(next.id, reason: "Bu cihaza yazılamadı; gönderilmedi.", mayHaveArrived: false)
             return
@@ -827,7 +801,7 @@ final class CoachScreenModel {
         guard let text = takePreparedPrompt() else { return nil }
         let immediate = sendPreparedNow
         sendPreparedNow = false
-        guard immediate, !isSending, !awaitingProfile, pending == nil, gate.isOpen, ledger != nil else { return text }
+        guard immediate, !isSending, !awaitingProfile, pending == nil, gate.isOpen else { return text }
         let started = Date()
         send(.chat, text: text, context: context(), contextStarted: started)
         return isSending || pending != nil ? nil : text
@@ -846,7 +820,6 @@ final class CoachScreenModel {
 
     static let approvalKey = "coach.ownerApproved"
     static let prepaidKey = "coach.prepaidConfirmed"
-    static let balanceKey = "coach.balanceWithinLimit"
     static let rehearsalPassedKey = "coach.rehearsalPassed"
     static let rehearsalSpecKey = "coach.rehearsalSpec"
 
@@ -1228,9 +1201,8 @@ final class CoachScreenModel {
     private(set) var liveReply = ""
     private(set) var visibleStreamID: UUID?
 
-    private(set) var ledger: AIBudgetLedger?
 
-    private(set) var ledgerStart: AILedgerStart = .unavailable
+    private(set) var ledger: AIBudgetLedger
     private(set) var hasKey: Bool
     var pending: PendingSend?
     var keyMessage: String?
@@ -1243,11 +1215,6 @@ final class CoachScreenModel {
 
     var prepaidConfirmed: Bool = UserDefaults.standard.bool(forKey: CoachScreenModel.prepaidKey) {
         didSet { if !isRehearsal { UserDefaults.standard.set(prepaidConfirmed, forKey: Self.prepaidKey) } }
-    }
-
-
-    var balanceWithinLimit: Bool = UserDefaults.standard.bool(forKey: CoachScreenModel.balanceKey) {
-        didSet { if !isRehearsal { UserDefaults.standard.set(balanceWithinLimit, forKey: Self.balanceKey) } }
     }
 
 
@@ -1304,12 +1271,6 @@ final class CoachScreenModel {
 
     private func queuedAfterDeviceCheck() {
         if !isSending, outbox.items.contains(where: { $0.phase == .waiting && $0.chat == chats.currentID }) { sendNextQueued() }
-    }
-
-
-    var canStartLedger: Bool {
-        ledgerStart.ownerMayStartFresh(isRehearsal: isRehearsal,
-                                       prepaidCeilingConfirmed: prepaidConfirmed && balanceWithinLimit)
     }
 
 
@@ -1389,12 +1350,6 @@ final class CoachScreenModel {
         saveChats()
     }
 
-
-    func typicalCost(_ m: CoachModel) -> String {
-        let nano = Int64((m.typicalDollars * 1_000_000_000).rounded())
-        return "~" + exchange.money(nanoDollars: nano).description
-    }
-
     private let transport: AITransport
 
     let rehearsal: AIRehearsalFlowTransport?
@@ -1431,9 +1386,7 @@ final class CoachScreenModel {
         ownerApproved = UserDefaults.standard.bool(forKey: Self.approvalKey)
         exchange = Self.savedExchange()
         hasKey = CoachVault.apiKey() != nil
-        let start = Self.openLedger(.live)
-        ledgerStart = start
-        ledger = start.ledger
+        ledger = Self.openLedger(.live)
         automaticRouting = Self.storedRouting()
         loadChats()
     }
@@ -1455,9 +1408,7 @@ final class CoachScreenModel {
         ownerApproved = true
         exchange = .cautious
         hasKey = true
-        let start = Self.openLedger(.rehearsal)
-        ledgerStart = start
-        ledger = start.ledger
+        ledger = Self.openLedger(.rehearsal)
     }
 
     private static func savedExchange() -> AIExchange {
@@ -1468,78 +1419,40 @@ final class CoachScreenModel {
                           taxPercent: Int64(tax ?? Int(AIExchange.cautious.taxPercent)))
     }
 
-    private static func createdKey(_ box: CoachVault.Box) -> String {
-        box == .live ? "coach.ledgerCreated.live" : "coach.ledgerCreated.rehearsal"
+    private static func savedLedger(_ box: CoachVault.Box) -> AIBudgetLedger? {
+        if case .loaded(let saved) = CoachVault.ledger(box) { return saved }
+        return nil
     }
 
 
 
+    private static func openLedger(_ box: CoachVault.Box) -> AIBudgetLedger {
+        guard let saved = savedLedger(box) else { return AIBudgetLedger() }
 
 
-    private static func openLedger(_ box: CoachVault.Box) -> AILedgerStart {
-        let stored: AILedgerStart.Stored
-        switch CoachVault.ledger(box) {
-        case .fresh: stored = .missing
-        case .loaded(let ledger):
+        if box == .live && CoachReplyStore.busy { return saved }
+        var recovered = saved
+        recovered.recoverAfterRestart()
 
-
-            if box == .live && CoachReplyStore.busy { return .open(ledger) }
-            stored = .found(ledger)
-        case .unavailable: stored = .unreadable
-        }
-        if box == .rehearsal, case .missing = stored { return .open(AIBudgetLedger()) }
-        let before = UserDefaults.standard.bool(forKey: createdKey(box))
-        let start = AILedgerStart.decide(stored, createdBeforeOnThisDevice: before)
-        if case .open(var recovered) = start {
-
-            if box == .live { for reply in CoachReplyStore.load().items { recovered.settle(kept: reply.bills) } }
-
-            if case .found(let original) = stored, original != recovered, !CoachVault.saveLedger(recovered, box) {
-                return .unavailable
-            }
-            UserDefaults.standard.set(true, forKey: createdKey(box))
-            return .open(recovered)
-        }
-        return start
-    }
-
-
-
-    @discardableResult
-    func startLedger() -> Bool {
-        guard canStartLedger else { return false }
-        if !isRehearsal {
-            guard !CoachReplyStore.busy, case .fresh = CoachVault.ledger() else { return false }
-        }
-        let fresh = AIBudgetLedger()
-        guard CoachVault.saveLedger(fresh, box) else { return false }
-        UserDefaults.standard.set(true, forKey: Self.createdKey(box))
-        ledgerStart = .open(fresh)
-        ledger = fresh
-        return true
+        if box == .live { for reply in CoachReplyStore.load().items { recovered.settle(kept: reply.bills) } }
+        if recovered != saved { _ = CoachVault.saveLedger(recovered, box) }
+        return recovered
     }
 
 
 
     var gate: AIGate {
         isRehearsal ? AIGate(providerChecked: true, ceilingProven: true, deviceTestsPassed: true, ownerApproved: true)
-                    : .device(providerChecked: prepaidConfirmed, balanceWithinLimit: balanceWithinLimit,
-                              rehearsalPassed: rehearsalPassed, ownerApproved: ownerApproved)
+                    : .device(providerChecked: prepaidConfirmed, rehearsalPassed: rehearsalPassed, ownerApproved: ownerApproved)
     }
 
-    var keyEntryEnabled: Bool { gate.isOpen && ledger != nil }
+    var keyEntryEnabled: Bool { gate.isOpen }
 
     private var month: String { AIBudgetLedger.month(of: Date(), timeZone: .current) }
-    var used: Money { ledger?.used(month: month) ?? .zero }
-    var operatingLimit: Money { ledger?.operatingLimit ?? .zero }
-    var monthlyLimitLira: Int { Int((ledger?.monthlyLimit.kurus ?? AIBudgetLedger.defaultLimit.kurus) / 100) }
 
+    var used: Money { ledger.known(month: month) }
 
-    var balanceCeilingLira: Int {
-        let kurus = (ledger?.monthlyLimit.kurus ?? AIBudgetLedger.defaultLimit.kurus) + AIBudgetLedger.tolerance.kurus
-        return Int(kurus / 100)
-    }
-    var unknownEntries: [AIBudgetLedger.Entry] { ledger?.entries.filter { $0.state == .unknown } ?? [] }
+    var unknownEntries: [AIBudgetLedger.Entry] { ledger.entries.filter { $0.state == .unknown } }
 
 
 
@@ -1562,47 +1475,16 @@ final class CoachScreenModel {
 
 
 
-    private func refreshLiveLedger(countFailure: Bool = false) -> Bool {
+
+
+    private func refreshLiveLedger() -> Bool {
         guard !isRehearsal else { return true }
         guard !CoachReplyStore.busy else {
             chatNotice = "Başka bir pencerede yanıt bekleniyor. İstek bitince tekrar dene."
             return false
         }
-        guard case .loaded(let saved) = CoachVault.ledger() else {
-            if countFailure { faults.record(.ledger) }
-            chatNotice = "Güncel bütçe kaydı okunamadı. İşlem yapılmadı."
-            return false
-        }
-        if saved != ledger {
-            let start = Self.openLedger(.live)
-            ledgerStart = start
-            ledger = start.ledger
-            chatNotice = "Bütçe başka bir pencerede değişti. Güncel tutarı kontrol edip tekrar dene."
-            return false
-        }
+        if let saved = Self.savedLedger(.live), saved != ledger { ledger = Self.openLedger(.live) }
         return true
-    }
-
-    private func commit(_ change: (inout AIBudgetLedger) throws -> Void) {
-
-        guard !isSending, refreshLiveLedger(), var copy = ledger else { return }
-        guard (try? change(&copy)) != nil, CoachVault.saveLedger(copy, box) else { return }
-        ledger = copy
-    }
-
-    func setMonthlyLimit(lira: Int) {
-        let before = balanceCeilingLira
-        commit { try $0.setMonthlyLimit(Money(kurus: Int64(lira) * 100)) }
-
-
-        if balanceCeilingLira < before { balanceWithinLimit = false }
-    }
-
-
-
-    func resolve(_ entry: AIBudgetLedger.Entry, lira: Int, billedMonth: String) {
-        commit { try $0.resolveUnknown(operationID: entry.operationID, actual: Money(kurus: Int64(lira) * 100),
-                                       billedMonth: billedMonth) }
     }
 
 
@@ -1619,14 +1501,6 @@ final class CoachScreenModel {
         bubbles.removeAll()
         historyStart = 0
         return true
-    }
-
-
-    func billingMonths(for entry: AIBudgetLedger.Entry) -> [String] {
-        let p = entry.month.split(separator: "-").compactMap { Int($0) }
-        guard p.count == 2 else { return [entry.month] }
-        let next = p[1] == 12 ? String(format: "%04d-01", p[0] + 1) : String(format: "%04d-%02d", p[0], p[1] + 1)
-        return [entry.month, next]
     }
 
 
@@ -1681,14 +1555,7 @@ final class CoachScreenModel {
 
         let initialSession = readOnlySession
         let privacy = CoachReadOnlySession.assessment(current: initialSession, ownerText: text ?? "")
-        let countPreflight = !isRehearsal && !readOnly && !initialSession && !privacy.forbidsKeeping && !privacy.next
-        guard refreshLiveLedger(countFailure: countPreflight), chatSnapshotIsCurrent() else { return }
-
-
-        if !unknownEntries.isEmpty {
-            showSettingsRequested = true
-            return
-        }
+        guard refreshLiveLedger(), chatSnapshotIsCurrent() else { return }
         if image != nil && !isRehearsal && (queuePath != .available || chats.currentID == nil) {
             notice("Fotoğraf gönderilmedi. Bağlantıyı ve sohbeti kontrol edip tekrar dene.")
             return
@@ -1799,17 +1666,6 @@ final class CoachScreenModel {
             notice(Self.describe(.gateClosed(gate.missing)))
             return
         }
-        guard let book = ledger else { notice(Self.describe(.ledgerUnavailable)); return }
-
-
-        if request.web == nil, task != .lesson,
-           !CoachCall.fits(request, exchange: exchange, ledger: book, now: Date()) {
-            guard let compact = CoachPrompt.request(task: task, text: text, history: history, context: turnContext,
-                                                    model: selected, image: image, appNote: note, web: web, safetyHold: hold) else { return }
-            request = compact
-        }
-
-
 
 
 
@@ -1818,11 +1674,8 @@ final class CoachScreenModel {
 
         if task == .chat, queuedPlanDay == nil, !isRehearsal, !readOnly, !importOnly, !initialSession, !readOnlySession, !privacy.next, !privacy.forbidsKeeping,
            !queuedSelfStart, request.web == nil, let source = lookNow() {
-            request = CoachCall.offeringLook(request, from: source, exchange: exchange, ledger: book, now: Date())
+            request = CoachCall.offeringLook(request, from: source)
         }
-
-        guard let maxCost = CoachCall.turnCeiling(request, exchange: exchange, ledger: book, now: Date()),
-              let firstNano = request.worstCaseNanoDollars else { return }
 
 
         let needsPreview = askBeforeSend
@@ -1840,17 +1693,13 @@ final class CoachScreenModel {
             let sent = owner < request.messages.endIndex ? request.messages[owner].content : words
             shown = ([request.sharedData] + earlier + photo + ["Sen: " + sent]).joined(separator: "\n\n")
             if request.lookTools != nil {
-                webLine = "Koç gerek görürse kayıtlarına bakabilir (en çok \(CoachCall.lookRounds) kez); baktığı kayıtlar da gider. Tavan buna göre."
+                webLine = "Koç gerek görürse kayıtlarına bakabilir; baktığı kayıtlar da gider."
             }
             if let tools = request.web {
-                let continues: Bool = maxCost > exchange.money(nanoDollars: firstNano)
-                let tail: String = continues ? " Duraklayıp devam ederse devamı da dahil."
-                    : " Bu ay kalan bütçe devamına yetmiyor; duraklarsa cevap yarıda kalır."
-                webLine = tools.previewLine(exchange) + tail
+                webLine = tools.previewLine
             }
         }
-        var item = PendingSend(request: request, ownerWords: words, dataShown: shown, maxCost: maxCost,
-                               webLine: webLine)
+        var item = PendingSend(request: request, ownerWords: words, dataShown: shown, webLine: webLine)
         if let id = leavingID, let queued = outbox.items.first(where: { $0.id == id })?.enqueuedAt,
            preparingAt >= queued { item.queueSeconds = preparingAt.timeIntervalSince(queued) }
         item.requiresApproval = needsPreview
@@ -1944,7 +1793,7 @@ final class CoachScreenModel {
     }
 
     func confirmPending() {
-        guard let item = pending, ledger != nil, !isSending, !waitingForPreviewConnection else { return }
+        guard let item = pending, !isSending, !waitingForPreviewConnection else { return }
         let confirmedAt = Date()
         pending = nil
         guard chatSnapshotIsCurrent() else {
@@ -2047,11 +1896,11 @@ final class CoachScreenModel {
         let reading = look
         Task {
             defer { if let attempt { Self.liveAttempts.remove(attempt) } }
-            guard let before = self.ledger else { self.isSending = false; self.failQueued("Bütçe kaydı okunamadı.", mayHaveArrived: false); return }
+            let before = self.ledger
             var ledger = before
             let receipt = CoachReplyStore.Receipt()
-            let result = await CoachCall.run(request: item.request, gate: gate, apiKey: key, ledger: &ledger,
-                                             exchange: exchange, now: Date(), timeZone: .current, ceiling: item.maxCost,
+            let result = await CoachCall.run(request: item.request, gate: gate, apiKey: key, spending: .recorded, ledger: &ledger,
+                                             exchange: exchange, now: Date(), timeZone: .current,
                                              transport: transport,
                                              look: reading,
                                              onLook: { live.restart() },
@@ -2060,7 +1909,7 @@ final class CoachScreenModel {
 
 
 
-                                                 await self?.permitsTurn(reading, item, generation: generation, day: requestDay, key: key, replyID: replyID, expectedLedger: before) == true
+                                                 await self?.permitsTurn(reading, item, generation: generation, day: requestDay, key: key, replyID: replyID) == true
                                              },
                                              onText: { live.add($0) },
                                              keep: { result, bills in
@@ -2068,11 +1917,7 @@ final class CoachScreenModel {
                 if keeps { receipt.keep(CoachKeptReply(id: replyID, turn: turn, result: result, bills: bills)) }
             }, saveLedger: { CoachVault.saveLedger($0, box) })
             if keeps { CoachReplyStore.release(replyID) }
-
-
-            let ledgerLost = result == .failure(.ledgerUnavailable) || result == .failure(.ledgerUnsavedAfterSend)
-            self.ledger = ledgerLost ? nil : ledger
-            if self.ledger == nil { self.ledgerStart = .unavailable }
+            self.ledger = ledger
             let mayHaveArrived = ledger.mayHaveBilled(since: before)
             let arrived = Date(), firstText = self.firstTextAt
             let status = self.profileStatus(item, arrived: true)
@@ -2082,10 +1927,7 @@ final class CoachScreenModel {
             }
             if awaitsTransfer {
                 let sent: Bool
-                switch result {
-                case .success: sent = true
-                case .failure(let error): sent = mayHaveArrived || error == .ledgerUnsavedAfterSend
-                }
+                if case .success = result { sent = true } else { sent = mayHaveArrived }
                 if sent {
                     if profileValid && turn.chat == self.chats.currentID {
                         self.bubbles.append(outgoing)
@@ -2172,7 +2014,7 @@ final class CoachScreenModel {
                     guard hasText || excluded != nil else { return }
                     let message = hasText
                         ? Bubble.interruptedText(streamed)
-                        : "Yanıt alınamadı. Ücret doğrulanamadı. Plan değişmedi."
+                        : "Yanıt alınamadı. Plan değişmedi."
                     var interrupted = Bubble(fromCoach: true, text: message, note: message)
                     interrupted.storeExclusions(excluded?.0)
                     interrupted.exclusionOrigin = excluded?.1
@@ -2311,7 +2153,7 @@ final class CoachScreenModel {
 
 
             notice(conflictingDay ? "Planın günü uyuşmadı. Hangi gün için planlayalım?" : call.answer.isEmpty ? "Koçun cevabı boş geldi. Bir daha yazar mısın?"
-                   : "Notların değişti; eski notlarla sorulan bu cevap konuşmaya eklenmedi. Harcama yine de işlendi.")
+                   : "Notların değişti; eski notlarla sorulan bu cevap konuşmaya eklenmedi. Bir daha yazar mısın?")
             close(); drop()
             return
         }
@@ -2639,15 +2481,7 @@ final class CoachScreenModel {
 
 
 
-    func bringBackKeptReplies() { recoverReplies(reviewed: []) }
-
-    func keepVerifiedAmounts(_ reviewed: [ReceiptDifference]) {
-        guard !reviewed.isEmpty, reviewed == receiptDifferences else { return }
-        recoverReplies(reviewed: reviewed)
-        if broughtBack && !awaitingProfile { sendNextQueued() }
-    }
-
-    private func recoverReplies(reviewed: [ReceiptDifference]) {
+    func bringBackKeptReplies() {
         guard chatsProblem == nil, !isRehearsal, !broughtBack, !isSending, pending == nil else { return }
         guard chatSnapshotIsCurrent() else { return }
         guard !CoachReplyStore.busy, Self.liveAttempts.isEmpty else {
@@ -2655,12 +2489,8 @@ final class CoachScreenModel {
             return
         }
         guard let kept = checkedRecovery()?.items else { return }
-        guard reconcileRecoveredBills(kept, reviewed: reviewed) else {
-            chatNotice = Self.receiptWarning
-            awaitingProfile = true
-            return
-        }
-        if chatNotice == Self.recoveryWarning || chatNotice == Self.receiptWarning { chatNotice = nil }
+        settleRecoveredBills(kept)
+        if chatNotice == Self.recoveryWarning { chatNotice = nil }
         awaitingProfile = false
         broughtBack = true
         for reply in kept {
@@ -3123,9 +2953,6 @@ final class CoachScreenModel {
         bubbles = []
         outbox = CoachOutbox()
         if ShotRoute.name == "koc-bekleyen" {
-
-
-            if ledger == nil { ledger = AIBudgetLedger() }
             let sent = UUID(), offline = UUID()
             outbox.add("Örnek: bugün 45 dk bateri çaldım.", id: sent, chat: chats.currentID)
             _ = outbox.takeNext(chat: chats.currentID)
@@ -3549,29 +3376,23 @@ final class CoachScreenModel {
         switch error {
         case .gateClosed: return "Yapay zekâ henüz kapalı; hiçbir şey gönderilmedi. Açılması için gerekenler yukarıda yazıyor."
         case .noKey: return "Önce API anahtarını panodan yapıştır."
-        case .ledgerUnavailable: return "Bütçe defteri okunamadı ya da kaydedilemedi; güvenlik için hiçbir şey gönderilmedi."
-        case .ledgerUnsavedAfterSend:
-            return "İstek gönderildi ama bütçe defteri kaydedilemedi; ücret oluşmuş olabilir. Koç güvenlik için kapandı. Uygulamayı kapatıp aç, sonra sonucu belli olmayan isteği faturana göre kapat."
-        case .budget(.busy): return "Önceki bir isteğin cevabı gelmedi; ücret kesilmiş olabilir. Bu mesaj gönderilmedi ve yazdığın duruyor. Üstteki uyarıya dokunup o isteğin tutarını seç, sonra yeniden gönder."
-        case .budget(.overBudget(let left, let need)):
-            return "Bu ayın bütçesi yetmiyor (kalan \(left), bu istek için en fazla \(need) ayrılır)."
-        case .budget: return "Bütçe defteri bu isteği kabul etmedi."
-        case .notSent: return "İstek gönderilmedi. Bağlantıyı ve güncel notlarını kontrol et. Bu deneme ücretlendirilmedi."
-        case .lost: return "Bağlantı koptu. Ücretlendirilmiş olabilir; tutar ayrılmış olarak duruyor."
+
+
+        case .ledgerUnavailable, .budget: return "Mesaj gönderilemedi. Yeniden dene."
+        case .ledgerUnsavedAfterSend, .lost: return "Bağlantı koptu, cevap gelmedi. Mesajın Koç'a ulaşmış olabilir."
+        case .notSent: return "İstek gönderilmedi. Bağlantını kontrol edip yeniden dene."
         case .refused: return "Koç bu isteğe cevap vermedi. Farklı sorabilirsin."
         case .rejected(let status, let kind):
             if let limit = ProviderLimit.notice(kind) { return limit }
-            return status == 401 ? "Anahtar geçersiz görünüyor; ücret yok." : "İstek kabul edilmedi (\(status)); ücret yok."
+            return status == 401 ? "Anahtar geçersiz görünüyor." : "İstek kabul edilmedi (\(status))."
         case .uncertain(let status):
-            return "Sunucu meşgul ya da hata verdi (\(status)). Ücret belirsiz; tutar ayrılmış duruyor, ayarlardan kontrol et."
-        case .unreadable: return "Cevap geldi ama ücreti doğrulanamadı; tutar ayrılmış duruyor. Yapay zekâ ayarlarından kontrol et."
-        case .nothingToShow(let cost, _, 0):
-            return "Koç aradı ama cevabını yazamadan durdu. Ücreti \(cost), bütçeye yazıldı."
-        case .nothingToShow(let cost, let cut, let tokens):
-            return cut ? "Koç'un cevap sınırı daha yazmaya başlamadan doldu (\(tokens) belirteç). Ücreti \(cost), bütçeye yazıldı. Daha kısa bir istekle ya da başka modelle dene."
-                : "Koç boş cevap verdi (\(tokens) belirteç). Ücreti \(cost), bütçeye yazıldı."
-        case .costAboveReservation(let cost):
-            return "Cevap isteğin sınırlarını aştı (bildirilen ücret \(cost)); ücret ayrılmış sayıldı, cevap kullanılmadı. Faturayı kontrol edip ayarlardan kapatana kadar ücretli istek gönderilmez."
+            return "Claude'un sunucusu meşgul ya da hata verdi (\(status)). Biraz sonra yeniden dene."
+        case .unreadable, .costAboveReservation: return "Cevap geldi ama okunamadı. Yeniden dene."
+        case .nothingToShow(_, _, 0):
+            return "Koç baktı ama cevabını yazamadan durdu. Yeniden sorabilirsin."
+        case .nothingToShow(_, let cut, _):
+            return cut ? "Koç'un cevap sınırı daha yazmaya başlamadan doldu. Daha kısa bir istekle ya da başka modelle dene."
+                : "Koç boş cevap verdi. Yeniden sorabilirsin."
         }
     }
 }
@@ -3633,7 +3454,7 @@ final class CoachFaultCounts {
             case .partial: return "Yanıt eksik veya okunamadı"
             case .invalidPlan: return "Plan okunamadı"
             case .wrongDay: return "Planın günü doğrulanamadı"
-            case .ledger: return "Bütçe kaydına erişilemedi"
+            case .ledger: return "Cihaz kaydına erişilemedi"
             case .recovery: return "Kurtarma kopyası kaydedilemedi"
             }
         }

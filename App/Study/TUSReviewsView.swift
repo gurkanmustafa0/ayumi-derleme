@@ -26,7 +26,7 @@ enum TUSNames {
         case let .pages(source, first, last): return (book(source, catalog), "Sayfa \(first)–\(last)")
         case .wrong(let id):
             let note = (try? ws.notebook())?.wrongNotes.first { $0.id == id }
-            return (note.map { book($0.sourceID, catalog) } ?? "Yanlış soru", note?.note ?? "Yanlış soru")
+            return (note.map { TUSWrongs.book($0.sourceID, catalog) } ?? "Yanlış soru", note?.note ?? "Yanlış soru")
         }
     }
 

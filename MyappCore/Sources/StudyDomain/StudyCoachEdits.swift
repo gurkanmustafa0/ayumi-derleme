@@ -251,7 +251,7 @@ extension PilotStudyWorkspace {
 
 
     @discardableResult
-    public mutating func coachFinishTimer(clock: PilotStudyClock, day: LocalDay, first: Int? = nil, last: Int? = nil,
+    public mutating func coachFinishTimer(clock: PilotStudyClock, first: Int? = nil, last: Int? = nil,
                                           correct: Int? = nil, incorrect: Int? = nil, blank: Int? = nil,
                                           planReview: (PilotReviewSubject, PilotNotebookProjection, LocalDay) -> PilotReviewApproval? = { _, _, _ in nil }) throws -> Int {
         guard let open = StudyCoachEdit.openSession(try journal.projection()) else {
@@ -285,10 +285,7 @@ extension PilotStudyWorkspace {
               let snapshot = try? timer.snapshot(at: timer.lastTransitionAt), snapshot.isReadyToRecord else {
             throw StudyCoachRefusal("Sayacın süresi tam ölçülemedi (cihaz yeniden başlamış olabilir); TUS ekranında süreyi onaylayıp kaydet.")
         }
-
-        let divided = ((try? StudyDayShare.shares(timer.closedIntervals, in: .current)) ?? [:])
-            .filter { StudyDayShare.total($0.value) > 0 }.count > 1
-        let records = try next.saveSession(open.sessionID, day: divided ? nil : day, pages: pages, questions: q,
+        let records = try next.saveSession(open.sessionID, pages: pages, questions: q,
                                            in: .current, operation: UUID())
         if pages != nil || q != nil, let first = records.first { try next.planReviewAfter(first, planReview) }
         self = next
@@ -352,18 +349,21 @@ extension PilotStudyWorkspace {
 
 
         let named = book.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
-        if named == nil {
+        if named == nil, exam, correct != nil {
+
+            guard topic == nil, first == nil, last == nil else { throw StudyCoachRefusal("Denemede sayfa ya da konu yok; kitabını da söyle.") }
+        } else if named == nil {
             guard minutes != nil else { throw StudyCoachRefusal("Hangi kitap? Kitapsız yalnız süre yazılabilir.") }
             guard topic == nil, first == nil, last == nil, correct == nil, incorrect == nil, blank == nil else {
                 throw StudyCoachRefusal("Sayfa, konu ya da soru yazmak için kitabını da söyle.")
             }
         }
-        let b = try named.map { try coachBook($0) } ?? UnassignedStudy.draft()
+        let b = try named.map { try coachBook($0) } ?? UnassignedStudy.draft(exam: exam && correct != nil)
         let t = try topic.map { try coachChapter(b, $0, mainOnly: false) }
         let pages = try pageSpan(first, last, book: b)
         let q = try Self.questions(correct, incorrect, blank)
         var seconds: [StudyPhase: TimeInterval] = [:]
-        var text = exam && q != nil ? MockExams.markedNote(note) : note
+        var text = named != nil && exam && q != nil ? MockExams.markedNote(note) : note
         var recordID = id
         if let minutes {
             guard ChatStudyTime.minutes.contains(minutes) else { throw StudyCoachRefusal("Süre 1 dakika ile 12 saat arasında olmalı.") }
@@ -396,7 +396,7 @@ extension PilotStudyWorkspace {
                 throw StudyCoachRefusal("\(day.description) günü \"\(of)\" için \(minutes) dk zaten \(how); aynı çalışma olabilir diye ikinci kez yazmadım. Gerçekten ayrı bir çalışmaysa TUS ekranındaki kayıt formundan elle ekle.")
             }
             let p = phase ?? fillingPhase(for: RecordID(b.id), on: day)
-                ?? (named == nil ? UnassignedStudy.phase : .bookFilling)
+                ?? (named != nil ? .bookFilling : exam ? .questions : UnassignedStudy.phase)
             seconds[p.domain] = TimeInterval(minutes * 60)
             text = ChatStudyTime.markedNote(text)
         } else {
@@ -405,7 +405,7 @@ extension PilotStudyWorkspace {
         let record = try StudyWorkRecord(id: RecordID(recordID), day: day, sourceID: RecordID(b.id), topicID: t.map { RecordID($0.id) },
                                          pages: pages, secondsByPhase: seconds, questions: q, note: text)
         try appendStudy(PilotStudyEvent(operation: id, mutation: .save(record: PilotStudyRecord(record), fromTimer: false)))
-        try planReviewAfter(record, planReview)
+        if named != nil { try planReviewAfter(record, planReview) }
     }
 
 
@@ -432,7 +432,7 @@ extension PilotStudyWorkspace {
         let b = UnassignedStudy.isName(book) ? try UnassignedStudy.draft() : try coachBook(book)
         let projection = try journal.projection()
         let found = projection.records.filter {
-            $0.sourceID.rawValue == b.id && $0.day == day && (!said || ChatStudyTime.isSaid($0, in: projection))
+            ($0.sourceID.rawValue == b.id || UnassignedStudy.isUnassigned(b.id) && UnassignedStudy.isUnassigned($0.sourceID.rawValue)) && $0.day == day && (!said || ChatStudyTime.isSaid($0, in: projection))
         }
         guard found.count == 1, let old = found.first else {
             if said {
@@ -604,7 +604,7 @@ extension PilotStudyWorkspace {
         guard (fillStage?.topic(c.id)?.videos.count ?? 0) < PilotFillStage.videosPerTopic else {
             throw StudyCoachRefusal("Bir bölümde en çok \(PilotFillStage.videosPerTopic) video olur.")
         }
-        try editFill { $0.updatingTopic(c.id) { $0.videos.append(.init(title: title, minutes: minutes)) } }
+        try editFill { $0.updatingTopic(c.id) { $0.replaceVideos($0.videos + [.init(title: title, minutes: minutes)]) } }
     }
 
 
@@ -615,8 +615,39 @@ extension PilotStudyWorkspace {
         let b = try coachBook(book)
         let c = try coachChapter(b, chapter)
         let old = fillStage?.topic(c.id)?.videos ?? []
-        try editFill { $0.updatingTopic(c.id) { $0.videos = videos.map { .init(title: $0.title, minutes: $0.minutes) } } }
+        let new = Self.sameVideos(old, in: videos.map { .init(title: $0.title, minutes: $0.minutes) })
+        try editFill { $0.updatingTopic(c.id) { $0.replaceVideos(new) } }
         return old
+    }
+
+
+
+
+
+    static func sameVideos(_ old: [PilotFillStage.Video], in written: [PilotFillStage.Video]) -> [PilotFillStage.Video] {
+        var result = written
+        var left = old
+        var open = Set(written.indices)
+        func keep(_ i: Int, as j: Int) {
+            let v = left.remove(at: j)
+            result[i] = .init(id: v.id, title: written[i].title, minutes: written[i].minutes, watched: v.watched)
+            open.remove(i)
+        }
+        func same(_ a: PilotFillStage.Video, _ b: PilotFillStage.Video) -> Bool { a.title == b.title && a.minutes == b.minutes }
+
+
+        func rank(_ v: PilotFillStage.Video) -> (Int, Int, Int, Int) {
+            v.watched.map { ($0.day.year, $0.day.month, $0.day.day, $0.seen) } ?? (0, 0, 0, 0)
+        }
+        for i in written.indices {
+            if let j = left.indices.filter({ same(left[$0], written[i]) }).min(by: { rank(left[$0]) < rank(left[$1]) }) { keep(i, as: j) }
+        }
+        for i in written.indices where open.contains(i) && written[i].title != nil {
+            let title = written[i].title
+            if open.filter({ written[$0].title == title }).count == 1, left.filter({ $0.title == title }).count == 1,
+               let j = left.firstIndex(where: { $0.title == title }), left[j].isAlone(in: old) { keep(i, as: j) }
+        }
+        return result
     }
 
 
@@ -668,7 +699,8 @@ extension PilotStudyWorkspace {
 
     public mutating func coachSetFillTarget(_ day: LocalDay?, book: String? = nil, on today: LocalDay) throws {
         let id = try coachFillTargetBook(book, on: today)
-        guard fillStage?.book(id)?.target != day.map(PilotStudyDay.init) else {
+        let set = fillStage?.book(id)
+        guard set?.target != day.map(PilotStudyDay.init) || day == nil && set?.dailyMinutes != nil else {
             throw StudyCoachRefusal(day == nil ? "Bu kitabın hedef günü yok." : "Bu kitabın hedef günü zaten o gün.")
         }
         try setBookTarget(day, source: id)
@@ -691,7 +723,7 @@ extension PilotStudyWorkspace {
     public func coachFillTargetStamp(book: String?, on today: LocalDay) -> String? {
         guard let id = try? coachFillTargetBook(book, on: today) else { return nil }
         let t = fillStage?.book(id)?.target
-        return "fillTarget|\(id.uuidString)|" + (t.map { "\($0.year)-\($0.month)-\($0.day)" } ?? "-")
+        return "fillTarget|\(id.uuidString)|" + (t.map { "\($0.year)-\($0.month)-\($0.day)" } ?? fillStage?.book(id)?.dailyMinutes.map { "\($0)dk" } ?? "-")
     }
 
 
@@ -794,9 +826,21 @@ public enum StudyCoachLines {
                 parts.append("bugünkü kaydedilen adet \(count.recordedToday)/\(count.goal); dakika bütçesinden ayrı")
             }
             if let n = fill.perDayVideoCountForTarget { parts.append("tarihe günde \(n) video gerekiyor") }
-            if let t = fill.target {
+            let hours = now.flatMap { fill.bookTargets[$0.id] }.flatMap { $0.byHours ? $0 : nil }
+            if let hours, let per = hours.perDay {
+                parts.append("hedefi günde \(short(per))" + (hours.day.map { " (kendisi seçti; bu tempoyla \($0.description))" } ?? " (kendisi seçti)"))
+            }
+            if hours == nil, let t = fill.target {
                 parts.append(fill.targetPassed ? "hedef \(t.description) geçti" : "hedef \(t.description)")
-                if let per = fill.perDayForTarget { parts.append("günde \(short(per)) gerekiyor") }
+
+                if let per = fill.perDayForTarget {
+                    parts.append("günde \(short(per)) gerekiyor (kalan süre ÷ kalan gün, her gün yenilenir)")
+                }
+            }
+            if fill.perDayForTarget != nil, let now, let y = try? day.adding(days: -1) {
+                let m = facts.records.filter { $0.day == y && $0.sourceID == now.id }
+                    .reduce(0.0) { $0 + StudyFillProgress.videoMinutes($1) }
+                parts.append("bu kitapta dün " + (m >= 1 ? short(Int(m)) : "video kaydı yok"))
             }
             if let f = now?.finish { parts.append("bu hızla \(f.description)") }
             if fill.todayMinutes > 0 { parts.append("bugün \(short(fill.todayMinutes)) video") }
@@ -841,6 +885,12 @@ public enum StudyCoachLines {
                     if let n = b.watchedVideoCount { f.append("\(n) video izlendi") }
                     if let n = b.videoCountRemaining { f.append("\(n) video kaldı") }
                     if let e = b.finish { f.append("bu hızla \(e.description)") }
+
+                    if b.id != fill.current, let t = fill.bookTargets[b.id] {
+                        let per = t.perDay.map { "günde \(short($0))" }
+                        if t.byHours { f.append("hedefi " + (per ?? "doldu")) }
+                        else if let d = t.day { f.append(d < day ? "hedef \(d.description) geçti" : "hedef \(d.description)" + (per.map { ", " + $0 } ?? "")) }
+                    }
                     let open = b.chapters.filter { $0.filled == nil }.prefix(chapterNames).map { c in
                         c.title + (c.left.map { " " + short($0) } ?? "")
                     }

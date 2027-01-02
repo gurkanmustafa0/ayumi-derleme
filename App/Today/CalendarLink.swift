@@ -50,18 +50,11 @@ final class CalendarLink {
 
     static let usageKey = "NSCalendarsFullAccessUsageDescription"
 
-    struct Choice: Identifiable, Equatable {
-        let id: String
-        let title: String
-        let source: String
-    }
-
     @ObservationIgnored private let store = EKEventStore()
     private(set) var authorization: EKAuthorizationStatus = EKEventStore.authorizationStatus(for: .event)
 
     private(set) var reading = UserDefaults.standard.bool(forKey: CalendarLink.readingKey)
 
-    private(set) var calendars: [Choice] = []
 
     private(set) var excluded = Set(UserDefaults.standard.stringArray(forKey: CalendarLink.excludedKey) ?? [])
 
@@ -117,7 +110,7 @@ final class CalendarLink {
         guard isAvailable else { return "Bu özellik TestFlight sürümünde çalışır." }
         switch authorization {
         case .fullAccess:
-            guard reading else { return "Okuma kapalı. Plana meşgul saat eklemek için “Takvimi bağla”." }
+            guard reading else { return "Kapalı." }
             let time = lastRead.map { " · son okuma " + $0.formatted(date: .omitted, time: .shortened) } ?? ""
             return "Bağlı · bugün \(todayCount) etkinlik" + time
         case .denied, .restricted:
@@ -165,6 +158,11 @@ final class CalendarLink {
         guard await ensureAccess() else { return }
         reading = true
         UserDefaults.standard.set(true, forKey: Self.readingKey)
+
+
+
+        excluded = []
+        UserDefaults.standard.removeObject(forKey: Self.excludedKey)
         message = nil
         refresh()
     }
@@ -178,21 +176,12 @@ final class CalendarLink {
         onEvents?([])
     }
 
-    func isIncluded(_ id: String) -> Bool { !excluded.contains(id) }
-
-    func setIncluded(_ id: String, _ on: Bool) {
-        if on { excluded.remove(id) } else { excluded.insert(id) }
-        UserDefaults.standard.set(excluded.sorted(), forKey: Self.excludedKey)
-        refresh()
-    }
-
 
 
 
     func refresh() {
         authorization = EKEventStore.authorizationStatus(for: .event)
         guard isAvailable, hasFullAccess else {
-            calendars = []
             if reading { onEvents?([]) }
             return
         }
@@ -203,9 +192,6 @@ final class CalendarLink {
         let old = previous.flatMap { id in all.first { $0.calendarIdentifier == id } }
         let note = old.map { "Eski “\($0.title)” takvimi bu cihazda duruyor; geçmiş kayıtları silinmedi. İstemezsen Apple Takvim’den kendin silebilirsin." }
         if note != oldCalendarNote { oldCalendarNote = note }
-        let choices = all.map { Choice(id: $0.calendarIdentifier, title: $0.title, source: $0.source?.title ?? "") }
-            .sorted { ($0.source, $0.title) < ($1.source, $1.title) }
-        if choices != calendars { calendars = choices }
         guard reading else {
             onEvents?([])
             return
@@ -224,12 +210,13 @@ final class CalendarLink {
 
 
 
-    func busyEvents(on day: LocalDay) -> [CalendarEvent] {
+
+    func busyEvents(on day: LocalDay, withFree: Bool = false) -> [CalendarEvent] {
         let zone = TimeZone.current
         guard isAvailable, reading, hasFullAccess, let start = try? day.start(in: zone), let after = try? day.adding(days: 1),
               let afterStart = try? after.start(in: zone) else { return [] }
         return busyEvents(store.calendars(for: .event), from: start,
-                          to: afterStart.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60)))
+                          to: afterStart.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60)), withFree: withFree)
     }
 
 
@@ -246,7 +233,8 @@ final class CalendarLink {
                           to: afterStart.addingTimeInterval(TimeInterval(LocalDay.planningRolloverMinutes * 60)), limit: Int.max)
     }
 
-    private func busyEvents(_ all: [EKCalendar], from start: Date, to end: Date, limit: Int = 200) -> [CalendarEvent] {
+    private func busyEvents(_ all: [EKCalendar], from start: Date, to end: Date, limit: Int = 200,
+                            withFree: Bool = false) -> [CalendarEvent] {
         let own = verifiedCalendarID(), previous = UserDefaults.standard.string(forKey: Self.previousLocalKey)
         let chosen = all.filter { !excluded.contains($0.calendarIdentifier) }
 
@@ -259,7 +247,10 @@ final class CalendarLink {
         guard !chosen.isEmpty else { return [] }
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: chosen)
         return store.events(matching: predicate).filter {
-                !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: own, marker: $0.url)
+
+
+                (withFree || $0.isAllDay || $0.availability != .free)
+                    && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: own, marker: $0.url)
                     && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: previous, marker: $0.url)
                     && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: adoptable, marker: $0.url)
             }.prefix(limit).map {
@@ -777,21 +768,14 @@ struct CalendarSettingsSection: View {
             if let link {
                 Label(link.statusLine, systemImage: "calendar")
                     .foregroundStyle(Theme.muted)
-                if link.isAvailable && !(link.reading && link.hasFullAccess) {
-                    Button("Takvimi bağla") { Task { await link.connect() } }
+                if link.isAvailable {
+                    Toggle("Takvimimi plana kat", isOn: Binding(get: { link.reading && link.hasFullAccess }, set: { on in
+                        if on { Task { await link.connect() } } else { link.disconnect() }
+                    }))
                 }
                 if link.reading && link.hasFullAccess {
-                    ForEach(link.calendars) { c in
-                        Toggle(isOn: Binding(get: { link.isIncluded(c.id) }, set: { link.setIncluded(c.id, $0) })) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(c.title)
-                                if !c.source.isEmpty { Text(c.source).font(.caption).foregroundStyle(Theme.muted) }
-                            }
-                        }
-                    }
                     Toggle("Başlıkları koça göster", isOn: Binding(get: { link.showTitlesToCoach },
                                                                     set: { link.showTitlesToCoach = $0 }))
-                    Button("Bağlantıyı kes", role: .destructive) { link.disconnect() }
                 }
                 if let question = link.adoptionQuestion {
                     Text(question.prompt).font(.footnote)
@@ -806,7 +790,7 @@ struct CalendarSettingsSection: View {
         } header: {
             Text("Takvim")
         } footer: {
-            Text("Seçili takvimlerdeki etkinlikler yeni planlarda meşgul saat olur; kabul ettiğin plan kendiliğinden kaymaz. Koç ve Claude yalnız “Meşgul 14:00–15:30” görür, başlıkları görmez (açarsan görür). Takvime yalnız senin seçtiğin işler, “Ayumi” adlı ayrı takvime yazılır: iCloud Takvim açıksa iCloud’da (diğer cihazlarında da görünür), değilse yalnız bu cihazda. Diğer takvimlerine dokunulmaz.")
+            Text("Takvimindeki etkinliklerin saatine iş konmaz. Koç başlıkları ancak izin verirsen görür.")
         }
     }
 }

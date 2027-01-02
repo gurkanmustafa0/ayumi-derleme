@@ -443,8 +443,9 @@ extension CoachCommand {
         case .setNotifications:
             return Spec(kind, .settings, "Bildirim ayarları",
                         [.init("on", "true|false"), .init("motivation", "true|false"), .init("nightQuiz", "true|false"),
-                         .init("eveningDetails", "true|false: akşam bildiriminde rakamlar"),
-                         .init("limit", "0-12|sinirsiz"), .init("quietStart", "SS:DD, yarım saat"),
+                         .init("eveningDetails", "true|false: akşam rakamları"),
+                         .init("limit", "0-12|sinirsiz"), .init("planLead", "işten önce, dk: 0|5|10|15|30"),
+                         .init("quietStart", "SS:DD, yarım saat"),
                          .init("quietEnd", "SS:DD, yarım saat")], tier: .b, defaults: notificationKeys)
         case .setLifeCard:
             return Spec(kind, .settings, "Yaşam ekranında bir kart",
@@ -515,10 +516,10 @@ extension CoachCommand {
                          .init("lastPage", ""), .init("correct", ""), .init("incorrect", ""), .init("blank", ""),
                          .init("stoppedAt", "SS:DD, yalnız bitir; öneridir, kayıt onun onayıyla")], modules: study)
         case .logStudy:
-            return Spec(kind, .study, "Elle TUS kaydı: sayfa, D/Y/B, not ya da söylediği süre (minutes; elle söylendi diye işaretlenir). Kitap söylemediyse yalnız minutes yaz, kitabı sorma ve uydurma",
+            return Spec(kind, .study, "Elle TUS kaydı: sayfa, D/Y/B, not ya da söylediği süre (minutes). Kitap söylemediyse yalnız minutes yaz, kitabı sorma ve uydurma",
                         [.init("book", "yalnız söylediyse"), .init("topic", ""), .init("date", "boş: bugün"), .init("minutes", "1-720, yalnız söylediği"),
                          .init("phase", studyPhases.joined(separator: "|")), .init("firstPage", ""), .init("lastPage", ""),
-                         .init("correct", "D"), .init("incorrect", "Y"), .init("blank", "B"), .init("exam", "deneme: true"),
+                         .init("correct", "D"), .init("incorrect", "Y"), .init("blank", "B"), .init("exam", "deneme: true, kitapsız olur"),
                          .init("note", "")], bridge: true, modules: study)
         case .editStudyRecord:
             return Spec(kind, .study, "O günkü tek TUS kaydını düzelt; minutes: sohbetten yazılan sürenin yenisi (0 = süreyi sil; sayfa, soru ya da not varsa kayıt onlarla kalır). Sayacın süresi değişmez",

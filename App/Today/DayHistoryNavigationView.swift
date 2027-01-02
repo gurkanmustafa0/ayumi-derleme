@@ -89,8 +89,6 @@ struct DayHistoryNavigationView: View {
     }
 
     @ViewBuilder private func history(_ timeline: StoredDayTimeline) -> some View {
-        Text("Geçmiş gün · salt okunur")
-            .font(.subheadline.weight(.medium)).foregroundStyle(Theme.muted)
         switch timeline.availability {
         case .unavailable:
             Label("Kayıtlar doğrulanamadı.", systemImage: "exclamationmark.triangle")

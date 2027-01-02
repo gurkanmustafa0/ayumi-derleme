@@ -40,6 +40,11 @@ enum ShotRoute {
         case "tus-doldurma": return [.library, .fill]
         case "tus-oneri": return [.library, .plan]
         case "tus-kitap": return [.library, .book(bookA)]
+        case "tus-kitap-bilgi": return [.library, .book(bookA), .bookInfo(bookA)]
+        case "tus-raf", "tus-raf-tur", "tus-raf-bos": return [.library]
+        case "tus-raf-kitap", "tus-raf-tur-kitap": return [.library, .book(bookA)]
+        case "tus-raf-yeni": return [.library, .book(shelfNew)]
+        case "tus-soru-kitabi": return [.library, .book(bookQ)]
         case "tus-tekrar": return [.reviews]
         case "tus-yanlis": return [.wrong]
         case "tus-kayitlar": return [.history]
@@ -81,7 +86,58 @@ enum ShotRoute {
 
     static let bookA = UUID(uuidString: "00000000-0000-4000-8000-00000000000A")!
     static let deck = UUID(uuidString: "00000000-0000-4000-8000-00000000000D")!
+    static let bookQ = UUID(uuidString: "00000000-0000-4000-8000-0000000000A1")!
+    static let shelfNew = UUID(uuidString: "00000000-0000-4000-8000-0000000000A2")!
     static let bookB = UUID(uuidString: "00000000-0000-4000-8000-00000000000B")!
+
+
+
+    private static func seedShelf(_ study: StudyPilotScreenModel, on day: LocalDay) {
+        let reading = name.hasPrefix("tus-raf-tur")
+        let filled = UUID(), third = UUID(), fourth = UUID()
+        let problem = study.clockEdit { ws in
+            let subjects: [(id: UUID, title: String)] = [(filled, "Patoloji"), (bookA, "Farmakoloji"), (third, "Mikrobiyoloji"),
+                                                         (fourth, "Biyokimya"), (shelfNew, "Anatomi")]
+            let sources = subjects.map { StudySourceDraft(id: $0.id, title: $0.title, course: $0.title, group: .basic, pageCount: 320) }
+                + [StudySourceDraft(id: bookQ, title: "Farmakoloji Soru", course: "Farmakoloji", group: .basic, pageCount: nil)]
+            let names = ["Genel farmakoloji", "Otonom sinir sistemi", "Kardiyovasküler", "Antibiyotikler", "Santral sinir sistemi"]
+            let chapters = names.enumerated().map { StudyTopicDraft(id: UUID(), sourceID: bookA, parentID: nil, title: $1,
+                                                                    firstPage: 1 + $0 * 60, lastPage: 60 + $0 * 60) }
+            let asked = StudyTopicDraft(id: UUID(), sourceID: bookQ, parentID: nil, title: "Otonom sinir sistemi")
+            let part = StudyTopicDraft(id: UUID(), sourceID: bookQ, parentID: asked.id, title: PilotFillStage.Part.allCases[0].title)
+            let other = StudyTopicDraft(id: UUID(), sourceID: bookQ, parentID: asked.id, title: PilotFillStage.Part.allCases[1].title)
+            try ws.updateCatalog(try StudyCatalog(sources: sources, topics: chapters + [asked, part, other]))
+            try ws.setBookKind(bookQ, questions: true)
+            try ws.setBookPlan(PilotBookPlan(order: subjects.map(\.id)))
+            try ws.editFill { stage in
+                var next = stage
+                for (chapter, minutes) in zip(chapters, [240, 320, 290, 251, 250]) {
+                    next = next.updatingTopic(chapter.id) { $0.videos = [.init(title: nil, minutes: minutes)] }
+                }
+                next = next.updatingBook(filled) { $0.videoMinutes = 1_500 }
+                next = next.updatingBook(third) { $0.videoMinutes = 1_120 }
+                next = next.updatingBook(fourth) { $0.videoMinutes = 560 }
+                next = next.updatingTopic(part.id) { $0.part = PilotFillStage.Part.allCases[0]; $0.questions = 120 }
+                return next.updatingTopic(other.id) { $0.part = PilotFillStage.Part.allCases[1]; $0.questions = 80 }
+            }
+            let before = try day.adding(days: -1)
+            try ws.setBookFilled(true, source: filled, beforeApp: true, on: before)
+            for chapter in chapters.prefix(2) { try ws.setChapterFilled(true, chapter: chapter.id, beforeApp: true, on: before) }
+            if reading {
+                for id in [bookA, third, fourth, shelfNew] { try ws.setBookFilled(true, source: id, beforeApp: true, on: before) }
+                try ws.setBookPlan((ws.bookPlan ?? PilotBookPlan(order: [])).marking(filled, finishedOn: before))
+                for back in 1...4 {
+                    let r = try StudyWorkRecord(id: RecordID(UUID()), day: try day.adding(days: -back), sourceID: RecordID(bookA), topicID: nil,
+                                                pages: PageSpan(first: 161 - back * 40, last: 200 - back * 40), secondsByPhase: [.firstLearning: 7_200])
+                    try ws.appendStudy(PilotStudyEvent(operation: UUID(), mutation: .save(record: PilotStudyRecord(r), fromTimer: false)))
+                }
+            }
+            let solved = try StudyWorkRecord(id: RecordID(UUID()), day: before, sourceID: RecordID(bookQ), topicID: RecordID(part.id), pages: nil,
+                                             secondsByPhase: [.questions: 3_600], questions: QuestionResult(correct: 30, incorrect: 8, blank: 2))
+            try ws.appendStudy(PilotStudyEvent(operation: UUID(), mutation: .save(record: PilotStudyRecord(solved), fromTimer: false)))
+        }
+        if let problem { print("SHOT shelf: \(problem)") }
+    }
 
     static func seed(today: TodayScreenModel, study: StudyPilotScreenModel, life: LifePilotScreenModel) {
         defer {
@@ -90,6 +146,13 @@ enum ShotRoute {
             if name == "bitir" { study.finish() }
         }
         guard let day = today.day, study.workspace?.journal.catalog.sources.isEmpty == true else { return }
+        if name.hasPrefix("tus-raf") || name == "tus-soru-kitabi" {
+            if name != "tus-raf-bos" { seedShelf(study, on: day) }
+
+            today.addTask(title: "TUS çalışması", minutes: 180, tier: .minimum, module: .study)
+            if let preview = today.makePreview() { _ = today.accept(preview) }
+            return
+        }
         let topic = UUID()
         let problem = study.clockEdit { ws in
             let sources = [StudySourceDraft(id: bookA, title: "Örnek Fizyoloji", course: "Fizyoloji", group: .basic, pageCount: 420),

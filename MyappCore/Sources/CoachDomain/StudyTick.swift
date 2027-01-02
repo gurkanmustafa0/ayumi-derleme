@@ -55,9 +55,10 @@ extension CoachPilotState {
 
 
 
+
     func doneStudyMinutes(_ t: TaskRecord, on day: LocalDay, runs: [StudyRun] = []) -> Int {
-        answered(t.id, on: day, runs: runs)
-            ?? record(for: day).completed.first { $0.taskID == t.id }?.minutes ?? t.minutes
+        let tick = record(for: day).completed.first { $0.taskID == t.id }
+        return answered(t.id, on: day, runs: runs) ?? tick?.minutes ?? tick?.dayShare ?? t.minutes
     }
 
 

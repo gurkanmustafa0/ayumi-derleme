@@ -416,6 +416,35 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
         return out
     }
 
+
+
+
+    public func nightRuns(before day: LocalDay, in zone: TimeZone) throws -> [SavedRun] {
+        let projection = try projection()
+        let dawn = try day.start(in: zone).addingTimeInterval(Double(LocalDay.planningRolloverMinutes * 60))
+        let sessions = Dictionary(projection.coordinator.sessions.values.map { ($0.sessionID.rawValue, $0) }, uniquingKeysWith: { a, _ in a })
+        let before = try day.adding(days: -1)
+        let past = try savedRuns(on: before, in: zone, projection: projection, session: sessionOfRecord)
+        return try past.compactMap { run in
+            guard let all = sessions[run.session]?.closedIntervals.sorted(by: { $0.start < $1.start }) else { return nil }
+
+            let sitting = zip(all, try StudyDayShare.days(all, in: zone)).filter { $0.1 == before }.map(\.0), parts = sitting.filter { $0.end > dawn }
+
+            guard abs(sitting.reduce(0) { $0 + $1.seconds } - run.seconds) < 1 else { return nil }
+            let seconds = parts.reduce(0.0) { sum, i in
+                let wall = i.end.timeIntervalSince(i.start)
+                return sum + (wall > 0 ? i.seconds * (i.end.timeIntervalSince(max(i.start, dawn)) / wall) : 0)
+            }
+            func minute(_ date: Date) -> Int {
+                min(LocalDay.planningRolloverMinutes + Int((date.timeIntervalSince(dawn) / 60).rounded()), LocalDay.planningRolloverMinutes + 24 * 60)
+            }
+            let ranges = parts.map { minute(max($0.start, dawn))..<minute($0.end) }.filter { !$0.isEmpty }
+            guard !ranges.isEmpty, seconds > 0 else { return nil }
+            return SavedRun(session: run.session, minutes: Int((seconds / 60).rounded()), ranges: ranges, night: ranges, book: run.book,
+                            topic: run.topic, bookTopics: run.bookTopics, seconds: seconds, end: ranges.last?.upperBound)
+        }
+    }
+
     private func savedRuns(on day: LocalDay, in zone: TimeZone, projection: PilotStudyProjection, session: (UUID) -> UUID?) throws -> [SavedRun] {
         var records: [UUID: [StudyWorkRecord]] = [:]
         for r in projection.records where r.day == day {
@@ -436,14 +465,19 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
             return min(max(Int((own.timeIntervalSince(midnight) / 60).rounded(.down)), 0), last)
         }
         return records.map { id, own -> SavedRun in
-            let all = (sessions[id]?.closedIntervals ?? []).sorted { $0.start < $1.start }
+            var all = (sessions[id]?.closedIntervals ?? []).sorted { $0.start < $1.start }
+            let seconds = own.reduce(0) { $0 + $1.secondsByPhase.values.reduce(0, +) }
+
+            if let days = try? StudyDayShare.days(all, in: zone) {
+                let mine = zip(all, days).filter { $0.1 == day }.map(\.0)
+                if !mine.isEmpty, abs(mine.reduce(0) { $0 + $1.seconds } - seconds) < 1 { all = mine }
+            }
             var night: [StudyInterval] = [], end: Date?
             for i in all {
                 guard i.start < dawn || end.map({ i.start.timeIntervalSince($0) <= 3600 }) == true else { break }
                 night.append(i)
                 end = i.end
             }
-            let seconds = own.reduce(0) { $0 + $1.secondsByPhase.values.reduce(0, +) }
             let source = own[0].sourceID.rawValue, topic = own[0].topicID?.rawValue
             let book = UnassignedStudy.isUnassigned(source) ? nil : catalog.sources.first { $0.id == source }
             return SavedRun(session: id, minutes: Int((seconds / 60).rounded()), ranges: minutes(all), night: minutes(night),
@@ -476,6 +510,6 @@ public struct PilotStudyJournal: Codable, Equatable, Sendable {
 
 
     public func sourceTitle(_ source: UUID) -> String? {
-        UnassignedStudy.isUnassigned(source) ? UnassignedStudy.title : catalog.sources.first { $0.id == source }?.title
+        source == MockExams.sourceID ? MockExams.noteMark : UnassignedStudy.isUnassigned(source) ? UnassignedStudy.title : catalog.sources.first { $0.id == source }?.title
     }
 }

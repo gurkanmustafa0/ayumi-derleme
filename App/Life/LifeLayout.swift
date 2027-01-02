@@ -201,17 +201,17 @@ struct LifeTile: View {
         switch kind {
         case .water:
             let target = model.state?.waterTarget ?? LifePilotState.defaultWaterTarget
-            guard model.waterToday > 0 else { return nil }
-            return min(1, Double(model.waterToday) / Double(max(target, 1)))
+            guard model.shownWater > 0 else { return nil }
+            return min(1, Double(model.shownWater) / Double(max(target, 1)))
         case .training:
-            guard let w = model.week, w.target > 0 else { return nil }
+            guard let w = model.shownWeek, w.target > 0 else { return nil }
             return min(1, Double(w.completed) / Double(w.target))
         case .nutrition:
-            guard let p = model.nutritionProgress else { return nil }
-            if model.todayNutrition?.kilocalories.recorded != nil, let x = p.item(.kcal) { return x.fraction }
-            return model.todayNutrition?.protein.recorded != nil ? p.item(.protein)?.fraction : nil
+            guard let p = model.shownProgress else { return nil }
+            if model.shownNutrition?.kilocalories.recorded != nil, let x = p.item(.kcal) { return x.fraction }
+            return model.shownNutrition?.protein.recorded != nil ? p.item(.protein)?.fraction : nil
         case .protein:
-            return model.todayNutrition?.protein.recorded != nil ? model.nutritionProgress?.item(.protein)?.fraction : nil
+            return model.shownNutrition?.protein.recorded != nil ? model.shownProgress?.item(.protein)?.fraction : nil
         case .calendar, .drums, .body, .reminders, .weightChart:
             return nil
         }
@@ -223,25 +223,25 @@ struct LifeTile: View {
             guard let e = model.upcomingEvents.first else { return "Yaklaşan yok" }
             return e.title
         case .training:
-            guard let w = model.week else { return "—" }
-            return "\(w.completed) / \(w.target) bu hafta"
+            guard let w = model.shownWeek else { return "—" }
+            return "\(w.completed) / \(w.target) " + model.words("bu hafta", past: "o hafta")
         case .drums:
-            let m = model.practice(.drums)?.minutes ?? 0
-            return m > 0 ? "Bugün \(m) dk" : "Bugün kayıt yok"
+            let m = model.shownPractice(.drums)?.minutes ?? 0
+            return m > 0 ? model.words("Bugün ", past: "") + "\(m) dk" : model.words("Bugün kayıt yok", past: "Kayıt yok")
         case .nutrition:
-            if let kcal = model.nutritionProgress?.item(.kcal), model.todayNutrition?.kilocalories.recorded != nil {
+            if let kcal = model.shownProgress?.item(.kcal), model.shownNutrition?.kilocalories.recorded != nil {
                 return (kcal.mealsMissingValue > 0 ? "En az " : "") + "\(LifeNumber.format(kcal.eaten, digits: 0)) / \(kcal.target) kcal"
             }
             return proteinValue
         case .protein:
-            if let p = model.nutritionProgress?.item(.protein), model.todayNutrition?.protein.recorded != nil {
+            if let p = model.shownProgress?.item(.protein), model.shownNutrition?.protein.recorded != nil {
                 return (p.mealsMissingValue > 0 ? "En az " : "") + "\(LifeNumber.format(p.eaten, digits: 0)) / \(p.target) g"
             }
             return proteinValue
         case .water:
             let target = model.state?.waterTarget ?? LifePilotState.defaultWaterTarget
-            guard model.waterToday > 0 else { return "Bugün kayıt yok" }
-            return LifePilotScreenModel.litres(model.waterToday) + " / " + LifePilotScreenModel.litres(target)
+            guard model.shownWater > 0 else { return model.words("Bugün kayıt yok", past: "Kayıt yok") }
+            return LifePilotScreenModel.litres(model.shownWater) + " / " + LifePilotScreenModel.litres(target)
         case .body, .weightChart:
             guard let w = model.measurements(.weight).first else { return "Ölçüm yok" }
             return LifeNumber.format(w.value) + " kg"
@@ -253,8 +253,8 @@ struct LifeTile: View {
     }
 
     private var proteinValue: String {
-        guard let n = model.todayNutrition, n.protein.recorded != nil || n.protein.mealsMissingValue > 0 else {
-            return "Bugün öğün yok"
+        guard let n = model.shownNutrition, n.protein.recorded != nil || n.protein.mealsMissingValue > 0 else {
+            return model.words("Bugün öğün yok", past: "Öğün yok")
         }
         guard let got = n.protein.recorded else { return "Protein girilmemiş" }
         let prefix = n.protein.mealsMissingValue > 0 ? "en az " : ""
@@ -266,14 +266,14 @@ struct LifeTile: View {
     private var detail: String? {
         switch kind {
         case .nutrition:
-            return model.todayNutrition?.kilocalories.recorded == nil || model.todayNutrition?.protein.recorded == nil ? nil : model.nutritionProgress?.remainingLine
+            return model.shownNutrition?.kilocalories.recorded == nil || model.shownNutrition?.protein.recorded == nil ? nil : model.shownProgress?.remainingLine
         case .protein:
-            guard let p = model.nutritionProgress?.item(.protein) else { return "Hedef yok; Beslenme kartından koy." }
-            return model.todayNutrition?.protein.recorded == nil ? "Kayıt yok" : (p.mealsMissingValue > 0 ? "Eksik değerler var" : ProteinGoalCard.left(p))
+            guard let p = model.shownProgress?.item(.protein) else { return "Hedef yok; Beslenme kartından koy." }
+            return model.shownNutrition?.protein.recorded == nil ? "Kayıt yok" : (p.mealsMissingValue > 0 ? "Eksik değerler var" : ProteinGoalCard.left(p))
         case .water:
             let target = model.state?.waterTarget ?? LifePilotState.defaultWaterTarget
-            guard model.waterToday > 0 else { return "Kayıt yok" }
-            let left = target - model.waterToday
+            guard model.shownWater > 0 else { return "Kayıt yok" }
+            let left = target - model.shownWater
             return left > 0 ? "Kalan " + LifePilotScreenModel.litres(left) : "Hedef tamam"
         case .weightChart, .body:
             guard let w = model.measurements(.weight).first else { return nil }
@@ -286,16 +286,16 @@ struct LifeTile: View {
     @ViewBuilder private var action: some View {
         switch kind {
         case .water:
-            Button { _ = model.changeWater(by: 500) } label: { Text("+500 ml").frame(maxWidth: .infinity) }
+            Button { _ = model.changeWater(by: 500, on: model.screenDay) } label: { Text("+500 ml").frame(maxWidth: .infinity) }
                 .buttonStyle(ThemePrimaryButtonStyle()).tint(Theme.accent)
         case .drums:
-            Button { model.addPractice(15, .drums) } label: { Text("+15 dk").frame(maxWidth: .infinity) }
+            Button { model.addPractice(15, .drums, on: model.screenDay) } label: { Text("+15 dk").frame(maxWidth: .infinity) }
                 .buttonStyle(.bordered)
         case .training:
-            if model.todayWorkout != nil {
-                Label("Bugün yapıldı", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(Theme.completed)
+            if model.shownWorkout != nil {
+                Label(model.words("Bugün yapıldı", past: "Yapıldı"), systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(Theme.completed)
             } else {
-                Button { _ = model.markWorkoutDone() } label: { Text("Bugün yaptım").frame(maxWidth: .infinity) }
+                Button { _ = model.markWorkoutDone(on: model.screenDay) } label: { Text(model.words("Bugün yaptım", past: "Yaptım")).frame(maxWidth: .infinity) }
                     .buttonStyle(ThemePrimaryButtonStyle())
             }
         case .nutrition, .protein:

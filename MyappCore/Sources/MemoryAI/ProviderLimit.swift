@@ -19,9 +19,9 @@ public enum ProviderLimit {
 
 
     public static func notice(_ kind: String, timeZone: TimeZone = .current) -> String? {
-        if kind == empty { return "Claude hesabındaki bakiye bitmiş; istek kabul edilmedi, ücret yok. console.anthropic.com'dan bakiye ekleyince Koç yeniden çalışır." }
+        if kind == empty { return "Claude hesabındaki bakiye bitmiş; istek kabul edilmedi. console.anthropic.com'dan bakiye ekleyince Koç yeniden çalışır." }
         guard kind.hasPrefix(spent) else { return nil }
-        let start = "Claude hesabının harcama sınırına ulaşıldı; istek kabul edilmedi, ücret yok. "
+        let start = "Claude hesabının harcama sınırına ulaşıldı; istek kabul edilmedi. "
         guard let at = ISO8601DateFormatter().date(from: String(kind.dropFirst(spent.count + 1))) else {
             return start + "Sınırı console.anthropic.com'da görebilirsin."
         }

@@ -141,8 +141,12 @@ final class List26UITests: XCTestCase {
         let plan = app.switches["Bugünün planı"].firstMatch
         XCTAssertTrue(plan.waitForExistence(timeout: 5))
         plan.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        if (plan.value as? String) == "1" { plan.switches.firstMatch.tap() }
-        XCTAssertEqual(plan.value as? String, "0")
+
+
+        func off() -> Bool {
+            XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "value == '0'"), evaluatedWith: plan)], timeout: 3) == .completed
+        }
+        if !off() { plan.switches.firstMatch.tap(); XCTAssertTrue(off()) }
         app.navigationBars["Ana ekran"].buttons["Tamam"].tap()
         XCTAssertTrue(app.buttons["Bugün menüsü"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Bugünün planı"].exists)
@@ -224,5 +228,203 @@ final class List26UITests: XCTestCase {
         let app = start("bugun")
         XCTAssertTrue(app.staticTexts["Bugün"].firstMatch.waitForExistence(timeout: 20))
         XCTAssertFalse(app.staticTexts["Claude'dan gelenler"].exists)
+    }
+
+
+
+    func testABookLengthIsPickedOnOneWheel() {
+        let app = start("tus-kitap-bilgi")
+        let total = app.buttons["Toplam video, Seç"].firstMatch
+        XCTAssertTrue(total.waitForExistence(timeout: 20)); total.tap()
+        let hours = app.pickerWheels.element(boundBy: 0)
+        XCTAssertTrue(hours.waitForExistence(timeout: 5))
+        hours.adjust(toPickerWheelValue: "3 sa")
+        app.navigationBars["Toplam video"].buttons["Kaydet"].tap()
+        XCTAssertTrue(app.buttons["Toplam video, 3 sa"].firstMatch.waitForExistence(timeout: 5))
+
+        app.buttons["Kalan, 3 sa"].firstMatch.tap()
+        XCTAssertTrue(hours.waitForExistence(timeout: 5))
+        hours.adjust(toPickerWheelValue: "0 sa")
+        app.navigationBars["Kalan"].buttons["Kaydet"].tap()
+        XCTAssertTrue(app.buttons["Kalan, 0 dk"].firstMatch.waitForExistence(timeout: 5))
+        let mark = app.buttons["Kitabın tamamı dolduruldu"].firstMatch
+        for _ in 0..<4 where !(mark.exists && mark.isHittable) { app.swipeUp() }
+        XCTAssertTrue(mark.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Video adedi"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["Video adetlerini kaydet"].exists)
+        XCTAssertFalse(app.staticTexts["Durum"].exists)
+        app.buttons["Başka işlemler"].firstMatch.tap()
+        let clear = app.buttons["Kalanı sil"].firstMatch
+        for _ in 0..<3 where !(clear.exists && clear.isHittable) { app.swipeUp() }
+        clear.tap()
+        let left = app.buttons["Kalan, 3 sa"].firstMatch
+        for _ in 0..<5 where !left.exists { app.swipeDown() }
+        XCTAssertTrue(left.waitForExistence(timeout: 5))
+    }
+
+
+
+    func testTheBooksAndABookArePlain() {
+        let app = start("tus-raf")
+        let now = app.descendants(matching: .any)["library-now"].firstMatch
+        XCTAssertTrue(now.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Kitap sırası"].exists)
+
+
+        app.buttons["Kitaplarım menüsü"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        for item in ["Kitap ekle", "İçindekileri toplu ekle", "Kaynaklar ve konular", "TUS yol haritası", "İçerik hedefi", "Sınav ve süre hedefi"] {
+            XCTAssertTrue(app.buttons[item].firstMatch.waitForExistence(timeout: 5), item)
+        }
+        app.buttons["Kitap sırası"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Kitap sırası"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["Kitaplarım"].firstMatch.tap()
+        XCTAssertTrue(now.waitForExistence(timeout: 5)); now.tap()
+        XCTAssertTrue(app.navigationBars["Farmakoloji"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '13 sa 11 dk'")).firstMatch.waitForExistence(timeout: 5)
+            || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '13 sa 11 dk'")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["Devam et"].firstMatch.exists)
+        let info = app.buttons["Kitap bilgileri"].firstMatch
+        for _ in 0..<4 where !(info.exists && info.isHittable) { app.swipeUp() }
+        info.tap()
+        XCTAssertTrue(app.navigationBars["Kitap bilgileri"].waitForExistence(timeout: 5))
+        let history = app.buttons["Geçmiş"].firstMatch
+        for _ in 0..<4 where !(history.exists && history.isHittable) { app.swipeUp() }
+        XCTAssertTrue(history.exists)
+    }
+
+
+
+    func testAVideoIsWatchedWithASwipeAndTheTargetTurns() {
+        let app = start("tus-raf-kitap")
+        let chapter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kardiyovasküler'")).firstMatch
+        XCTAssertTrue(chapter.waitForExistence(timeout: 20))
+        for _ in 0..<4 where !chapter.isHittable { app.swipeUp() }
+        chapter.tap()
+
+
+        XCTAssertTrue(app.buttons["Videoyu ekle"].firstMatch.waitForExistence(timeout: 5))
+        let video = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Video' AND label CONTAINS '4 sa 50 dk' AND NOT label CONTAINS 'toplam'")).firstMatch
+        XCTAssertTrue(video.waitForExistence(timeout: 5))
+        video.swipeLeft(velocity: .slow)
+        let seen = app.buttons["İzledim"].firstMatch
+        if seen.waitForExistence(timeout: 3) { seen.tap() }
+        let marked = app.descendants(matching: .any).matching(NSPredicate(format: "value == 'İzlendi'")).firstMatch
+        XCTAssertTrue(marked.waitForExistence(timeout: 5), "izlendi işareti yok")
+        marked.swipeRight(velocity: .slow)
+        XCTAssertTrue(app.buttons["Sil"].firstMatch.waitForExistence(timeout: 3), "sağa kaydırınca Sil çıkmadı")
+        app.buttons["Bitti"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '8 sa 21 dk'")).firstMatch.waitForExistence(timeout: 5), "süre kalandan düşmedi")
+
+        let info = app.buttons["Kitap bilgileri"].firstMatch
+        for _ in 0..<5 where !(info.exists && info.isHittable) { app.swipeUp() }
+        info.tap()
+        let pick = app.buttons["book-target-day"].firstMatch
+        for _ in 0..<4 where !(pick.exists && pick.isHittable) { app.swipeUp() }
+        pick.tap()
+        let turn = app.buttons["book-target-switch"].firstMatch
+        XCTAssertTrue(turn.waitForExistence(timeout: 5)); turn.tap()
+        let hours = app.steppers["book-target-hours"].firstMatch
+        XCTAssertTrue(hours.waitForExistence(timeout: 5), "hedef saat gelmedi")
+        XCTAssertTrue(app.staticTexts["2 sa"].firstMatch.exists)
+        XCTAssertFalse(app.datePickers["book-target-day"].exists)
+        hours.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(app.staticTexts["2 sa 30 dk"].firstMatch.waitForExistence(timeout: 5))
+        turn.tap()
+        XCTAssertTrue(app.datePickers["book-target-day"].firstMatch.waitForExistence(timeout: 5), "hedef gün geri gelmedi")
+        XCTAssertFalse(hours.exists)
+    }
+
+
+
+    func testTheStopwatchAsksShortcutsForTheFocus() {
+        let app = start("odak-ayar")
+        let on = app.switches["Kronometreyle Odak"].firstMatch
+        XCTAssertTrue(on.waitForExistence(timeout: 20))
+        XCTAssertEqual(on.value as? String, "0")
+        on.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(app.switches.matching(NSPredicate(format: "label == 'Kronometreyle Odak' AND value == '1'")).firstMatch.waitForExistence(timeout: 5))
+
+        app.buttons["“Odak aç”ı dene"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'kestirmesi çalışmadı'")).firstMatch.waitForExistence(timeout: 30), "neden çalışmadığı yazmıyor")
+        for text in ["“Odak aç”ı dene", "“Odak kapat”ı dene", "Yeni kestirme aç"] { XCTAssertTrue(app.buttons[text].exists, text) }
+        app.navigationBars.buttons["Ayarlar"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Bitti"].firstMatch.waitForExistence(timeout: 5)); app.buttons["Bitti"].firstMatch.tap()
+        let go = app.buttons["Başlat"].firstMatch
+        XCTAssertTrue(go.waitForExistence(timeout: 5)); go.tap()
+
+        let why = app.alerts["Kronometre"].firstMatch
+        XCTAssertTrue(why.waitForExistence(timeout: 30), "Kestirmeler'e gidip dönmedi")
+        why.buttons["Tamam"].tap()
+        XCTAssertTrue(app.buttons["Duraklat"].firstMatch.waitForExistence(timeout: 10), "kronometre sürmüyor")
+    }
+
+
+    func testAWrongWithoutABookIsKeptAndReminded() {
+        let app = start("tus-yanlis")
+        let add = app.buttons["Yanlış ekle"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 20)); add.tap()
+        let save = app.navigationBars["Yanlış ekle"].buttons["Kaydet"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled)
+        let question = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        question.tap(); question.typeText("Kitapsiz soru")
+        XCTAssertEqual(app.switches["Kart olarak da ekle"].firstMatch.value as? String, "0")
+        XCTAssertTrue(save.isEnabled); save.tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kitapsiz soru, Atanmamış'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5)); row.swipeLeft()
+        let remind = app.buttons["Hatırlat"].firstMatch
+        XCTAssertTrue(remind.waitForExistence(timeout: 5)); remind.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kitapsiz soru, Atanmamış' AND label CONTAINS 'tekrar'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.datePickers.count, 0)
+    }
+
+
+    func testAMockExamIsChosenInTheBooksPlace() {
+        let app = start("tus-kayitlar")
+        let add = app.buttons["Çalışma kaydı ekle"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Denemeler"].exists)
+        add.tap()
+        let book = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kitap'")).firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 5)); book.tap()
+        let exam = app.buttons["Deneme"].firstMatch
+        XCTAssertTrue(exam.waitForExistence(timeout: 5)); exam.tap()
+        for (name, text) in [("Doğru", "70"), ("Yanlış", "20"), ("Boş", "10")] {
+            let field = app.textFields[name].firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+
+            for _ in 0..<3 {
+                field.tap()
+                let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
+                if XCTWaiter.wait(for: [focused], timeout: 3) == .completed { break }
+            }
+            field.typeText(text)
+        }
+        XCTAssertEqual(app.switches.count, 0)
+        XCTAssertFalse(app.textFields["İlk"].exists)
+        app.navigationBars.buttons["Kaydet"].firstMatch.tap()
+        let list = app.buttons["Denemeler"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 10)); list.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Net 65'")).firstMatch.waitForExistence(timeout: 5))
+    }
+
+
+    func testMeasurementsAreTypedOnOnePage() {
+        let app = start("yasam-vucut")
+        let add = app.navigationBars.buttons["Ölçüm ekle"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 20)); add.tap()
+        let save = app.navigationBars.buttons["Kaydet"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 5)); XCTAssertFalse(save.isEnabled)
+        XCTAssertEqual(app.pickerWheels.count, 0)
+        for name in ["Kilo, kg", "Yağ, %", "Bel, cm", "Boyun, cm"] {
+            XCTAssertTrue(app.textFields[name].firstMatch.waitForExistence(timeout: 5), name)
+        }
+        for (name, text) in [("Kilo, kg", "73,4"), ("Bel, cm", "81,5")] {
+            let field = app.textFields[name].firstMatch
+            field.tap(); field.typeText(text)
+        }
+        XCTAssertTrue(save.isEnabled); save.tap()
+        XCTAssertTrue(app.staticTexts["73,4 kg"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["81,5 cm"].firstMatch.exists)
     }
 }

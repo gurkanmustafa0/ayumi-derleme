@@ -20,8 +20,11 @@ struct TUSRecordsPage: View {
     var body: some View {
         let today = try? LocalDay(planningDayContaining: Date(), in: .current)
         List { Group {
-            Section {
-                NavigationLink(value: StudyPilotPage.mockExams) { MenuRow(title: "Denemeler", symbol: "checklist", slot: .tus) }
+
+            if TUSMockExamSection(workspace: workspace).entries?.isEmpty == false {
+                Section {
+                    NavigationLink(value: StudyPilotPage.mockExams) { MenuRow(title: "Denemeler", symbol: "checklist", slot: .tus) }
+                }
             }
             Section {
                 Picker("Göster", selection: $kind) { ForEach(Kind.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
@@ -51,18 +54,19 @@ struct TUSRecordsPage: View {
             switch kind {
             case .all: return true
             case .questions: return r.questions != nil
-            case .unassigned: return UnassignedStudy.isUnassigned(r.sourceID.rawValue)
+            case .unassigned: return UnassignedStudy.isUnassigned(r.sourceID.rawValue) && !MockExams.isBookless(r)
             }
         }
         .sorted { a, b in a.day != b.day ? a.day > b.day : a.id.rawValue.uuidString < b.id.rawValue.uuidString }
     }
 
     private func row(_ r: StudyWorkRecord, today: LocalDay?) -> some View {
-        let free = UnassignedStudy.isUnassigned(r.sourceID.rawValue)
+        let exam = MockExams.isBookless(r)
+        let free = UnassignedStudy.isUnassigned(r.sourceID.rawValue) && !exam
         return Button { free ? assign(r) : edit(r) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(TUSNames.book(r.sourceID.rawValue, workspace.journal.catalog)).foregroundStyle(free ? Theme.accent : Theme.text)
+                    Text(exam ? MockExams.noteMark : TUSNames.book(r.sourceID.rawValue, workspace.journal.catalog)).foregroundStyle(free ? Theme.accent : Theme.text)
                     Text(detail(r, today: today)).font(.subheadline).foregroundStyle(Theme.muted)
                 }
                 Spacer(minLength: 4)
@@ -84,7 +88,7 @@ struct TUSRecordsPage: View {
         if let p = r.pages { parts.append("s. \(p.first)–\(p.last)") }
         if let q = r.questions { parts.append("D \(q.correct) Y \(q.incorrect) B \(q.blank)") }
 
-        if UnassignedStudy.isUnassigned(r.sourceID.rawValue), !r.note.isEmpty { parts.append(r.note) }
+        if UnassignedStudy.isUnassigned(r.sourceID.rawValue), !r.note.isEmpty, r.note != MockExams.noteMark { parts.append(r.note) }
         return parts.joined(separator: " · ")
     }
 }
@@ -100,6 +104,8 @@ struct TUSManualRecordForm: View {
     @State private var source: UUID?
     @State private var topic: UUID?
     @State private var date = StudyPilotView.planningNoon(Date())
+    @State private var dated = false
+    @Environment(\.browsedDay) private var browsedDay
     @State private var minutes = 0
     @State private var phase = PilotStudyPhase.bookFilling
     @State private var first = ""
@@ -120,7 +126,7 @@ struct TUSManualRecordForm: View {
     var body: some View {
         Form { Group {
             Section {
-                StudyBookPicker(catalog: workspace.journal.catalog, source: $source, topic: $topic)
+                StudyBookPicker(catalog: workspace.journal.catalog, source: $source, topic: $topic, exam: $isExam)
                 DatePicker("Gün", selection: $date, displayedComponents: .date)
                 DurationField(title: "Süre", minutes: $minutes, range: 0...1439, step: 1)
                 if minutes > 0, source != nil {
@@ -133,20 +139,25 @@ struct TUSManualRecordForm: View {
             if source != nil {
                 Section("Ayrıntı") {
                     fields("Sayfa", [("İlk", $first), ("Son", $last)])
-                    fields("Soru", [("Doğru", $correct), ("Yanlış", $incorrect), ("Boş", $blank)])
-                    Toggle("Deneme sınavı", isOn: $isExam)
+                    counts
                     Picker("Nasıldı?", selection: $recall) {
                         Text("Seçilmedi").tag(0)
                         ForEach(1...5, id: \.self) { Text(RecallWords.short($0)).tag($0) }
                     }
                     .pickerStyle(.menu)
                 }
+            } else if isExam {
+                Section { counts }
             }
             Section { TextField("Not", text: $note, axis: .vertical) }
         }.listRowBackground(Theme.card) }
         .themedList()
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Kaydet", action: save).disabled(!typed) } }
         .onChange(of: typed) { _, now in onDraft(now) }
+        .onAppear {
+            if !dated, let start = try? browsedDay?.start(in: .current) { date = start.addingTimeInterval(12 * 3600) }
+            dated = true
+        }
         .onDisappear { onDraft(false) }
         .onChange(of: source) { _, next in
 
@@ -154,6 +165,8 @@ struct TUSManualRecordForm: View {
             phase = workspace.fillingPhase(for: RecordID(next), on: day) ?? .bookFilling
         }
     }
+
+    private var counts: some View { fields("Soru", [("Doğru", $correct), ("Yanlış", $incorrect), ("Boş", $blank)]) }
 
     private func fields(_ title: String, _ list: [(String, Binding<String>)]) -> some View {
         HStack(spacing: 8) {
@@ -174,13 +187,13 @@ struct TUSManualRecordForm: View {
         let count = workspace.journal.catalog.sources.first { $0.id == source }?.pageCount
         var pages: PageSpan?
         var questions: QuestionResult?
-        if source != nil {
-            switch StudyPageEditPreview.candidate(first: first, last: last, pageCount: count) {
+        if source != nil || isExam {
+            if source != nil { switch StudyPageEditPreview.candidate(first: first, last: last, pageCount: count) {
             case .cleared: break
             case .span(let span): pages = span
             case .invalid: problem = "İlk ve son sayfayı kontrol et."; return
             case .outsideSource(let n): problem = "Bu kitap \(n) sayfa."; return
-            }
+            } }
             let filled = [correct, incorrect, blank].filter { !$0.isEmpty }
             if !filled.isEmpty {
                 guard filled.allSatisfy({ number($0) != nil }),
@@ -191,12 +204,11 @@ struct TUSManualRecordForm: View {
             }
         }
         let rating = source == nil ? nil : RecallRating(rawValue: recall)
-        let book = source ?? UnassignedStudy.sourceID
-        let work: PilotStudyPhase = source == nil ? UnassignedStudy.phase : phase
-        let text = isExam && questions != nil ? MockExams.markedNote(note) : note
+        let book = source ?? (isExam ? MockExams.sourceID : UnassignedStudy.sourceID)
+        let work: PilotStudyPhase = source != nil ? phase : isExam ? .questions : UnassignedStudy.phase
         guard let record = try? StudyWorkRecord(id: RecordID(recordID), day: day, sourceID: RecordID(book), topicID: topic.map { RecordID($0) },
                                                 pages: pages, secondsByPhase: minutes > 0 ? [work.domain: TimeInterval(minutes * 60)] : [:],
-                                                questions: questions, recall: rating, note: text) else {
+                                                questions: questions, recall: rating, note: note) else {
             problem = "Kayıt eksik; alanları kontrol et."; return
         }
         let event = PilotStudyEvent(operation: operation, mutation: .save(record: PilotStudyRecord(record), fromTimer: false))
@@ -218,49 +230,47 @@ struct TUSManualRecordForm: View {
 }
 
 
+
 struct TUSLibraryPage: View {
     let workspace: PilotStudyWorkspace
+    let action: @MainActor (UUID) -> TUSBookAction
+    let go: (StudyPilotPage) -> Void
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(spacing: 0) {
-                    link(.catalog, "Kaynaklar ve konular", "folder", "Kitap, konu, içindekiler")
-                    Divider().padding(.leading, 66)
-                    link(.bookOrder, "Kitap sırası", "arrow.up.arrow.down", nil)
-                    Divider().padding(.leading, 66)
-
-
-
-
-                    link(.roadmap, "TUS yol haritası", "map", nil)
-                    Divider().padding(.leading, 66)
-                    link(.contentGoal, "İçerik hedefi", "flag", nil)
-                    Divider().padding(.leading, 66)
-                    link(.progress, "Sınav ve süre hedefi", "flag.checkered", "Son 14 gün")
-                }
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            Group {
                 if workspace.journal.catalog.sources.isEmpty {
-                    ContentUnavailableView("Henüz kitap yok", systemImage: "books.vertical", description: Text("Kaynaklar ve konular'dan ilk kitabını ekle."))
+                    ContentUnavailableView {
+                        Label("Henüz kitap yok", systemImage: "books.vertical")
+                    } actions: {
+                        Button("İlk kitabını ekle") { go(.addBook) }.buttonStyle(ThemePrimaryButtonStyle())
+                    }
+                    .padding(.top, 60)
                 } else {
-                    TUSShelfCard(workspace: workspace)
+                    TUSShelfCard(workspace: workspace, action: action)
                 }
             }
             .padding(16)
-            .frame(maxWidth: 820).frame(maxWidth: .infinity)
+            .frame(maxWidth: 720).frame(maxWidth: .infinity)
         }
         .background(Theme.background)
-    }
-
-    private func link(_ page: StudyPilotPage, _ title: String, _ symbol: String, _ subtitle: String?) -> some View {
-        NavigationLink(value: page) {
-            HStack {
-                MenuRow(title: title, subtitle: subtitle, symbol: symbol, slot: .tus)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button("Kitap ekle", systemImage: "book") { go(.addBook) }
+                    Button("İçindekileri toplu ekle", systemImage: "list.bullet.indent") { go(.bulk) }
+                    Button("Kaynaklar ve konular", systemImage: "folder") { go(.catalog) }
+                    Button("Kitap sırası", systemImage: "arrow.up.arrow.down") { go(.bookOrder) }
+                    Button("TUS yol haritası", systemImage: "map") { go(.roadmap) }
+                    Button("İçerik hedefi", systemImage: "flag") { go(.contentGoal) }
+                    Button("Sınav ve süre hedefi", systemImage: "flag.checkered") { go(.progress) }
+                } label: {
+                    Image(systemName: "ellipsis").font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel("Kitaplarım menüsü")
             }
-            .padding(.horizontal, 14).padding(.vertical, 6)
         }
-        .buttonStyle(.plain)
     }
 }
 

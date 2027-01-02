@@ -51,6 +51,14 @@ extension StudyBookFacts {
                 out.append("Durum: ilk tur bitti" + (day.map { " (\($0.description))" } ?? ""))
             case .unplanned: out.append(b.lastDay == nil ? "Durum: başlanmadı, çalışma sırasında değil" : "Durum: çalışma sırasında değil")
             }
+            if let t = filling.bookTargets[b.id], filling.book(b.id)?.isDone == false {
+                if t.byHours {
+                    out.append("Doldurma hedefi: günde " + (t.perDay.map(length) ?? "0 dk") + " video (kendisi seçti)" + (t.day.map { "; bu tempoyla \($0.description) biter" } ?? ""))
+                } else if let d = t.day {
+                    out.append("Doldurma hedef günü: \(d.description)" + (d < today ? " (geçti)"
+                        : t.perDay.map { "; yetişmek için günde \(length($0)) video (kalan süre ÷ kalan gün, her gün yenilenir)" } ?? "; kalan süresi bilinmiyor"))
+                }
+            }
             if let count = b.pageCount {
                 out.append("Sayfa: \(count) sayfanın \(min(b.pagesRead, count)) sayfası okundu" + (b.percent.map { " (%\($0))" } ?? ""))
             } else if b.pagesRead > 0 {

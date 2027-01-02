@@ -121,7 +121,7 @@ extension ShotCoach {
     @MainActor static func model() -> CoachScreenModel {
         guard isOn else { return CoachScreenModel() }
         UserDefaults.standard.set(CoachScreenModel.rehearsalSpec, forKey: CoachScreenModel.rehearsalSpecKey)
-        for key in [CoachScreenModel.prepaidKey, CoachScreenModel.balanceKey, CoachScreenModel.rehearsalPassedKey, CoachScreenModel.approvalKey] {
+        for key in [CoachScreenModel.prepaidKey, CoachScreenModel.rehearsalPassedKey, CoachScreenModel.approvalKey] {
             UserDefaults.standard.set(true, forKey: key)
         }
 
