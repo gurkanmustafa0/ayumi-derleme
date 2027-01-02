@@ -1,0 +1,2344 @@
+{
+  "testIdentifier" : "JourneyUITests/testAWeeklyFixedHourComesBackWithItsMark()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testAWeeklyFixedHourComesBackWithItsMark",
+  "testName" : "testAWeeklyFixedHourComesBackWithItsMark()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2027-01-02 at 04.22.03 PM.mp4",
+              "payloadId" : "0~dePX8_weDYRF0V5wW3zuJh1kP3muZG8yTNky7N2qcRlfhi9WhWa7bZQo5weGQ4U7OJ4AxChteCCedSKre8-tCQ==",
+              "timestamp" : 1798906923.054,
+              "uuid" : "C9CB0E97-CCEC-4B7C-8740-60E19778D941"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906923.054,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906922.975,
+          "title" : "Start Test at 2027-01-02 16:22:02.975"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_B0CF5086-5F27-41F5-94A9-D46F0A78F0C9.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798906932.475,
+              "uuid" : "047DDD1F-D374-4D45-9E26-80EE9D859511"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_B93C42BD-80B1-4121-97F8-4A67CE7A245C.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798906933.359,
+              "uuid" : "9764FF97-81F5-419C-8034-27F8C6FAB24C"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_F1030076-D3FF-4D52-B10E-E6CEC8449BDF.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798906934.346,
+              "uuid" : "0D9EA5E9-5529-4FE4-99A8-6A39833B4489"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_58AE1C0A-2D3C-46F6-A995-3EB71CD611B3.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798906935.322,
+              "uuid" : "1540AB8B-4AD2-4C25-91E3-D4D5B17FD813"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_1E8C0571-3784-4060-86FD-89C707F6400B.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798906936.267,
+              "uuid" : "65AD1EB1-C059-42EB-AF04-74AE83AB4709"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_7B0213FE-D694-4E39-8B39-2E1AF2CFF3E6.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798906937.399,
+              "uuid" : "C2E48561-3255-4591-9CC5-CA0E596EE8CA"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_7DA1B9CB-AA2F-49E8-9977-0EF845740E60.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798906938.295,
+              "uuid" : "8EE32C39-CD8A-4080-9528-6134DDF11953"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_8058E769-8FE5-4AD1-BFC0-C34B37E32050.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798906939.269,
+              "uuid" : "0D647270-08B4-415B-AC32-174F4DF60637"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_9DEEC3EF-4FBE-4878-9316-B6B8D27E5559.myapp",
+              "payloadId" : "0~8Ed3zelX2__NsdoqYTWTyatZI9sA9wPGT37lb29XkAdnEv-4OaKXw_iQCuOgfdIRQxaTqt1AQ3dl_NtUx0l_5Q==",
+              "timestamp" : 1798906939.376,
+              "uuid" : "7EA3D6F7-4D9A-4C1D-B567-B47E07C676FE"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.22.19 PM",
+              "payloadId" : "0~3lIEkJNBBuW1EnJyikHFv8cT3x-DXjhz_XdNVZwImqmPXh67Q0j85mzCbNFogvaqaPw1ESInsNpVc4hu4Nuy3Q==",
+              "timestamp" : 1798906939.376,
+              "uuid" : "4D48C2DE-1B45-4FD5-9966-F561A7F6862A"
+            }
+          ],
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906923.057,
+                      "title" : "Terminate com.example.myapp:66203"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906925.891,
+                      "title" : "Setting up automation session"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906927.804,
+                      "title" : "Wait for com.example.myapp to idle"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906923.057,
+                  "title" : "Launch com.example.myapp"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906923.056,
+              "title" : "Open com.example.myapp"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_B0CF5086-5F27-41F5-94A9-D46F0A78F0C9.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798906932.475,
+                  "uuid" : "047DDD1F-D374-4D45-9E26-80EE9D859511"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_B93C42BD-80B1-4121-97F8-4A67CE7A245C.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798906933.359,
+                  "uuid" : "9764FF97-81F5-419C-8034-27F8C6FAB24C"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_F1030076-D3FF-4D52-B10E-E6CEC8449BDF.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798906934.346,
+                  "uuid" : "0D9EA5E9-5529-4FE4-99A8-6A39833B4489"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_58AE1C0A-2D3C-46F6-A995-3EB71CD611B3.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798906935.322,
+                  "uuid" : "1540AB8B-4AD2-4C25-91E3-D4D5B17FD813"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_1E8C0571-3784-4060-86FD-89C707F6400B.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798906936.267,
+                  "uuid" : "65AD1EB1-C059-42EB-AF04-74AE83AB4709"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_7B0213FE-D694-4E39-8B39-2E1AF2CFF3E6.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798906937.399,
+                  "uuid" : "C2E48561-3255-4591-9CC5-CA0E596EE8CA"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_7DA1B9CB-AA2F-49E8-9977-0EF845740E60.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798906938.295,
+                  "uuid" : "8EE32C39-CD8A-4080-9528-6134DDF11953"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_8058E769-8FE5-4AD1-BFC0-C34B37E32050.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798906939.269,
+                  "uuid" : "0D647270-08B4-415B-AC32-174F4DF60637"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_B0CF5086-5F27-41F5-94A9-D46F0A78F0C9.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798906932.475,
+                      "uuid" : "047DDD1F-D374-4D45-9E26-80EE9D859511"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906932.225,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906932.473,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906932.475,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906932.224,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_B93C42BD-80B1-4121-97F8-4A67CE7A245C.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798906933.359,
+                      "uuid" : "9764FF97-81F5-419C-8034-27F8C6FAB24C"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906933.29,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906933.358,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906933.359,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906933.289,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_F1030076-D3FF-4D52-B10E-E6CEC8449BDF.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798906934.346,
+                      "uuid" : "0D9EA5E9-5529-4FE4-99A8-6A39833B4489"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906934.273,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906934.345,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906934.346,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906934.272,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_58AE1C0A-2D3C-46F6-A995-3EB71CD611B3.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798906935.322,
+                      "uuid" : "1540AB8B-4AD2-4C25-91E3-D4D5B17FD813"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906935.272,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906935.322,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906935.322,
+                      "title" : "Capturing element debug description"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906935.272,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_1E8C0571-3784-4060-86FD-89C707F6400B.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798906936.267,
+                      "uuid" : "65AD1EB1-C059-42EB-AF04-74AE83AB4709"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906936.223,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906936.267,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906936.267,
+                      "title" : "Capturing element debug description"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906936.222,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_7B0213FE-D694-4E39-8B39-2E1AF2CFF3E6.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798906937.399,
+                      "uuid" : "C2E48561-3255-4591-9CC5-CA0E596EE8CA"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906937.211,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906937.399,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906937.399,
+                      "title" : "Capturing element debug description"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906937.21,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_7DA1B9CB-AA2F-49E8-9977-0EF845740E60.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798906938.295,
+                      "uuid" : "8EE32C39-CD8A-4080-9528-6134DDF11953"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906938.223,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906938.295,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906938.295,
+                      "title" : "Capturing element debug description"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906938.222,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_8058E769-8FE5-4AD1-BFC0-C34B37E32050.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798906939.269,
+                      "uuid" : "0D647270-08B4-415B-AC32-174F4DF60637"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906939.21,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906939.269,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906939.269,
+                      "title" : "Capturing element debug description"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906939.209,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906939.27,
+                  "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906931.208,
+              "title" : "Waiting 8.0s for \"Günümü planla\" NavigationBar to exist"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "App UI hierarchy for com.example_0_9DEEC3EF-4FBE-4878-9316-B6B8D27E5559.myapp",
+                  "payloadId" : "0~8Ed3zelX2__NsdoqYTWTyatZI9sA9wPGT37lb29XkAdnEv-4OaKXw_iQCuOgfdIRQxaTqt1AQ3dl_NtUx0l_5Q==",
+                  "timestamp" : 1798906939.376,
+                  "uuid" : "7EA3D6F7-4D9A-4C1D-B567-B47E07C676FE"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.22.19 PM",
+                  "payloadId" : "0~3lIEkJNBBuW1EnJyikHFv8cT3x-DXjhz_XdNVZwImqmPXh67Q0j85mzCbNFogvaqaPw1ESInsNpVc4hu4Nuy3Q==",
+                  "timestamp" : 1798906939.376,
+                  "uuid" : "4D48C2DE-1B45-4FD5-9966-F561A7F6862A"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906939.315,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 66822"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906939.376,
+                  "title" : "App UI hierarchy for com.example.myapp"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906939.376,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906939.315,
+              "title" : "Collecting debug information to assist test failure triage"
+            },
+            {
+              "childActivities" : [
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798906940.405,
+                      "title" : "Checking existence of `\"Bugünün planı\" StaticText`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906940.404,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bugünün planı\" StaticText`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906939.381,
+              "title" : "Waiting 20.0s for \"Bugünün planı\" StaticText to exist"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906923.055,
+          "title" : "Set Up"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.22.20 PM",
+              "payloadId" : "0~3lIEkJNBBuW1EnJyikHFv8cT3x-DXjhz_XdNVZwImqmPXh67Q0j85mzCbNFogvaqaPw1ESInsNpVc4hu4Nuy3Q==",
+              "timestamp" : 1798906940.641,
+              "uuid" : "5A67A0CC-0BD2-403C-9742-45F2C878984A"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.22.21 PM",
+              "payloadId" : "0~j9h0nndJiLL4ZnAjYxekKix5Mza2Ysg9JZM8tcZBccvV5ozR_US7bi8Oj9DFgX3wIKfkAkRM0dTUAk-QuK9xxQ==",
+              "timestamp" : 1798906941.008,
+              "uuid" : "CBD9DD0F-9138-4419-A9AF-938903A76F4D"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906940.463,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906940.488,
+              "title" : "Find the \"Koç\" Button"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906940.538,
+              "title" : "Check for interrupting elements affecting \"bubble.left.and.text.bubble.right\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.22.20 PM",
+                  "payloadId" : "0~3lIEkJNBBuW1EnJyikHFv8cT3x-DXjhz_XdNVZwImqmPXh67Q0j85mzCbNFogvaqaPw1ESInsNpVc4hu4Nuy3Q==",
+                  "timestamp" : 1798906940.641,
+                  "uuid" : "5A67A0CC-0BD2-403C-9742-45F2C878984A"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.22.21 PM",
+                  "payloadId" : "0~j9h0nndJiLL4ZnAjYxekKix5Mza2Ysg9JZM8tcZBccvV5ozR_US7bi8Oj9DFgX3wIKfkAkRM0dTUAk-QuK9xxQ==",
+                  "timestamp" : 1798906941.008,
+                  "uuid" : "CBD9DD0F-9138-4419-A9AF-938903A76F4D"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906940.641,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906941.008,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906940.625,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906941.008,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906940.462,
+          "title" : "Tap \"Koç\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906941.554,
+          "title" : "Checking existence of `TextView (First Match)`"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906943.3,
+                  "title" : "Checking existence of `TextField (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906943.299,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906942.256,
+          "title" : "Waiting 10.0s for TextField (First Match) to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.22.23 PM",
+              "payloadId" : "0~3lIEkJNBBuW1EnJyikHFv8cT3x-DXjhz_XdNVZwImqmPXh67Q0j85mzCbNFogvaqaPw1ESInsNpVc4hu4Nuy3Q==",
+              "timestamp" : 1798906943.601,
+              "uuid" : "79D581CB-5394-44B5-9CB7-E76D39D97F5A"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.22.23 PM",
+              "payloadId" : "0~EjQMgfI2brcLkdhNPJjBNKeCOUnYFKkj7hULC6JYFD7H8cl9ob0xF3eSUXG_ha9PzRD0FwTT6Yyi5gMifZfi0w==",
+              "timestamp" : 1798906943.919,
+              "uuid" : "AAF5C532-3039-4F78-8AF6-9463B1E9DAC6"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906943.436,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906943.438,
+              "title" : "Find the TextField (First Match)"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906943.531,
+              "title" : "Check for interrupting elements affecting \"Koça yaz…\" TextField"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.22.23 PM",
+                  "payloadId" : "0~3lIEkJNBBuW1EnJyikHFv8cT3x-DXjhz_XdNVZwImqmPXh67Q0j85mzCbNFogvaqaPw1ESInsNpVc4hu4Nuy3Q==",
+                  "timestamp" : 1798906943.601,
+                  "uuid" : "79D581CB-5394-44B5-9CB7-E76D39D97F5A"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.22.23 PM",
+                  "payloadId" : "0~EjQMgfI2brcLkdhNPJjBNKeCOUnYFKkj7hULC6JYFD7H8cl9ob0xF3eSUXG_ha9PzRD0FwTT6Yyi5gMifZfi0w==",
+                  "timestamp" : 1798906943.919,
+                  "uuid" : "AAF5C532-3039-4F78-8AF6-9463B1E9DAC6"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906943.601,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906943.919,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906943.596,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906943.919,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906943.435,
+          "title" : "Tap TextField (First Match)"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906945.741,
+                  "title" : "Checking existence of `Keyboard (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906945.741,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906944.694,
+          "title" : "Waiting 10.0s for Keyboard (First Match) to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.22.28 PM",
+              "payloadId" : "0~3lIEkJNBBuW1EnJyikHFv8cT3x-DXjhz_XdNVZwImqmPXh67Q0j85mzCbNFogvaqaPw1ESInsNpVc4hu4Nuy3Q==",
+              "timestamp" : 1798906948.275,
+              "uuid" : "DEFE8B2F-BD51-43D4-B14B-804938191E02"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.22.29 PM",
+              "payloadId" : "0~g-tYEpdB4pM1H7W_LFjKrtkr0-g2DRcio2E5fZ6yDYjVeiwaghdXbGnNO2fbklpLx9hb7GEli_azl-xW43OtYg==",
+              "timestamp" : 1798906949.206,
+              "uuid" : "080678B5-18D7-4B05-BEB5-B25240F270CB"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906946.092,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906946.098,
+              "title" : "Find the \"Koça yaz…\" TextField"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906948.133,
+              "title" : "Check for interrupting elements affecting \"Koça yaz…\" TextField"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.22.28 PM",
+                  "payloadId" : "0~3lIEkJNBBuW1EnJyikHFv8cT3x-DXjhz_XdNVZwImqmPXh67Q0j85mzCbNFogvaqaPw1ESInsNpVc4hu4Nuy3Q==",
+                  "timestamp" : 1798906948.275,
+                  "uuid" : "DEFE8B2F-BD51-43D4-B14B-804938191E02"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.22.29 PM",
+                  "payloadId" : "0~g-tYEpdB4pM1H7W_LFjKrtkr0-g2DRcio2E5fZ6yDYjVeiwaghdXbGnNO2fbklpLx9hb7GEli_azl-xW43OtYg==",
+                  "timestamp" : 1798906949.206,
+                  "uuid" : "080678B5-18D7-4B05-BEB5-B25240F270CB"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906948.275,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906949.206,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906948.272,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906949.207,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906946.092,
+          "title" : "Type 'Bundan sonra her g...' into \"Koça yaz…\" TextField"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906949.266,
+          "title" : "Find the \"Gönder\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.22.32 PM",
+              "payloadId" : "0~3lIEkJNBBuW1EnJyikHFv8cT3x-DXjhz_XdNVZwImqmPXh67Q0j85mzCbNFogvaqaPw1ESInsNpVc4hu4Nuy3Q==",
+              "timestamp" : 1798906952.537,
+              "uuid" : "95DA86F7-7BD1-41BA-BC4F-8E5F414835D4"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.22.32 PM",
+              "payloadId" : "0~x3NVwqXUap9uvbWUM6qKiykhne7HriNULEO5OvZngxs6vAJm8pY4ZbOQdygieExDbCvLyx1p39iv62BRO_O7Gg==",
+              "timestamp" : 1798906952.895,
+              "uuid" : "685BAE4B-551B-4D51-9335-5B3334017232"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906950.737,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906950.744,
+              "title" : "Find the \"arrow.up.circle.fill\" Button"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906952.325,
+              "title" : "Check for interrupting elements affecting \"arrow.up.circle.fill\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.22.32 PM",
+                  "payloadId" : "0~3lIEkJNBBuW1EnJyikHFv8cT3x-DXjhz_XdNVZwImqmPXh67Q0j85mzCbNFogvaqaPw1ESInsNpVc4hu4Nuy3Q==",
+                  "timestamp" : 1798906952.537,
+                  "uuid" : "95DA86F7-7BD1-41BA-BC4F-8E5F414835D4"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.22.32 PM",
+                  "payloadId" : "0~x3NVwqXUap9uvbWUM6qKiykhne7HriNULEO5OvZngxs6vAJm8pY4ZbOQdygieExDbCvLyx1p39iv62BRO_O7Gg==",
+                  "timestamp" : 1798906952.895,
+                  "uuid" : "685BAE4B-551B-4D51-9335-5B3334017232"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906952.537,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906952.895,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906952.523,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906952.897,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906950.737,
+          "title" : "Tap \"arrow.up.circle.fill\" Button"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `Any (First Match)`_0_6FE724D8-BD9F-41BD-82B4-38BFE5599BE3.txt",
+              "payloadId" : "0~Bm9Tulg1yoX9-V3_aDt0lKKKdiiKzKCMafhOxNNaNOv-3i4-HH7wTIuOhJRfKvY29zWHZVIfzuKpv5whNRpIdQ==",
+              "timestamp" : 1798906955.212,
+              "uuid" : "7745B922-9948-4FBB-812D-FC7326B40C92"
+            }
+          ],
+          "childActivities" : [
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `Any (First Match)`_0_6FE724D8-BD9F-41BD-82B4-38BFE5599BE3.txt",
+                  "payloadId" : "0~Bm9Tulg1yoX9-V3_aDt0lKKKdiiKzKCMafhOxNNaNOv-3i4-HH7wTIuOhJRfKvY29zWHZVIfzuKpv5whNRpIdQ==",
+                  "timestamp" : 1798906955.212,
+                  "uuid" : "7745B922-9948-4FBB-812D-FC7326B40C92"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906954.696,
+                  "title" : "Checking existence of `Any (First Match)`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906955.211,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906955.212,
+                  "title" : "Debug description for `Any (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906954.696,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906955.702,
+                  "title" : "Checking existence of `Any (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906955.702,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906953.681,
+          "title" : "Waiting 20.0s for Any (First Match) to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906956.108,
+          "title" : "Checking existence of `Keyboard (First Match)`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906956.201,
+          "title" : "Checking existence of `\"Tamam\" Button`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.22.36 PM",
+              "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+              "timestamp" : 1798906956.447,
+              "uuid" : "B2329468-A06F-4631-AC1E-EF135D7004D6"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.22.38 PM",
+              "payloadId" : "0~L4cJ3-pn0L-XMvZTt62R_6B-SPZajOs6vO7JBcTN1BKct-N4a2simoXnfbcRHpjSzV4lkM4gg2mmgVs4znzKTQ==",
+              "timestamp" : 1798906958.638,
+              "uuid" : "072DC304-216A-444B-B95B-BA28EA3947E8"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906956.314,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906956.32,
+              "title" : "Find the Target Application 'com.example.myapp'"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906956.382,
+              "title" : "Check for interrupting elements affecting \"Ayumi\" Application"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.22.36 PM",
+                  "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+                  "timestamp" : 1798906956.447,
+                  "uuid" : "B2329468-A06F-4631-AC1E-EF135D7004D6"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.22.38 PM",
+                  "payloadId" : "0~L4cJ3-pn0L-XMvZTt62R_6B-SPZajOs6vO7JBcTN1BKct-N4a2simoXnfbcRHpjSzV4lkM4gg2mmgVs4znzKTQ==",
+                  "timestamp" : 1798906958.638,
+                  "uuid" : "072DC304-216A-444B-B95B-BA28EA3947E8"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906956.447,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906956.447,
+                  "title" : "Find the Target Application 'com.example.myapp'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906956.503,
+                  "title" : "Find the Target Application 'com.example.myapp'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906956.622,
+                  "title" : "Find the Target Application 'com.example.myapp'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906956.776,
+                  "title" : "Find the Target Application 'com.example.myapp'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906956.863,
+                  "title" : "Find the Target Application 'com.example.myapp'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906958.638,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906956.441,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906958.641,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906956.314,
+          "title" : "Press Target Application 'com.example.myapp'[0.60, 0.30] for 0.1 seconds, then drag to Target Application 'com.example.myapp'[0.60, 0.98] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds "
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906959.738,
+                  "title" : "Checking existence of `Keyboard (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906959.737,
+              "title" : "Checking `Expect predicate `existsNoRetry == 0` for object Keyboard (First Match)`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906958.697,
+          "title" : "Waiting 2.0s for Keyboard (First Match) to not exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Yap\" Button`_0_8C3E75AF-4379-4CCC-84CD-5B9614898752.txt",
+              "payloadId" : "0~xtZCy-87687da9k8oRTEtUt4oH3423EkfxchwW8jrxSEgBcHBQzLw5_tEif35gMMxwHBaFKef1AQ7g9tyKdZZg==",
+              "timestamp" : 1798906961.084,
+              "uuid" : "8E23E7D6-711C-4CBF-8B3F-7B785664DCD2"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Yap\" Button`_0_C24B35EC-B661-42FE-AED4-6FA856DD7DC1.txt",
+              "payloadId" : "0~xtZCy-87687da9k8oRTEtUt4oH3423EkfxchwW8jrxSEgBcHBQzLw5_tEif35gMMxwHBaFKef1AQ7g9tyKdZZg==",
+              "timestamp" : 1798906962.116,
+              "uuid" : "9AD07348-AA95-4EF8-A3B6-DC11E9ECD42D"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Yap\" Button`_0_BCDE55D4-1093-4CE1-84D8-1DC5320DEE91.txt",
+              "payloadId" : "0~xtZCy-87687da9k8oRTEtUt4oH3423EkfxchwW8jrxSEgBcHBQzLw5_tEif35gMMxwHBaFKef1AQ7g9tyKdZZg==",
+              "timestamp" : 1798906963.091,
+              "uuid" : "84C1ACBD-8569-4758-9C07-05B94F83B115"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Yap\" Button`_0_067FFC5D-9E83-4EC1-B9BA-86936714B3BE.txt",
+              "payloadId" : "0~xtZCy-87687da9k8oRTEtUt4oH3423EkfxchwW8jrxSEgBcHBQzLw5_tEif35gMMxwHBaFKef1AQ7g9tyKdZZg==",
+              "timestamp" : 1798906964.013,
+              "uuid" : "6D3B0F3E-6AB0-4D77-BB68-25B3461EBCC4"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Yap\" Button`_0_FC028863-5694-4B4B-BBFC-048FCDAFE910.txt",
+              "payloadId" : "0~xtZCy-87687da9k8oRTEtUt4oH3423EkfxchwW8jrxSEgBcHBQzLw5_tEif35gMMxwHBaFKef1AQ7g9tyKdZZg==",
+              "timestamp" : 1798906965.032,
+              "uuid" : "A16AE97E-8DCC-40CB-B37A-B0716A152601"
+            }
+          ],
+          "childActivities" : [
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Yap\" Button`_0_8C3E75AF-4379-4CCC-84CD-5B9614898752.txt",
+                  "payloadId" : "0~xtZCy-87687da9k8oRTEtUt4oH3423EkfxchwW8jrxSEgBcHBQzLw5_tEif35gMMxwHBaFKef1AQ7g9tyKdZZg==",
+                  "timestamp" : 1798906961.084,
+                  "uuid" : "8E23E7D6-711C-4CBF-8B3F-7B785664DCD2"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906960.873,
+                  "title" : "Checking existence of `\"Yap\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906961.083,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906961.084,
+                  "title" : "Debug description for `\"Yap\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906960.872,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Yap\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Yap\" Button`_0_C24B35EC-B661-42FE-AED4-6FA856DD7DC1.txt",
+                  "payloadId" : "0~xtZCy-87687da9k8oRTEtUt4oH3423EkfxchwW8jrxSEgBcHBQzLw5_tEif35gMMxwHBaFKef1AQ7g9tyKdZZg==",
+                  "timestamp" : 1798906962.116,
+                  "uuid" : "9AD07348-AA95-4EF8-A3B6-DC11E9ECD42D"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906961.89,
+                  "title" : "Checking existence of `\"Yap\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906962.116,
+                  "title" : "Debug description for `\"Yap\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906962.116,
+                  "title" : "Capturing element debug description"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906961.889,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Yap\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Yap\" Button`_0_BCDE55D4-1093-4CE1-84D8-1DC5320DEE91.txt",
+                  "payloadId" : "0~xtZCy-87687da9k8oRTEtUt4oH3423EkfxchwW8jrxSEgBcHBQzLw5_tEif35gMMxwHBaFKef1AQ7g9tyKdZZg==",
+                  "timestamp" : 1798906963.091,
+                  "uuid" : "84C1ACBD-8569-4758-9C07-05B94F83B115"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906962.938,
+                  "title" : "Checking existence of `\"Yap\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906963.091,
+                  "title" : "Debug description for `\"Yap\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906963.091,
+                  "title" : "Capturing element debug description"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906962.937,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Yap\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Yap\" Button`_0_067FFC5D-9E83-4EC1-B9BA-86936714B3BE.txt",
+                  "payloadId" : "0~xtZCy-87687da9k8oRTEtUt4oH3423EkfxchwW8jrxSEgBcHBQzLw5_tEif35gMMxwHBaFKef1AQ7g9tyKdZZg==",
+                  "timestamp" : 1798906964.013,
+                  "uuid" : "6D3B0F3E-6AB0-4D77-BB68-25B3461EBCC4"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906963.873,
+                  "title" : "Checking existence of `\"Yap\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906964.012,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906964.013,
+                  "title" : "Debug description for `\"Yap\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906963.872,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Yap\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Yap\" Button`_0_FC028863-5694-4B4B-BBFC-048FCDAFE910.txt",
+                  "payloadId" : "0~xtZCy-87687da9k8oRTEtUt4oH3423EkfxchwW8jrxSEgBcHBQzLw5_tEif35gMMxwHBaFKef1AQ7g9tyKdZZg==",
+                  "timestamp" : 1798906965.032,
+                  "uuid" : "A16AE97E-8DCC-40CB-B37A-B0716A152601"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906964.847,
+                  "title" : "Checking existence of `\"Yap\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906965.031,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906965.032,
+                  "title" : "Debug description for `\"Yap\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906964.846,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Yap\" Button`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906965.032,
+              "title" : "Checking existence of `\"Yap\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906959.843,
+          "title" : "Waiting 5.0s for \"Yap\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_E584D253-9E3E-413F-A10B-3C9BD7526AAB.myapp",
+              "payloadId" : "0~W7HS5Dj0ci7eCxkiJ7haUYhhJsbp0GT6h2sTkI_Wvm4iKSNFmUixh0ll-JXa5MJbY8WcKk4FoDqJ-VUe6xJe0A==",
+              "timestamp" : 1798906965.35,
+              "uuid" : "001529DC-E34C-4680-BA6B-72CBD742A72A"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.22.45 PM",
+              "payloadId" : "0~mOHQZqY3K-mi-6n3jtLRd68Hz0CEKGONAWdanUug1rw-1tmCD4fVY6NCfC6eBfJYKGCi3YK-Vtdd1ep9lCkaIQ==",
+              "timestamp" : 1798906965.35,
+              "uuid" : "766F082B-B496-487E-BF97-73EC15AFB854"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906965.249,
+              "title" : "Requesting snapshot of accessibility hierarchy for app with pid 66822"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906965.35,
+              "title" : "App UI hierarchy for com.example.myapp"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906965.35,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906965.247,
+          "title" : "Collecting debug information to assist test failure triage"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906966.374,
+                  "title" : "Checking existence of `\"Yap\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906966.373,
+              "title" : "Checking `Expect predicate `existsNoRetry == 0` for object \"Yap\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906965.355,
+          "title" : "Waiting 10.0s for \"Yap\" Button to not exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.22.46 PM",
+              "payloadId" : "0~mOHQZqY3K-mi-6n3jtLRd68Hz0CEKGONAWdanUug1rw-1tmCD4fVY6NCfC6eBfJYKGCi3YK-Vtdd1ep9lCkaIQ==",
+              "timestamp" : 1798906966.594,
+              "uuid" : "7EEACB11-0164-4B6E-83D8-34CCB9FE0197"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.22.46 PM",
+              "payloadId" : "0~Y1Iw7HNwfkFxUK8F8CHxklvPsgrHsqnfPJ2zfARBXkr12Sq0zD9BRu4z9zkQat73hi3T5AX3y-j4JufLW4VoUg==",
+              "timestamp" : 1798906966.906,
+              "uuid" : "A28FB876-8CA2-46BC-83C5-218716755CC7"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906966.416,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906966.42,
+              "title" : "Find the \"Bugün\" Button"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906966.498,
+              "title" : "Check for interrupting elements affecting \"sun.max\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.22.46 PM",
+                  "payloadId" : "0~mOHQZqY3K-mi-6n3jtLRd68Hz0CEKGONAWdanUug1rw-1tmCD4fVY6NCfC6eBfJYKGCi3YK-Vtdd1ep9lCkaIQ==",
+                  "timestamp" : 1798906966.594,
+                  "uuid" : "7EEACB11-0164-4B6E-83D8-34CCB9FE0197"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.22.46 PM",
+                  "payloadId" : "0~Y1Iw7HNwfkFxUK8F8CHxklvPsgrHsqnfPJ2zfARBXkr12Sq0zD9BRu4z9zkQat73hi3T5AX3y-j4JufLW4VoUg==",
+                  "timestamp" : 1798906966.906,
+                  "uuid" : "A28FB876-8CA2-46BC-83C5-218716755CC7"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906966.594,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906966.906,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906966.59,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906966.907,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906966.416,
+          "title" : "Tap \"Bugün\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906967.214,
+          "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.22.50 PM",
+              "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+              "timestamp" : 1798906970.726,
+              "uuid" : "DD95E307-864D-44E8-AFA2-16895CFCF20B"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.22.51 PM",
+              "payloadId" : "0~ubHiRaWtt221sZNAxUkx4mdTvF65sUuz6ea20DxMVS5Qj7RXolJclLOEaF6LDJZMu-QSlAhLCMmmipwKZnNB2Q==",
+              "timestamp" : 1798906971.237,
+              "uuid" : "7335CBBF-366D-4905-B05D-27327E6EF13C"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906970.391,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906970.42,
+              "title" : "Find the Target Application 'com.example.myapp'"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906970.581,
+              "title" : "Check for interrupting elements affecting \"Ayumi\" Application"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.22.50 PM",
+                  "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+                  "timestamp" : 1798906970.726,
+                  "uuid" : "DD95E307-864D-44E8-AFA2-16895CFCF20B"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.22.51 PM",
+                  "payloadId" : "0~ubHiRaWtt221sZNAxUkx4mdTvF65sUuz6ea20DxMVS5Qj7RXolJclLOEaF6LDJZMu-QSlAhLCMmmipwKZnNB2Q==",
+                  "timestamp" : 1798906971.237,
+                  "uuid" : "7335CBBF-366D-4905-B05D-27327E6EF13C"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906970.726,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906971.237,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906970.719,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906971.24,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906970.39,
+          "title" : "Swipe up Target Application 'com.example.myapp'"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906971.795,
+          "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.22.53 PM",
+              "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+              "timestamp" : 1798906973.678,
+              "uuid" : "359449FA-D1A4-4FCC-8418-5DAF9A6CC50A"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.22.54 PM",
+              "payloadId" : "0~ubHiRaWtt221sZNAxUkx4mdTvF65sUuz6ea20DxMVS5Qj7RXolJclLOEaF6LDJZMu-QSlAhLCMmmipwKZnNB2Q==",
+              "timestamp" : 1798906974.135,
+              "uuid" : "5119C960-100B-43BC-B66C-3A77BEEDC412"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906973.17,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906973.415,
+              "title" : "Find the Target Application 'com.example.myapp'"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906973.536,
+              "title" : "Check for interrupting elements affecting \"Ayumi\" Application"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.22.53 PM",
+                  "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+                  "timestamp" : 1798906973.678,
+                  "uuid" : "359449FA-D1A4-4FCC-8418-5DAF9A6CC50A"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.22.54 PM",
+                  "payloadId" : "0~ubHiRaWtt221sZNAxUkx4mdTvF65sUuz6ea20DxMVS5Qj7RXolJclLOEaF6LDJZMu-QSlAhLCMmmipwKZnNB2Q==",
+                  "timestamp" : 1798906974.135,
+                  "uuid" : "5119C960-100B-43BC-B66C-3A77BEEDC412"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906973.678,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906974.135,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906973.673,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906974.135,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906973.169,
+          "title" : "Swipe up Target Application 'com.example.myapp'"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906974.628,
+          "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.22.56 PM",
+              "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+              "timestamp" : 1798906976.278,
+              "uuid" : "90526646-75EB-49B0-AC7C-444226AAF4D7"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.22.56 PM",
+              "payloadId" : "0~ubHiRaWtt221sZNAxUkx4mdTvF65sUuz6ea20DxMVS5Qj7RXolJclLOEaF6LDJZMu-QSlAhLCMmmipwKZnNB2Q==",
+              "timestamp" : 1798906976.727,
+              "uuid" : "69332143-4978-4110-9AAD-85F409B3D0DC"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906975.752,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906975.995,
+              "title" : "Find the Target Application 'com.example.myapp'"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906976.111,
+              "title" : "Check for interrupting elements affecting \"Ayumi\" Application"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.22.56 PM",
+                  "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+                  "timestamp" : 1798906976.278,
+                  "uuid" : "90526646-75EB-49B0-AC7C-444226AAF4D7"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.22.56 PM",
+                  "payloadId" : "0~ubHiRaWtt221sZNAxUkx4mdTvF65sUuz6ea20DxMVS5Qj7RXolJclLOEaF6LDJZMu-QSlAhLCMmmipwKZnNB2Q==",
+                  "timestamp" : 1798906976.727,
+                  "uuid" : "69332143-4978-4110-9AAD-85F409B3D0DC"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906976.278,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906976.727,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906976.268,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906976.731,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906975.752,
+          "title" : "Swipe up Target Application 'com.example.myapp'"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906977.194,
+          "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.22.58 PM",
+              "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+              "timestamp" : 1798906978.93,
+              "uuid" : "36C4FCC6-B8DF-4BCE-AEE5-26700F1F7FC4"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.22.59 PM",
+              "payloadId" : "0~ubHiRaWtt221sZNAxUkx4mdTvF65sUuz6ea20DxMVS5Qj7RXolJclLOEaF6LDJZMu-QSlAhLCMmmipwKZnNB2Q==",
+              "timestamp" : 1798906979.436,
+              "uuid" : "5E89E190-9754-4713-9213-E65A376D70C5"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906978.308,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906978.549,
+              "title" : "Find the Target Application 'com.example.myapp'"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906978.704,
+              "title" : "Check for interrupting elements affecting \"Ayumi\" Application"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.22.58 PM",
+                  "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+                  "timestamp" : 1798906978.93,
+                  "uuid" : "36C4FCC6-B8DF-4BCE-AEE5-26700F1F7FC4"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.22.59 PM",
+                  "payloadId" : "0~ubHiRaWtt221sZNAxUkx4mdTvF65sUuz6ea20DxMVS5Qj7RXolJclLOEaF6LDJZMu-QSlAhLCMmmipwKZnNB2Q==",
+                  "timestamp" : 1798906979.436,
+                  "uuid" : "5E89E190-9754-4713-9213-E65A376D70C5"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906978.93,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906979.436,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906978.924,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906979.437,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906978.308,
+          "title" : "Swipe up Target Application 'com.example.myapp'"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906979.933,
+          "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.23.02 PM",
+              "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+              "timestamp" : 1798906982.009,
+              "uuid" : "9FD105C5-2C2A-4B7B-A741-EFD6F07F09A7"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.23.02 PM",
+              "payloadId" : "0~ubHiRaWtt221sZNAxUkx4mdTvF65sUuz6ea20DxMVS5Qj7RXolJclLOEaF6LDJZMu-QSlAhLCMmmipwKZnNB2Q==",
+              "timestamp" : 1798906982.488,
+              "uuid" : "2FEC18DD-D579-4FC3-9044-3C59B6678A8C"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906981.515,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906981.748,
+              "title" : "Find the Target Application 'com.example.myapp'"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906981.901,
+              "title" : "Check for interrupting elements affecting \"Ayumi\" Application"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.23.02 PM",
+                  "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+                  "timestamp" : 1798906982.009,
+                  "uuid" : "9FD105C5-2C2A-4B7B-A741-EFD6F07F09A7"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.23.02 PM",
+                  "payloadId" : "0~ubHiRaWtt221sZNAxUkx4mdTvF65sUuz6ea20DxMVS5Qj7RXolJclLOEaF6LDJZMu-QSlAhLCMmmipwKZnNB2Q==",
+                  "timestamp" : 1798906982.488,
+                  "uuid" : "2FEC18DD-D579-4FC3-9044-3C59B6678A8C"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906982.009,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906982.488,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906982.003,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906982.49,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906981.514,
+          "title" : "Swipe up Target Application 'com.example.myapp'"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906982.982,
+          "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.23.03 PM",
+              "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+              "timestamp" : 1798906983.953,
+              "uuid" : "A26A6E3B-D93E-4959-A0BE-B344F630FB51"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.23.04 PM",
+              "payloadId" : "0~ubHiRaWtt221sZNAxUkx4mdTvF65sUuz6ea20DxMVS5Qj7RXolJclLOEaF6LDJZMu-QSlAhLCMmmipwKZnNB2Q==",
+              "timestamp" : 1798906984.426,
+              "uuid" : "DC906D0C-627B-426B-A7D7-7F94DFE58D2C"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906983.797,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906983.806,
+              "title" : "Find the Target Application 'com.example.myapp'"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906983.868,
+              "title" : "Check for interrupting elements affecting \"Ayumi\" Application"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.23.03 PM",
+                  "payloadId" : "0~o2k2fNHyE5vqkYk3etVWf1Q1sTQqJCio_WjDtiWSq_LA0bMMhV3s3saeC6AcT9jRq3d4wFOKY29fBMgar7MHIA==",
+                  "timestamp" : 1798906983.953,
+                  "uuid" : "A26A6E3B-D93E-4959-A0BE-B344F630FB51"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.23.04 PM",
+                  "payloadId" : "0~ubHiRaWtt221sZNAxUkx4mdTvF65sUuz6ea20DxMVS5Qj7RXolJclLOEaF6LDJZMu-QSlAhLCMmmipwKZnNB2Q==",
+                  "timestamp" : 1798906984.426,
+                  "uuid" : "DC906D0C-627B-426B-A7D7-7F94DFE58D2C"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906983.953,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906984.426,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906983.936,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906984.427,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906983.797,
+          "title" : "Swipe up Target Application 'com.example.myapp'"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_8F7E05B1-A46E-48C7-94BE-7558B2C34572.txt",
+              "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+              "timestamp" : 1798906986.85,
+              "uuid" : "482CDCF3-CF3A-41BC-82CA-1FF3688C89A3"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_1FE79C43-4BBC-490A-9FC6-33DB05D043FE.txt",
+              "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+              "timestamp" : 1798906987.818,
+              "uuid" : "211F77E4-5924-480F-B2DC-254F9E4F2441"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_102577B7-52CA-4C6B-8FCB-9157349A3E06.txt",
+              "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+              "timestamp" : 1798906988.412,
+              "uuid" : "531CCE7E-7B08-4482-9E6E-B65C27BCC41F"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_219AA769-916A-4E53-ADE1-A1C744F3920A.txt",
+              "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+              "timestamp" : 1798906989.31,
+              "uuid" : "E8E5E413-6A0B-4EDE-852A-CE44285E683D"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_6A542DFA-CA8A-45EB-88F4-961C37460A92.txt",
+              "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+              "timestamp" : 1798906990.236,
+              "uuid" : "EF2C31D3-2288-4C51-B713-D856CC3FB048"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_FC0489F9-0830-4460-B941-5E242F1CD2EC.txt",
+              "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+              "timestamp" : 1798906991.212,
+              "uuid" : "25F9772A-9F78-4E2B-876F-7366749FE44B"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_1B0D52AB-79A7-4628-AB3A-FE516894C691.txt",
+              "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+              "timestamp" : 1798906992.463,
+              "uuid" : "23B6CB4A-9CCA-41FA-B658-5ED09A2F49FD"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_BC4D3802-8733-4AD5-8F5D-492F5709B4C1.txt",
+              "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+              "timestamp" : 1798906993.299,
+              "uuid" : "E3EEDC6A-11BC-4D00-B220-480A65DD33BE"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_5A4B0C07-1D4E-4768-81A2-810A81A0354B.txt",
+              "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+              "timestamp" : 1798906994.173,
+              "uuid" : "6F3E1267-A6C3-4A36-8F34-AB76A4BB931F"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_146980B1-55EE-4E47-8A7A-DC4CB3B51A0A.txt",
+              "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+              "timestamp" : 1798906995.125,
+              "uuid" : "BE76EB6C-6D71-459D-8232-49365BDDAB36"
+            }
+          ],
+          "childActivities" : [
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_8F7E05B1-A46E-48C7-94BE-7558B2C34572.txt",
+                  "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+                  "timestamp" : 1798906986.85,
+                  "uuid" : "482CDCF3-CF3A-41BC-82CA-1FF3688C89A3"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906985.944,
+                  "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906986.849,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906986.85,
+                  "title" : "Debug description for `\"Tamamla: Nöbet\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906985.941,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Tamamla: Nöbet\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_1FE79C43-4BBC-490A-9FC6-33DB05D043FE.txt",
+                  "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+                  "timestamp" : 1798906987.818,
+                  "uuid" : "211F77E4-5924-480F-B2DC-254F9E4F2441"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906986.939,
+                  "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906987.817,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906987.818,
+                  "title" : "Debug description for `\"Tamamla: Nöbet\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906986.939,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Tamamla: Nöbet\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_102577B7-52CA-4C6B-8FCB-9157349A3E06.txt",
+                  "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+                  "timestamp" : 1798906988.412,
+                  "uuid" : "531CCE7E-7B08-4482-9E6E-B65C27BCC41F"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906987.923,
+                  "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906988.411,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906988.412,
+                  "title" : "Debug description for `\"Tamamla: Nöbet\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906987.922,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Tamamla: Nöbet\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_219AA769-916A-4E53-ADE1-A1C744F3920A.txt",
+                  "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+                  "timestamp" : 1798906989.31,
+                  "uuid" : "E8E5E413-6A0B-4EDE-852A-CE44285E683D"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906988.92,
+                  "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906989.309,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906989.31,
+                  "title" : "Debug description for `\"Tamamla: Nöbet\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906988.919,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Tamamla: Nöbet\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_6A542DFA-CA8A-45EB-88F4-961C37460A92.txt",
+                  "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+                  "timestamp" : 1798906990.236,
+                  "uuid" : "EF2C31D3-2288-4C51-B713-D856CC3FB048"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906989.924,
+                  "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906990.236,
+                  "title" : "Debug description for `\"Tamamla: Nöbet\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906990.236,
+                  "title" : "Capturing element debug description"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906989.923,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Tamamla: Nöbet\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_FC0489F9-0830-4460-B941-5E242F1CD2EC.txt",
+                  "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+                  "timestamp" : 1798906991.212,
+                  "uuid" : "25F9772A-9F78-4E2B-876F-7366749FE44B"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906990.956,
+                  "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906991.211,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906991.212,
+                  "title" : "Debug description for `\"Tamamla: Nöbet\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906990.956,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Tamamla: Nöbet\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_1B0D52AB-79A7-4628-AB3A-FE516894C691.txt",
+                  "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+                  "timestamp" : 1798906992.463,
+                  "uuid" : "23B6CB4A-9CCA-41FA-B658-5ED09A2F49FD"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906991.938,
+                  "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906992.462,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906992.463,
+                  "title" : "Debug description for `\"Tamamla: Nöbet\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906991.937,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Tamamla: Nöbet\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_BC4D3802-8733-4AD5-8F5D-492F5709B4C1.txt",
+                  "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+                  "timestamp" : 1798906993.299,
+                  "uuid" : "E3EEDC6A-11BC-4D00-B220-480A65DD33BE"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906992.982,
+                  "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906993.298,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906993.299,
+                  "title" : "Debug description for `\"Tamamla: Nöbet\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906992.981,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Tamamla: Nöbet\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_5A4B0C07-1D4E-4768-81A2-810A81A0354B.txt",
+                  "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+                  "timestamp" : 1798906994.173,
+                  "uuid" : "6F3E1267-A6C3-4A36-8F34-AB76A4BB931F"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906993.923,
+                  "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906994.172,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906994.173,
+                  "title" : "Debug description for `\"Tamamla: Nöbet\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906993.923,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Tamamla: Nöbet\" Button`"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Tamamla Nöbet\" Button`_0_146980B1-55EE-4E47-8A7A-DC4CB3B51A0A.txt",
+                  "payloadId" : "0~bezni7GpXlURrbwJjmxHJ6jvxsvim4eHPI_Eq2bcxPAJhtYauEx-Imy0-dEcBrERWwqP82dIgu8jGKg8GkBn2w==",
+                  "timestamp" : 1798906995.125,
+                  "uuid" : "BE76EB6C-6D71-459D-8232-49365BDDAB36"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906994.918,
+                  "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906995.124,
+                  "title" : "Capturing element debug description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798906995.125,
+                  "title" : "Debug description for `\"Tamamla: Nöbet\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906994.918,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Tamamla: Nöbet\" Button`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906995.125,
+              "title" : "Checking existence of `\"Tamamla: Nöbet\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906984.914,
+          "title" : "Waiting 10.0s for \"Tamamla: Nöbet\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_87ABD21C-FE17-4491-B3D4-3641C2084191.myapp",
+              "payloadId" : "0~Dl00SGlH3647NhbmNouXCJVo1xVE2GsY8KvVi8oFOq3EZDn5aqwc7FrOanE_Fkbi4wCoP4WvwmhRpyqTI4gApw==",
+              "timestamp" : 1798906995.438,
+              "uuid" : "E24D741B-19A6-47AF-9E17-A6F5C8790418"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.23.15 PM",
+              "payloadId" : "0~3wYEyshryC3Z4zJ_rQO8jjQ_hZT0JLlY65sm4PyJjVJB4ZXd2_W9SKteBWpcubqqvWRPLSbByCHsL-jZUO-HXQ==",
+              "timestamp" : 1798906995.438,
+              "uuid" : "54C70EE3-A9B7-400B-B44A-64932A066416"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906995.363,
+              "title" : "Requesting snapshot of accessibility hierarchy for app with pid 66822"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906995.438,
+              "title" : "App UI hierarchy for com.example.myapp"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798906995.438,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906995.363,
+          "title" : "Collecting debug information to assist test failure triage"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "JourneyUITests.testAWeeklyFixedHourComesBackWithItsMark()"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "@objc JourneyUITests.testAWeeklyFixedHourComesBackWithItsMark()"
+            }
+          ],
+          "isAssociatedWithFailure" : true,
+          "startTime" : 1798906995.452,
+          "title" : "XCTAssertTrue failed - haftalık sabit saat Bugün'de yok"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798906995.473,
+          "title" : "Tear Down"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "A836F553-8B74-4AE0-891B-0AE847E5A256",
+        "deviceName" : "test",
+        "modelName" : "iPhone 16 Pro Max",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}

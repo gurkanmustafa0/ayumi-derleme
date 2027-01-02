@@ -1,0 +1,84 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "A836F553-8B74-4AE0-891B-0AE847E5A256",
+      "deviceName" : "test",
+      "modelName" : "iPhone 16 Pro Max",
+      "osBuildNumber" : "23C54",
+      "osVersion" : "26.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "duration" : "Ran for 22 seconds",
+  "durationInSeconds" : 22.231094002723694,
+  "hasMediaAttachments" : false,
+  "hasPerformanceMetrics" : false,
+  "startTime" : 1798906585.515,
+  "testDescription" : "Test case with 1 run",
+  "testIdentifier" : "JourneyUITests/testASentPhotoIsSeenAndStays()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testASentPhotoIsSeenAndStays",
+  "testName" : "testASentPhotoIsSeenAndStays()",
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ],
+  "testResult" : "Failed",
+  "testRuns" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "name" : "Complete Issue Description.txt",
+                  "nodeIdentifier" : "ABFAE352-D6DF-43AF-AAA5-0C336B190039",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "details" : "0~PtUzMeiyjejZjzraneeGQvD9o-kpvmLEF6P5KaS2gmOB6P7YlVgu62wHNhcPZLZRPui4z0KGHIINwHNGRMNpIw==",
+                  "name" : "App UI hierarchy for com.example_0_C9BF149F-336A-4CFB-BFCD-D0812CC97E7F.myapp",
+                  "nodeIdentifier" : "846A9600-02A1-434E-AF64-F30FD50776C6",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "details" : "0~ylRxvOP9lm82PJFePOFDdqlKVSlWC7BieX5Is-kVNpiCj1KChGulnv78GbVOSeTP3_fCoHKu0FEgJCFmG7glHA==",
+                  "name" : "UI Snapshot 2027-01-02 at 04.16.47 PM",
+                  "nodeIdentifier" : "FAD6765A-B610-4719-AE7D-3F0CAB4ECF38",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "name" : "JourneyUITests.testASentPhotoIsSeenAndStays()",
+                  "nodeType" : "Source Code Reference"
+                },
+                {
+                  "name" : "@objc JourneyUITests.testASentPhotoIsSeenAndStays()",
+                  "nodeType" : "Source Code Reference"
+                }
+              ],
+              "name" : "Failed to failed to scroll to visible (by AX action) Button, {{16.0, 821.0}, {44.0, 44.0}}, label: 'Ekle ve seçenekler', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 52522, elementOrHash.elementID: 4738863968.106. (Underlying Error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 52522, elementOrHash.elementID: 4738863968.106)",
+              "nodeType" : "Test Case Run",
+              "result" : "Failed"
+            }
+          ],
+          "duration" : "22s",
+          "durationInSeconds" : 22.231094002723694,
+          "name" : "Test Scheme Action",
+          "nodeIdentifier" : "1",
+          "nodeType" : "Test Plan Configuration",
+          "result" : "Failed"
+        }
+      ],
+      "details" : "iOS Simulator 26.2",
+      "duration" : "22s",
+      "durationInSeconds" : 22.231094002723694,
+      "name" : "iPhone 16 Pro Max",
+      "nodeIdentifier" : "A836F553-8B74-4AE0-891B-0AE847E5A256",
+      "nodeType" : "Device",
+      "result" : "Failed"
+    }
+  ]
+}
