@@ -2185,6 +2185,7 @@ final class TodayScreenModel {
         refreshClock()
         let notices = PlanStartNotices.notices(noticeJobs(), lead: NotificationCoordinator.planLead, now: now,
                                                quiet: NotificationCoordinator.quietHours, timeZone: timeZone)
+        PlanCountdownBridge.refresh(notices)
         Task { await PlanNotifier.replaceAll(notices, askPermission: askPermission) }
     }
 

@@ -45,6 +45,8 @@ public enum PlanStartNotices {
         public let fire: Date
         public let start: Date
         public let end: Date
+
+        public let isQuiet: Bool
     }
 
 
@@ -69,8 +71,44 @@ public enum PlanStartNotices {
             let clock = TodayText.clock((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
             return Notice(key: "\(job.key)-\(Int(job.start.timeIntervalSince1970 / 60))", title: job.title,
                           body: atStart ? "\(clock) · Şimdi" : "\(clock) · \(lead) dk sonra",
-                          fire: atStart ? job.start : early, start: job.start, end: job.end)
+                          fire: atStart ? job.start : early, start: job.start, end: job.end,
+                          isQuiet: isQuiet(atStart ? job.start : early))
         }
+    }
+
+
+    public struct Countdown: Equatable, Sendable {
+        public let key: String
+        public let title: String
+        public let fire: Date
+        public let end: Date
+
+        public let started: Bool
+
+        public init(key: String, title: String, fire: Date, end: Date, started: Bool) {
+            self.key = key
+            self.title = title
+            self.fire = fire
+            self.end = end
+            self.started = started
+        }
+    }
+
+
+
+
+    public static let countdownLimit = 2
+
+
+
+
+    public static func countdowns(_ notices: [Notice], held: [Countdown], now: Date) -> (end: Set<String>, add: [Notice]) {
+        let wanted = notices.filter { !$0.isQuiet && $0.fire < $0.start && $0.fire > now }.prefix(countdownLimit)
+        let kept = Set(held.filter { h in
+            h.started ? notices.contains { $0.key == h.key }
+                : wanted.contains { $0.key == h.key && $0.title == h.title && $0.fire == h.fire && $0.end == h.end }
+        }.map(\.key))
+        return (Set(held.map(\.key)).subtracting(kept), wanted.filter { !kept.contains($0.key) })
     }
 
 

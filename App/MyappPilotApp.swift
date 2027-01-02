@@ -1629,6 +1629,7 @@ struct MyappPilotApp: App {
         if NotificationSwitch.isOn {
             resyncAllNotifications(askPermission: flipped)
         } else if flipped {
+            PlanCountdownBridge.refresh([])
             Task { await NotificationCoordinator.shared.rebuild() }
         }
     }
@@ -2212,7 +2213,12 @@ struct MyappPilotApp: App {
 
     private var rootWithMessages: some View {
         rootWithRecords
-        .onOpenURL { url in if url == WidgetSnapshot.route { showToday() } }
+        .onOpenURL { url in
+            if url == WidgetSnapshot.route { showToday() }
+            #if MYAPP_WIDGET && canImport(ActivityKit)
+            if url == TUSLiveActivityAttributes.route { selectedTab = .study }
+            #endif
+        }
         .onReceive(NotificationCenter.default.publisher(for: .coachSettingsChanged)) { note in
             coachChangedNotificationSettings(note.userInfo?["keys"] as? [String] ?? [])
         }
@@ -2234,6 +2240,7 @@ struct MyappPilotApp: App {
                 .task { await syncDevices(); await HealthLink.shared.refresh() }
                 .task { await runClock() }
                 .onChange(of: scenePhase) { _, phase in scenePhaseChanged(phase) }
+                .task { if scenePhase == .active { TUSLiveActivityBridge.refresh(study.openTimer) } }
         }
     }
 
@@ -2266,6 +2273,7 @@ struct MyappPilotApp: App {
 
     private func scenePhaseChanged(_ phase: ScenePhase) {
         if phase == .active {
+            TUSLiveActivityBridge.refresh(study.openTimer)
             deviceSync.cameToFront()
             today.refreshClock(); life.refreshClock()
             today.followStudyTimer()

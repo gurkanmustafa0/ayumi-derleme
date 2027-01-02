@@ -101,6 +101,7 @@ struct NotificationSettingsView: View {
     @AppStorage(DailyNotifier.detailsKey) private var eveningDetails = DailyNotifier.detailsDefault
     @AppStorage(DailyNotifier.followUpKey) private var followUp = false
     @AppStorage(NotificationCoordinator.planLeadKey) private var planLead = PlanStartNotices.defaultLead
+    @AppStorage(PlanCountdownBridge.key) private var planCountdown = true
     @AppStorage("coach.checkIn.on") private var coachWritesFirst = true
     @AppStorage(DailyNotifier.motivationKey) private var motivation = true
     @AppStorage(DailyNotifier.nightQuizKey) private var nightQuiz = true
@@ -134,7 +135,7 @@ struct NotificationSettingsView: View {
 
 
 
-                                if on { resync() } else { await NotificationCoordinator.shared.rebuild() }
+                                if on { resync() } else { PlanCountdownBridge.refresh([]); await NotificationCoordinator.shared.rebuild() }
                                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                                 status = await Self.statusLine()
                             }
@@ -158,6 +159,10 @@ struct NotificationSettingsView: View {
                         ForEach(PlanStartNotices.leads, id: \.self) { Text(PlanStartNotices.leadText($0)).tag($0) }
                     }
                     .onChange(of: planLead) { _, _ in resync() }
+                    if PlanCountdownBridge.isAvailable && planLead > 0 {
+                        Toggle("Kilit ekranında geri sayım", isOn: $planCountdown)
+                            .onChange(of: planCountdown) { _, _ in resync() }
+                    }
                 }
                 Section {
                     Toggle("Öğleden sonra motivasyon sözü (14:30)", isOn: $motivation)
