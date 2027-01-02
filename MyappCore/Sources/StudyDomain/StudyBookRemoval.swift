@@ -38,7 +38,7 @@ extension PilotStudyWorkspace {
         if let b = stage.book(id), b.filled != nil || (b.watchedBefore ?? 0) > 0 || b.remaining != nil
             || b.videoCounts?.contains(where: { ($0.watched ?? 0) > 0 || ($0.watchedToday ?? 0) > 0 }) == true { return true }
         return stage.topics.contains { t in
-            topics.contains(t.topic) && (t.filled != nil || (t.watchedBefore ?? 0) > 0 || t.remaining != nil
+            topics.contains(t.topic) && (t.filled != nil || (t.watchedBefore ?? 0) > 0 || t.remaining != nil || t.usesMarks
                 || t.videos.contains { $0.watched != nil })
         }
     }

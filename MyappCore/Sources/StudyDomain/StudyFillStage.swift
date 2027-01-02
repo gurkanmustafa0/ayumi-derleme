@@ -39,11 +39,10 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
         }
 
 
-
         public struct Watched: Codable, Equatable, Sendable {
             public let day: PilotStudyDay
-            public let took: Int
-            public let tookOffBook: Int?
+
+            public let seen: Int
         }
     }
 
@@ -61,18 +60,9 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
 
 
         public let dayBaseline: Int?
-
-
-        public let byMarks: Bool?
-
-
-        public let overTyped: Bool?
-        public init(minutes: Int, baseline: Int, day: PilotStudyDay, dayBaseline: Int? = nil,
-                    byMarks: Bool = false, overTyped: Bool = false) {
+        public init(minutes: Int, baseline: Int, day: PilotStudyDay, dayBaseline: Int? = nil) {
             self.minutes = minutes; self.baseline = baseline; self.day = day; self.dayBaseline = dayBaseline
-            self.byMarks = byMarks ? true : nil; self.overTyped = overTyped ? true : nil
         }
-        public var isTyped: Bool { byMarks != true }
     }
 
 
@@ -108,6 +98,8 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
         public var remaining: Remaining?
         public var filled: Filled?
 
+        public internal(set) var marks: Marks?
+
         public var part: Part?
 
         public var questions: Int?
@@ -120,10 +112,10 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
 
         public var videoMinutes: Int? { videos.isEmpty ? nil : videos.reduce(0) { $0 + $1.minutes } }
         var isEmpty: Bool {
-            videos.isEmpty && watchedBefore == nil && remaining == nil && filled == nil && part == nil && questions == nil
+            videos.isEmpty && watchedBefore == nil && remaining == nil && filled == nil && part == nil && questions == nil && marks == nil
         }
 
-        private enum CodingKeys: String, CodingKey { case topic, videos, watchedBefore, remaining, filled, part, questions }
+        private enum CodingKeys: String, CodingKey { case topic, videos, watchedBefore, remaining, filled, part, questions, marks }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             topic = try c.decode(UUID.self, forKey: .topic)
@@ -133,6 +125,7 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
             filled = try c.decodeIfPresent(Filled.self, forKey: .filled)
             part = try c.decodeIfPresent(Part.self, forKey: .part)
             questions = try c.decodeIfPresent(Int.self, forKey: .questions)
+            marks = try c.decodeIfPresent(Marks.self, forKey: .marks)
         }
         public func encode(to encoder: Encoder) throws {
             var c = encoder.container(keyedBy: CodingKeys.self)
@@ -143,6 +136,7 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
             try c.encodeIfPresent(filled, forKey: .filled)
             try c.encodeIfPresent(part, forKey: .part)
             try c.encodeIfPresent(questions, forKey: .questions)
+            try c.encodeIfPresent(marks, forKey: .marks)
         }
     }
 
@@ -285,7 +279,14 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
                     throw Problem.invalidValue
                 }
                 if let w = v.watched {
-                    guard w.took >= 0, (try? w.day.value()) != nil else { throw Problem.invalidValue }
+                    guard (try? w.day.value()) != nil, let m = t.marks, (0...m.records.count).contains(w.seen) else { throw Problem.invalidValue }
+                }
+            }
+            if let m = t.marks {
+                guard Set(m.records).count == m.records.count else { throw Problem.invalidValue }
+                for g in m.gone {
+                    try minutes(g.minutes)
+                    guard (try? g.mark.day.value()) != nil, (0...m.records.count).contains(g.mark.seen) else { throw Problem.invalidValue }
                 }
             }
             try minutes(t.watchedBefore); try remaining(t.remaining); try filled(t.filled)
@@ -473,24 +474,13 @@ extension PilotStudyWorkspace {
 
 
 
-
-
     public mutating func setRemaining(_ minutes: Int?, source: UUID, chapter: UUID?, on day: LocalDay) throws {
-        var next = self
-        try next.noteRemaining(minutes, source: source, chapter: chapter, on: day)
-        if minutes == nil, let chapter { try next.noteMarks(source, chapter, on: day) }
-        self = next
-    }
-
-    mutating func noteRemaining(_ minutes: Int?, source: UUID, chapter: UUID?, on day: LocalDay,
-                                byMarks: Bool = false, overTyped: Bool = false) throws {
         let progress = try fillProgress(on: day)
         let book = progress.book(RecordID(source))
         let app = chapter.map { c in book?.chapters.first { $0.id.rawValue == c }?.appMinutes ?? 0 } ?? (book?.appMinutes ?? 0)
         let onDay = StudyFillProgress.videoMinutes(on: day, source: source, chapter: chapter, catalog: journal.catalog,
                                                    records: try journal.projection().records)
-        let value = minutes.map { PilotFillStage.Remaining(minutes: $0, baseline: app, day: PilotStudyDay(day), dayBaseline: onDay,
-                                                                  byMarks: byMarks, overTyped: overTyped) }
+        let value = minutes.map { PilotFillStage.Remaining(minutes: $0, baseline: app, day: PilotStudyDay(day), dayBaseline: onDay) }
         try editFill { stage in
             if let chapter { return stage.updatingTopic(chapter) { $0.remaining = value } }
             return stage.updatingBook(source) { $0.remaining = value }

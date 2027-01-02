@@ -5,91 +5,88 @@ import SharedKernel
 
 
 
+extension PilotFillStage.Topic {
+
+
+
+    public struct Marks: Codable, Equatable, Sendable {
+        public internal(set) var records: [UUID]
+        public internal(set) var gone: [Gone]
+        public struct Gone: Codable, Equatable, Sendable {
+            public let minutes: Int
+            public let mark: PilotFillStage.Video.Watched
+        }
+    }
+
+
+    mutating func replaceVideos(_ new: [PilotFillStage.Video]) {
+        let kept = Set(new.map(\.id))
+        let titles = Set(new.filter { $0.watched != nil }.compactMap(\.title))
+
+        let gone = videos.filter { v in v.watched != nil && !kept.contains(v.id) && !(v.title.map(titles.contains) ?? false) }
+        marks?.gone += gone.compactMap { v in v.watched.map { .init(minutes: v.minutes, mark: $0) } }
+        videos = new
+    }
+
+    var usesMarks: Bool { marks?.gone.isEmpty == false || videos.contains { $0.watched != nil } }
+}
+
+extension StudyFillProgress {
+
+
+
+
+    static func markedLeft(_ t: PilotFillStage.Topic, records: [StudyWorkRecord]) -> Int? {
+        guard let marks = t.marks, t.usesMarks, !t.videos.isEmpty else { return nil }
+        let order = Dictionary(marks.records.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+        var pool = records.map { (at: order[$0.id.rawValue], day: $0.day, minutes: videoMinutes($0)) }
+        var typed = Double(max(0, t.watchedBefore ?? 0))
+        let marked = marks.gone.map { ($0.minutes, $0.mark) } + t.videos.compactMap { v in v.watched.map { (v.minutes, $0) } }
+        for (length, mark) in marked.enumerated().sorted(by: { ($0.element.1.seen, $0.offset) < ($1.element.1.seen, $1.offset) }).map(\.element) {
+            var room = Double(length)
+            let day = try? mark.day.value()
+            func take(_ minutes: inout Double) { let m = min(room, minutes); room -= m; minutes -= m }
+            take(&typed)
+            for i in pool.indices {
+
+                if let at = pool[i].at { guard at < mark.seen else { continue } }
+                else { guard let day, pool[i].day < day else { continue } }
+                take(&pool[i].minutes)
+            }
+        }
+        let open = t.videos.reduce(0) { $0 + ($1.watched == nil ? $1.minutes : 0) }
+        return max(0, open - whole(pool.reduce(typed) { $0 + $1.minutes }))
+    }
+}
+
 extension PilotStudyWorkspace {
     public mutating func setVideoWatched(_ watched: Bool, video id: UUID, chapter: UUID, on day: LocalDay) throws {
         guard let source = journal.catalog.topics.first(where: { $0.id == chapter })?.sourceID,
               let entry = fillStage?.topic(chapter), let at = entry.videos.firstIndex(where: { $0.id == id }) else {
             throw PilotFillStage.Problem.invalidValue
         }
-        let old = entry.videos[at]
-        guard (old.watched != nil) != watched else { return }
-
-        guard entry.filled == nil, fillStage?.book(source)?.filled == nil else { throw PilotFillStage.Problem.invalidValue }
-        let before = try chapterLeft(source, chapter, on: day)
-        var videos = entry.videos
-        var next = self
-        if watched {
-            let after = min(before, PilotFillStage.Topic.unwatched(videos) - old.minutes)
-            let took = before - after
-            let bookNote = try next.moveBookNote(source, by: -took, on: day)
-            videos[at].watched = .init(day: PilotStudyDay(day), took: took, tookOffBook: bookNote)
-            try next.editFill { $0.updatingTopic(chapter) { $0.videos = videos } }
-
-
-
-            if took > 0 || entry.remaining?.isTyped != true {
-                let typed = entry.remaining.map { $0.isTyped || $0.overTyped == true } ?? false
-                try next.noteRemaining(after, source: source, chapter: chapter, on: day, byMarks: true, overTyped: typed)
-            }
-        } else {
-            let mark = old.watched!
-            videos[at].watched = nil
-            try next.editFill { $0.updatingTopic(chapter) { $0.videos = videos } }
-            if let note = entry.remaining, !note.isTyped {
-                let marked = videos.contains { $0.watched != nil }
-                if !marked, note.overTyped != true {
-                    try next.noteRemaining(nil, source: source, chapter: chapter, on: day)
+        guard (entry.videos[at].watched != nil) != watched else { return }
+        let catalog = journal.catalog
+        let records = watched ? try journal.projection().records.filter { r in
+            r.sourceID.rawValue == source && StudyFillProgress.videoMinutes(r) > 0
+                && r.topicID.map { StudyFillProgress.chapter(of: $0.rawValue, in: catalog) == chapter } ?? false
+        }.map(\.id.rawValue) : []
+        try editFill {
+            $0.updatingTopic(chapter) { t in
+                if watched {
+                    var marks = t.marks ?? .init(records: [], gone: [])
+                    let known = Set(marks.records)
+                    marks.records += records.filter { !known.contains($0) }
+                    t.marks = marks
+                    t.videos[at].watched = .init(day: PilotStudyDay(day), seen: marks.records.count)
                 } else {
-                    try next.noteRemaining(min(before + mark.took, PilotFillStage.Topic.unwatched(videos)), source: source,
-                                           chapter: chapter, on: day, byMarks: marked, overTyped: marked && note.overTyped == true)
+                    t.videos[at].watched = nil
+                    if !t.usesMarks { t.marks = nil }
                 }
             }
-            if let back = mark.tookOffBook { _ = try next.moveBookNote(source, by: back, on: day) }
         }
-        self = next
     }
 
-
-    mutating func noteMarks(_ source: UUID, _ chapter: UUID, on day: LocalDay) throws {
-        guard let entry = fillStage?.topic(chapter), entry.filled == nil, fillStage?.book(source)?.filled == nil,
-              entry.videos.contains(where: { $0.watched != nil }) else { return }
-        let left = min(try chapterLeft(source, chapter, on: day), PilotFillStage.Topic.unwatched(entry.videos))
-        try noteRemaining(left, source: source, chapter: chapter, on: day, byMarks: true)
-    }
-
-    private func chapterLeft(_ source: UUID, _ chapter: UUID, on day: LocalDay) throws -> Int {
-        try fillProgress(on: day).book(RecordID(source))?.chapters.first { $0.id.rawValue == chapter }?.left ?? 0
-    }
-
-
-    private mutating func moveBookNote(_ source: UUID, by minutes: Int, on day: LocalDay) throws -> Int? {
-        guard minutes != 0, fillStage?.book(source)?.remaining != nil,
-              let left = try fillProgress(on: day).book(RecordID(source))?.left else { return nil }
-        let after = max(0, left + minutes)
-        try setRemaining(after, source: source, chapter: nil, on: day)
-        return left - after
-    }
-}
-
-extension PilotFillStage.Topic {
-
-
-
-    mutating func replaceVideos(_ new: [PilotFillStage.Video]) {
-        let moved = Self.unwatched(new) - Self.unwatched(videos)
-        if let r = remaining, !r.isTyped {
-            remaining = new.isEmpty ? nil : .init(minutes: max(0, r.minutes + moved), baseline: r.baseline, day: r.day,
-                                                  dayBaseline: r.dayBaseline, byMarks: true, overTyped: r.overTyped == true)
-        }
-        videos = new
-    }
-
-    static func unwatched(_ videos: [PilotFillStage.Video]) -> Int {
-        videos.reduce(0) { $0 + ($1.watched == nil ? $1.minutes : 0) }
-    }
-}
-
-extension PilotStudyWorkspace {
 
     public mutating func replaceVideos(_ videos: [PilotFillStage.Video], chapter: UUID) throws {
         try editFill { $0.updatingTopic(chapter) { $0.replaceVideos(videos) } }

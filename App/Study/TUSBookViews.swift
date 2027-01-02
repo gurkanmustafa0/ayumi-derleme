@@ -857,6 +857,7 @@ struct TUSBookInfo: View {
     @FocusState private var pagesFocused: Bool
 
     static let maximumPages = 20_000
+    private var bookTitle: String { workspace.journal.catalog.sources.first { $0.id == source }?.title ?? "Kitap" }
 
     var body: some View {
         if let day = try? LocalDay(planningDayContaining: Date(), in: .current),
@@ -948,9 +949,9 @@ struct TUSBookInfo: View {
         Section {
             Button("Kitabı sil", role: .destructive) { askRemove = true }
                 .accessibilityIdentifier("book-remove")
-                .confirmationDialog("“" + book.title + "” silinsin mi?", isPresented: $askRemove, titleVisibility: .visible) {
+                .confirmationDialog("“" + bookTitle + "” silinsin mi?", isPresented: $askRemove, titleVisibility: .visible) {
                     Button("Kitabı sil", role: .destructive) {
-                        let id = source, title = book.title
+                        let id = source, title = bookTitle
                         if commit({ try $0.removeBook(id) }) { removed(title) }
                     }
                     Button("Vazgeç", role: .cancel) {}

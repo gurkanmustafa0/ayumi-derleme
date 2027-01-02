@@ -195,7 +195,7 @@ struct TUSChapterFillEditor: View {
     private var stored: Stored {
         var c: [PilotFillStage.Part: Int?] = [:]
         for p in PilotFillStage.Part.allCases { c[p] = partTopic(p).flatMap { workspace.fillStage?.topic($0)?.questions } }
-        return Stored(watched: entry?.watchedBefore, remaining: entry?.remaining.flatMap { $0.isTyped ? $0.minutes : nil }, counts: c)
+        return Stored(watched: entry?.watchedBefore, remaining: entry?.remaining?.minutes, counts: c)
     }
 
     private func load() {
@@ -295,7 +295,7 @@ struct TUSChapterFillEditor: View {
                     _ = commit { try $0.setRemaining(r, source: self.source, chapter: self.chapter, on: day) }
                 }
                 .buttonStyle(.bordered)
-                if entry?.remaining?.isTyped == true {
+                if entry?.remaining != nil {
                     Button("Kalanı sil", role: .destructive) {
                         _ = commit { try $0.setRemaining(nil, source: self.source, chapter: self.chapter, on: day) }
                     }

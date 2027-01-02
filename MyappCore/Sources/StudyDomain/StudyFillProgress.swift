@@ -430,6 +430,12 @@ public struct StudyFillProgress: Equatable, Sendable {
                     left = chapterLeft(r, app: app) { $0.topicID.map { top($0.rawValue) == t.id } ?? false }
                 }
                 else if let total { left = max(0, total - before - app) }
+
+
+                if let now = left, e?.filled == nil, entry?.filled == nil, let e,
+                   let marked = Self.markedLeft(e, records: records.filter { r in r.sourceID.rawValue == source.id && r.topicID.map { top($0.rawValue) == t.id } ?? false }) {
+                    left = e.remaining == nil ? marked : min(now, marked)
+                }
                 let filled = e?.filled ?? entry?.filled
                 var seen = adding(max(0, before), app)
                 if let mark = filled.flatMap({ try? $0.day.value() }) {
@@ -472,6 +478,10 @@ public struct StudyFillProgress: Equatable, Sendable {
             if done { left = 0 }
             else if let r = entry?.remaining {
                 left = bookNoteLeft(r, source: source.id, roots: Set(roots.map(\.id)), chapters: chapters, app: app)
+
+                if allTimed, roots.contains(where: { stage.topic($0.id)?.usesMarks == true }) {
+                    left = min(left ?? 0, chapters.reduce(0) { adding($0, $1.left ?? 0) })
+                }
             }
             else if !chapters.isEmpty && byChapter && chapters.allSatisfy({ $0.left != nil }) {
                 left = max(0, chapters.reduce(0) { adding($0, $1.left ?? 0) } - unchaptered)
@@ -612,6 +622,14 @@ public struct StudyFillProgress: Equatable, Sendable {
         return made
     }
 
+
+
+    static func chapter(of id: UUID, in catalog: StudyCatalog) -> UUID {
+        let parentOf = Dictionary(uniqueKeysWithValues: catalog.topics.map { ($0.id, $0.parentID) })
+        var at = id, steps = 0
+        while let up = parentOf[at] ?? nil, steps < 1000 { at = up; steps += 1 }
+        return at
+    }
 
     static func videoMinutes(_ r: StudyWorkRecord) -> Double {
         let s = r.secondsByPhase[.video] ?? 0
