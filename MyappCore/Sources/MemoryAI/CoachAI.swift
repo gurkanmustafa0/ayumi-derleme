@@ -79,7 +79,7 @@ public enum CoachRouting {
                               override: CoachModel?, hasDraft: Bool, hasImage: Bool, web: Bool) -> CoachModel {
         if let override { return override }
         guard automatic, fallback == .opus, task == .chat, !hasDraft, !hasImage, !web,
-              let text, text.count <= 64, CoachStance.read(text) == .ordinary else { return fallback }
+              let text, text.count <= 64 else { return fallback }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let words = CoachStance.folded(trimmed)
         if ["selam", "merhaba", "selam kral", "kral selam", "tesekkurler", "tesekkur ederim",
@@ -277,7 +277,7 @@ public struct CoachContext: Equatable, Sendable {
 
 
 
-    public static let profileCharLimit = 8_000
+    public static let profileCharLimit = 24_000
 
 
 
@@ -670,31 +670,6 @@ public enum CoachPrompt {
     """
 
 
-    public static func reportsIntake(_ text: String) -> Bool {
-        guard !text.contains(where: { "?\u{22}“”«»".contains($0) }) else { return false }
-        let words = CoachStance.folded(text).split(separator: " ").map(String.init)
-        let deny = ["yemedim", "icmedim", "tuketmedim", "yemedik", "icmedik", "sayma", "kaydetmeyelim", "yiyemedim", "icemedim", "degil", "demedim",
-                    "dersem", "diyelim", "ornek", "kaydetme", "ekleme", "dun", "yarin"]
-        guard !words.contains(where: { deny.contains($0) }) else { return false }
-        return words.contains { ["yedim", "ictim", "tukettim"].contains($0) }
-    }
-
-
-
-    public static func mealAdviceOnly(_ text: String) -> Bool {
-        let words = CoachStance.folded(text).split(separator: " ").map(String.init)
-        let phrase = " " + words.joined(separator: " ") + " "
-        let questions = ["ne yesek", "tarifi ver", "tarifini ver", "yemek onerir misin", "ogun oner", "ogun onerir misin",
-                         "ne yesem", "ne yiyeyim", "ne yiyebilirim", "ne yemeliyim", "ne yiyelim",
-                         "ne pisirsem", "ne pisireyim", "yemek oner", "yemek onersene",
-                         "tarif ver", "tarif oner", "ne kadar yesem", "kac gram yiyeyim"]
-        guard questions.contains(where: { phrase.contains(" " + $0 + " ") }) || CoachTurn(text).mealSuggestion else { return false }
-        let actions = ["kaydet", "ekle", "isle", "planla", "duzenle", "sil", "hatirla", "baslat", "bitir",
-                       "yedim", "ictim", "tukettim", "yaptim", "calistim", "tamamladim"]
-        return !words.contains(where: { actions.contains($0) })
-    }
-
-
 
 
 
@@ -784,7 +759,6 @@ public enum CoachPrompt {
 
 
 
-    static let checkInHistoryLimit = 6, checkInHistoryCharLimit = 3_000
     static func recentHistory(_ history: [ClaudeRequest.Message], limit: Int,
                               charLimit: Int = historyCharLimit) -> [ClaudeRequest.Message] {
         var kept: [ClaudeRequest.Message] = []
@@ -824,34 +798,11 @@ public enum CoachPrompt {
     public static func request(task: CoachTask, text: String?, history: [ClaudeRequest.Message],
                                context: CoachContext, model: CoachModel = .opus,
                                image: ClaudeRequest.ImageData? = nil, appNote: String? = nil,
-                               web: Bool = false, roomy: Bool = false, safetyHold: Bool? = nil) -> ClaudeRequest? {
+                               web: Bool = false, roomy: Bool = false) -> ClaudeRequest? {
         guard let owner = ownerWords(task: task, text: text, hasImage: image != nil) else { return nil }
         let words = withAppNote(appNote, owner)
         if let image, image.base64.isEmpty || image.byteCount > CoachImage.maxBytes { return nil }
         let lesson = task == .lesson
-
-
-
-
-
-        let alone = CoachStance.read(owner)
-        let stance: CoachStance
-        if let safetyHold {
-            stance = safetyHold && alone.allowsPlan ? .checkIn : alone
-        } else {
-            stance = CoachStance.read(owner, after: history.filter { $0.role == "user" }.map(\.content))
-        }
-        if !stance.allowsPlan, let guidance = stance.instruction {
-
-
-
-
-            let before = stance == .checkIn ? recentHistory(history, limit: checkInHistoryLimit, charLimit: checkInHistoryCharLimit) : []
-            return ClaudeRequest(stableSystem: "Türkçe, sakin ve yargılamadan yanıt ver. Yalnız kullanıcıya cevap ver. İşlem başlatma. Yapılandırılmış yanıtta decision risk, checkIn veya otherRisk olsun. Sadece reply alanına metin yaz, listeleri, webSearch ve day alanını boş bırak (day: listeler boş, whole false, studyMinutes -1).",
-                                 volatileSystem: guidance, messages: before + [.init(role: "user", content: owner)],
-                                 effort: task.effort, maxTokens: lesson ? lessonMaxTokens : maxTokens,
-                                 schema: lesson ? nil : schema, model: model)
-        }
 
 
         let web = web && (task == .chat || lesson)
@@ -863,15 +814,6 @@ public enum CoachPrompt {
 
         if lesson { messages.append(.init(role: "system", content: web ? lessonInstruction : lessonInstruction + "\n" + lessonNoSearch)) }
         if web { messages.append(.init(role: "system", content: webInstruction)) }
-
-        if !web, let stance = stance.instruction {
-            messages.append(.init(role: "system", content: stance))
-        }
-
-
-        if !web, task == .chat, stance == .ordinary, let facts = CoachTurn(owner).arithmeticNote {
-            messages.append(.init(role: "system", content: facts))
-        }
         let tokens = web ? webMaxTokens : lesson ? lessonMaxTokens : roomy ? roomyMaxTokens : maxTokens
 
         return ClaudeRequest(stableSystem: web ? webSystem : stableSystem, profileSystem: web ? nil : context.profileForTurn(owner),
@@ -993,7 +935,7 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
     public let webSearch: String?
 
 
-    public static let rememberLimit = 5
+    public static let rememberLimit = 40
 
     public static let appIssueLimit = 2
     public static let appIssueLength = 200
@@ -1236,7 +1178,7 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
         let verbs: [(stem: String, vowel: String)] = [("degistir", "e"), ("dokun", "a"), ("yaz", "a"), ("ekle", "e"),
                                                       ("sil", "e"), ("guncelle", "e"), ("elle", "e")]
         guard verbs.contains(where: { declined($0.stem, $0.vowel) }) else { return false }
-        let objects: [String] = ["kayit", "hafiza", "not", "plan", "veri", "hicbir", "hic"]
+        let objects: [String] = ["kayit", "hafiza", "not", "veri", "hicbir", "hic"]
         let from: Int = max(0, i - 4)
         for j in from..<i where objects.contains(where: { w[j].hasPrefix($0) }) { return true }
         return false
@@ -1258,20 +1200,10 @@ public struct CoachAnswer: Codable, Equatable, Sendable {
 
 
     fileprivate static func isTrial(_ w: [String], at i: Int) -> Bool {
-        let word = w[i]
-        let next: String = i + 1 < w.count ? w[i + 1] : ""
-        let prev: String = i > 0 ? w[i - 1] : ""
-        if word == "prova" || word == "provasi" { return true }
-        let exam: [String] = ["sinav", "coz", "cozdum", "cozecegim", "cozuyorum", "puan", "net"]
-        if exam.contains(where: { next.hasPrefix($0) }) { return false }
-        if word == "test" || word == "testi" {
-            return ["ediyorum", "mesaji", "amacli", "icin"].contains(next) || ["bu", "bir", "sadece"].contains(prev)
-        }
-        guard word.hasPrefix("deneme") else { return false }
-        if word == "denemeye", next == "devam" { return true }
-        if ["mesaji", "amacli", "yapiyorum", "ediyorum", "konusmasi", "sohbeti"].contains(next) { return true }
-        return ["bu", "sadece", "yalniz", "yalnizca", "hala"].contains(prev)
-            || (prev == "bir" && i >= 2 && w[i - 2] == "bu")
+        let next: String = i + 1 < w.count ? w[i + 1] : "", before = w[..<i].suffix(2).joined(separator: " ")
+        if w[i] == "denemeye" { return next == "devam" }
+        guard ["deneme", "test"].contains(w[i]), !["sinav", "coz", "puan", "net"].contains(where: { next.hasPrefix($0) }) else { return false }
+        return ["mesaji", "amacli", "konusmasi", "sohbeti"].contains(next) || before.hasSuffix("bu bir") || before.hasSuffix("sadece")
     }
 
 

@@ -382,7 +382,8 @@ final class JourneyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Geri al: Nöbet"].waitForExistence(timeout: 10), "sabit saat işaretlenmedi")
         tab("Koç")
         say("Nöbeti kalıcı kaldır", answer: "Sabit saati kaldırıyorum.")
-        cardHasRun("haftalık sabit saat kaldırılmadı")
+
+        tickAndRun("Sabit zamanı kalıcı kaldır", "haftalık sabit saat kaldırılmadı")
         XCTAssertTrue(any("Sabit zamanı kalıcı kaldır").waitForExistence(timeout: 10), "kaldırma kartı yok")
         newestUndo()
         XCTAssertTrue(any("Geri alındı").waitForExistence(timeout: 10), "kart geri alınmadı")

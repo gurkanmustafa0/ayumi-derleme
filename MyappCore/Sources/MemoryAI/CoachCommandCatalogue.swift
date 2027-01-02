@@ -622,13 +622,9 @@ extension CoachCommand {
         public let kept: [CoachCommand]
         public let dropped: [String]
 
-
-        public let doubts: [Int: String]
-
-        public init(kept: [CoachCommand], dropped: [String], doubts: [Int: String] = [:]) {
+        public init(kept: [CoachCommand], dropped: [String]) {
             self.kept = kept
             self.dropped = dropped
-            self.doubts = doubts
         }
     }
 
@@ -650,7 +646,6 @@ extension CoachCommand {
         .addFixedBlock, .removeFixedBlock
     ]
     var changesPlan: Bool { Self.planKinds.contains(kind) || (kind == .editReminder && args["planDate"] != nil) }
-    var isRecord: Bool { Self.recordKinds.contains(kind) }
 
 
 

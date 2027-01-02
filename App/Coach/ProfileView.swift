@@ -10,7 +10,6 @@ struct ProfileView: View {
     @State private var editing: ProfileScreenModel.AnswerForm?
     @State private var editingFact: MemoryPilotState.Fact?
     @State private var newFact = ""
-    @State private var promptCopied = false
     @State private var learningWarning: String?
 
     var body: some View {
@@ -42,41 +41,6 @@ struct ProfileView: View {
                     }
                 } footer: {
                     Text("Kapattığında Koç sohbetten otomatik profil notu eklemez. Önceki notlarını kullanmaya devam eder. Kendin not ekleyebilir, düzeltebilir veya silebilirsin.")
-                }
-
-                Section {
-                    Button {
-                        #if canImport(UIKit)
-                        UIPasteboard.general.string = ProfileImport.chatGPTPrompt
-                        #endif
-                        promptCopied = true
-                    } label: { Label("ChatGPT için talimatı kopyala", systemImage: "doc.on.doc") }
-                    if promptCopied {
-                        Text("Kopyalandı. ChatGPT'ye yapıştır, cevabını kopyala, sonra aşağıdaki düğmeye bas.")
-                            .font(.footnote).foregroundStyle(Theme.muted)
-                    }
-                    Button {
-                        #if canImport(UIKit)
-                        model.readPaste(UIPasteboard.general.string)
-                        #endif
-                    } label: { Label("ChatGPT ya da Claude'dan gelen notları yapıştır", systemImage: "doc.on.clipboard") }
-                    if let plan = model.paste {
-                        Text("\(plan.paste.answers.count) cevap, \(plan.paste.notes.count) not ve \(plan.paste.suggestions.count) öneri bulundu.").font(.subheadline)
-                        if !plan.problems.isEmpty {
-                            Text("Sorunlu satır olduğu için hiçbiri eklenmeyecek. Metni düzeltip tekrar yapıştır.")
-                                .font(.footnote).foregroundStyle(Theme.warning)
-                            ForEach(plan.problems, id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.warning) }
-                        }
-                        ForEach(Array(plan.changes.enumerated()), id: \.offset) { _, change in
-                            pasteChangeRow(change)
-                        }
-                        Button("Hepsini ekle") { model.applyPaste() }
-                            .buttonStyle(ThemePrimaryButtonStyle())
-                            .disabled(!plan.canApply)
-                        Button("Vazgeç", role: .cancel) { model.paste = nil }
-                    }
-                } footer: {
-                    Text("ChatGPT seni iyi tanıyorsa bir kerelik aktar: talimatı kopyala, ChatGPT'ye yapıştır, cevabını kopyalayıp buraya yapıştır. Eklenecekleri önce burada görürsün; \"öneri\" satırları sen \"Doğru\" deyince koça gider.")
                 }
 
                 if !state.facts.isEmpty {
@@ -125,27 +89,6 @@ struct ProfileView: View {
         }
         .sheet(item: $editingFact) { fact in
             ProfileFactSheet(fact: fact, problem: { model.message }) { text in model.edit(fact, text: text) }
-        }
-    }
-
-    private func pasteChangeRow(_ change: ProfilePastePlan.Change) -> some View {
-        let label: String
-        let color: Color
-        switch change.kind {
-        case .newAnswer: label = "Yeni"; color = Theme.completed
-        case .changedAnswer: label = "Değişecek"; color = Theme.warning
-        case .sameAnswer: label = "Aynı"; color = .secondary
-        case .newNote: label = "Yeni not"; color = Theme.completed
-        case .existingNote: label = "Zaten var"; color = .secondary
-        case .newSuggestion: label = "Öneri (onayını bekler)"; color = Theme.accent
-        case .removedNote: label = "Daha önce sildin, eklenmeyecek"; color = .secondary
-        }
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(label + " · " + change.title).font(.caption.bold()).foregroundStyle(color)
-            if let before = change.before, change.kind == .changedAnswer {
-                Text("Önce: " + before).font(.caption).foregroundStyle(Theme.muted)
-            }
-            Text(change.after).font(.footnote)
         }
     }
 
