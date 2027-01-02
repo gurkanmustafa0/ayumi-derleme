@@ -60,6 +60,9 @@ public struct AILedgerShelf {
 
 extension AIBudgetLedger {
 
+    public func holds(_ other: AIBudgetLedger) -> Bool { other.joined(with: self).entries == entries }
+
+
 
     public func joined(with later: AIBudgetLedger) -> AIBudgetLedger {
         var whole = later

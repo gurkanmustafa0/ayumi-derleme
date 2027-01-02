@@ -446,8 +446,17 @@ public struct CoachTurn: Sendable {
         var out: [(line: String, eaten: Bool, ahead: Bool, other: Bool)] = [], open = 0
         let foods = titles.reduce(into: Set<String>()) { $0.formUnion(Self.mealNames($1)) }
         func food(_ w: String) -> Bool { foods.contains { w.hasPrefix($0) } }
+        let named = Set(titles.flatMap { CoachStance.folded($0).split(separator: " ").map(String.init) })
+
+
+
+        func apart(_ w: String) -> Bool {
+            ["yerine", "haric", "haricinde", "disinda", "degil", "degildi", "olmadan", "olmaksizin"].contains(w)
+                || w.range(of: #".m[ae](?:d[ae]n|d[iu]g.*|m[ae]k.*)$"#, options: .regularExpression) != nil && !food(w)
+                || food(w) && !named.contains(w) && w.range(of: #"s[iu]z$"#, options: .regularExpression) != nil
+        }
         func verb(_ w: String) -> Bool {
-            ["var", "yok"].contains(w) || !food(w) && !["simdi", "hadi", "haydi", "kendi", "kendim", "yedi", "yardim", "adim", "tamam"].contains(w)
+            ["var", "yok"].contains(w) || apart(w) || !food(w) && !["simdi", "hadi", "haydi", "kendi", "kendim", "yedi", "yardim", "adim", "tamam"].contains(w)
                 && w.range(of: #".(?:d[iu](?:[mnk]|n[iu]z|l[ae]r)?|[pcskft]t[iu]|t[iu](?:[mk]|n[iu]z|l[ae]r)|[iu]yor.*|m[ae]m|m[ae]z.*|m[ae]y[iu]z|[aeiu]r[iu][mz]|m[iu]s(?:[iu][mz]|t[iu].*|l[ae]r)?|m[ae]l[iu]y.*|[iu]p|ken|[iu]nca|ince)$"#, options: .regularExpression) != nil
         }
         func plain(_ w: String) -> Bool {
@@ -461,9 +470,12 @@ public struct CoachTurn: Sendable {
                 out.append((" " + words.joined(separator: " ") + " ", p.asks, words.contains(where: verb) || words.contains(where: food) && !plain(last)))
                 words = []
             }
-            for w in p.line.split(separator: " ").map(String.init) {
-                words.append(w)
-                if verb(w) { close() }
+            let all = p.line.split(separator: " ").map(String.init)
+            for (i, w) in all.enumerated() {
+
+                let count = w == "yedi" && all.indices.contains(i + 1) && (Self.timeWords.contains { all[i + 1].hasPrefix($0) } || food(all[i + 1]))
+                words.append(w == "yedi" && !count && i > 0 ? "yedirdi" : w)
+                if verb(words[words.count - 1]) { close() }
             }
             close()
             return out
