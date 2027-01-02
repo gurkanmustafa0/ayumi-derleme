@@ -1,0 +1,42 @@
+durum 4 · ekran (440.0, 956.0)
+kaydırıldı [220.0, 800.0, 220.0, 300.0]
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+1	52,100	Vazgeç
+düğme	52,100	Vazgeç
+yazı	220,99	Plan ayarları
+1	388,100	Kaydet
+düğme	388,100	Kaydet
+yazı	220,72	SABİT ZAMANLAR
+yazı	220,116	Okul, staj, iş gibi zamanlara iş planlanmaz. Değişiklikler “Kaydet” ile birlikte kaydedilir.
+yazı	220,160	SAAT TERCİHLERİ
+anahtar	220,201	Saat tercihlerini kullan = 1
+yazı	123,201	Saat tercihlerini kullan
+anahtar	376,201	 = 1
+düğme	220,245	Uyandıktan sonra boşluk, 30 dk = 30 dk
+yazı	133,245	Uyandıktan sonra boşluk
+yazı	368,245	30 dk
+yazı	220,316	Spor günün her saatinde olabilir, en geç 00:00'da biter. Bateri de öyle, en geç 20:00'de biter. Akşam yemeği acıkınca: planda yeri ayrılır ama saati yazmaz, bildirimi gelmez. Sabit saatlere ve kilitli işlere dokunulmaz. Yeni planlarda geçerli.
+yazı	220,384	TAKVİM
+43	54,425	Takvim
+yazı	220,425	Bağlı değil.
+düğme	220,469	Takvimi bağla
+yazı	220,556	Seçili takvimlerdeki etkinlikler yeni planlarda meşgul saat olur; kabul ettiğin plan kendiliğinden kaymaz. Koç ve Claude yalnız “Meşgul 14:00–15:30” görür, başlıkları görmez (açarsan görür). Takvime yalnız senin seçtiğin işler, “Ayumi” adlı ayrı takvime yazılır: iCloud Takvim açıksa iCloud’da (diğer cihazlarında da görünür), değilse yalnız bu cihazda. Diğer takvimlerine dokunulmaz.
+yazı	220,640	SABİT ZAMAN EKLE
+düğme	378,692	Hazır adlardan seç
+43	378,692	Yukarı Ve Aşağı Köşeli Ayraç
+düğme	220,747	Başlangıç, 08:00 = 08:00
+yazı	76,747	Başlangıç
+yazı	367,747	08:00
+düğme	220,791	Bitiş, 12:00 = 12:00
+yazı	56,791	Bitiş
+yazı	367,791	12:00
+43	54,835	Yinele 1
+yazı	87,835	Tekrar
+düğme	221,835	Tekrar, Yalnız bugün
+yazı	334,835	Yalnız bugün
+düğme	220,879	[kapalı] Ekle
+1	422,514	Düşey sarma çubuğu, 2 sayfa = %100
+1	422,514	Düşey sarma çubuğu, 2 sayfa = %100
