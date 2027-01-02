@@ -233,7 +233,7 @@ struct TUSLibraryPage: View {
 
 
 
-                    link(.roadmap, "Turlar ve hafıza haritası", "map", nil)
+                    link(.roadmap, "TUS yol haritası", "map", nil)
                     Divider().padding(.leading, 66)
                     link(.contentGoal, "İçerik hedefi", "flag", nil)
                     Divider().padding(.leading, 66)
