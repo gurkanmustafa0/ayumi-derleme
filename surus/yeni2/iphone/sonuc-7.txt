@@ -1,0 +1,54 @@
+durum 4 · ekran (440.0, 956.0)
+yeniden açıldı ["AYUMI_FRESH": "1", "AYUMI_SHOT": "tus-raf"]
+beklendi
+dokunuldu: Kapat
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	33,84	TUS
+1	404,84	Kitaplarım menüsü
+düğme	404,84	Kitaplarım menüsü
+43	404,84	Daha Fazla
+yazı	100,130	Kitaplarım
+yazı	40,182	Şimdi
+düğme	220,258	Farmakoloji, İlerleme, 13 sa 11 dk video kaldı = %41
+yazı	88,233	Farmakoloji
+43	400,236	İleri
+1	220,261	İlerleme = %41
+yazı	111,284	13 sa 11 dk video kaldı
+düğme	220,335	Devam et
+43	179,335	Oynat
+yazı	220,335	Devam et
+yazı	58,410	Sıradakiler
+düğme	220,457	Mikrobiyoloji, 18 sa 40 dk
+yazı	83,456	Mikrobiyoloji
+yazı	343,456	18 sa 40 dk
+43	400,456	İleri
+düğme	220,511	Biyokimya, 9 sa 20 dk
+yazı	74,511	Biyokimya
+yazı	348,511	9 sa 20 dk
+43	400,511	İleri
+düğme	220,565	Anatomi, Başlanmadı
+yazı	67,565	Anatomi
+yazı	344,565	Başlanmadı
+43	400,565	İleri
+yazı	49,623	Dolanlar
+düğme	220,669	Patoloji, Bitti
+yazı	63,669	Patoloji
+43	375,669	Bitti
+43	400,669	İleri
+yazı	67,727	Soru kitapları
+düğme	220,773	Farmakoloji Soru, 40 / 200
+yazı	99,773	Farmakoloji Soru
+yazı	355,773	40 / 200
+43	400,773	İleri
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
