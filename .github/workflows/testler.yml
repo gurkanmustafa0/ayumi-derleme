@@ -21,8 +21,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: iphone-akis, device: 'iPhone 16 Pro', only: '-only-testing:MyappUITests/JourneyUITests/testASentPhotoIsSeenAndStays -only-testing:MyappUITests/JourneyUITests/testAFixedHourIsTakenAwayAndComesBack -only-testing:MyappUITests/JourneyUITests/testAWeeklyFixedHourComesBackWithItsMark' }
-          - { id: ipad-akis, device: 'iPad Pro 11', only: '-only-testing:MyappUITests/JourneyUITests/testASentPhotoIsSeenAndStays -only-testing:MyappUITests/JourneyUITests/testAFixedHourIsTakenAwayAndComesBack -only-testing:MyappUITests/JourneyUITests/testAWeeklyFixedHourComesBackWithItsMark' }
+          - { id: iphone-akis, device: 'iPhone 16 Pro', only: '-only-testing:MyappUITests/JourneyUITests' }
+          - { id: ipad-akis, device: 'iPad Pro 11', only: '-only-testing:MyappUITests/JourneyUITests' }
+          - { id: iphone-diger, device: 'iPhone 16 Pro', only: '-only-testing:MyappUITests/List26UITests -only-testing:MyappUITests/NavigationUITests -only-testing:MyappUITests/Stage26UITests' }
+          - { id: ipad-diger, device: 'iPad Pro 11', only: '-only-testing:MyappUITests/List26UITests -only-testing:MyappUITests/NavigationUITests -only-testing:MyappUITests/Stage26UITests' }
     steps:
       - uses: actions/checkout@v4
       - name: Build
