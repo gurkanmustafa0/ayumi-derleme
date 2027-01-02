@@ -635,11 +635,11 @@ final class CoachScreenModel {
 
     private func settleRecoveredBills(_ kept: [CoachKeptReply]) {
         guard !kept.isEmpty else { return }
-        let latest = Self.savedLedger(.live) ?? ledger
+        let disk = Self.savedLedger(.live), latest = disk?.joined(with: ledger) ?? ledger
         var copy = latest
         copy.recoverAfterRestart()
         for reply in kept { copy.settle(kept: reply.bills) }
-        if copy != latest { _ = CoachVault.saveLedger(copy, .live) }
+        if disk?.holds(copy) != true { _ = CoachVault.saveLedger(copy, .live) }
         ledger = copy
     }
 
@@ -1456,7 +1456,9 @@ final class CoachScreenModel {
 
     var used: Money { ledger.known(month: month) }
     var usedLine: String {
-        !isRehearsal && CoachVault.ledgerIsPartial() ? "en az \(used); eski kayıt okunamadı" : used.description
+        guard !isRehearsal else { return used.description }
+        if CoachVault.ledgerIsPartial() { return "en az \(used); eski kayıt okunamadı" }
+        return ledger.entries.isEmpty || Self.savedLedger(.live)?.holds(ledger) == true ? used.description : "\(used); son harcama kaydedilemedi"
     }
 
     var unknownEntries: [AIBudgetLedger.Entry] { ledger.entries.filter { $0.state == .unknown } }
@@ -1484,13 +1486,26 @@ final class CoachScreenModel {
 
 
 
+    private func keepUnsavedSpending() {
+        guard !isRehearsal, !isSending, !CoachReplyStore.busy, !ledger.entries.isEmpty,
+              Self.savedLedger(.live)?.holds(ledger) != true else { return }
+        let whole = Self.savedLedger(.live)?.joined(with: ledger) ?? ledger
+        _ = CoachVault.saveLedger(whole, .live)
+        ledger = whole
+    }
+
+
+
     private func refreshLiveLedger() -> Bool {
         guard !isRehearsal else { return true }
         guard !CoachReplyStore.busy else {
             chatNotice = "Başka bir pencerede yanıt bekleniyor. İstek bitince tekrar dene."
             return false
         }
-        if let saved = Self.savedLedger(.live), saved != ledger { ledger = Self.openLedger(.live) }
+
+
+
+        if let saved = Self.savedLedger(.live), saved != ledger { ledger = Self.openLedger(.live).joined(with: ledger) }
         return true
     }
 
@@ -2496,6 +2511,7 @@ final class CoachScreenModel {
 
 
     func bringBackKeptReplies() {
+        keepUnsavedSpending()
         guard chatsProblem == nil, !isRehearsal, !broughtBack, !isSending, pending == nil else { return }
         guard chatSnapshotIsCurrent() else { return }
         guard !CoachReplyStore.busy, Self.liveAttempts.isEmpty else {
