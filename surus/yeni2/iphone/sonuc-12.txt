@@ -1,0 +1,32 @@
+durum 4 · ekran (440.0, 956.0)
+yeniden açıldı ["AYUMI_SHOT": "tus-soru-kitabi", "AYUMI_FRESH": "1"]
+beklendi
+dokunuldu: Kapat
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	55,84	Kitaplarım
+yazı	151,130	Farmakoloji Soru
+yazı	108,208	Çözülen soru, 40 / 200
+yazı	85,186	Çözülen soru
+yazı	108,219	40 / 200
+1	220,258	İlerleme = %20
+düğme	220,302	Devam et
+43	175,302	Oynat
+yazı	220,302	Devam et
+yazı	220,383	BÖLÜMLER
+düğme	220,425	Otonom sinir sistemi, 40 / 200
+yazı	117,425	Otonom sinir sistemi
+yazı	370,425	40 / 200
+düğme	220,504	Kitap bilgileri
+yazı	89,504	Kitap bilgileri
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+1	422,489	Düşey sarma çubuğu, 1 sayfa = %0
+22	220,914	Sekme Çubuğu
+düğme	44,898	Bugün
+düğme	132,898	TUS
+43	131,891	Kitap Rafı
+düğme	220,898	Yaşam
+düğme	308,898	İlerleme
+düğme	396,898	Koç
