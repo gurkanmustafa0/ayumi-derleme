@@ -239,6 +239,20 @@ extension CoachPilotState {
 
 
 
+    public func plannedRows(on day: LocalDay) -> [(row: AheadPlan.Row, weekly: Bool)] {
+        let own = aheadRows(on: day), kept = Set(fixedBlocks(on: day).map(\.id))
+        let weekly = weeklyFixed(on: day).filter { kept.contains($0.id) }.map {
+            AheadPlan.Row(id: $0.id, title: $0.title, minutes: $0.end - $0.start, start: $0.start, fixed: true, editable: false, isStudy: false)
+        }
+        let all = weekly.map { (row: $0, weekly: true) } + own.map { (row: $0, weekly: false) }
+        return all.enumerated().sorted { a, b in
+            let x = a.element.row.start ?? Int.max, y = b.element.row.start ?? Int.max
+            return x != y ? x < y : a.offset < b.offset
+        }.map(\.element)
+    }
+
+
+
     public func aheadItem(_ id: UUID, on day: LocalDay) -> AheadPlan.Item? {
         guard DayIntent.isAheadTaskID(id) else { return nil }
         let r = record(for: day)

@@ -117,7 +117,7 @@ final class CalendarLink {
         guard isAvailable else { return "Bu özellik TestFlight sürümünde çalışır." }
         switch authorization {
         case .fullAccess:
-            guard reading else { return "Okuma kapalı. Plana meşgul saat eklemek için “Takvimi bağla”." }
+            guard reading else { return "Kapalı." }
             let time = lastRead.map { " · son okuma " + $0.formatted(date: .omitted, time: .shortened) } ?? ""
             return "Bağlı · bugün \(todayCount) etkinlik" + time
         case .denied, .restricted:
@@ -165,6 +165,11 @@ final class CalendarLink {
         guard await ensureAccess() else { return }
         reading = true
         UserDefaults.standard.set(true, forKey: Self.readingKey)
+
+
+
+        excluded = []
+        UserDefaults.standard.removeObject(forKey: Self.excludedKey)
         message = nil
         refresh()
     }
@@ -176,14 +181,6 @@ final class CalendarLink {
         UserDefaults.standard.set(false, forKey: Self.readingKey)
         todayCount = 0
         onEvents?([])
-    }
-
-    func isIncluded(_ id: String) -> Bool { !excluded.contains(id) }
-
-    func setIncluded(_ id: String, _ on: Bool) {
-        if on { excluded.remove(id) } else { excluded.insert(id) }
-        UserDefaults.standard.set(excluded.sorted(), forKey: Self.excludedKey)
-        refresh()
     }
 
 
@@ -259,7 +256,9 @@ final class CalendarLink {
         guard !chosen.isEmpty else { return [] }
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: chosen)
         return store.events(matching: predicate).filter {
-                !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: own, marker: $0.url)
+
+                $0.availability != .free
+                    && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: own, marker: $0.url)
                     && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: previous, marker: $0.url)
                     && !CalendarOwnCalendar.isExport(calendarID: $0.calendar?.calendarIdentifier, verifiedID: adoptable, marker: $0.url)
             }.prefix(limit).map {
@@ -777,21 +776,14 @@ struct CalendarSettingsSection: View {
             if let link {
                 Label(link.statusLine, systemImage: "calendar")
                     .foregroundStyle(Theme.muted)
-                if link.isAvailable && !(link.reading && link.hasFullAccess) {
-                    Button("Takvimi bağla") { Task { await link.connect() } }
+                if link.isAvailable {
+                    Toggle("Takvimimi plana kat", isOn: Binding(get: { link.reading && link.hasFullAccess }, set: { on in
+                        if on { Task { await link.connect() } } else { link.disconnect() }
+                    }))
                 }
                 if link.reading && link.hasFullAccess {
-                    ForEach(link.calendars) { c in
-                        Toggle(isOn: Binding(get: { link.isIncluded(c.id) }, set: { link.setIncluded(c.id, $0) })) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(c.title)
-                                if !c.source.isEmpty { Text(c.source).font(.caption).foregroundStyle(Theme.muted) }
-                            }
-                        }
-                    }
                     Toggle("Başlıkları koça göster", isOn: Binding(get: { link.showTitlesToCoach },
                                                                     set: { link.showTitlesToCoach = $0 }))
-                    Button("Bağlantıyı kes", role: .destructive) { link.disconnect() }
                 }
                 if let question = link.adoptionQuestion {
                     Text(question.prompt).font(.footnote)
@@ -806,7 +798,7 @@ struct CalendarSettingsSection: View {
         } header: {
             Text("Takvim")
         } footer: {
-            Text("Seçili takvimlerdeki etkinlikler yeni planlarda meşgul saat olur; kabul ettiğin plan kendiliğinden kaymaz. Koç ve Claude yalnız “Meşgul 14:00–15:30” görür, başlıkları görmez (açarsan görür). Takvime yalnız senin seçtiğin işler, “Ayumi” adlı ayrı takvime yazılır: iCloud Takvim açıksa iCloud’da (diğer cihazlarında da görünür), değilse yalnız bu cihazda. Diğer takvimlerine dokunulmaz.")
+            Text("Takvimindeki etkinliklerin saatine iş konmaz. Koç başlıkları ancak izin verirsen görür.")
         }
     }
 }

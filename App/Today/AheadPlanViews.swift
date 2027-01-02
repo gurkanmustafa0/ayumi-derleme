@@ -33,12 +33,14 @@ struct AheadPlanSection: View {
 
     var body: some View {
         let rows: [AheadPlan.Row] = plans.aheadRows(on: day)
+
+        let shown = plans.state?.plannedRows(on: day) ?? []
         VStack(alignment: .leading, spacing: 8) {
             Label("Planlanan", systemImage: "calendar.badge.plus").font(.subheadline.weight(.semibold))
-            if rows.isEmpty {
+            if shown.isEmpty {
                 Text("Bu gün için henüz plan yok.").font(.subheadline).foregroundStyle(Theme.muted)
             }
-            ForEach(rows, id: \.id) { row in rowView(row) }
+            ForEach(shown, id: \.row.id) { item in rowView(item.row, weekly: item.weekly) }
             #if canImport(EventKit)
             let lines: [FutureDayCalendar.Line] = FutureDayCalendar.lines(calendarEvents, day: day, rows: rows,
                                                                           lifeEventIDs: lifeEventIDs,
@@ -49,8 +51,6 @@ struct AheadPlanSection: View {
                 Label("Plan ekle", systemImage: "plus")
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
-            Text("Planlanan iş yapılmış sayılmaz; o gün Bugün'de işaretlersin. TUS süresi öneridir: günün hedefi o gün planı onaylayınca oluşur. Takvime yalnız sen “Takvime yaz” dersen yazılır.")
-                .font(.caption).foregroundStyle(Theme.muted)
             #if canImport(EventKit)
             if let message = link?.message {
                 Text(message).font(.footnote).foregroundStyle(Theme.muted)
@@ -87,7 +87,7 @@ struct AheadPlanSection: View {
     }
     #endif
 
-    @ViewBuilder private func rowView(_ row: AheadPlan.Row) -> some View {
+    @ViewBuilder private func rowView(_ row: AheadPlan.Row, weekly: Bool) -> some View {
         let line: String = Self.line(row)
         if row.editable {
             HStack(alignment: .top, spacing: 4) {
@@ -107,7 +107,7 @@ struct AheadPlanSection: View {
                 #endif
             }
         } else {
-            Text(line + " · bu gün için kayıtlı").font(.subheadline).foregroundStyle(Theme.muted)
+            Text(line + (weekly ? " · her hafta" : " · bu gün için kayıtlı")).font(.subheadline).foregroundStyle(Theme.muted)
         }
     }
 
