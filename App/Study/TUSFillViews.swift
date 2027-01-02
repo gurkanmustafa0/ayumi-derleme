@@ -85,13 +85,9 @@ struct TUSFillSection: View {
 
     let held: Bool
     let recalls: [RecordID: RecallRating]
-    let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
 
-    var startVideo: ((UUID, UUID?) -> Void)? = nil
 
-    var showTimer: (() -> Void)? = nil
-
-    @State private var editing: TUSChapterRef?
+    let open: @MainActor (TUSChapterRef) -> Void
 
     var body: some View {
         if let day = TUSFill.day(), let progress = TUSFill.progress(workspace, on: day),
@@ -112,7 +108,7 @@ struct TUSFillSection: View {
         if !book.chapters.isEmpty {
             Section {
                 ForEach(book.chapters) { c in
-                    Button { editing = TUSChapterRef(id: c.id.rawValue) } label: {
+                    Button { open(TUSChapterRef(id: c.id.rawValue, source: source)) } label: {
                         HStack(spacing: 10) {
                             Text(c.title).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
                             Spacer(minLength: 8)
@@ -124,10 +120,6 @@ struct TUSFillSection: View {
                     .accessibilityAddTraits(.isButton)
                 }
             } header: { Text("Bölümler").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted).textCase(nil) }
-            .sheet(item: $editing) { ref in
-                TUSChapterFillEditor(workspace: workspace, source: source, chapter: ref.id, commit: commit,
-                                     startVideo: startVideo, showTimer: showTimer)
-            }
         }
     }
 
@@ -160,7 +152,7 @@ struct TUSFillSection: View {
     }
 }
 
-struct TUSChapterRef: Identifiable, Hashable { let id: UUID }
+struct TUSChapterRef: Identifiable, Hashable { let id: UUID; let source: UUID }
 
 
 

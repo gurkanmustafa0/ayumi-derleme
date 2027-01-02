@@ -745,9 +745,7 @@ struct TUSBookDetail: View {
     let source: UUID
     let commit: @MainActor (_ change: (inout PilotStudyWorkspace) throws -> Void) -> Bool
 
-    var startVideo: ((UUID, UUID?) -> Void)? = nil
-
-    var showTimer: (() -> Void)? = nil
+    let openChapter: @MainActor (TUSChapterRef) -> Void
     let primary: TUSBookAction
 
 
@@ -784,7 +782,7 @@ struct TUSBookDetail: View {
         }
         TUSFillSection(workspace: workspace, source: source, held: held,
                        recalls: held ? [:] : Self.recalls(StudyBookHistory.make(facts, source: book.id)),
-                       commit: commit, startVideo: startVideo, showTimer: showTimer)
+                       open: openChapter)
         Section {
             NavigationLink("Kitap bilgileri", value: StudyPilotPage.bookInfo(source))
                 .accessibilityIdentifier("book-info")

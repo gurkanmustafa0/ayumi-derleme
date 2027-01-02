@@ -100,6 +100,8 @@ struct StudyPilotView: View {
 
     @State private var bulkPackage: StudyBookDelivery?
 
+    @State private var chapterOpen: TUSChapterRef?
+
     @State private var bookPackage: TUSBookPackageRef?
 
 
@@ -133,7 +135,15 @@ struct StudyPilotView: View {
 
 
     var body: some View {
-        withSheets(withChanges(screen))
+        withChapterSheet(withSheets(withChanges(screen)))
+    }
+
+    private func withChapterSheet<V: View>(_ content: V) -> some View {
+        content.sheet(item: $chapterOpen) { ref in
+            TUSChapterFillEditor(workspace: workspace, source: ref.source, chapter: ref.id, commit: { commit($0) },
+                                 startVideo: { source, chapter in startBook(source, phase: .video, topic: chapter) },
+                                 showTimer: { path = [] })
+        }
     }
 
     private func withSheets<V: View>(_ content: V) -> some View {
@@ -338,8 +348,7 @@ struct StudyPilotView: View {
             case .mockExams: TUSMockExamSection(workspace: workspace)
             case .book(let id):
                 TUSBookDetail(workspace: workspace, source: id, commit: { commit($0) },
-                              startVideo: { source, chapter in startBook(source, phase: .video, topic: chapter) },
-                              showTimer: { path = [] },
+                              openChapter: { chapterOpen = $0 },
                               primary: bookAction(id))
             case .bookInfo(let id):
                 TUSBookInfo(workspace: workspace, source: id, commit: { commit($0) }, removed: { title in

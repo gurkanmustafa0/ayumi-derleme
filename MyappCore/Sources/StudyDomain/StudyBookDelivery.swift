@@ -689,6 +689,7 @@ private struct Parser {
 
 
 
+
     static func merge(_ videos: [PilotFillStage.Video], _ written: [D.VideoNote],
                       makeID: () -> UUID) -> (videos: [PilotFillStage.Video], did: [VideoMerge]) {
         func name(_ title: String?) -> String? { title.map(D.key) }
@@ -704,7 +705,7 @@ private struct Parser {
             let lines = open.filter { name(written[$0].title) == key }
             let there = free.filter { name(videos[$0].title) == key }
             let watched = there.filter { videos[$0].watched != nil }.count
-            guard lines.count == there.count, there.count == 1 || watched == 0 || watched == there.count else { continue }
+            guard lines.count == there.count, there.count == 1 || watched == 0 else { continue }
             for (n, i) in zip(lines, there) {
                 let old = videos[i]
                 result[i] = PilotFillStage.Video(id: old.id, title: old.title, minutes: written[n].minutes, watched: old.watched)
