@@ -61,7 +61,7 @@ public struct AILedgerShelf {
 extension AIBudgetLedger {
 
 
-    func joined(with later: AIBudgetLedger) -> AIBudgetLedger {
+    public func joined(with later: AIBudgetLedger) -> AIBudgetLedger {
         var whole = later
         whole.take(entries, latest: latestMonth, trusted: trustedMonth)
         return whole

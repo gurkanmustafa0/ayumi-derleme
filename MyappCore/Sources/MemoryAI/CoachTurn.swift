@@ -438,25 +438,34 @@ public struct CoachTurn: Sendable {
 
 
 
-    private var meals: [(line: String, eaten: Bool, ahead: Bool, other: Bool)] {
+
+
+
+
+    private func meals(_ titles: [String]) -> [(line: String, eaten: Bool, ahead: Bool, other: Bool)] {
         var out: [(line: String, eaten: Bool, ahead: Bool, other: Bool)] = [], open = 0
-
-
-        let verb = #"^(?!(?:kendi|yard|ad)[iu]?m$).+(?:d[iu][mk]|t[iu][mk]|[^ ][iu]p|ken|m[iu]s(?:[iu]m|t[iu]m)?)$"#
+        let foods = titles.reduce(into: Set<String>()) { $0.formUnion(Self.mealNames($1)) }
+        func food(_ w: String) -> Bool { foods.contains { w.hasPrefix($0) } }
+        func verb(_ w: String) -> Bool {
+            ["var", "yok"].contains(w) || !food(w) && !["simdi", "hadi", "haydi", "kendi", "kendim", "yedi", "yardim", "adim", "tamam"].contains(w)
+                && w.range(of: #".(?:d[iu](?:[mnk]|n[iu]z|l[ae]r)?|[pcskft]t[iu]|t[iu](?:[mk]|n[iu]z|l[ae]r)|[iu]yor.*|m[ae]m|m[ae]z.*|m[ae]y[iu]z|[aeiu]r[iu][mz]|m[iu]s(?:[iu][mz]|t[iu].*|l[ae]r)?|m[ae]l[iu]y.*|[iu]p|ken|[iu]nca|ince)$"#, options: .regularExpression) != nil
+        }
+        func plain(_ w: String) -> Bool {
+            food(w) || w.first?.isNumber == true || w.count < 3 || Self.ones[w] != nil || Self.timeWords.contains { w.hasPrefix($0) }
+                || ["yarim", "kalori", "kcal", "bardak", "dilim", "kasik", "avuc", "bugun", "iste"].contains(w)
+        }
         let parts = pieces.flatMap { p -> [(line: String, asks: Bool, did: Bool)] in
-            var out: [(line: String, asks: Bool, did: Bool)] = [], words: [Substring] = []
+            var out: [(line: String, asks: Bool, did: Bool)] = [], words: [String] = []
             func close() {
-                let last = words.last.map(String.init) ?? ""
-                let did = last.range(of: verb, options: .regularExpression) != nil || words.contains { ["var", "yok", "vardi", "kaldi", "bitti"].contains($0) }
-                if !words.isEmpty { out.append((" " + words.joined(separator: " ") + " ", p.asks, did)) }
+                guard let last = words.last else { return }
+                out.append((" " + words.joined(separator: " ") + " ", p.asks, words.contains(where: verb) || words.contains(where: food) && !plain(last)))
                 words = []
             }
-            for w in p.line.split(separator: " ") {
+            for w in p.line.split(separator: " ").map(String.init) {
                 words.append(w)
-                if ["var", "yok"].contains(w) || String(w).range(of: verb, options: .regularExpression) != nil { close() }
+                if verb(w) { close() }
             }
             close()
-            if out.count == 1, p.did { out[0].did = true }
             return out
         }
         for p in parts {
@@ -480,20 +489,20 @@ public struct CoachTurn: Sendable {
     }
 
     private static func mealNames(_ title: String) -> Set<String> {
-        let time = ["saba", "ogle", "aksa", "gece", "kahv", "yeme", "ogun", "porsi", "pors", "bugu", "taba", "adet", "gram", "dili", "tane", "kase", "bard"]
-        return Set(CoachStance.folded(title).split(separator: " ").filter { $0.count > 2 }.map { String($0.prefix(4)) }).subtracting(time)
+        Set(CoachStance.folded(title).split(separator: " ").filter { $0.count > 2 }.map { String($0.prefix(4)) }).subtracting(timeWords)
     }
+    private static let timeWords: Set<String> = ["saba", "ogle", "aksa", "gece", "kahv", "yeme", "ogun", "porsi", "pors", "bugu", "taba", "adet", "gram", "dili", "tane", "kase", "bard"]
 
 
 
 
-    private func tellings(_ names: Set<String>) -> Int {
+    private func tellings(_ names: Set<String>, of titles: [String]) -> Int {
         func slots(_ line: String) -> Set<Int> {
             Set([(" sabah", 1), (" kahvalti", 1), (" ogle", 2), (" ikindi", 3), (" aksam", 4), (" gece", 5)].filter { line.contains($0.0) }.map(\.1))
         }
 
 
-        let said = meals, ate = said.contains(where: \.eaten), all = said.map { (line: $0.line, counts: ate ? $0.eaten : !$0.ahead) }
+        let said = meals(titles), ate = said.contains(where: \.eaten), all = said.map { (line: $0.line, counts: ate ? $0.eaten : !$0.ahead) }
         func times(_ i: Int) -> Int {
             var at = slots(all[i].line), j = i - 1
 
@@ -513,8 +522,8 @@ public struct CoachTurn: Sendable {
 
     private func outnumbers(_ title: String, of titles: [String]) -> Bool {
         let names = Self.mealNames(title)
-        if names.isEmpty { return titles.count > max(1, tellings([])) }
-        return names.contains { food in titles.filter { Self.mealNames($0).contains(food) }.count > max(1, tellings([food])) }
+        if names.isEmpty { return titles.count > max(1, tellings([], of: titles)) }
+        return names.contains { food in titles.filter { Self.mealNames($0).contains(food) }.count > max(1, tellings([food], of: titles)) }
     }
 
 
@@ -524,7 +533,7 @@ public struct CoachTurn: Sendable {
     public func saysEaten(_ title: String, of titles: [String]) -> Bool {
         guard CoachPrompt.reportsIntake(raw) else { return false }
         let names = Self.mealNames(title)
-        let named = meals.filter { p in names.contains { p.line.contains(" " + $0) } }
+        let named = meals(titles).filter { p in names.contains { p.line.contains(" " + $0) } }
         return !named.isEmpty && named.allSatisfy(\.eaten) && !outnumbers(title, of: titles) && wrote(names)
     }
 
@@ -546,13 +555,13 @@ public struct CoachTurn: Sendable {
 
 
 
-        let said = meals, short = !said.contains(where: \.other)
+        let said = meals(titles), short = !said.contains(where: \.other)
         let foods = named.isEmpty ? [""] : Array(named)
         guard foods.allSatisfy({ food in short || said.contains { $0.eaten && (food.isEmpty || $0.line.contains(" " + food)) } }) else { return no }
-        if !meals.contains(where: \.ahead) {
+        if !said.contains(where: \.ahead) {
             return outnumbers(title, of: titles) ? "Bir öğün yazdın ama burada birden çok kayıt var; doğru olanı işaretle." : nil
         }
-        let of = meals.filter { p in named.contains { p.line.contains(" " + $0) } }
+        let of = said.filter { p in named.contains { p.line.contains(" " + $0) } }
         return c.kind == .addRecipeMeal && !of.isEmpty && of.allSatisfy(\.eaten) && !outnumbers(title, of: titles) ? nil : no
     }
 

@@ -45,24 +45,25 @@ final class StudyFocusRunner {
 
     func run(_ step: StudyFocusLink.Step) {
         problem = nil
-        Task { @MainActor in await open(step) }
+        Task { @MainActor in await open(step, run: nil) }
     }
 
     private func send() {
         problem = nil
         sending?.cancel()
+        let run = UUID()
         sending = Task { @MainActor in
 
 
             try? await Task.sleep(nanoseconds: 700_000_000)
-            guard !Task.isCancelled, let step = hold.leaves(inFront: UIApplication.shared.applicationState == .active) else { return }
-            if await !open(step) { hold.came(back: .failed(step)) }
+            guard !Task.isCancelled, let step = hold.leaves(inFront: UIApplication.shared.applicationState == .active, as: run) else { return }
+            if await !open(step, run: run) { hold.came(back: .failed(step), of: run) }
         }
     }
 
     @discardableResult
-    private func open(_ step: StudyFocusLink.Step) async -> Bool {
-        guard let scheme = Self.scheme, let url = StudyFocusLink.url(step, scheme: scheme) else { return false }
+    private func open(_ step: StudyFocusLink.Step, run: UUID?) async -> Bool {
+        guard let scheme = Self.scheme, let url = StudyFocusLink.url(step, scheme: scheme, run: run) else { return false }
         if await UIApplication.shared.open(url) { return true }
         problem = "Kestirmeler uygulaması açılamadı."
         return false
@@ -71,8 +72,8 @@ final class StudyFocusRunner {
 
 
     func handle(_ url: URL) -> Bool {
-        guard let scheme = Self.scheme, let outcome = StudyFocusLink.outcome(url, scheme: scheme) else { return false }
-        hold.came(back: outcome)
+        guard let scheme = Self.scheme, let (outcome, run) = StudyFocusLink.outcome(url, scheme: scheme) else { return false }
+        hold.came(back: outcome, of: run)
         if let text = StudyFocusLink.text(outcome) { problem = text }
         return true
     }
