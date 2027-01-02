@@ -1,0 +1,22 @@
+durum 4 · ekran (440.0, 956.0)
+yeniden açıldı ["AYUMI_FRESH": "1", "AYUMI_SHOT": "tus-raf"]
+beklendi
+dokunuldu: Kitaplarım menüsü
+beklendi
+bakıldı
+---
+2	220,478	Ayumi
+düğme	307,130	Kaynaklar ve konular
+43	404,130	taşı
+düğme	307,174	Kitap sırası
+43	404,174	sırala
+düğme	307,218	TUS yol haritası
+43	404,218	haritayı göster
+düğme	307,262	İçerik hedefi
+43	404,262	bayrak ekle
+düğme	307,306	Sınav ve süre hedefi
+43	404,306	flag.pattern.checkered
+1	414,218	Düşey sarma çubuğu, 1 sayfa = %0
+1	307,298	Yatay sarma çubuğu, 1 sayfa = %0
+1	414,218	Düşey sarma çubuğu, 1 sayfa = %0
+1	307,298	Yatay sarma çubuğu, 1 sayfa = %0
