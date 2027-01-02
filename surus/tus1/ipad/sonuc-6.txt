@@ -1,0 +1,27 @@
+durum 4 · ekran (834.0, 1210.0)
+HATA bulunamadı: Örnek Dahiliye
+beklendi
+dokunuldu: Kaydet
+beklendi
+---
+2	417,605	Ayumi
+düğme	101,57	TUS
+düğme	35,57	Kenar Çubuğunu Göster
+1	506,57	Filtrele
+düğme	506,57	Filtrele
+43	506,57	Filtrele
+1	550,57	Yanlış ekle
+düğme	550,57	Yanlış ekle
+45	694,57	Not, konu ya da kitap
+43	590,56	Ara
+yazı	123,108	Yanlış defteri
+düğme	417,182	Örnek soru: iki benzer tablo karıştı., Örnek Dahiliye, Karıştırma
+yazı	171,160	Örnek soru: iki benzer tablo karıştı.
+yazı	89,184	Örnek Dahiliye
+yazı	74,206	Karıştırma
+düğme	417,269	Ornek kitapsiz soru, Atanmamış, Diğer · tekrar 5 Ocak
+yazı	113,247	Ornek kitapsiz soru
+yazı	78,270	Atanmamış
+yazı	111,292	Diğer · tekrar 5 Ocak
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
+1	816,634	Düşey sarma çubuğu, 1 sayfa = %0
