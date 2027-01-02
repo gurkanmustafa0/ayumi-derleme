@@ -61,9 +61,18 @@ public struct PilotFillStage: Codable, Equatable, Sendable {
 
 
         public let dayBaseline: Int?
-        public init(minutes: Int, baseline: Int, day: PilotStudyDay, dayBaseline: Int? = nil) {
+
+
+        public let byMarks: Bool?
+
+
+        public let overTyped: Bool?
+        public init(minutes: Int, baseline: Int, day: PilotStudyDay, dayBaseline: Int? = nil,
+                    byMarks: Bool = false, overTyped: Bool = false) {
             self.minutes = minutes; self.baseline = baseline; self.day = day; self.dayBaseline = dayBaseline
+            self.byMarks = byMarks ? true : nil; self.overTyped = overTyped ? true : nil
         }
+        public var isTyped: Bool { byMarks != true }
     }
 
 
@@ -464,13 +473,24 @@ extension PilotStudyWorkspace {
 
 
 
+
+
     public mutating func setRemaining(_ minutes: Int?, source: UUID, chapter: UUID?, on day: LocalDay) throws {
+        var next = self
+        try next.noteRemaining(minutes, source: source, chapter: chapter, on: day)
+        if minutes == nil, let chapter { try next.noteMarks(source, chapter, on: day) }
+        self = next
+    }
+
+    mutating func noteRemaining(_ minutes: Int?, source: UUID, chapter: UUID?, on day: LocalDay,
+                                byMarks: Bool = false, overTyped: Bool = false) throws {
         let progress = try fillProgress(on: day)
         let book = progress.book(RecordID(source))
         let app = chapter.map { c in book?.chapters.first { $0.id.rawValue == c }?.appMinutes ?? 0 } ?? (book?.appMinutes ?? 0)
         let onDay = StudyFillProgress.videoMinutes(on: day, source: source, chapter: chapter, catalog: journal.catalog,
                                                    records: try journal.projection().records)
-        let value = minutes.map { PilotFillStage.Remaining(minutes: $0, baseline: app, day: PilotStudyDay(day), dayBaseline: onDay) }
+        let value = minutes.map { PilotFillStage.Remaining(minutes: $0, baseline: app, day: PilotStudyDay(day), dayBaseline: onDay,
+                                                                  byMarks: byMarks, overTyped: overTyped) }
         try editFill { stage in
             if let chapter { return stage.updatingTopic(chapter) { $0.remaining = value } }
             return stage.updatingBook(source) { $0.remaining = value }

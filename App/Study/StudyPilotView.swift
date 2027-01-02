@@ -1047,7 +1047,7 @@ extension StudyPilotView {
             return "Kitap ya da konu bilgileri geçerli değil. Ad, ders ve sayfa aralıklarını kontrol et."
         case let e as StudyBookRemovalError:
             switch e {
-            case .inUse: return "Bu kitapta kaydın var (süre, tekrar, yanlış ya da hedef), o yüzden silinmez."
+            case .inUse: return "Bu kitapta kaydın var (çalışma, izlenen video, tekrar ya da yanlış), o yüzden silinmez."
             case .unknownBook: return "Kitap bulunamadı; zaten silinmiş olabilir."
             }
         case is PilotBookPlan.Problem:

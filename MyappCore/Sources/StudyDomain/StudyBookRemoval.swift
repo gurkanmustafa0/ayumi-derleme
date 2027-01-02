@@ -4,6 +4,7 @@ import SharedKernel
 public enum StudyBookRemovalError: Error, Equatable, Sendable {
     case unknownBook
 
+
     case inUse
 }
 
@@ -15,7 +16,7 @@ extension PilotStudyWorkspace {
         let catalog = journal.catalog
         guard catalog.sources.contains(where: { $0.id == id }) else { throw StudyBookRemovalError.unknownBook }
         let topics = Set(catalog.topics.filter { $0.sourceID == id }.map(\.id))
-        guard try !isMentioned(topics.union([id])) else { throw StudyBookRemovalError.inUse }
+        guard try !isMentioned(topics.union([id])), !hasFillProgress(id, topics) else { throw StudyBookRemovalError.inUse }
 
         var next = self
         if let plan = bookPlan {
@@ -29,6 +30,17 @@ extension PilotStudyWorkspace {
         try next.updateCatalog(StudyCatalog(sources: catalog.sources.filter { $0.id != id },
                                             topics: catalog.topics.filter { !topics.contains($0.id) }), fillStage: stage)
         self = next
+    }
+
+
+    private func hasFillProgress(_ id: UUID, _ topics: Set<UUID>) -> Bool {
+        guard let stage = fillStage else { return false }
+        if let b = stage.book(id), b.filled != nil || (b.watchedBefore ?? 0) > 0 || b.remaining != nil
+            || b.videoCounts?.contains(where: { ($0.watched ?? 0) > 0 || ($0.watchedToday ?? 0) > 0 }) == true { return true }
+        return stage.topics.contains { t in
+            topics.contains(t.topic) && (t.filled != nil || (t.watchedBefore ?? 0) > 0 || t.remaining != nil
+                || t.videos.contains { $0.watched != nil })
+        }
     }
 
 
