@@ -1,0 +1,46 @@
+Failed to synthesize event: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'
+Element debug description:
+Attributes: TextField, 0x10546ff60, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'
+Element subtree:
+ →TextField, 0x10546ff60, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'
+Path to element:
+ →Application, 0x105293610, pid: 10891, label: 'Ayumi'
+  ↳Window (Main), 0x10546d4e0, {{0.0, 0.0}, {834.0, 1210.0}}
+   ↳Other, 0x10549fdb0, {{0.0, 0.0}, {834.0, 1210.0}}
+    ↳Other, 0x1054547f0, {{0.0, 0.0}, {834.0, 1210.0}}
+     ↳Other, 0x10544b130, {{0.0, 0.0}, {834.0, 1210.0}}
+      ↳Other, 0x10544b7a0, {{0.0, 0.0}, {834.0, 1210.0}}
+       ↳Other, 0x1054a19f0, {{0.0, 0.0}, {834.0, 1210.0}}
+        ↳Other, 0x10546c5f0, {{0.0, 0.0}, {834.0, 1210.0}}
+         ↳Other, 0x10546c710, {{0.0, 0.0}, {834.0, 1210.0}}
+          ↳Other, 0x1054a2ef0, {{0.0, 0.0}, {834.0, 1210.0}}
+           ↳Other, 0x10526da70, {{0.0, 0.0}, {834.0, 1210.0}}
+            ↳Other, 0x10528ed60, {{0.0, 0.0}, {834.0, 1210.0}}
+             ↳Other, 0x1054a9990, {{0.0, 0.0}, {834.0, 1210.0}}
+              ↳Other, 0x1054a83d0, {{0.0, 0.0}, {834.0, 1210.0}}
+               ↳CollectionView, 0x1054a84f0, {{0.0, 0.0}, {834.0, 1210.0}}
+                ↳Cell, 0x1053c0f00, {{20.0, 306.5}, {794.0, 62.0}}
+                 ↳Other, 0x10546fae0, {{20.0, 306.5}, {794.0, 62.0}}
+                  ↳Other, 0x10546fc00, {{20.0, 306.5}, {794.0, 62.0}}
+                   ↳Other, 0x10546fd20, {{20.0, 306.5}, {794.0, 62.0}}
+                    ↳TextField, 0x10546ff60, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'
+Query chain:
+ →Find: Target Application 'com.example.myapp'
+  Output: {
+    Application, 0x10548b830, pid: 10891, label: 'Ayumi'
+  }
+  ↪︎Find: Descendants matching type TextField
+    Output: {
+      TextField, 0x1054b2810, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'
+      TextField, 0x1054b2930, {{650.0, 317.5}, {68.0, 40.0}}, label: 'Yanlış', placeholderValue: 'Yanlış'
+      TextField, 0x1054b2a50, {{726.0, 317.5}, {68.0, 40.0}}, label: 'Boş', placeholderValue: 'Boş'
+      TextField, 0x10529d070, {{40.0, 414.5}, {754.0, 22.0}}, placeholderValue: 'Not', value: Not
+    }
+    ↪︎Find: Elements matching predicate '"Doğru" IN identifiers'
+      Output: {
+        TextField, 0x10528e340, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'
+      }
+      ↪︎Find: First Match
+        Output: {
+          TextField, 0x1054ab250, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'
+        }

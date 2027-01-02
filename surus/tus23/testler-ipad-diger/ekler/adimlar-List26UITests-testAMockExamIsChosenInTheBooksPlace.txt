@@ -1,0 +1,1587 @@
+{
+  "testIdentifier" : "List26UITests/testAMockExamIsChosenInTheBooksPlace()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testAMockExamIsChosenInTheBooksPlace",
+  "testName" : "testAMockExamIsChosenInTheBooksPlace()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2027-01-02 at 06.44.21 PM.mp4",
+              "payloadId" : "0~bb-MoMLt1HI1s5o-sYHhD1cts7NF7s6BJVUtCPwoQPBJtg8uWZ-yLQ1O7_vGQl97q0RqgA80YTA4ROFhb2OW9g==",
+              "timestamp" : 1798915461.475,
+              "uuid" : "AB937492-AC3F-48EE-B8A9-27AF0EDFBE44"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915461.475,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915460.482,
+          "title" : "Start Test at 2027-01-02 18:44:20.482"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915461.476,
+          "title" : "Set Up"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915473.654,
+                  "title" : "Setting up automation session"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915476.245,
+                  "title" : "Wait for com.example.myapp to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915461.505,
+              "title" : "Launch com.example.myapp"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915461.504,
+          "title" : "Open com.example.myapp"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915481.559,
+                  "title" : "Checking existence of `\"Çalışma kaydı ekle\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915481.558,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Çalışma kaydı ekle\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915480.472,
+          "title" : "Waiting 20.0s for \"Çalışma kaydı ekle\" Button to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915486.499,
+          "title" : "Checking existence of `\"Denemeler\" Button`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 06.44.47 PM",
+              "payloadId" : "0~jtJ5s9Xljvb1-NhGkSAWV8apiIWd9NkCOb-UdrV__hia_ZDIhCoCsrQg4MrTB7StGe6fAhWplanrOR5si0zA2w==",
+              "timestamp" : 1798915487.735,
+              "uuid" : "C364F0B9-9711-43D6-8E94-0AF4ABFC8225"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915486.804,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915486.812,
+              "title" : "Find the \"Çalışma kaydı ekle\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915487.006,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915486.85,
+              "title" : "Check for interrupting elements affecting \"plus\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 06.44.47 PM",
+                  "payloadId" : "0~jtJ5s9Xljvb1-NhGkSAWV8apiIWd9NkCOb-UdrV__hia_ZDIhCoCsrQg4MrTB7StGe6fAhWplanrOR5si0zA2w==",
+                  "timestamp" : 1798915487.735,
+                  "uuid" : "C364F0B9-9711-43D6-8E94-0AF4ABFC8225"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915487.735,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915487.225,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915487.737,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915486.803,
+          "title" : "Tap \"Çalışma kaydı ekle\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915489.24,
+                  "title" : "Checking existence of `Button (First Match)`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915489.239,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915488.192,
+          "title" : "Waiting 5.0s for Button (First Match) to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 06.44.50 PM",
+              "payloadId" : "0~ftcdPpb3woaahU3H1I9VTIdIfgnX3By-feiXPPOanulO_58MjGmCC9-jv7vi1-l1U2WfZHUUudTC4RLO8tHXfQ==",
+              "timestamp" : 1798915490.002,
+              "uuid" : "0773F749-5A4A-4677-8966-56D80103C975"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915489.379,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915489.381,
+              "title" : "Find the Button (First Match)"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915489.649,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915489.53,
+              "title" : "Check for interrupting elements affecting \"Kitap, Atanmamış\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 06.44.50 PM",
+                  "payloadId" : "0~ftcdPpb3woaahU3H1I9VTIdIfgnX3By-feiXPPOanulO_58MjGmCC9-jv7vi1-l1U2WfZHUUudTC4RLO8tHXfQ==",
+                  "timestamp" : 1798915490.002,
+                  "uuid" : "0773F749-5A4A-4677-8966-56D80103C975"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915490.002,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915489.685,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915490.004,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915489.379,
+          "title" : "Tap Button (First Match)"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915491.689,
+                  "title" : "Checking existence of `\"Deneme\" Button`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915491.688,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Deneme\" Button`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915490.646,
+          "title" : "Waiting 5.0s for \"Deneme\" Button to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 06.44.52 PM",
+              "payloadId" : "0~Z9aKlZJlX5lHLvU0ajWiUBTB-M8HTlXhWHpe3IoJQBbMRhhSJjGZQCcr3qRin2ylSk8lUjBHo6Qxb_WkyAB0og==",
+              "timestamp" : 1798915492.255,
+              "uuid" : "16ED3838-3ACB-4F9C-BCD6-2DF8ACC09A0E"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915491.798,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915491.805,
+              "title" : "Find the \"Deneme\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915491.92,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915491.861,
+              "title" : "Check for interrupting elements affecting \"Deneme\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 06.44.52 PM",
+                  "payloadId" : "0~Z9aKlZJlX5lHLvU0ajWiUBTB-M8HTlXhWHpe3IoJQBbMRhhSJjGZQCcr3qRin2ylSk8lUjBHo6Qxb_WkyAB0og==",
+                  "timestamp" : 1798915492.255,
+                  "uuid" : "16ED3838-3ACB-4F9C-BCD6-2DF8ACC09A0E"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915492.255,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915491.954,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915492.257,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915491.798,
+          "title" : "Tap \"Deneme\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915493.758,
+                  "title" : "Checking existence of `\"Doğru\" TextField`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915493.758,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Doğru\" TextField`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915492.75,
+          "title" : "Waiting 5.0s for \"Doğru\" TextField to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 06.44.54 PM",
+              "payloadId" : "0~r2FCcJ80PoW6i4yKfAogEVYUjhuZO8oPBT6pqcJ8Jivh2HZ6Elr3j0CnO9Zj1EVTZxfguWdI3M1A2IQekhUVbA==",
+              "timestamp" : 1798915494.688,
+              "uuid" : "FBCCABA6-B367-4214-8B54-C174EFE84BC1"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915493.992,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915493.999,
+              "title" : "Find the \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915494.288,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915494.21,
+              "title" : "Check for interrupting elements affecting \"Doğru\" TextField"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 06.44.54 PM",
+                  "payloadId" : "0~r2FCcJ80PoW6i4yKfAogEVYUjhuZO8oPBT6pqcJ8Jivh2HZ6Elr3j0CnO9Zj1EVTZxfguWdI3M1A2IQekhUVbA==",
+                  "timestamp" : 1798915494.688,
+                  "uuid" : "FBCCABA6-B367-4214-8B54-C174EFE84BC1"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915494.688,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915494.318,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915494.69,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915493.992,
+          "title" : "Tap \"Doğru\" TextField"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Doğru\" TextField`_0_2AB93126-741D-4266-BB01-BCBC1F8AD986.txt",
+              "payloadId" : "0~dmFbKdEBX_kOqwgdSc1yOptoi6Cm60eXrXVFQENkUvnNjrnimpdY-iiSDnk0UP4C0NAKRLXqx_SEidIUKATPDQ==",
+              "timestamp" : 1798915512.782,
+              "uuid" : "74D49D23-F2C0-4BCB-8BC6-5B99E1C41110"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 06.45.12 PM",
+              "payloadId" : "0~cISDbzEPCNG4fzZ9F8zJIxE4KNtkBb0rv8QWVDqHFbqDvvo5q-sd-Ha4DMayuv4TXiJfkDGz4CiNDha7n1XuYA==",
+              "timestamp" : 1798915512.783,
+              "uuid" : "4E040C26-4A6A-4B3F-B892-FDEE5E4B68E4"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915512.099,
+              "title" : "Find the \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915512.522,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915512.598,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915512.655,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915512.656,
+                  "title" : "Find: Elements matching predicate '\"Doğru\" IN identifiers'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915512.657,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915512.708,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915512.71,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915512.195,
+              "title" : "Capturing element debug description"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915512.782,
+              "title" : "Debug description for `\"Doğru\" TextField`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915512.783,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915512.099,
+          "title" : "Checking `Expect predicate `hasKeyboardFocus == 1` for object \"Doğru\" TextField`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Doğru\" TextField`_0_01112C84-C30F-4444-90C9-13BF10411D41.txt",
+              "payloadId" : "0~GnHtWnG00PI9EIZIZsOHwAA-yOy5I8ruut4iveOiy4WS8jchamLaDAEhcnACfjwBkKd0vALkdwyjPcxdU2VG2Q==",
+              "timestamp" : 1798915513.965,
+              "uuid" : "3D499F36-E937-40F7-9508-5CF608B16E2D"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 06.45.13 PM",
+              "payloadId" : "0~cISDbzEPCNG4fzZ9F8zJIxE4KNtkBb0rv8QWVDqHFbqDvvo5q-sd-Ha4DMayuv4TXiJfkDGz4CiNDha7n1XuYA==",
+              "timestamp" : 1798915513.965,
+              "uuid" : "AFBCD8B3-7DF1-4789-81F6-E691DDFBB7DC"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915513.089,
+              "title" : "Find the \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915513.725,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915513.783,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915513.832,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915513.833,
+                  "title" : "Find: Elements matching predicate '\"Doğru\" IN identifiers'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915513.835,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915513.887,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915513.89,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915513.263,
+              "title" : "Capturing element debug description"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915513.965,
+              "title" : "Debug description for `\"Doğru\" TextField`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915513.965,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915513.088,
+          "title" : "Checking `Expect predicate `hasKeyboardFocus == 1` for object \"Doğru\" TextField`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Doğru\" TextField`_0_E0067F8B-58D5-4CD6-BB95-9D8B0B3E0BA1.txt",
+              "payloadId" : "0~C-Ke5lmUQDDUjnCcFJDicReOlVyzVKc0GL8HcWfsFM6ZZCtp_3e93rhY6zYAdblY2J0-MAQ7neywlPFmLf8oCQ==",
+              "timestamp" : 1798915514.312,
+              "uuid" : "BA6C9621-4228-416B-ABF9-9939FD17CD9F"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 06.45.14 PM",
+              "payloadId" : "0~cISDbzEPCNG4fzZ9F8zJIxE4KNtkBb0rv8QWVDqHFbqDvvo5q-sd-Ha4DMayuv4TXiJfkDGz4CiNDha7n1XuYA==",
+              "timestamp" : 1798915514.312,
+              "uuid" : "6AC34E44-C131-4411-88F5-171D8AA80CC9"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915514.043,
+              "title" : "Find the \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915514.305,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915514.307,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915514.308,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915514.309,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915514.138,
+              "title" : "Capturing element debug description"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915514.312,
+              "title" : "Debug description for `\"Doğru\" TextField`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915514.312,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915514.042,
+          "title" : "Checking `Expect predicate `hasKeyboardFocus == 1` for object \"Doğru\" TextField`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 06.45.15 PM",
+              "payloadId" : "0~r2FCcJ80PoW6i4yKfAogEVYUjhuZO8oPBT6pqcJ8Jivh2HZ6Elr3j0CnO9Zj1EVTZxfguWdI3M1A2IQekhUVbA==",
+              "timestamp" : 1798915515.116,
+              "uuid" : "378C7CD4-DD3B-40F1-BAA5-ABEE4118B01F"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915514.313,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915514.35,
+              "title" : "Find the \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915514.742,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915514.691,
+              "title" : "Check for interrupting elements affecting \"Doğru\" TextField"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 06.45.15 PM",
+                  "payloadId" : "0~r2FCcJ80PoW6i4yKfAogEVYUjhuZO8oPBT6pqcJ8Jivh2HZ6Elr3j0CnO9Zj1EVTZxfguWdI3M1A2IQekhUVbA==",
+                  "timestamp" : 1798915515.116,
+                  "uuid" : "378C7CD4-DD3B-40F1-BAA5-ABEE4118B01F"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915515.116,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915514.77,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915515.118,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915514.313,
+          "title" : "Tap \"Doğru\" TextField"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Doğru\" TextField`_0_461A7E81-4763-497A-B450-0F9FF496BE59.txt",
+              "payloadId" : "0~67VCxrG1nG5VPjTJblfQyTPoCVkFw6Pus36qBcYz2SsI6RYIlsEJXz4yxBdE6pirFxFg0GMfSK4eKgW4x5Uh_w==",
+              "timestamp" : 1798915518.482,
+              "uuid" : "615F4E78-D375-45CE-9185-CA09E79E0640"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 06.45.18 PM",
+              "payloadId" : "0~cISDbzEPCNG4fzZ9F8zJIxE4KNtkBb0rv8QWVDqHFbqDvvo5q-sd-Ha4DMayuv4TXiJfkDGz4CiNDha7n1XuYA==",
+              "timestamp" : 1798915518.483,
+              "uuid" : "57D60FDB-01AE-4A88-91C8-7087B2F82356"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915517.124,
+              "title" : "Find the \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915518.071,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915518.184,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915518.27,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915518.272,
+                  "title" : "Find: Elements matching predicate '\"Doğru\" IN identifiers'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915518.277,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915518.377,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915518.38,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915517.262,
+              "title" : "Capturing element debug description"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915518.482,
+              "title" : "Debug description for `\"Doğru\" TextField`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915518.483,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915517.122,
+          "title" : "Checking `Expect predicate `hasKeyboardFocus == 1` for object \"Doğru\" TextField`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Doğru\" TextField`_0_3ED2C928-BFA4-42EB-BDB6-CC2463CDC646.txt",
+              "payloadId" : "0~_B9iBJPP-mFl_EgvDJ0sJ5NljRopHJBBmu-lXq7bRRgOvaW8PVL9TFrlYbju7fUzWO7Q_LfKAIIabJyz2NBNig==",
+              "timestamp" : 1798915519.385,
+              "uuid" : "3BC03C41-2EB9-4089-B60B-44A588ACA4C4"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 06.45.19 PM",
+              "payloadId" : "0~cISDbzEPCNG4fzZ9F8zJIxE4KNtkBb0rv8QWVDqHFbqDvvo5q-sd-Ha4DMayuv4TXiJfkDGz4CiNDha7n1XuYA==",
+              "timestamp" : 1798915519.385,
+              "uuid" : "707081AB-49C9-4CEA-A2BF-4769062357A8"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915519.084,
+              "title" : "Find the \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915519.378,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915519.379,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915519.38,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915519.381,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915519.226,
+              "title" : "Capturing element debug description"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915519.385,
+              "title" : "Debug description for `\"Doğru\" TextField`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915519.385,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915519.084,
+          "title" : "Checking `Expect predicate `hasKeyboardFocus == 1` for object \"Doğru\" TextField`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 06.45.20 PM",
+              "payloadId" : "0~r2FCcJ80PoW6i4yKfAogEVYUjhuZO8oPBT6pqcJ8Jivh2HZ6Elr3j0CnO9Zj1EVTZxfguWdI3M1A2IQekhUVbA==",
+              "timestamp" : 1798915520.524,
+              "uuid" : "C86E2B25-55E4-46A8-82A1-109BDF0FB7F1"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915519.388,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915519.494,
+              "title" : "Find the \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915520.168,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915520.101,
+              "title" : "Check for interrupting elements affecting \"Doğru\" TextField"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 06.45.20 PM",
+                  "payloadId" : "0~r2FCcJ80PoW6i4yKfAogEVYUjhuZO8oPBT6pqcJ8Jivh2HZ6Elr3j0CnO9Zj1EVTZxfguWdI3M1A2IQekhUVbA==",
+                  "timestamp" : 1798915520.524,
+                  "uuid" : "C86E2B25-55E4-46A8-82A1-109BDF0FB7F1"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915520.524,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915520.203,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915520.525,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915519.387,
+          "title" : "Tap \"Doğru\" TextField"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Doğru\" TextField`_0_FFBCAE7E-A352-4684-97C8-867AB2A8BA8C.txt",
+              "payloadId" : "0~zdrfob-aJhT1uqtcCnlCdWFGpTbCIsGa_tmyzGHj-mcckRp_7Ychti-L7KVDMgUJp6m_gkUWrWW1Q8we0LRZAw==",
+              "timestamp" : 1798915523.543,
+              "uuid" : "5021D830-9993-4CBD-BA34-D49557C149A4"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 06.45.23 PM",
+              "payloadId" : "0~cISDbzEPCNG4fzZ9F8zJIxE4KNtkBb0rv8QWVDqHFbqDvvo5q-sd-Ha4DMayuv4TXiJfkDGz4CiNDha7n1XuYA==",
+              "timestamp" : 1798915523.543,
+              "uuid" : "3DF3CA9B-2894-4C9E-87D5-8586F26C31CB"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915522.706,
+              "title" : "Find the \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915523.189,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915523.286,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915523.35,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915523.351,
+                  "title" : "Find: Elements matching predicate '\"Doğru\" IN identifiers'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915523.353,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915523.424,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915523.428,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915522.833,
+              "title" : "Capturing element debug description"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915523.543,
+              "title" : "Debug description for `\"Doğru\" TextField`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915523.543,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915522.706,
+          "title" : "Checking `Expect predicate `hasKeyboardFocus == 1` for object \"Doğru\" TextField`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Doğru\" TextField`_0_BA1F3BCA-2A9B-44A3-BFDC-380D0E8FFF66.txt",
+              "payloadId" : "0~_Hxr6kIaaElsQ78Mth-ANpoQHezLYZCf21TjAHAblTM1uJC3k1wV22ILna8yThpEUHeG5OfX7Hz400RZeMa9zA==",
+              "timestamp" : 1798915524.58,
+              "uuid" : "212F27A2-8AEF-4682-B07F-420B004A42C8"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 06.45.24 PM",
+              "payloadId" : "0~cISDbzEPCNG4fzZ9F8zJIxE4KNtkBb0rv8QWVDqHFbqDvvo5q-sd-Ha4DMayuv4TXiJfkDGz4CiNDha7n1XuYA==",
+              "timestamp" : 1798915524.58,
+              "uuid" : "FBD38CF3-62DA-4938-BA58-92AF37CD5475"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915523.703,
+              "title" : "Find the \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915524.26,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915524.349,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915524.42,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915524.421,
+                  "title" : "Find: Elements matching predicate '\"Doğru\" IN identifiers'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915524.422,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915524.491,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915524.494,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915523.876,
+              "title" : "Capturing element debug description"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915524.58,
+              "title" : "Debug description for `\"Doğru\" TextField`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915524.58,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915523.702,
+          "title" : "Checking `Expect predicate `hasKeyboardFocus == 1` for object \"Doğru\" TextField`"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Doğru\" TextField`_0_FAEE0309-CB0D-4CB9-AB37-269E441E6511.txt",
+              "payloadId" : "0~LOzRiLk6g2yWFsMryuCG6NX38wlnwEstSEbetIqcPPXaKaeDS8gNuhP_AYy_JAP5WnugNV0sqqyjVstHEywG8Q==",
+              "timestamp" : 1798915524.965,
+              "uuid" : "0A465A3D-7D03-43AB-9113-C5FF62E0C6CA"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 06.45.24 PM",
+              "payloadId" : "0~cISDbzEPCNG4fzZ9F8zJIxE4KNtkBb0rv8QWVDqHFbqDvvo5q-sd-Ha4DMayuv4TXiJfkDGz4CiNDha7n1XuYA==",
+              "timestamp" : 1798915524.965,
+              "uuid" : "C9EEA62C-F88E-4C1C-BE7A-90F6C8F58108"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915524.687,
+              "title" : "Find the \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915524.96,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915524.962,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915524.963,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915524.964,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915524.778,
+              "title" : "Capturing element debug description"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915524.965,
+              "title" : "Debug description for `\"Doğru\" TextField`"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915524.965,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798915524.686,
+          "title" : "Checking `Expect predicate `hasKeyboardFocus == 1` for object \"Doğru\" TextField`"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915524.966,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915525.011,
+              "title" : "Find the \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915525.432,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915525.385,
+              "title" : "Check for interrupting elements affecting \"Doğru\" TextField"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915525.493,
+                  "title" : "Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915525.592,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915525.89,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915525.975,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.049,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.05,
+                  "title" : "Find: Elements matching predicate '\"Doğru\" IN identifiers'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.053,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.12,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.122,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.236,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.441,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.522,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.577,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.578,
+                  "title" : "Find: Elements matching predicate '\"Doğru\" IN identifiers'"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.579,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.645,
+                  "title" : "Find: Descendants matching type TextField"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.647,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915526.739,
+                  "title" : "Failed: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nElement debug description:\nAttributes: TextField, 0x10536b8a0, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nElement subtree:\n →TextField, 0x10536b8a0, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nPath to element:\n →Application, 0x1053a9410, pid: 10891, label: 'Ayumi'\n  ↳Window (Main), 0x1053a8330, {{0.0, 0.0}, {834.0, 1210.0}}\n   ↳Other, 0x1053aa130, {{0.0, 0.0}, {834.0, 1210.0}}\n    ↳Other, 0x1053aa250, {{0.0, 0.0}, {834.0, 1210.0}}\n     ↳Other, 0x1053a9e90, {{0.0, 0.0}, {834.0, 1210.0}}\n      ↳Other, 0x1053a9fb0, {{0.0, 0.0}, {834.0, 1210.0}}\n       ↳Other, 0x1053aa7f0, {{0.0, 0.0}, {834.0, 1210.0}}\n        ↳Other, 0x1053aa370, {{0.0, 0.0}, {834.0, 1210.0}}\n         ↳Other, 0x1053aa490, {{0.0, 0.0}, {834.0, 1210.0}}\n          ↳Other, 0x1053aa5b0, {{0.0, 0.0}, {834.0, 1210.0}}\n           ↳Other, 0x1053aafd0, {{0.0, 0.0}, {834.0, 1210.0}}\n            ↳Other, 0x1053ab0f0, {{0.0, 0.0}, {834.0, 1210.0}}\n             ↳Other, 0x1053ab210, {{0.0, 0.0}, {834.0, 1210.0}}\n              ↳Other, 0x1053ab330, {{0.0, 0.0}, {834.0, 1210.0}}\n               ↳CollectionView, 0x1053ab450, {{0.0, 0.0}, {834.0, 1210.0}}\n                ↳Cell, 0x10536afa0, {{20.0, 306.5}, {794.0, 62.0}}\n                 ↳Other, 0x10536b420, {{20.0, 306.5}, {794.0, 62.0}}\n                  ↳Other, 0x10536b540, {{20.0, 306.5}, {794.0, 62.0}}\n                   ↳Other, 0x10536b660, {{20.0, 306.5}, {794.0, 62.0}}\n                    ↳TextField, 0x10536b8a0, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nQuery chain:\n →Find: Target Application 'com.example.myapp'\n  Output: {\n    Application, 0x1053942b0, pid: 10891, label: 'Ayumi'\n  }\n  ↪︎Find: Descendants matching type TextField\n    Output: {\n      TextField, 0x1052a6360, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n      TextField, 0x1052a6d90, {{650.0, 317.5}, {68.0, 40.0}}, label: 'Yanlış', placeholderValue: 'Yanlış'\n      TextField, 0x1052a6a20, {{726.0, 317.5}, {68.0, 40.0}}, label: 'Boş', placeholderValue: 'Boş'\n      TextField, 0x1052a7e80, {{40.0, 414.5}, {754.0, 22.0}}, placeholderValue: 'Not', value: Not\n    }\n    ↪︎Find: Elements matching predicate '\"Doğru\" IN identifiers'\n      Output: {\n        TextField, 0x10548c540, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n      }\n      ↪︎Find: First Match\n        Output: {\n          TextField, 0x105390520, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n        }\n"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915525.492,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915526.742,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915527.757,
+                  "title" : "Wait for com.example.myapp to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915527.764,
+                  "title" : "Find the \"Doğru\" TextField"
+                },
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915528.136,
+                      "title" : "Wait for com.apple.springboard to idle"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915527.919,
+                  "title" : "Check for interrupting elements affecting \"Doğru\" TextField"
+                },
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915528.189,
+                      "title" : "Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915528.565,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915529.143,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915529.21,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915529.274,
+                      "title" : "Find: Descendants matching type TextField"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915529.275,
+                      "title" : "Find: Elements matching predicate '\"Doğru\" IN identifiers'"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915529.278,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915529.345,
+                      "title" : "Find: Descendants matching type TextField"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915529.347,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915529.486,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915530.03,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915530.089,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915530.146,
+                      "title" : "Find: Descendants matching type TextField"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915530.146,
+                      "title" : "Find: Elements matching predicate '\"Doğru\" IN identifiers'"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915530.151,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915530.199,
+                      "title" : "Find: Descendants matching type TextField"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915530.202,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915530.312,
+                      "title" : "Failed: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nElement debug description:\nAttributes: TextField, 0x105470e00, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nElement subtree:\n →TextField, 0x105470e00, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nPath to element:\n →Application, 0x10544b130, pid: 10891, label: 'Ayumi'\n  ↳Window (Main), 0x10545be00, {{0.0, 0.0}, {834.0, 1210.0}}\n   ↳Other, 0x1054a19f0, {{0.0, 0.0}, {834.0, 1210.0}}\n    ↳Other, 0x1054a2230, {{0.0, 0.0}, {834.0, 1210.0}}\n     ↳Other, 0x10544b7a0, {{0.0, 0.0}, {834.0, 1210.0}}\n      ↳Other, 0x10544ca40, {{0.0, 0.0}, {834.0, 1210.0}}\n       ↳Other, 0x1054a0990, {{0.0, 0.0}, {834.0, 1210.0}}\n        ↳Other, 0x1054a2350, {{0.0, 0.0}, {834.0, 1210.0}}\n         ↳Other, 0x1054a2470, {{0.0, 0.0}, {834.0, 1210.0}}\n          ↳Other, 0x1054a2590, {{0.0, 0.0}, {834.0, 1210.0}}\n           ↳Other, 0x1054a1170, {{0.0, 0.0}, {834.0, 1210.0}}\n            ↳Other, 0x1054a1290, {{0.0, 0.0}, {834.0, 1210.0}}\n             ↳Other, 0x1054a13b0, {{0.0, 0.0}, {834.0, 1210.0}}\n              ↳Other, 0x1054a14d0, {{0.0, 0.0}, {834.0, 1210.0}}\n               ↳CollectionView, 0x1054a15f0, {{0.0, 0.0}, {834.0, 1210.0}}\n                ↳Cell, 0x105470500, {{20.0, 306.5}, {794.0, 62.0}}\n                 ↳Other, 0x105470980, {{20.0, 306.5}, {794.0, 62.0}}\n                  ↳Other, 0x105470aa0, {{20.0, 306.5}, {794.0, 62.0}}\n                   ↳Other, 0x105470bc0, {{20.0, 306.5}, {794.0, 62.0}}\n                    ↳TextField, 0x105470e00, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nQuery chain:\n →Find: Target Application 'com.example.myapp'\n  Output: {\n    Application, 0x10529d3d0, pid: 10891, label: 'Ayumi'\n  }\n  ↪︎Find: Descendants matching type TextField\n    Output: {\n      TextField, 0x10549ffb0, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n      TextField, 0x105487430, {{650.0, 317.5}, {68.0, 40.0}}, label: 'Yanlış', placeholderValue: 'Yanlış'\n      TextField, 0x105487550, {{726.0, 317.5}, {68.0, 40.0}}, label: 'Boş', placeholderValue: 'Boş'\n      TextField, 0x105487f70, {{40.0, 414.5}, {754.0, 22.0}}, placeholderValue: 'Not', value: Not\n    }\n    ↪︎Find: Elements matching predicate '\"Doğru\" IN identifiers'\n      Output: {\n        TextField, 0x1054a61f0, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n      }\n      ↪︎Find: First Match\n        Output: {\n          TextField, 0x1053783c0, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n        }\n"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915528.187,
+                  "title" : "Synthesize event"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915530.323,
+                  "title" : "Wait for com.example.myapp to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915527.756,
+              "title" : "Retrying `Type '70' into \"Doğru\" TextField` (attempt #2)"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915531.331,
+                  "title" : "Wait for com.example.myapp to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915531.336,
+                  "title" : "Find the \"Doğru\" TextField"
+                },
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915531.658,
+                      "title" : "Wait for com.apple.springboard to idle"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915531.581,
+                  "title" : "Check for interrupting elements affecting \"Doğru\" TextField"
+                },
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915531.7,
+                      "title" : "Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915531.814,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915532.346,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915532.42,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915532.504,
+                      "title" : "Find: Descendants matching type TextField"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915532.504,
+                      "title" : "Find: Elements matching predicate '\"Doğru\" IN identifiers'"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915532.509,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915532.579,
+                      "title" : "Find: Descendants matching type TextField"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915532.584,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915532.7,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915532.951,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915533.02,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915533.067,
+                      "title" : "Find: Descendants matching type TextField"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915533.067,
+                      "title" : "Find: Elements matching predicate '\"Doğru\" IN identifiers'"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915533.069,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915533.146,
+                      "title" : "Find: Descendants matching type TextField"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915533.148,
+                      "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798915533.266,
+                      "title" : "Failed: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nElement debug description:\nAttributes: TextField, 0x10546ff60, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nElement subtree:\n →TextField, 0x10546ff60, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nPath to element:\n →Application, 0x105293610, pid: 10891, label: 'Ayumi'\n  ↳Window (Main), 0x10546d4e0, {{0.0, 0.0}, {834.0, 1210.0}}\n   ↳Other, 0x10549fdb0, {{0.0, 0.0}, {834.0, 1210.0}}\n    ↳Other, 0x1054547f0, {{0.0, 0.0}, {834.0, 1210.0}}\n     ↳Other, 0x10544b130, {{0.0, 0.0}, {834.0, 1210.0}}\n      ↳Other, 0x10544b7a0, {{0.0, 0.0}, {834.0, 1210.0}}\n       ↳Other, 0x1054a19f0, {{0.0, 0.0}, {834.0, 1210.0}}\n        ↳Other, 0x10546c5f0, {{0.0, 0.0}, {834.0, 1210.0}}\n         ↳Other, 0x10546c710, {{0.0, 0.0}, {834.0, 1210.0}}\n          ↳Other, 0x1054a2ef0, {{0.0, 0.0}, {834.0, 1210.0}}\n           ↳Other, 0x10526da70, {{0.0, 0.0}, {834.0, 1210.0}}\n            ↳Other, 0x10528ed60, {{0.0, 0.0}, {834.0, 1210.0}}\n             ↳Other, 0x1054a9990, {{0.0, 0.0}, {834.0, 1210.0}}\n              ↳Other, 0x1054a83d0, {{0.0, 0.0}, {834.0, 1210.0}}\n               ↳CollectionView, 0x1054a84f0, {{0.0, 0.0}, {834.0, 1210.0}}\n                ↳Cell, 0x1053c0f00, {{20.0, 306.5}, {794.0, 62.0}}\n                 ↳Other, 0x10546fae0, {{20.0, 306.5}, {794.0, 62.0}}\n                  ↳Other, 0x10546fc00, {{20.0, 306.5}, {794.0, 62.0}}\n                   ↳Other, 0x10546fd20, {{20.0, 306.5}, {794.0, 62.0}}\n                    ↳TextField, 0x10546ff60, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nQuery chain:\n →Find: Target Application 'com.example.myapp'\n  Output: {\n    Application, 0x10548b830, pid: 10891, label: 'Ayumi'\n  }\n  ↪︎Find: Descendants matching type TextField\n    Output: {\n      TextField, 0x1054b2810, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n      TextField, 0x1054b2930, {{650.0, 317.5}, {68.0, 40.0}}, label: 'Yanlış', placeholderValue: 'Yanlış'\n      TextField, 0x1054b2a50, {{726.0, 317.5}, {68.0, 40.0}}, label: 'Boş', placeholderValue: 'Boş'\n      TextField, 0x10529d070, {{40.0, 414.5}, {754.0, 22.0}}, placeholderValue: 'Not', value: Not\n    }\n    ↪︎Find: Elements matching predicate '\"Doğru\" IN identifiers'\n      Output: {\n        TextField, 0x10528e340, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n      }\n      ↪︎Find: First Match\n        Output: {\n          TextField, 0x1054ab250, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n        }\n"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915531.699,
+                  "title" : "Synthesize event"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915533.271,
+                  "title" : "Wait for com.example.myapp to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915531.331,
+              "title" : "Retrying `Type '70' into \"Doğru\" TextField` (attempt #3)"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915533.276,
+              "title" : "Requesting snapshot of accessibility hierarchy for app with pid 10891"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "",
+                  "name" : "Complete Issue Description.txt",
+                  "uuid" : "A1B66FE1-F6BB-40F4-9A01-9731DE5EB3A5"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "App UI hierarchy for com.example_0_5408938E-D43A-4BD5-BCE1-C90506473658.myapp",
+                  "payloadId" : "0~OM_17fZSoSTQz1c-gIBuBTDNOetl_VyUQdRYfVOsXrR_UPrCyYDREuGv5kabdsFgzmNDCZ18lqjH3eL8W5q9pA==",
+                  "timestamp" : 1798915533.383,
+                  "uuid" : "F1F8B660-DE9C-49FB-A3FA-4CA517E2FA2E"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 06.45.33 PM",
+                  "payloadId" : "0~wMJYH-nc57DCOldgDH3yfzQ8GPv6U5LP_lqakO-9UEo-cl4zEEknElFlDF6_vjyEgSTwI6k9w-6-n0fMMo_f8g==",
+                  "timestamp" : 1798915533.383,
+                  "uuid" : "8B9087F4-DE56-4E1C-BE5E-1CCCF54B3032"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "title" : "Complete Issue Description"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915533.383,
+                  "title" : "App UI hierarchy for com.example.myapp"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798915533.383,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "title" : "List26UITests.testAMockExamIsChosenInTheBooksPlace()"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "title" : "@objc List26UITests.testAMockExamIsChosenInTheBooksPlace()"
+                }
+              ],
+              "isAssociatedWithFailure" : true,
+              "startTime" : 1798915533.383,
+              "title" : "Failed to synthesize event: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nElement debug description:\nAttributes: TextField, 0x10546ff60, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nElement subtree:\n →TextField, 0x10546ff60, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nPath to element:\n →Application, 0x105293610, pid: 10891, label: 'Ayumi'\n  ↳Window (Main), 0x10546d4e0, {{0.0, 0.0}, {834.0, 1210.0}}\n   ↳Other, 0x10549fdb0, {{0.0, 0.0}, {834.0, 1210.0}}\n    ↳Other, 0x1054547f0, {{0.0, 0.0}, {834.0, 1210.0}}\n     ↳Other, 0x10544b130, {{0.0, 0.0}, {834.0, 1210.0}}\n      ↳Other, 0x10544b7a0, {{0.0, 0.0}, {834.0, 1210.0}}\n       ↳Other, 0x1054a19f0, {{0.0, 0.0}, {834.0, 1210.0}}\n        ↳Other, 0x10546c5f0, {{0.0, 0.0}, {834.0, 1210.0}}\n         ↳Other, 0x10546c710, {{0.0, 0.0}, {834.0, 1210.0}}\n          ↳Other, 0x1054a2ef0, {{0.0, 0.0}, {834.0, 1210.0}}\n           ↳Other, 0x10526da70, {{0.0, 0.0}, {834.0, 1210.0}}\n            ↳Other, 0x10528ed60, {{0.0, 0.0}, {834.0, 1210.0}}\n             ↳Other, 0x1054a9990, {{0.0, 0.0}, {834.0, 1210.0}}\n              ↳Other, 0x1054a83d0, {{0.0, 0.0}, {834.0, 1210.0}}\n               ↳CollectionView, 0x1054a84f0, {{0.0, 0.0}, {834.0, 1210.0}}\n                ↳Cell, 0x1053c0f00, {{20.0, 306.5}, {794.0, 62.0}}\n                 ↳Other, 0x10546fae0, {{20.0, 306.5}, {794.0, 62.0}}\n                  ↳Other, 0x10546fc00, {{20.0, 306.5}, {794.0, 62.0}}\n                   ↳Other, 0x10546fd20, {{20.0, 306.5}, {794.0, 62.0}}\n                    ↳TextField, 0x10546ff60, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nQuery chain:\n →Find: Target Application 'com.example.myapp'\n  Output: {\n    Application, 0x10548b830, pid: 10891, label: 'Ayumi'\n  }\n  ↪︎Find: Descendants matching type TextField\n    Output: {\n      TextField, 0x1054b2810, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n      TextField, 0x1054b2930, {{650.0, 317.5}, {68.0, 40.0}}, label: 'Yanlış', placeholderValue: 'Yanlış'\n      TextField, 0x1054b2a50, {{726.0, 317.5}, {68.0, 40.0}}, label: 'Boş', placeholderValue: 'Boş'\n      TextField, 0x10529d070, {{40.0, 414.5}, {754.0, 22.0}}, placeholderValue: 'Not', value: Not\n    }\n    ↪︎Find: Elements matching predicate '\"Doğru\" IN identifiers'\n      Output: {\n        TextField, 0x10528e340, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n      }\n      ↪︎Find: First Match\n        Output: {\n          TextField, 0x1054ab250, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n        }\n"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798915535.421,
+              "title" : "Tear Down"
+            }
+          ],
+          "isAssociatedWithFailure" : true,
+          "startTime" : 1798915524.966,
+          "title" : "Type '70' into \"Doğru\" TextField"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "1A1153C0-04A5-4040-811F-95574860B525",
+        "deviceName" : "test",
+        "modelName" : "iPad Pro 11-inch (M4)",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}

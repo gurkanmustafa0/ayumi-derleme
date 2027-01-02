@@ -1,0 +1,84 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "1A1153C0-04A5-4040-811F-95574860B525",
+      "deviceName" : "test",
+      "modelName" : "iPad Pro 11-inch (M4)",
+      "osBuildNumber" : "23C54",
+      "osVersion" : "26.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "duration" : "Ran for 1 minute, 15 seconds",
+  "durationInSeconds" : 75.56380891799927,
+  "hasMediaAttachments" : false,
+  "hasPerformanceMetrics" : false,
+  "startTime" : 1798915460.482,
+  "testDescription" : "Test case with 1 run",
+  "testIdentifier" : "List26UITests/testAMockExamIsChosenInTheBooksPlace()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/List26UITests/testAMockExamIsChosenInTheBooksPlace",
+  "testName" : "testAMockExamIsChosenInTheBooksPlace()",
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ],
+  "testResult" : "Failed",
+  "testRuns" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "name" : "Complete Issue Description.txt",
+                  "nodeIdentifier" : "60BB3859-C3AD-450D-A4D0-70E2558C5A7D",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "details" : "0~OM_17fZSoSTQz1c-gIBuBTDNOetl_VyUQdRYfVOsXrR_UPrCyYDREuGv5kabdsFgzmNDCZ18lqjH3eL8W5q9pA==",
+                  "name" : "App UI hierarchy for com.example_0_5408938E-D43A-4BD5-BCE1-C90506473658.myapp",
+                  "nodeIdentifier" : "F1F8B660-DE9C-49FB-A3FA-4CA517E2FA2E",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "details" : "0~wMJYH-nc57DCOldgDH3yfzQ8GPv6U5LP_lqakO-9UEo-cl4zEEknElFlDF6_vjyEgSTwI6k9w-6-n0fMMo_f8g==",
+                  "name" : "UI Snapshot 2027-01-02 at 06.45.33 PM",
+                  "nodeIdentifier" : "8B9087F4-DE56-4E1C-BE5E-1CCCF54B3032",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "name" : "List26UITests.testAMockExamIsChosenInTheBooksPlace()",
+                  "nodeType" : "Source Code Reference"
+                },
+                {
+                  "name" : "@objc List26UITests.testAMockExamIsChosenInTheBooksPlace()",
+                  "nodeType" : "Source Code Reference"
+                }
+              ],
+              "name" : "Failed to synthesize event: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nElement debug description:\nAttributes: TextField, 0x10546ff60, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nElement subtree:\n →TextField, 0x10546ff60, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nPath to element:\n →Application, 0x105293610, pid: 10891, label: 'Ayumi'\n  ↳Window (Main), 0x10546d4e0, {{0.0, 0.0}, {834.0, 1210.0}}\n   ↳Other, 0x10549fdb0, {{0.0, 0.0}, {834.0, 1210.0}}\n    ↳Other, 0x1054547f0, {{0.0, 0.0}, {834.0, 1210.0}}\n     ↳Other, 0x10544b130, {{0.0, 0.0}, {834.0, 1210.0}}\n      ↳Other, 0x10544b7a0, {{0.0, 0.0}, {834.0, 1210.0}}\n       ↳Other, 0x1054a19f0, {{0.0, 0.0}, {834.0, 1210.0}}\n        ↳Other, 0x10546c5f0, {{0.0, 0.0}, {834.0, 1210.0}}\n         ↳Other, 0x10546c710, {{0.0, 0.0}, {834.0, 1210.0}}\n          ↳Other, 0x1054a2ef0, {{0.0, 0.0}, {834.0, 1210.0}}\n           ↳Other, 0x10526da70, {{0.0, 0.0}, {834.0, 1210.0}}\n            ↳Other, 0x10528ed60, {{0.0, 0.0}, {834.0, 1210.0}}\n             ↳Other, 0x1054a9990, {{0.0, 0.0}, {834.0, 1210.0}}\n              ↳Other, 0x1054a83d0, {{0.0, 0.0}, {834.0, 1210.0}}\n               ↳CollectionView, 0x1054a84f0, {{0.0, 0.0}, {834.0, 1210.0}}\n                ↳Cell, 0x1053c0f00, {{20.0, 306.5}, {794.0, 62.0}}\n                 ↳Other, 0x10546fae0, {{20.0, 306.5}, {794.0, 62.0}}\n                  ↳Other, 0x10546fc00, {{20.0, 306.5}, {794.0, 62.0}}\n                   ↳Other, 0x10546fd20, {{20.0, 306.5}, {794.0, 62.0}}\n                    ↳TextField, 0x10546ff60, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\nQuery chain:\n →Find: Target Application 'com.example.myapp'\n  Output: {\n    Application, 0x10548b830, pid: 10891, label: 'Ayumi'\n  }\n  ↪︎Find: Descendants matching type TextField\n    Output: {\n      TextField, 0x1054b2810, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n      TextField, 0x1054b2930, {{650.0, 317.5}, {68.0, 40.0}}, label: 'Yanlış', placeholderValue: 'Yanlış'\n      TextField, 0x1054b2a50, {{726.0, 317.5}, {68.0, 40.0}}, label: 'Boş', placeholderValue: 'Boş'\n      TextField, 0x10529d070, {{40.0, 414.5}, {754.0, 22.0}}, placeholderValue: 'Not', value: Not\n    }\n    ↪︎Find: Elements matching predicate '\"Doğru\" IN identifiers'\n      Output: {\n        TextField, 0x10528e340, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n      }\n      ↪︎Find: First Match\n        Output: {\n          TextField, 0x1054ab250, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'\n        }\n",
+              "nodeType" : "Test Case Run",
+              "result" : "Failed"
+            }
+          ],
+          "duration" : "1m 15s",
+          "durationInSeconds" : 75.56380891799927,
+          "name" : "Test Scheme Action",
+          "nodeIdentifier" : "1",
+          "nodeType" : "Test Plan Configuration",
+          "result" : "Failed"
+        }
+      ],
+      "details" : "iOS Simulator 26.2",
+      "duration" : "1m 15s",
+      "durationInSeconds" : 75.56380891799927,
+      "name" : "iPad Pro 11-inch (M4)",
+      "nodeIdentifier" : "1A1153C0-04A5-4040-811F-95574860B525",
+      "nodeType" : "Device",
+      "result" : "Failed"
+    }
+  ]
+}

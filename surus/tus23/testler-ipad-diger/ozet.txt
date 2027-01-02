@@ -1,0 +1,7 @@
+/Users/runner/work/_temp/xc/AppUITests/List26UITests.swift:401: error: -[MyappUITests.List26UITests testAMockExamIsChosenInTheBooksPlace] : Failed to synthesize event: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{574.0, 317.5}, {68.0, 40.0}}, label: 'Doğru', placeholderValue: 'Doğru'
+Test Case '-[MyappUITests.List26UITests testAMockExamIsChosenInTheBooksPlace]' failed (75.564 seconds).
+Test Case '-[MyappUITests.List26UITests testTheStopwatchAsksShortcutsForTheFocus]' passed (38.273 seconds).
+	 Executed 2 tests, with 1 failure (0 unexpected) in 113.837 (113.839) seconds
+	 Executed 2 tests, with 1 failure (0 unexpected) in 113.837 (113.842) seconds
+	 Executed 2 tests, with 1 failure (0 unexpected) in 113.837 (113.842) seconds
+** TEST EXECUTE FAILED **

@@ -1,0 +1,8 @@
+Exported 3 attachments for: List26UITests/testAMockExamIsChosenInTheBooksPlace():
+File: 7B34C91C-B2F6-41AC-96E9-E9C8747752C0.txt, suggested name: "Complete Issue Description.txt"
+File: F1F8B660-DE9C-49FB-A3FA-4CA517E2FA2E.txt, suggested name: "App UI hierarchy for com.example_0_5408938E-D43A-4BD5-BCE1-C90506473658.myapp"
+File: 8B9087F4-DE56-4E1C-BE5E-1CCCF54B3032, suggested name: "UI Snapshot 2027-01-02 at 06.45.33 PM"
+
+Skipped export for List26UITests/testTheStopwatchAsksShortcutsForTheFocus(): no matching attachments
+
+Generated manifest file with attachment details: /Users/runner/work/_temp/ekler/manifest.json
