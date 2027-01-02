@@ -1,0 +1,958 @@
+{
+  "testIdentifier" : "JourneyUITests/testASentPhotoIsSeenAndStays()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testASentPhotoIsSeenAndStays",
+  "testName" : "testASentPhotoIsSeenAndStays()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2027-01-02 at 04.45.03 PM.mp4",
+              "payloadId" : "0~S1Cigb4KLtj6jx366OVEsTlW1rno8uXBT6oO_in7074iwPWvFSRQeQmvSwvcp6WPn8LpNUqIj8f51UcSKuunCw==",
+              "timestamp" : 1798908303.138,
+              "uuid" : "D668FD69-626B-4062-8849-7209CDBA35B4"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908303.138,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798908303.065,
+          "title" : "Start Test at 2027-01-02 16:45:03.065"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_59DD3E57-5EB8-4716-9550-E14AE6F1307C.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798908314.203,
+              "uuid" : "71D88766-F2B4-42E5-8998-1B6CB554C637"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_EAEF8AE0-C096-4896-97B9-5116B217AC6D.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798908314.982,
+              "uuid" : "8BD95983-4F38-4AF2-8DA7-F06B525D4290"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_0902408C-129C-4E29-8C7A-4B74A22AF934.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798908316.001,
+              "uuid" : "3F9CCD41-7439-4272-9A62-55861E8FEA06"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_A0CB0E03-91B1-438E-9321-D30E1F446D91.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798908317.009,
+              "uuid" : "5EEE90D0-1B90-4FE0-8A30-13C9778F7EED"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_3FFEB706-228D-4160-AD45-A51751CF19AF.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798908318.002,
+              "uuid" : "83CE7426-92BA-4B55-9469-027CED97646A"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_ECA847D1-1336-4E8F-95F4-4819A49E75BE.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798908319.052,
+              "uuid" : "76882325-7E61-4740-8268-F03B1D5752F9"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_ADAEC434-BE32-4A90-9FFA-2EB305C8222D.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798908319.998,
+              "uuid" : "3DE6777E-329D-44E4-978D-74D03C3201DC"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_F1D9AA5B-C6CD-414F-BFE1-CB01E9DB7DA4.txt",
+              "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+              "timestamp" : 1798908320.981,
+              "uuid" : "894C4B0F-119E-498C-A9D4-A74CFC82B0A3"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_54F0DC4F-55B1-43CA-966D-19BF6414D599.myapp",
+              "payloadId" : "0~DIjl70hIVg_mz-CpUSm4kkyifO22QYnJG85wq7oJML1QP9XtukWj8fRgEekn6LJhiZekIKkiMomINKELBy4kKw==",
+              "timestamp" : 1798908321.18,
+              "uuid" : "EC511EE2-11CA-412B-900F-2FABCF922F46"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.45.21 PM",
+              "payloadId" : "0~PjGnS2syf-pT6BkiJKHOkXgQWDmwMRPwa2a58yflno5-TrDJgtfSeHENY6ygHnC2hMao_mmSTb3joREq_u6AQw==",
+              "timestamp" : 1798908321.18,
+              "uuid" : "4B517CC6-E8F9-4C7A-BBD0-04DAA9480B6B"
+            }
+          ],
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908303.147,
+                  "title" : "Wait for com.example.myapp to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908303.152,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908303.139,
+              "title" : "Setting device orientation to Landscape Left"
+            },
+            {
+              "childActivities" : [
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908303.158,
+                      "title" : "Terminate com.example.myapp:55387"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908305.891,
+                      "title" : "Setting up automation session"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908308.865,
+                      "title" : "Wait for com.example.myapp to idle"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908303.158,
+                  "title" : "Launch com.example.myapp"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908303.157,
+              "title" : "Open com.example.myapp"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_59DD3E57-5EB8-4716-9550-E14AE6F1307C.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798908314.203,
+                  "uuid" : "71D88766-F2B4-42E5-8998-1B6CB554C637"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_EAEF8AE0-C096-4896-97B9-5116B217AC6D.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798908314.982,
+                  "uuid" : "8BD95983-4F38-4AF2-8DA7-F06B525D4290"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_0902408C-129C-4E29-8C7A-4B74A22AF934.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798908316.001,
+                  "uuid" : "3F9CCD41-7439-4272-9A62-55861E8FEA06"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_A0CB0E03-91B1-438E-9321-D30E1F446D91.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798908317.009,
+                  "uuid" : "5EEE90D0-1B90-4FE0-8A30-13C9778F7EED"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_3FFEB706-228D-4160-AD45-A51751CF19AF.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798908318.002,
+                  "uuid" : "83CE7426-92BA-4B55-9469-027CED97646A"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_ECA847D1-1336-4E8F-95F4-4819A49E75BE.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798908319.052,
+                  "uuid" : "76882325-7E61-4740-8268-F03B1D5752F9"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_ADAEC434-BE32-4A90-9FFA-2EB305C8222D.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798908319.998,
+                  "uuid" : "3DE6777E-329D-44E4-978D-74D03C3201DC"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_F1D9AA5B-C6CD-414F-BFE1-CB01E9DB7DA4.txt",
+                  "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                  "timestamp" : 1798908320.981,
+                  "uuid" : "894C4B0F-119E-498C-A9D4-A74CFC82B0A3"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_59DD3E57-5EB8-4716-9550-E14AE6F1307C.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798908314.203,
+                      "uuid" : "71D88766-F2B4-42E5-8998-1B6CB554C637"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908313.942,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908314.203,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908314.203,
+                      "title" : "Capturing element debug description"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908313.941,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_EAEF8AE0-C096-4896-97B9-5116B217AC6D.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798908314.982,
+                      "uuid" : "8BD95983-4F38-4AF2-8DA7-F06B525D4290"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908314.906,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908314.981,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908314.982,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908314.905,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_0902408C-129C-4E29-8C7A-4B74A22AF934.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798908316.001,
+                      "uuid" : "3F9CCD41-7439-4272-9A62-55861E8FEA06"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908315.923,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908316.001,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908316.001,
+                      "title" : "Capturing element debug description"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908315.922,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_A0CB0E03-91B1-438E-9321-D30E1F446D91.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798908317.009,
+                      "uuid" : "5EEE90D0-1B90-4FE0-8A30-13C9778F7EED"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908316.933,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908317.008,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908317.009,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908316.932,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_3FFEB706-228D-4160-AD45-A51751CF19AF.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798908318.002,
+                      "uuid" : "83CE7426-92BA-4B55-9469-027CED97646A"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908317.925,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908318.001,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908318.002,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908317.924,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_ECA847D1-1336-4E8F-95F4-4819A49E75BE.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798908319.052,
+                      "uuid" : "76882325-7E61-4740-8268-F03B1D5752F9"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908318.923,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908319.051,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908319.052,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908318.923,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_ADAEC434-BE32-4A90-9FFA-2EB305C8222D.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798908319.998,
+                      "uuid" : "3DE6777E-329D-44E4-978D-74D03C3201DC"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908319.9,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908319.998,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908319.998,
+                      "title" : "Capturing element debug description"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908319.896,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "Debug description for `\"Günümü planla\" NavigationBar`_0_F1D9AA5B-C6CD-414F-BFE1-CB01E9DB7DA4.txt",
+                      "payloadId" : "0~YGSheuHrqlktvHmP09h9eVIO9sZOYAGJzVw0-v93g-vWzx9xCOujOcd8rpKRycIzTMtkQgHIHh6fF_IDrMrCxQ==",
+                      "timestamp" : 1798908320.981,
+                      "uuid" : "894C4B0F-119E-498C-A9D4-A74CFC82B0A3"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908320.903,
+                      "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908320.98,
+                      "title" : "Capturing element debug description"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908320.981,
+                      "title" : "Debug description for `\"Günümü planla\" NavigationBar`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908320.903,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Günümü planla\" NavigationBar`"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908320.982,
+                  "title" : "Checking existence of `\"Günümü planla\" NavigationBar`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908312.893,
+              "title" : "Waiting 8.0s for \"Günümü planla\" NavigationBar to exist"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "App UI hierarchy for com.example_0_54F0DC4F-55B1-43CA-966D-19BF6414D599.myapp",
+                  "payloadId" : "0~DIjl70hIVg_mz-CpUSm4kkyifO22QYnJG85wq7oJML1QP9XtukWj8fRgEekn6LJhiZekIKkiMomINKELBy4kKw==",
+                  "timestamp" : 1798908321.18,
+                  "uuid" : "EC511EE2-11CA-412B-900F-2FABCF922F46"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.45.21 PM",
+                  "payloadId" : "0~PjGnS2syf-pT6BkiJKHOkXgQWDmwMRPwa2a58yflno5-TrDJgtfSeHENY6ygHnC2hMao_mmSTb3joREq_u6AQw==",
+                  "timestamp" : 1798908321.18,
+                  "uuid" : "4B517CC6-E8F9-4C7A-BBD0-04DAA9480B6B"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908321.051,
+                  "title" : "Requesting snapshot of accessibility hierarchy for app with pid 59652"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908321.18,
+                  "title" : "App UI hierarchy for com.example.myapp"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908321.18,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908321.05,
+              "title" : "Collecting debug information to assist test failure triage"
+            },
+            {
+              "childActivities" : [
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908322.224,
+                      "title" : "Checking existence of `\"Bugünün planı\" StaticText`"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908322.223,
+                  "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Bugünün planı\" StaticText`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908321.191,
+              "title" : "Waiting 20.0s for \"Bugünün planı\" StaticText to exist"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798908303.139,
+          "title" : "Set Up"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908323.335,
+                  "title" : "Checking existence of `\"Koç\" StaticText`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908323.335,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"Koç\" StaticText`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798908322.316,
+          "title" : "Waiting 5.0s for \"Koç\" StaticText to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.45.23 PM",
+              "payloadId" : "0~PjGnS2syf-pT6BkiJKHOkXgQWDmwMRPwa2a58yflno5-TrDJgtfSeHENY6ygHnC2hMao_mmSTb3joREq_u6AQw==",
+              "timestamp" : 1798908323.696,
+              "uuid" : "9C8341B2-1291-40CD-A5FC-4898D9AE4C51"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2027-01-02 at 04.45.24 PM",
+              "payloadId" : "0~SVmwcBJceNenGD77Wphs-JoWVB0SNZETE63EaJv7XlKtEW2_rNIPkGTtw4fgpChIHIR6FrDXWd694Gt3T_yo_A==",
+              "timestamp" : 1798908324.017,
+              "uuid" : "0FFD72A4-1865-49CE-AA5E-49A504DDE377"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908323.461,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908323.464,
+              "title" : "Find the \"Koç\" StaticText"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908323.649,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908323.573,
+              "title" : "Check for interrupting elements affecting \"Koç\" StaticText"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.45.23 PM",
+                  "payloadId" : "0~PjGnS2syf-pT6BkiJKHOkXgQWDmwMRPwa2a58yflno5-TrDJgtfSeHENY6ygHnC2hMao_mmSTb3joREq_u6AQw==",
+                  "timestamp" : 1798908323.696,
+                  "uuid" : "9C8341B2-1291-40CD-A5FC-4898D9AE4C51"
+                },
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2027-01-02 at 04.45.24 PM",
+                  "payloadId" : "0~SVmwcBJceNenGD77Wphs-JoWVB0SNZETE63EaJv7XlKtEW2_rNIPkGTtw4fgpChIHIR6FrDXWd694Gt3T_yo_A==",
+                  "timestamp" : 1798908324.017,
+                  "uuid" : "0FFD72A4-1865-49CE-AA5E-49A504DDE377"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908323.696,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908324.017,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908323.692,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908324.018,
+              "title" : "Wait for com.example.myapp to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798908323.461,
+          "title" : "Tap \"Koç\" StaticText"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.45.24 PM",
+              "payloadId" : "0~PjGnS2syf-pT6BkiJKHOkXgQWDmwMRPwa2a58yflno5-TrDJgtfSeHENY6ygHnC2hMao_mmSTb3joREq_u6AQw==",
+              "timestamp" : 1798908324.722,
+              "uuid" : "B034C0E8-3D47-4511-AC77-068F8BA684AC"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.45.25 PM",
+              "payloadId" : "0~PjGnS2syf-pT6BkiJKHOkXgQWDmwMRPwa2a58yflno5-TrDJgtfSeHENY6ygHnC2hMao_mmSTb3joREq_u6AQw==",
+              "timestamp" : 1798908325.96,
+              "uuid" : "1E505626-C4C9-40B2-8E2A-8E3AA0A3B9B0"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.45.27 PM",
+              "payloadId" : "0~PjGnS2syf-pT6BkiJKHOkXgQWDmwMRPwa2a58yflno5-TrDJgtfSeHENY6ygHnC2hMao_mmSTb3joREq_u6AQw==",
+              "timestamp" : 1798908327.313,
+              "uuid" : "C52AF804-1F5C-4208-8A13-41A2C63D5839"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908324.552,
+              "title" : "Wait for com.example.myapp to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908324.556,
+              "title" : "Find the \"Ekle ve seçenekler\" Button"
+            },
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908324.692,
+                  "title" : "Wait for com.apple.springboard to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908324.624,
+              "title" : "Check for interrupting elements affecting \"Ekle ve seçenekler\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.45.24 PM",
+                  "payloadId" : "0~PjGnS2syf-pT6BkiJKHOkXgQWDmwMRPwa2a58yflno5-TrDJgtfSeHENY6ygHnC2hMao_mmSTb3joREq_u6AQw==",
+                  "timestamp" : 1798908324.722,
+                  "uuid" : "B034C0E8-3D47-4511-AC77-068F8BA684AC"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908324.722,
+                  "title" : "kXCTAttachmentLegacySnapshot"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908324.75,
+                  "title" : "Scroll element to visible"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908324.76,
+                  "title" : "Find the \"Ekle ve seçenekler\" Button"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908324.832,
+                  "title" : "Computed hit point {-1, -1} after scrolling to visible"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908324.835,
+                  "title" : "Failed: Failed to scroll to visible (by AX action) Button, {{246.0, 757.0}, {44.0, 44.0}}, label: 'Ekle ve seçenekler', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59652, elementOrHash.elementID: 4341900272.165"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908324.72,
+              "title" : "Synthesize event"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.45.25 PM",
+                  "payloadId" : "0~PjGnS2syf-pT6BkiJKHOkXgQWDmwMRPwa2a58yflno5-TrDJgtfSeHENY6ygHnC2hMao_mmSTb3joREq_u6AQw==",
+                  "timestamp" : 1798908325.96,
+                  "uuid" : "1E505626-C4C9-40B2-8E2A-8E3AA0A3B9B0"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908325.839,
+                  "title" : "Wait for com.example.myapp to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908325.841,
+                  "title" : "Find the \"Ekle ve seçenekler\" Button"
+                },
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908325.927,
+                      "title" : "Wait for com.apple.springboard to idle"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908325.882,
+                  "title" : "Check for interrupting elements affecting \"Ekle ve seçenekler\" Button"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "UI Snapshot 2027-01-02 at 04.45.25 PM",
+                      "payloadId" : "0~PjGnS2syf-pT6BkiJKHOkXgQWDmwMRPwa2a58yflno5-TrDJgtfSeHENY6ygHnC2hMao_mmSTb3joREq_u6AQw==",
+                      "timestamp" : 1798908325.96,
+                      "uuid" : "1E505626-C4C9-40B2-8E2A-8E3AA0A3B9B0"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908325.96,
+                      "title" : "kXCTAttachmentLegacySnapshot"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908325.982,
+                      "title" : "Scroll element to visible"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908325.986,
+                      "title" : "Find the \"Ekle ve seçenekler\" Button"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908326.075,
+                      "title" : "Computed hit point {-1, -1} after scrolling to visible"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908326.079,
+                      "title" : "Failed: Failed to scroll to visible (by AX action) Button, {{246.0, 757.0}, {44.0, 44.0}}, label: 'Ekle ve seçenekler', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59652, elementOrHash.elementID: 4341900272.165"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908325.956,
+                  "title" : "Synthesize event"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908325.838,
+              "title" : "Retrying `Tap \"Ekle ve seçenekler\" Button` (attempt #2)"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "UI Snapshot 2027-01-02 at 04.45.27 PM",
+                  "payloadId" : "0~PjGnS2syf-pT6BkiJKHOkXgQWDmwMRPwa2a58yflno5-TrDJgtfSeHENY6ygHnC2hMao_mmSTb3joREq_u6AQw==",
+                  "timestamp" : 1798908327.313,
+                  "uuid" : "C52AF804-1F5C-4208-8A13-41A2C63D5839"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908327.085,
+                  "title" : "Wait for com.example.myapp to idle"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908327.089,
+                  "title" : "Find the \"Ekle ve seçenekler\" Button"
+                },
+                {
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908327.242,
+                      "title" : "Wait for com.apple.springboard to idle"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908327.188,
+                  "title" : "Check for interrupting elements affecting \"Ekle ve seçenekler\" Button"
+                },
+                {
+                  "attachments" : [
+                    {
+                      "lifetime" : "deleteOnSuccess",
+                      "name" : "UI Snapshot 2027-01-02 at 04.45.27 PM",
+                      "payloadId" : "0~PjGnS2syf-pT6BkiJKHOkXgQWDmwMRPwa2a58yflno5-TrDJgtfSeHENY6ygHnC2hMao_mmSTb3joREq_u6AQw==",
+                      "timestamp" : 1798908327.313,
+                      "uuid" : "C52AF804-1F5C-4208-8A13-41A2C63D5839"
+                    }
+                  ],
+                  "childActivities" : [
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908327.313,
+                      "title" : "kXCTAttachmentLegacySnapshot"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908327.338,
+                      "title" : "Scroll element to visible"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908327.346,
+                      "title" : "Find the \"Ekle ve seçenekler\" Button"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908327.478,
+                      "title" : "Computed hit point {-1, -1} after scrolling to visible"
+                    },
+                    {
+                      "isAssociatedWithFailure" : false,
+                      "startTime" : 1798908327.483,
+                      "title" : "Failed: Failed to scroll to visible (by AX action) Button, {{246.0, 757.0}, {44.0, 44.0}}, label: 'Ekle ve seçenekler', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59652, elementOrHash.elementID: 4341900272.165"
+                    }
+                  ],
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1798908327.297,
+                  "title" : "Synthesize event"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908327.084,
+              "title" : "Retrying `Tap \"Ekle ve seçenekler\" Button` (attempt #3)"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798908324.552,
+          "title" : "Tap \"Ekle ve seçenekler\" Button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798908327.485,
+          "title" : "Requesting snapshot of accessibility hierarchy for app with pid 59652"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "",
+              "name" : "Complete Issue Description.txt",
+              "uuid" : "551F807E-7524-4B61-A286-A111E202A5B3"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "App UI hierarchy for com.example_0_1E8C9730-185A-41B8-93FB-7269FF0477FF.myapp",
+              "payloadId" : "0~8xul9ySqFFShDBDu-LhU6H4uUgBJTWFyiXP1ko45nyYLh5K79-WvMooOx0019FoGDZOPKSYo06nQQ52ZjbsJpw==",
+              "timestamp" : 1798908327.587,
+              "uuid" : "059EF9AF-036A-40CF-822C-9D44A3E1489A"
+            },
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "UI Snapshot 2027-01-02 at 04.45.27 PM",
+              "payloadId" : "0~EAlumwQRO21-eBirkXqBc9F3k9pCk137Oe2jdGvbuQ1ATRO6oV9s-cySVV7bRjlxEK-LeOvxYgg1QVHQf8cgAA==",
+              "timestamp" : 1798908327.587,
+              "uuid" : "A9D7AF0A-5BA0-4CD2-9369-2DEC6E2D40B3"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "Complete Issue Description"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908327.587,
+              "title" : "App UI hierarchy for com.example.myapp"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1798908327.587,
+              "title" : "kXCTAttachmentLegacySnapshot"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "JourneyUITests.testASentPhotoIsSeenAndStays()"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "@objc JourneyUITests.testASentPhotoIsSeenAndStays()"
+            }
+          ],
+          "isAssociatedWithFailure" : true,
+          "startTime" : 1798908327.587,
+          "title" : "Failed to failed to scroll to visible (by AX action) Button, {{246.0, 757.0}, {44.0, 44.0}}, label: 'Ekle ve seçenekler', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59652, elementOrHash.elementID: 4341900272.165. (Underlying Error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59652, elementOrHash.elementID: 4341900272.165)"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1798908327.639,
+          "title" : "Tear Down"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "6EB480EF-8F6F-46F8-8A4C-639740519197",
+        "deviceName" : "test",
+        "modelName" : "iPad Pro 11-inch (M4)",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}

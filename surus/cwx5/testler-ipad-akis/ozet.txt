@@ -1,0 +1,27 @@
+Test Case '-[MyappUITests.JourneyUITests testABrokenAnswerWritesNothing]' passed (98.690 seconds).
+Test Case '-[MyappUITests.JourneyUITests testADoubleTapSendsOnce]' passed (40.271 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAFixedHourIsTakenAwayAndComesBack]' passed (135.121 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAMessageBecomesThePlanAndStays]' passed (105.892 seconds).
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:94: error: -[MyappUITests.JourneyUITests testAnEventIsTakenAwayBroughtBackAndChanged] : XCTAssertTrue failed - klavye açılmadı
+Test Case '-[MyappUITests.JourneyUITests testAnEventIsTakenAwayBroughtBackAndChanged]' failed (110.123 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventOnAcceptedWorkIsSaid]' passed (170.412 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWithTravelIsKept]' passed (135.663 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAnEventWrittenByHandKeepsItsEndAndTravel]' passed (312.287 seconds).
+    t =    21.77s         Failed: Failed to scroll to visible (by AX action) Button, {{246.0, 757.0}, {44.0, 44.0}}, label: 'Ekle ve seçenekler', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59652, elementOrHash.elementID: 4341900272.165
+    t =    23.02s             Failed: Failed to scroll to visible (by AX action) Button, {{246.0, 757.0}, {44.0, 44.0}}, label: 'Ekle ve seçenekler', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59652, elementOrHash.elementID: 4341900272.165
+    t =    24.42s             Failed: Failed to scroll to visible (by AX action) Button, {{246.0, 757.0}, {44.0, 44.0}}, label: 'Ekle ve seçenekler', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59652, elementOrHash.elementID: 4341900272.165
+/Users/runner/work/_temp/xc/AppUITests/JourneyUITests.swift:312: error: -[MyappUITests.JourneyUITests testASentPhotoIsSeenAndStays] : Failed to failed to scroll to visible (by AX action) Button, {{246.0, 757.0}, {44.0, 44.0}}, label: 'Ekle ve seçenekler', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59652, elementOrHash.elementID: 4341900272.165. (Underlying Error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59652, elementOrHash.elementID: 4341900272.165)
+Test Case '-[MyappUITests.JourneyUITests testASentPhotoIsSeenAndStays]' failed (24.801 seconds).
+Test Case '-[MyappUITests.JourneyUITests testATickedLessonTakesHisTime]' passed (87.401 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAWaitingDeleteCardTakesOnlyItsOwnEvent]' passed (240.298 seconds).
+Test Case '-[MyappUITests.JourneyUITests testAWeeklyFixedHourComesBackWithItsMark]' passed (137.565 seconds).
+Test Case '-[MyappUITests.JourneyUITests testNoSportAndACorrection]' passed (70.699 seconds).
+Test Case '-[MyappUITests.JourneyUITests testPastDaysAndEveryPageOpen]' passed (32.323 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheAppliedPlanIsTakenBack]' passed (45.853 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheDayIsWrittenByHand]' passed (115.768 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTheStopwatchIsSaved]' passed (74.415 seconds).
+Test Case '-[MyappUITests.JourneyUITests testTomorrowsPlanIsNotToday]' passed (47.531 seconds).
+	 Executed 18 tests, with 2 failures (0 unexpected) in 1985.114 (1985.131) seconds
+	 Executed 18 tests, with 2 failures (0 unexpected) in 1985.114 (1985.132) seconds
+	 Executed 18 tests, with 2 failures (0 unexpected) in 1985.114 (1985.133) seconds
+** TEST EXECUTE FAILED **

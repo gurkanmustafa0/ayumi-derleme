@@ -1,0 +1,40 @@
+Skipped export for JourneyUITests/testABrokenAnswerWritesNothing(): no matching attachments
+
+Skipped export for JourneyUITests/testADoubleTapSendsOnce(): no matching attachments
+
+Skipped export for JourneyUITests/testAFixedHourIsTakenAwayAndComesBack(): no matching attachments
+
+Skipped export for JourneyUITests/testAMessageBecomesThePlanAndStays(): no matching attachments
+
+Skipped export for JourneyUITests/testAnEventIsTakenAwayBroughtBackAndChanged(): no matching attachments
+
+Skipped export for JourneyUITests/testAnEventOnAcceptedWorkIsSaid(): no matching attachments
+
+Skipped export for JourneyUITests/testAnEventWithTravelIsKept(): no matching attachments
+
+Skipped export for JourneyUITests/testAnEventWrittenByHandKeepsItsEndAndTravel(): no matching attachments
+
+Exported 3 attachments for: JourneyUITests/testASentPhotoIsSeenAndStays():
+File: D47F5C3F-EAF5-4287-8052-6FC1F8CB4D8B.txt, suggested name: "Complete Issue Description.txt"
+File: 059EF9AF-036A-40CF-822C-9D44A3E1489A.txt, suggested name: "App UI hierarchy for com.example_0_1E8C9730-185A-41B8-93FB-7269FF0477FF.myapp"
+File: A9D7AF0A-5BA0-4CD2-9369-2DEC6E2D40B3, suggested name: "UI Snapshot 2027-01-02 at 04.45.27 PM"
+
+Skipped export for JourneyUITests/testATickedLessonTakesHisTime(): no matching attachments
+
+Skipped export for JourneyUITests/testAWaitingDeleteCardTakesOnlyItsOwnEvent(): no matching attachments
+
+Skipped export for JourneyUITests/testAWeeklyFixedHourComesBackWithItsMark(): no matching attachments
+
+Skipped export for JourneyUITests/testNoSportAndACorrection(): no matching attachments
+
+Skipped export for JourneyUITests/testPastDaysAndEveryPageOpen(): no matching attachments
+
+Skipped export for JourneyUITests/testTheAppliedPlanIsTakenBack(): no matching attachments
+
+Skipped export for JourneyUITests/testTheDayIsWrittenByHand(): no matching attachments
+
+Skipped export for JourneyUITests/testTheStopwatchIsSaved(): no matching attachments
+
+Skipped export for JourneyUITests/testTomorrowsPlanIsNotToday(): no matching attachments
+
+Generated manifest file with attachment details: /Users/runner/work/_temp/ekler/manifest.json

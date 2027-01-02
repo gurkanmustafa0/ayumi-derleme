@@ -1,0 +1,34 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6EB480EF-8F6F-46F8-8A4C-639740519197",
+        "deviceName" : "test",
+        "exportedFileName" : "D47F5C3F-EAF5-4287-8052-6FC1F8CB4D8B.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "Complete Issue Description.txt"
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6EB480EF-8F6F-46F8-8A4C-639740519197",
+        "deviceName" : "test",
+        "exportedFileName" : "059EF9AF-036A-40CF-822C-9D44A3E1489A.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.example_0_1E8C9730-185A-41B8-93FB-7269FF0477FF.myapp",
+        "timestamp" : 1798908327.587
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "6EB480EF-8F6F-46F8-8A4C-639740519197",
+        "deviceName" : "test",
+        "exportedFileName" : "A9D7AF0A-5BA0-4CD2-9369-2DEC6E2D40B3",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2027-01-02 at 04.45.27 PM",
+        "timestamp" : 1798908327.587
+      }
+    ],
+    "testIdentifier" : "JourneyUITests/testASentPhotoIsSeenAndStays()",
+    "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testASentPhotoIsSeenAndStays"
+  }
+]

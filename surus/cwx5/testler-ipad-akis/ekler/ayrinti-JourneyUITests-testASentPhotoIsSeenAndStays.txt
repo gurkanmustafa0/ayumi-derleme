@@ -1,0 +1,84 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "6EB480EF-8F6F-46F8-8A4C-639740519197",
+      "deviceName" : "test",
+      "modelName" : "iPad Pro 11-inch (M4)",
+      "osBuildNumber" : "23C54",
+      "osVersion" : "26.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "duration" : "Ran for 24 seconds",
+  "durationInSeconds" : 24.80107808113098,
+  "hasMediaAttachments" : false,
+  "hasPerformanceMetrics" : false,
+  "startTime" : 1798908303.065,
+  "testDescription" : "Test case with 1 run",
+  "testIdentifier" : "JourneyUITests/testASentPhotoIsSeenAndStays()",
+  "testIdentifierURL" : "test://com.apple.xcode/Myapp/MyappUITests/JourneyUITests/testASentPhotoIsSeenAndStays",
+  "testName" : "testASentPhotoIsSeenAndStays()",
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ],
+  "testResult" : "Failed",
+  "testRuns" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "name" : "Complete Issue Description.txt",
+                  "nodeIdentifier" : "A65A9236-9114-448E-BE94-3167B906B01B",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "details" : "0~8xul9ySqFFShDBDu-LhU6H4uUgBJTWFyiXP1ko45nyYLh5K79-WvMooOx0019FoGDZOPKSYo06nQQ52ZjbsJpw==",
+                  "name" : "App UI hierarchy for com.example_0_1E8C9730-185A-41B8-93FB-7269FF0477FF.myapp",
+                  "nodeIdentifier" : "059EF9AF-036A-40CF-822C-9D44A3E1489A",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "details" : "0~EAlumwQRO21-eBirkXqBc9F3k9pCk137Oe2jdGvbuQ1ATRO6oV9s-cySVV7bRjlxEK-LeOvxYgg1QVHQf8cgAA==",
+                  "name" : "UI Snapshot 2027-01-02 at 04.45.27 PM",
+                  "nodeIdentifier" : "A9D7AF0A-5BA0-4CD2-9369-2DEC6E2D40B3",
+                  "nodeType" : "Attachment"
+                },
+                {
+                  "name" : "JourneyUITests.testASentPhotoIsSeenAndStays()",
+                  "nodeType" : "Source Code Reference"
+                },
+                {
+                  "name" : "@objc JourneyUITests.testASentPhotoIsSeenAndStays()",
+                  "nodeType" : "Source Code Reference"
+                }
+              ],
+              "name" : "Failed to failed to scroll to visible (by AX action) Button, {{246.0, 757.0}, {44.0, 44.0}}, label: 'Ekle ve seçenekler', error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59652, elementOrHash.elementID: 4341900272.165. (Underlying Error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59652, elementOrHash.elementID: 4341900272.165)",
+              "nodeType" : "Test Case Run",
+              "result" : "Failed"
+            }
+          ],
+          "duration" : "24s",
+          "durationInSeconds" : 24.80107808113098,
+          "name" : "Test Scheme Action",
+          "nodeIdentifier" : "1",
+          "nodeType" : "Test Plan Configuration",
+          "result" : "Failed"
+        }
+      ],
+      "details" : "iOS Simulator 26.2",
+      "duration" : "24s",
+      "durationInSeconds" : 24.80107808113098,
+      "name" : "iPad Pro 11-inch (M4)",
+      "nodeIdentifier" : "6EB480EF-8F6F-46F8-8A4C-639740519197",
+      "nodeType" : "Device",
+      "result" : "Failed"
+    }
+  ]
+}
