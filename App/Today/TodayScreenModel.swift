@@ -1344,7 +1344,7 @@ final class TodayScreenModel {
         let said: LocalDay?
         do {
             said = try intent.laterDay(saidOn: planningDay(of: madeAt) ?? day,
-                                       ownerText: fromClaude ? "" : ownerText)
+                                       ownerText: fromClaude || writtenByCoach ? "" : ownerText)
         } catch {
             message = intent.unresolvedDateWarning(today: day)
             return nil

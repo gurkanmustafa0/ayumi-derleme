@@ -635,6 +635,9 @@ extension DayIntent {
                            makeID: () -> UUID = { UUID() }) throws -> CoachedDay {
 
 
+
+
+        let ownerText = writtenByCoach ? nil : ownerText
         let made: CoachedDay
         if writtenByCoach, !isWhole {
             try validate()

@@ -1046,30 +1046,18 @@ extension DayIntent {
                 || fixed.contains { Self.kind($0.title) == what }
             let saidNo = mentioned.contains { !$0.asks && !Self.keeps($0.words) && Self.says({ $0 != "degil" && Self.isNo($0) }, of: what, in: $0.words) }
             let agreed = no && !planned && !wants(what) && saidNo
-            if exclusions.contains(what) || agreed {
+
+
+            if writtenByCoach, planned {
+                patch.refused.removeAll { $0 == what.rawValue }
+                continue
+            }
+            if exclusions.contains(what) || agreed || (writtenByCoach && no) {
                 if !patch.refused.contains(what.rawValue) { patch.refused.append(what.rawValue) }
             } else if yes, wants(what) {
                 patch.refused.removeAll { $0 == what.rawValue }
             }
             if sick || (away && what != .study), !wants(what) { paused.insert(what) }
-        }
-
-
-
-
-
-
-
-        if writtenByCoach, energy == "hasta", !OwnerCondition.namesIllness(hisWords) {
-
-            func kind(_ title: String, _ area: String?) -> DayRefusal? { Self.isLesson(title, area: area) ? .study : Self.kind(title) }
-            let all: [(String, String?)] = tasks.map { ($0.title, $0.area) } + fixed.map { ($0.title, nil) }
-            let written = all.filter { t in kind(t.0, t.1).map { paused.contains($0) && !patch.refused.contains($0.rawValue) } ?? false }
-            var names: [String] = []
-            for t in written where !names.contains(t.0) { names.append(t.0) }
-            if !names.isEmpty {
-                problems.append("Gün hasta günü diye yazılmış ama planda \(names.joined(separator: ", ")) var; ikisi birlikte olmaz. Hafif bir şikâyetse gün yorgun günüdür; gerçekten hastaysa bu işler yazılmaz.")
-            }
         }
         let noStudy = patch.refused.contains(DayRefusal.study.rawValue)
 
@@ -1145,7 +1133,9 @@ extension DayIntent {
         rest.fixed = fixed.filter { !isLesson($0) && !isOuting($0) && refusal($0.title, Self.isTUSBlock($0.title) ? study : life) == nil }
 
         let titles = Array(Set(free.map(\.title) + tasks.map(\.title)))
-        problems += unaskedPostponements(among: titles, ownerText, ahead: ahead, in: r.tasks.filter { !done.contains($0.id) })
+        if !writtenByCoach {
+            problems += unaskedPostponements(among: titles, ownerText, ahead: ahead, in: r.tasks.filter { !done.contains($0.id) })
+        }
         var unlocked = state
         unlocked.days[day.description]?.locks.removeAll { !done.contains($0.taskID) }
         var out = try rest.draft(on: day, in: unlocked, nowMinute: nowMinute, ownerText: ownerText,
@@ -1337,7 +1327,7 @@ extension DayIntent {
                 notes.append("\(title) bugün bir kez tamamlandı; bu ikinci tur.")
             }
             let own = module == study ? DayRefusal.study : Self.activityKind(title) == .workout ? .workout : Self.activityKind(title) == .drums ? .drums : nil
-            if let own, answers.contains(where: { $0.0 == own && $0.no }) {
+            if !writtenByCoach, let own, answers.contains(where: { $0.0 == own && $0.no }) {
                 problems.append("\(title) planda var ama aynı yanıtta bugün için yok denmiş.")
                 continue
             }
@@ -1415,6 +1405,12 @@ extension DayIntent {
 
 
 
+        if writtenByCoach, let last = jobs.map({ $0.start + $0.minutes }).max(), last <= MinuteRange.maxEnd, last > (out.until ?? 0),
+           last > state.windowEnd(on: day) || jobs.contains(where: { $0.lesson && $0.start + $0.minutes > state.studyEnd(on: day) }) {
+            out.until = last
+            out.changes.removeAll { $0.hasPrefix("Günün bitişi: ") }
+            out.changes.append("Günün bitişi: \(TodayText.clock(last % (24 * 60)))")
+        }
         let until = min(out.until ?? 0, MinuteRange.maxEnd)
         let end = max(state.windowEnd(on: day), until), studyEnd = min(end, max(state.studyEnd(on: day), until))
 

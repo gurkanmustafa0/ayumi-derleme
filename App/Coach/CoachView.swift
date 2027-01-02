@@ -508,7 +508,7 @@ struct CoachView: View {
             bubbleView(bubble, offerEntries: false, offerMeals: false)
         } else {
             TimelineView(.everyMinute) { tick in
-                bubbleView(bubble, offerEntries: bubble.permitsCurrentEntries(at: tick.date), offerMeals: bubble.cameToday(at: tick.date))
+                bubbleView(bubble, offerEntries: bubble.cameToday(at: tick.date), offerMeals: bubble.cameToday(at: tick.date))
             }
         }
     }

@@ -47,29 +47,6 @@ final class CoachScreenModel {
         var excludedStudyDate: String?
         var excludedActivities: CoachChatLog.ActivityExclusion?
         var exclusionOrigin: Date?
-        var hasExclusion: Bool { excludedStudyDate != nil || excludedActivities != nil }
-
-        mutating func storeExclusions(_ scope: DayIntent?) {
-            guard let scope, let date = scope.forDate else { return }
-            if scope.studyMinutes == 0 { excludedStudyDate = date }
-            if scope.workout == "hayir" || scope.drums == "hayir" {
-                excludedActivities = .init(date: date, workout: scope.workout == "hayir", drums: scope.drums == "hayir")
-            }
-        }
-
-        func refusalScope(on day: LocalDay, at time: Date) -> DayIntent? {
-            let origin = exclusionOrigin ?? receivedAt
-            guard origin <= receivedAt, receivedAt <= time, time.timeIntervalSince(origin) <= 1800,
-                  (try? LocalDay(planningDayContaining: origin, in: .current)) == day,
-                  let date = excludedStudyDate ?? excludedActivities?.date,
-                  date == day.description || date == (try? day.adding(days: 1))?.description else { return nil }
-            var scope = DayIntent()
-            scope.forDate = date
-            if excludedStudyDate != nil { scope.studyMinutes = 0 }
-            if excludedActivities?.workout == true { scope.workout = "hayir" }
-            if excludedActivities?.drums == true { scope.drums = "hayir" }
-            return scope
-        }
         func matchesPendingPlan(_ shown: Bubble) -> Bool {
             fromCoach && shown.fromCoach && id == shown.id && receivedAt == shown.receivedAt
                 && ownerText == shown.ownerText && day != nil && day == shown.day
@@ -78,20 +55,10 @@ final class CoachScreenModel {
 
 
 
+
         func cameToday(at now: Date) -> Bool {
             guard let today = try? LocalDay(planningDayContaining: now, in: .current) else { return false }
             return (try? LocalDay(planningDayContaining: receivedAt, in: .current)) == today
-        }
-
-        func permitsCurrentEntries(at now: Date) -> Bool {
-            guard let today = try? LocalDay(planningDayContaining: now, in: .current) else { return false }
-            return permitsCurrentEntries(on: today)
-        }
-
-        func permitsCurrentEntries(on today: LocalDay) -> Bool {
-            guard (try? LocalDay(planningDayContaining: receivedAt, in: .current)) == today else { return false }
-            do { return try (day ?? DayIntent()).laterDay(saidOn: today, ownerText: ownerText) == nil }
-            catch { return false }
         }
 
 
@@ -278,7 +245,6 @@ final class CoachScreenModel {
         var profileAtPreparation: [String] = []
 
         var importOnly = false
-        var sourceDraftID: UUID?
         var queueSeconds: Double?
         var preparationSeconds: Double = 0
     }
@@ -860,199 +826,13 @@ final class CoachScreenModel {
     @ObservationIgnored private var draftHandoff = CoachDraftHandoff()
     @ObservationIgnored private var unavailableDraftID: UUID?
 
-    private func priorTurn(before words: String, throughAcknowledgements: Bool = false) -> Bubble? {
-        let history = bubbles.dropFirst(historyStart)
-        guard let sent = history.lastIndex(where: { $0.note == nil }),
-              !history[sent].fromCoach, history[sent].text == words else { return nil }
-        var end = sent
-        while let index = history[..<end].lastIndex(where: { $0.note == nil || $0.hasExclusion }) {
-            let previous = history[index]
-
-
-
-            guard throughAcknowledgements, previous.fromCoach, previous.day == nil,
-                  !previous.hasExclusion, !previous.dayApplied,
-                  DayIntent.acknowledges(previous.ownerText),
-                  let owner = history[..<index].lastIndex(where: { $0.note == nil || $0.hasExclusion }),
-                  !history[owner].fromCoach, history[owner].text == previous.ownerText else { return previous }
-            end = owner
-        }
-        return nil
-    }
-
-
-
-
-    private func unresolvedAddition(_ turn: CoachKeptReply.Turn, on day: LocalDay, at now: Date) -> Bool {
-        func additive(_ words: String) -> Bool {
-            guard let direct = DayIntent.refusalScope(in: words, saidOn: day),
-                  !DayIntent.hasExplicitPlanDay(words) else { return false }
-            return direct.addingRefusal(words, saidOn: day) != nil
-        }
-        let adding = additive(turn.ownerWords)
-        guard adding || DayIntent.acknowledges(turn.ownerWords),
-              let prior = priorTurn(before: turn.shownWords, throughAcknowledgements: true),
-              prior.fromCoach, !prior.dayApplied else { return false }
-
-
-        if prior.day == nil, !prior.hasExclusion, additive(prior.ownerText) { return true }
-        guard adding, prior.hasExclusion || prior.day != nil || DayIntent.hasExplicitPlanDay(prior.ownerText),
-              previousOwnerScope(turn, on: day, at: now) == nil else { return false }
-        if prior.hasExclusion || prior.receivedAt > now || now.timeIntervalSince(prior.receivedAt) > 1800
-            || (try? LocalDay(planningDayContaining: prior.receivedAt, in: .current)) != day
-            || Self.expiredOwnerScope(through: prior, in: bubbles.dropFirst(historyStart), on: day, at: now) { return true }
-        do { return try (prior.day ?? DayIntent()).laterDay(saidOn: day, ownerText: prior.ownerText) != nil }
-        catch { return true }
-    }
-
-
-
-    private func ownerExclusions(_ turn: CoachKeptReply.Turn, on day: LocalDay, at now: Date) -> (DayIntent, Date)? {
-        let direct = DayIntent.refusalScope(in: turn.ownerWords, saidOn: day)
-        if direct != nil, unresolvedAddition(turn, on: day, at: now) { return nil }
-
-
-        let originTime = Date(timeIntervalSince1970: floor(turn.startedAt.timeIntervalSince1970 * 1000) / 1000)
-        let fallback = direct.map { ($0, originTime) }
-        guard direct != nil || DayIntent.acknowledges(turn.ownerWords),
-              let (prior, origin) = previousOwnerScope(turn, on: day, at: now) else { return fallback }
-        if direct == nil { return (prior, origin) }
-        if let combined = prior.addingRefusal(turn.ownerWords, saidOn: day) { return (combined, origin) }
-        return fallback
-    }
-
-    private func previousOwnerScope(_ turn: CoachKeptReply.Turn, on day: LocalDay, at now: Date) -> (DayIntent, Date)? {
-        guard let prior = priorTurn(before: turn.shownWords), prior.fromCoach, !prior.dayApplied else { return nil }
-        if let scope = prior.refusalScope(on: day, at: now) {
-            return (scope, prior.exclusionOrigin ?? prior.receivedAt)
-        }
-        guard recentCard(at: now)?.id == prior.id else { return nil }
-        return Self.ownerScope(through: prior, in: bubbles.dropFirst(historyStart), on: day)
-    }
-
-
-
-
-    static func ownerScope(through prior: Bubble, in history: ArraySlice<Bubble>, on day: LocalDay) -> (DayIntent, Date)? {
-        guard var index = history.lastIndex(where: { $0.id == prior.id }) else { return nil }
-        var linkTime = prior.receivedAt
-        var edits: [String] = []
-        var target: String?
-        var result: (DayIntent, Date)?
-        while true {
-            let entry = history[index]
-            guard entry.fromCoach, !entry.dayApplied, entry.receivedAt <= linkTime,
-                  linkTime.timeIntervalSince(entry.receivedAt) <= 1800,
-                  (try? LocalDay(planningDayContaining: entry.receivedAt, in: .current)) == day else { break }
-            if let stored = entry.refusalScope(on: day, at: linkTime) {
-                if target == nil || target == stored.forDate { result = (stored, entry.exclusionOrigin ?? entry.receivedAt) }
-                break
-            }
-            guard let draft = entry.day else { break }
-            let date: LocalDay
-            do { date = try draft.laterDay(saidOn: day, ownerText: entry.ownerText) ?? day }
-            catch { break }
-            guard date == day || date == (try? day.adding(days: 1)),
-                  target == nil || target == date.description else { break }
-            target = date.description
-            if var direct = DayIntent.refusalScope(in: entry.ownerText, saidOn: day) {
-                direct.forDate = date.description
-                result = (direct, entry.receivedAt)
-                guard direct.addingRefusal(entry.ownerText, saidOn: day) != nil else { break }
-                edits.append(entry.ownerText)
-            } else if !DayIntent.acknowledges(entry.ownerText) { break }
-            guard let owner = history[..<index].lastIndex(where: { $0.note == nil || $0.hasExclusion }),
-                  !history[owner].fromCoach, history[owner].text == entry.ownerText,
-                  let older = history[..<owner].lastIndex(where: { $0.note == nil || $0.hasExclusion }),
-                  history[older].receivedAt <= entry.receivedAt else { break }
-            linkTime = entry.receivedAt
-            index = older
-        }
-        guard let (base, origin) = result else { return nil }
-        var scope = base
-        for edit in edits.reversed() {
-            guard let next = scope.addingRefusal(edit, saidOn: day) else { return nil }
-            scope = next
-        }
-        return (scope, origin)
-    }
-
-    static func expiredOwnerScope(through prior: Bubble, in history: ArraySlice<Bubble>,
-                                  on day: LocalDay, at now: Date) -> Bool {
-        guard let (_, origin) = ownerScope(through: prior, in: history, on: day) else { return false }
-        return origin > now || now.timeIntervalSince(origin) > 1800
-    }
-
-
-
-
-    static func activityRevision(_ latest: Bubble, after history: ArraySlice<Bubble>, at now: Date) -> DayIntent? {
-        guard var draft = latest.day?.withoutActivityEvidence() else { return nil }
-        if let source = try? LocalDay(planningDayContaining: latest.receivedAt, in: .current),
-           (try? LocalDay(planningDayContaining: now, in: .current)) == source,
-           let current = history.last, !current.fromCoach, current.text == latest.ownerText,
-           current.receivedAt <= latest.receivedAt, latest.receivedAt <= now {
-            let turns = history.dropLast()
-            for i in turns.indices.reversed() {
-                let previous = turns[i]
-                guard previous.fromCoach, previous.note == nil else { continue }
-                guard previous.receivedAt <= current.receivedAt,
-                      (try? LocalDay(planningDayContaining: previous.receivedAt, in: .current)) == source,
-                      !previous.dayApplied, i > turns.startIndex else { break }
-                let owner = turns[i - 1]
-                guard !owner.fromCoach, owner.text == previous.ownerText, owner.receivedAt <= previous.receivedAt,
-                      (try? LocalDay(planningDayContaining: owner.receivedAt, in: .current)) == source else { break }
-                do {
-                    let target = try draft.laterDay(saidOn: source, ownerText: latest.ownerText) ?? source
-                    let earlier = try (previous.day ?? DayIntent()).laterDay(saidOn: source, ownerText: owner.text) ?? source
-                    if earlier != target { continue }
-                    if let plan = previous.day, let n = plan.studyMinutes,
-                       StudyQuote.verdict(quote: plan.studyQuote, minutes: n, ownerText: owner.text) == .accepted { break }
-                    let recent = i == turns.index(before: turns.endIndex) && now.timeIntervalSince(previous.receivedAt) <= 1800
-                    let revised = draft.followingStudyLimit(owner.text, offer: recent ? previous.text : nil,
-                                                           reply: current.text, on: target)
-                    if revised != draft { draft = revised; break }
-                } catch { break }
-            }
-        }
-        guard DayIntent.acknowledges(latest.ownerText),
-              let day = try? LocalDay(planningDayContaining: now, in: .current) else { return draft }
-        let target: LocalDay
-        do { target = try draft.laterDay(saidOn: day, ownerText: latest.ownerText) ?? day }
-        catch { return draft }
-        var entry = latest
-        var rest = history
-        var limit = now
-        while entry.fromCoach, !entry.dayApplied, entry.note == nil, let plan = entry.day,
-              entry.receivedAt <= limit, now.timeIntervalSince(entry.receivedAt) <= 1800,
-              (try? LocalDay(planningDayContaining: entry.receivedAt, in: .current)) == day,
-              let owner = rest.last, !owner.fromCoach, owner.note == nil, owner.text == entry.ownerText,
-              owner.receivedAt <= entry.receivedAt, now.timeIntervalSince(owner.receivedAt) <= 1800,
-              (try? LocalDay(planningDayContaining: owner.receivedAt, in: .current)) == day {
-            do {
-                let date = try plan.laterDay(saidOn: day, ownerText: entry.ownerText) ?? day
-                guard date == target else { break }
-            } catch { break }
-            if !DayIntent.acknowledges(entry.ownerText) {
-                return draft.withActivityEvidence(owner.text, for: target)
-            }
-            rest = rest.dropLast()
-            guard let prior = rest.last else { break }
-            limit = owner.receivedAt
-            entry = prior
-            rest = rest.dropLast()
-        }
-        return draft
-    }
-
     private func recentCard(at now: Date) -> Bubble? {
-        guard let latest = bubbles.dropFirst(historyStart).last(where: { $0.fromCoach && ($0.note == nil || $0.hasExclusion) }),
+        guard let latest = bubbles.dropFirst(historyStart).last(where: { $0.fromCoach && $0.note == nil }),
               latest.day != nil, !latest.dayApplied, latest.receivedAt <= now,
               now.timeIntervalSince(latest.receivedAt) <= 1800,
               let then = try? LocalDay(planningDayContaining: latest.receivedAt, in: .current),
               let today = try? LocalDay(planningDayContaining: now, in: .current),
-              then == today, !Self.expiredOwnerScope(through: latest, in: bubbles.dropFirst(historyStart),
-                                                       on: today, at: now) else { return nil }
+              then == today else { return nil }
         return latest
     }
 
@@ -1126,52 +906,25 @@ final class CoachScreenModel {
 
 
 
-    private func writtenDraft(at now: Date, text: String?) -> [String] {
+    private func writtenDraft(at now: Date) -> [String] {
         guard let shown = bubbles.dropFirst(historyStart).last(where: { $0.fromCoach && $0.day != nil }),
               !shown.dayApplied, let plan = shown.day, plan.isWhole, shown.receivedAt <= now,
               let today = try? LocalDay(planningDayContaining: now, in: .current),
               (try? LocalDay(planningDayContaining: shown.receivedAt, in: .current)) == today,
-              let target = try? plan.laterDay(saidOn: today, ownerText: shown.ownerText) ?? today else { return [] }
-        if Self.names(anotherDayThan: target, text, today: today) { return [] }
+              let target = try? plan.laterDay(saidOn: today) ?? today else { return [] }
         return plan.writtenLines(for: target)
             + (unavailableDraftID == shown.id ? ["Uygulama bu planı gösteremedi; saatleri şu ana göre yeniden hesapla."] : [])
     }
 
-
-
-    private static func names(anotherDayThan target: LocalDay, _ text: String?, today: LocalDay) -> Bool {
-        guard let text else { return false }
-        if let named = DayIntent.namedPlanDay(text, today: today) { return named != target }
-        return DayIntent.hasExplicitPlanDay(text)
-            && (try? DayIntent().laterDay(saidOn: today, ownerText: text) ?? today) != target
-    }
-
-    func contextForTurn(_ input: CoachContext, task: CoachTask, text: String?, web: Bool,
+    func contextForTurn(_ input: CoachContext, task: CoachTask, web: Bool,
                                 readOnly: Bool, now: Date) -> CoachContext {
         var result = input
         result.lastPreview = nil
         result.writtenDraft = []
         guard task == .chat, !web, !readOnly, !isRehearsal else { return result }
-        result.writtenDraft = writtenDraft(at: now, text: text)
-        if let text, let prior = bubbles.dropFirst(historyStart).last(where: { $0.note == nil || $0.hasExclusion }),
-           prior.fromCoach, prior.hasExclusion, prior.receivedAt <= now,
-           now.timeIntervalSince(prior.receivedAt) <= 1800,
-           let today = try? LocalDay(planningDayContaining: now, in: .current),
-           (try? LocalDay(planningDayContaining: prior.receivedAt, in: .current)) == today,
-           let scope = prior.refusalScope(on: today, at: now), let date = scope.forDate,
-           DayIntent.acknowledges(text) || scope.addingRefusal(text, saidOn: today) != nil {
-            var skipped: [String] = []
-            if scope.studyMinutes == 0 { skipped.append("TUS yok (0 dk)") }
-            if scope.workout == "hayir" { skipped.append("spor yok") }
-            if scope.drums == "hayir" { skipped.append("bateri yok") }
-            result.highlightLines.insert("Son açık kullanıcı kararı: \"\(date)\" günü \(skipped.joined(separator: ", ")). Önceki yanıtta uygulanabilir plan yoktu. Bu mesaj önceki kısıtları kaldırmıyor.", at: 0)
-            return result
-        }
+        result.writtenDraft = writtenDraft(at: now)
         guard let draft = visibleDraft,
               let latest = recentCard(at: now), latest.id == draft.id else { return result }
-        if let today = try? LocalDay(planningDayContaining: now, in: .current),
-           let target = try? latest.day?.laterDay(saidOn: today, ownerText: latest.ownerText) ?? today,
-           Self.names(anotherDayThan: target, text, today: today) { return result }
         result.lastPreview = draft.preview
         return result
     }
@@ -1620,7 +1373,7 @@ final class CoachScreenModel {
         }
         let omitDraft = readOnly || readOnlySession || image != nil
             || privacy.next || privacy.forbidsKeeping
-        let turnContext = contextForTurn(context, task: task, text: text, web: web, readOnly: omitDraft, now: Date())
+        let turnContext = contextForTurn(context, task: task, web: web, readOnly: omitDraft, now: Date())
 
 
         var history: [ClaudeRequest.Message] = []
@@ -1705,7 +1458,6 @@ final class CoachScreenModel {
         item.profileAtPreparation = context.profileLines
         item.learnedAtPreparation = isRehearsal ? nil : learnedSent?()
         item.withdrawnAtPreparation = withdrawnNow
-        if turnContext.lastPreview != nil { item.sourceDraftID = visibleDraft?.id }
 
         let sameInput = initialSession == readOnlySession && text == words
         item.readOnly = readOnly || (sameInput ? privacy.next : CoachReadOnlySession.next(current: readOnlySession, ownerText: words))
@@ -1967,7 +1719,7 @@ final class CoachScreenModel {
                         self.notice("Yanıt alındı ancak sohbet ve notlar okunamadı. Yanıt saklandı, işlem uygulanmadı. Yeniden göndermeden önce kayıtları kontrol et.")
                     }
                 } else {
-                    self.deliver(call, id: replyID, turn: turn, isFresh: true, notesHeld: profileValid, sourceDraftID: item.sourceDraftID)
+                    self.deliver(call, id: replyID, turn: turn, isFresh: true, notesHeld: profileValid)
                 }
                 if keeps && !receipt.persisted {
                     self.chatNotice = "Yanıtın kurtarma kopyası kaydedilemedi. Yeniden göndermeden önce sohbeti kontrol et."
@@ -1983,8 +1735,6 @@ final class CoachScreenModel {
                 self.timings = CoachTiming.recent(self.timings + [timing])
             case .failure(let error):
                 if countFaults { self.faults.recordFailure(error) }
-
-                let previous = turn.planningDay.flatMap { self.ownerExclusions(turn, on: $0, at: arrived) }
                 if let id = self.leavingID {
                     self.failQueued(Self.describe(error), mayHaveArrived: mayHaveArrived)
 
@@ -2003,21 +1753,9 @@ final class CoachScreenModel {
                    error.leavesReadWords {
 
                     let hasText = !streamed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    let excluded: (DayIntent, Date)?
-                    if !self.isRehearsal, !turn.web, !turn.photo, !turn.readOnly,
-                       !CoachAnswer.forbidsKeeping(turn.ownerWords), let day = turn.planningDay,
-                       arrived >= started, arrived.timeIntervalSince(started) <= 1800,
-                       (try? LocalDay(planningDayContaining: arrived, in: .current)) == day {
-                        excluded = previous
-                    } else { excluded = nil }
-                    guard hasText || excluded != nil else { return }
-                    let message = hasText
-                        ? Bubble.interruptedText(streamed)
-                        : "Yanıt alınamadı. Plan değişmedi."
-                    var interrupted = Bubble(fromCoach: true, text: message, note: message)
-                    interrupted.storeExclusions(excluded?.0)
-                    interrupted.exclusionOrigin = excluded?.1
-                    self.bubbles.append(interrupted)
+                    guard hasText else { return }
+                    let message = Bubble.interruptedText(streamed)
+                    self.bubbles.append(Bubble(fromCoach: true, text: message, note: message))
                     if !self.chatIsSaved { self.saveChats() }
                 }
             }
@@ -2033,7 +1771,7 @@ final class CoachScreenModel {
 
 
 
-    private func deliver(_ whole: CoachCallResult, id: UUID, turn: CoachKeptReply.Turn, isFresh: Bool, notesHeld: Bool, sourceDraftID: UUID? = nil) {
+    private func deliver(_ whole: CoachCallResult, id: UUID, turn: CoachKeptReply.Turn, isFresh: Bool, notesHeld: Bool) {
 
 
         let offered = turn.importOnly == true ? whole.importOnly() : whole
@@ -2056,65 +1794,16 @@ final class CoachScreenModel {
             || turn.selfStart == true
         let now = Date()
         var conflictingDay = false
-        var scopedDay: DayIntent?
-        var acknowledgedFuture = false
 
 
         let proposedDay = answered.answer.day.flatMap(Self.dayIntent)
         let malformedPlan = !wordsOnly && answered.answer.day != nil && proposedDay == nil
         if !wordsOnly, let proposedDay, let day = turn.planningDay {
             do {
-                if let later = try proposedDay.laterDay(saidOn: day, ownerText: turn.ownerWords) {
-                    conflictingDay = !CoachPilotState.canPlanAhead(later, today: day)
+                if let later = try proposedDay.laterDay(saidOn: day) {
+                    conflictingDay = turn.planOnly == true || !CoachPilotState.canPlanAhead(later, today: day)
                 }
             }
-            catch { conflictingDay = true }
-        }
-        if !wordsOnly, !conflictingDay, !turn.web, !turn.photo, !answered.usedWeb, turn.chat == chats.currentID,
-           let day = turn.planningDay, (try? LocalDay(planningDayContaining: now, in: .current)) == day,
-           DayIntent.acknowledges(turn.ownerWords),
-           let prior = priorTurn(before: turn.shownWords, throughAcknowledgements: true), prior.fromCoach, !prior.dayApplied {
-            let activeScope = prior.refusalScope(on: day, at: now) ?? prior.day
-            let stale = prior.receivedAt > now || now.timeIntervalSince(prior.receivedAt) > 1800
-                || (try? LocalDay(planningDayContaining: prior.receivedAt, in: .current)) != day
-            if stale {
-
-
-                conflictingDay = prior.day != nil || prior.hasExclusion
-                    || DayIntent.refusalScope(in: prior.ownerText, saidOn: day) != nil
-                    || DayIntent.hasExplicitPlanDay(prior.ownerText)
-            } else if Self.expiredOwnerScope(through: prior, in: bubbles.dropFirst(historyStart), on: day, at: now) {
-                conflictingDay = true
-            } else if let scope = activeScope ?? (prior.hasExclusion ? nil : DayIntent()) {
-                let proposed = proposedDay ?? DayIntent()
-                do {
-                    acknowledgedFuture = try scope.laterDay(saidOn: day, ownerText: prior.ownerText) != nil
-                } catch { acknowledgedFuture = true }
-                conflictingDay = proposed.conflictsWithAcknowledgedDay(scope, previousWords: prior.ownerText,
-                                                                      reply: turn.ownerWords, saidOn: day)
-                if !conflictingDay, !turn.readOnly, !isRehearsal,
-                   sourceDraftID == nil || sourceDraftID == prior.id,
-                   !CoachAnswer.forbidsKeeping(turn.ownerWords) {
-                    scopedDay = proposed.keepingRefusals(from: scope, previousWords: prior.ownerText,
-                                                           reply: turn.ownerWords, saidOn: day)
-                }
-            }
-        }
-        if !wordsOnly, !conflictingDay, !turn.web, !turn.photo, !answered.usedWeb,
-           turn.chat == chats.currentID, let day = turn.planningDay,
-           unresolvedAddition(turn, on: day, at: now) {
-            conflictingDay = true
-        }
-
-
-        if !wordsOnly, !conflictingDay, !turn.web, !turn.photo, !answered.usedWeb,
-           !turn.readOnly, !isRehearsal, turn.chat == chats.currentID,
-           let day = turn.planningDay, (try? LocalDay(planningDayContaining: now, in: .current)) == day,
-           DayIntent.refusalScope(in: turn.ownerWords, saidOn: day) != nil,
-           let (previous, _) = previousOwnerScope(turn, on: day, at: now),
-           let scope = previous.addingRefusal(turn.ownerWords, saidOn: day) {
-            acknowledgedFuture = scope.forDate != day.description
-            do { scopedDay = try proposedDay?.applyingRefusalScope(scope, saidOn: day) }
             catch { conflictingDay = true }
         }
         if isFresh, !isRehearsal, !turn.readOnly, notesHeld, !CoachAnswer.forbidsKeeping(turn.ownerWords) {
@@ -2122,11 +1811,6 @@ final class CoachScreenModel {
             else if conflictingDay { faults.record(.wrongDay) }
         }
         let planOnly = turn.planOnly == true
-        if planOnly, let date = turn.planningDay, let plan = scopedDay ?? proposedDay {
-            do {
-                if try plan.laterDay(saidOn: date, ownerText: turn.ownerWords) != nil { conflictingDay = true }
-            } catch { conflictingDay = true }
-        }
         let suppressActions = wordsOnly || conflictingDay || malformedPlan
         let call: CoachCallResult
         if suppressActions { call = answered.withoutActions() }
@@ -2145,7 +1829,7 @@ final class CoachScreenModel {
         if !notesHeld || call.answer.isEmpty {
 
 
-            notice(conflictingDay ? "Planın günü uyuşmadı. Hangi gün için planlayalım?" : call.answer.isEmpty ? "Koçun cevabı boş geldi. Bir daha yazar mısın?"
+            notice(conflictingDay ? "Koç planı kullanılamayan bir güne yazdı. Hangi gün için planlayalım?" : call.answer.isEmpty ? "Koçun cevabı boş geldi. Bir daha yazar mısın?"
                    : "Notların değişti; eski notlarla sorulan bu cevap konuşmaya eklenmedi. Bir daha yazar mısın?")
             close(); drop()
             return
@@ -2203,58 +1887,14 @@ final class CoachScreenModel {
         bubble.answers = turn.queueID
         let receivedDay = try? LocalDay(planningDayContaining: bubble.receivedAt, in: .current)
         let sameDay = receivedDay != nil && receivedDay == turn.planningDay
-        if sameDay, call.answer.day != nil { bubble.day = scopedDay ?? proposedDay }
-        if isFresh, !turn.readOnly, !turn.web, !turn.photo, !call.usedWeb, !call.truncated,
-           let sourceDraftID, let today = receivedDay, let proposed = bubble.day,
-           let previous = recentCard(at: bubble.receivedAt), previous.id == sourceDraftID,
-           visibleDraft?.id == sourceDraftID, let prior = previous.day {
-            bubble.day = proposed.keepingRefusals(from: prior, previousWords: previous.ownerText,
-                                                  reply: turn.ownerWords, saidOn: today)
-        }
-        if sameDay, turn.chat == chats.currentID, !isRehearsal, !turn.readOnly,
-           !turn.web, !turn.photo, !call.usedWeb, !CoachAnswer.forbidsKeeping(turn.ownerWords),
-           let today = receivedDay {
+        if sameDay, call.answer.day != nil { bubble.day = proposedDay }
 
 
-            let keepRefusal = decision == .chat || decision == .clarify
-            let textOnly = (!suppressActions || keepRefusal) && call.answer.day == nil && call.answer.commands.isEmpty
-                && call.answer.unreadableCommands.isEmpty && call.answer.remember.isEmpty
-                && call.answer.appIssues.isEmpty && call.answer.webSearch == nil
-                && bubble.suggestions.isEmpty && bubble.meals.isEmpty
-            if bubble.day == nil && (call.truncated || call.answer.hasIncompleteWarning || textOnly),
-               turn.startedAt <= bubble.receivedAt, bubble.receivedAt.timeIntervalSince(turn.startedAt) <= 1800 {
-                if let (scope, origin) = ownerExclusions(turn, on: today, at: bubble.receivedAt) {
-                    bubble.storeExclusions(scope)
-                    bubble.exclusionOrigin = origin
-                }
-            }
-        }
-        if isFresh, sameDay, !turn.readOnly, !turn.web, !turn.photo, !call.usedWeb, !suppressActions,
-           !isRehearsal, turn.chat == chats.currentID, bubble.day != nil {
-            bubble.day = Self.activityRevision(bubble, after: bubbles.dropFirst(historyStart), at: bubble.receivedAt)
-            if let day = receivedDay {
-                let talk = bubbles.dropFirst(historyStart)
-                let since = talk.lastIndex(where: \.dayApplied).map { talk[($0 + 1)...] } ?? talk
-                let said = since.filter {
-                    !$0.fromCoach && $0.note == nil && (try? LocalDay(planningDayContaining: $0.receivedAt, in: .current)) == day
-                }.map(\.text)
-                bubble.day = bubble.day?.keepingSpokenRefusals(said, saidOn: day)
-            }
-        }
-
-
-        let permitsToday: Bool
-        if sameDay, let today = receivedDay {
-            permitsToday = !planOnly && !acknowledgedFuture && bubble.permitsCurrentEntries(on: today)
-        } else { permitsToday = false }
-
-
-
-        let besideOther = !permitsToday && sameDay && !planOnly && !acknowledgedFuture
-        let entries = permitsToday ? call.answer.commands : besideOther ? call.answer.commands.filter(\.standsBesideAnotherDaysPlan) : []
-        let withheldEntries = !permitsToday && (entries.count < call.answer.commands.count || !besideOther && !bubble.meals.isEmpty || !bubble.suggestions.isEmpty)
+        let permitsToday = sameDay && !planOnly
+        let entries = permitsToday ? call.answer.commands : []
+        let withheldEntries = !permitsToday && (!call.answer.commands.isEmpty || !bubble.meals.isEmpty || !bubble.suggestions.isEmpty)
         if !permitsToday {
-            if !besideOther { bubble.meals = [] }
+            bubble.meals = []
             bubble.suggestions = []
         }
         let unreadableDay = malformedPlan || (call.answer.day != nil && bubble.day == nil)
@@ -2296,7 +1936,7 @@ final class CoachScreenModel {
         }
         if !policy.autoSendsWeb || ownSearch == nil, let webQuery { bubble.webOffer = webQuery }
 
-        let automatic = !besideOther && webQuery == nil
+        let automatic = webQuery == nil
         if isFresh, automatic, policy.mayAutoRun, bubble.cards.count == 1, bubble.cards[0].runsWithoutTap {
 
             for i in bubble.cards[0].items.indices { bubble.cards[0].items[i].selected = true }
@@ -2373,7 +2013,7 @@ final class CoachScreenModel {
                    : call.answer.remember.isEmpty ? "Koç neyi hatırlayacağını yazmadı. \"Şunu unutma: …\" diye bir daha yazar mısın?"
                    : "Kalıcı not eklemedim. Geçici bir bilgi olabilir veya not daha önce silinmiş olabilir. Koç beni nasıl tanıyor? bölümünden kontrol edebilirsin.")
         }
-        if conflictingDay { notice("Planın günü mesajınla uyuşmadı. Hiçbir işlem yapmadım. Hangi gün için planlayalım?") }
+        if conflictingDay { notice("Koç planı kullanılamayan bir güne yazdı. Hiçbir işlem yapmadım. Hangi gün için planlayalım?") }
         else if unreadableDay && !sameDay { notice("Yanıt gelene kadar gün değişti. Eski plan bugüne taşınmadı.") }
         else if unreadableDay, openEnd != nil {}
         else if unreadableDay { notice("Plan okunamadı. Bu yanıttaki işlemler uygulanmadı. Gününü yeniden yazar mısın?") }
@@ -2855,8 +2495,8 @@ final class CoachScreenModel {
         releaseQueuedCorrection(bubbleID, available: true)
     }
 
-    private func permitsCurrentEntry(_ bubble: Bubble, meal: Bool = false) -> Bool {
-        guard meal ? bubble.cameToday(at: Date()) : bubble.permitsCurrentEntries(at: Date()) else {
+    private func permitsCurrentEntry(_ bubble: Bubble) -> Bool {
+        guard bubble.cameToday(at: Date()) else {
             suggestionMessage = "Bu öneri başka bir güne ait. Bugüne eklenmedi."
             return false
         }
@@ -2896,7 +2536,7 @@ final class CoachScreenModel {
         guard runningCards.isEmpty, chatSnapshotIsCurrent() else { return false }
         guard let b = bubbles.firstIndex(where: { $0.id == bubbleID }),
               bubbles[b].meals.indices.contains(index), bubbles[b].mealIDs.indices.contains(index),
-              !bubbles[b].mealsAdded.contains(index), permitsCurrentEntry(bubbles[b], meal: true) else { return false }
+              !bubbles[b].mealsAdded.contains(index), permitsCurrentEntry(bubbles[b]) else { return false }
 
 
         guard CoachMeal.kcalRange.contains(meal.kcal), CoachMeal.proteinRange.contains(meal.protein) else {
@@ -3124,10 +2764,6 @@ final class CoachScreenModel {
         guard let c = chats.current else { bubbles = []; historyStart = 0; return }
         bubbles = c.messages.map { Self.bubble($0) }
         historyStart = min(c.historyStart, bubbles.count)
-        if let latest = bubbles.last, latest.day != nil, !latest.dayApplied, bubbles.count > historyStart {
-            let restored = Self.activityRevision(latest, after: bubbles.dropFirst(historyStart).dropLast(), at: now)
-            if restored != latest.day { bubbles[bubbles.count - 1].day = restored }
-        }
         if let old, let current = recentCard(at: now), current.matchesPendingPlan(old) {
             if shown?.id == current.id { visibleDraft = shown }
             if unavailable == current.id { unavailableDraftID = unavailable }
